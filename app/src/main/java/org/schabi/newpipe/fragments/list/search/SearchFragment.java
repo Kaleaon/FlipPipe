@@ -1122,6 +1122,18 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 return true;
             });
 
+            // FlipPipe: no long-press on a flip phone; Menu or * on the
+            // focused suggestion runs the long-press action (put the
+            // suggestion into the search box for editing).
+            searchBinding.correctSuggestion.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN
+                        && (keyCode == KeyEvent.KEYCODE_MENU
+                        || keyCode == KeyEvent.KEYCODE_STAR)) {
+                    return v.performLongClick();
+                }
+                return false;
+            });
+
             searchBinding.correctSuggestion.setVisibility(View.VISIBLE);
         }
     }

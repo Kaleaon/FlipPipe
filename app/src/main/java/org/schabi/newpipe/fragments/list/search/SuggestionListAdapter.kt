@@ -5,6 +5,7 @@
 
 package org.schabi.newpipe.fragments.list.search
 
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
@@ -34,6 +35,20 @@ class SuggestionListAdapter :
         holder.binding.suggestionSearch.setOnLongClickListener {
             listener?.onSuggestionItemLongClick(currentItem)
             true
+        }
+        // FlipPipe: no long-press on a flip phone; Menu, * or Del on a
+        // focused suggestion runs the long-press action (delete from
+        // search history, for history items).
+        holder.binding.suggestionSearch.setOnKeyListener { view, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN &&
+                (keyCode == KeyEvent.KEYCODE_MENU ||
+                    keyCode == KeyEvent.KEYCODE_STAR ||
+                    keyCode == KeyEvent.KEYCODE_DEL)
+            ) {
+                view.performLongClick()
+            } else {
+                false
+            }
         }
         holder.binding.suggestionInsert.setOnClickListener {
             listener?.onSuggestionItemInserted(currentItem)

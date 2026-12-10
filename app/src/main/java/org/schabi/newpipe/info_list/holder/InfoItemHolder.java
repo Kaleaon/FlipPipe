@@ -1,5 +1,6 @@
 package org.schabi.newpipe.info_list.holder;
 
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -36,6 +37,19 @@ public abstract class InfoItemHolder extends RecyclerView.ViewHolder {
                           final ViewGroup parent) {
         super(LayoutInflater.from(infoItemBuilder.getContext()).inflate(layoutId, parent, false));
         this.itemBuilder = infoItemBuilder;
+        // FlipPipe: flip phones have no long-press, so the Menu key (or *)
+        // on a focused list item runs the same action as long-pressing it
+        // (the stream/channel/playlist context dialog). If the item has no
+        // long-click action, performLongClick() returns false and the key
+        // falls through to the activity as before.
+        itemView.setOnKeyListener((view, keyCode, event) -> {
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && (keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_STAR)) {
+                return view.performLongClick();
+            }
+            return false;
+        });
     }
 
     public abstract void updateFromItem(InfoItem infoItem,
