@@ -658,8 +658,10 @@ public class DownloadDialog extends DialogFragment
                 ? View.VISIBLE : View.GONE);
 
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
+        // FlipPipe: music-first - a first download defaults to audio, not
+        // video; the last-used type still wins once the user picks one.
         final String defaultMedia = prefs.getString(getString(R.string.last_used_download_type),
-                getString(R.string.last_download_type_video_key));
+                getString(R.string.last_download_type_audio_key));
 
         if (isVideoStreamsAvailable
                 && (defaultMedia.equals(getString(R.string.last_download_type_video_key)))) {
@@ -673,12 +675,12 @@ public class DownloadDialog extends DialogFragment
                 && (defaultMedia.equals(getString(R.string.last_download_type_subtitle_key)))) {
             dialogBinding.subtitleButton.setChecked(true);
             setupSubtitleSpinner();
-        } else if (isVideoStreamsAvailable) {
-            dialogBinding.videoButton.setChecked(true);
-            setupVideoSpinner();
         } else if (isAudioStreamsAvailable) {
             dialogBinding.audioButton.setChecked(true);
             setupAudioSpinner();
+        } else if (isVideoStreamsAvailable) {
+            dialogBinding.videoButton.setChecked(true);
+            setupVideoSpinner();
         } else if (isSubtitleStreamsAvailable) {
             dialogBinding.subtitleButton.setChecked(true);
             setupSubtitleSpinner();

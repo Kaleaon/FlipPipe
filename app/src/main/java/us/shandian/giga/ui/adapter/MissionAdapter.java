@@ -32,6 +32,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -909,6 +910,17 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 showPopupMenu();
                 return true;
+            });
+
+            // FlipPipe: no long-press on a flip phone - Menu (or *) on a
+            // focused download opens the same popup as long-pressing it.
+            itemView.setOnKeyListener((view, keyCode, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN
+                        && (keyCode == KeyEvent.KEYCODE_MENU
+                        || keyCode == KeyEvent.KEYCODE_STAR)) {
+                    return view.performLongClick();
+                }
+                return false;
             });
         }
 
