@@ -628,6 +628,20 @@ public class MainActivity extends AppCompatActivity {
         }
         final Fragment fragment = getSupportFragmentManager()
                 .findFragmentById(R.id.fragment_player_holder);
+        // FlipPipe: transport keys (keypad 1/3/4/5/6 and dedicated media
+        // keys) reach the player even while the sheet is collapsed or
+        // hidden, so background/mini-player music can be paused, seeked
+        // and skipped while browsing without expanding the sheet first.
+        // A focused text field consumes digits before this runs, so T9
+        // entry is untouched; no other surface uses these keys. D-pad
+        // and Back keep belonging to the visible fragment.
+        if (fragment instanceof OnKeyDownListener
+                && bottomSheetHiddenOrCollapsed()
+                && !mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)
+                && isTransportKey(keyCode)) {
+            return ((OnKeyDownListener) fragment).onKeyDown(keyCode)
+                    || super.onKeyDown(keyCode, event);
+        }
         if (fragment instanceof OnKeyDownListener
                 && !bottomSheetHiddenOrCollapsed()) {
             // Provide keyDown event to fragment which then sends this event
@@ -1027,6 +1041,26 @@ public class MainActivity extends AppCompatActivity {
         final int sheetState = bottomSheetBehavior.getState();
         return sheetState == BottomSheetBehavior.STATE_HIDDEN
                 || sheetState == BottomSheetBehavior.STATE_COLLAPSED;
+    }
+
+    private static boolean isTransportKey(final int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_1:
+            case KeyEvent.KEYCODE_3:
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_5:
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                return true;
+            default:
+                return false;
+        }
     }
 
     private void showKeepAndroidDialog() {

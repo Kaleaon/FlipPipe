@@ -33,6 +33,7 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -696,9 +697,49 @@ public final class VideoDetailFragment
 
     @Override
     public boolean onKeyDown(final int keyCode) {
-        return isPlayerAvailable()
-                && player.UIs().get(VideoPlayerUi.class)
-                .map(playerUi -> playerUi.onKeyDown(keyCode)).orElse(false);
+        if (!isPlayerAvailable()) {
+            return false;
+        }
+        return player.UIs().get(VideoPlayerUi.class)
+                .map(playerUi -> playerUi.onKeyDown(keyCode))
+                // FlipPipe: the background (audio) player has no
+                // VideoPlayerUi, so transport keys would otherwise do
+                // nothing in FlipPipe's primary music mode. Drive the
+                // player directly with the same key map.
+                .orElseGet(() -> onTransportKeyDown(keyCode));
+    }
+
+    private boolean onTransportKeyDown(final int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_5:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                player.playPause();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                player.play();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                player.pause();
+                return true;
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                player.fastRewind();
+                return true;
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                player.fastForward();
+                return true;
+            case KeyEvent.KEYCODE_1:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                player.playPrevious();
+                return true;
+            case KeyEvent.KEYCODE_3:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                player.playNext();
+                return true;
+            default:
+                return false;
+        }
     }
 
     @Override
