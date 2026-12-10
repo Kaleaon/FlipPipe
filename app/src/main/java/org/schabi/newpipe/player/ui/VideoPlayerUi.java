@@ -1531,6 +1531,51 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
 
     public boolean onKeyDown(final int keyCode) {
+        // FlipPipe chunk 3: keypad/media transport while the player sheet
+        // is expanded (MainActivity only forwards keys then). 5 toggles
+        // play/pause, 4/6 seek by the configured seek duration, 1/3 go to
+        // the previous/next queue item; dedicated media keys do the same.
+        // Skipped while a list (queue/playlist) or popup menu is open so
+        // those surfaces keep their keys. Volume stays on the hardware
+        // volume keys, which Android routes to the music stream.
+        if (!isAnyListViewOpen() && !isSomePopupMenuVisible) {
+            boolean transportHandled = true;
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_5:
+                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                    player.playPause();
+                    break;
+                case KeyEvent.KEYCODE_MEDIA_PLAY:
+                    player.play();
+                    break;
+                case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                    player.pause();
+                    break;
+                case KeyEvent.KEYCODE_4:
+                case KeyEvent.KEYCODE_MEDIA_REWIND:
+                    player.fastRewind();
+                    break;
+                case KeyEvent.KEYCODE_6:
+                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                    player.fastForward();
+                    break;
+                case KeyEvent.KEYCODE_1:
+                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                    player.playPrevious();
+                    break;
+                case KeyEvent.KEYCODE_3:
+                case KeyEvent.KEYCODE_MEDIA_NEXT:
+                    player.playNext();
+                    break;
+                default:
+                    transportHandled = false;
+                    break;
+            }
+            if (transportHandled) {
+                showControlsThenHide();
+                return true;
+            }
+        }
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:
                 if (DeviceUtils.isTv(context) && isControlsVisible()) {

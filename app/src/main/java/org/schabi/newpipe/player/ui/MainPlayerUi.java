@@ -887,10 +887,14 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
     @Override
     public boolean onKeyDown(final int keyCode) {
-        if (keyCode == KeyEvent.KEYCODE_SPACE && isFullscreen) {
+        // FlipPipe: Space toggles playback whenever the player sheet is
+        // expanded, not only in fullscreen (keys only reach here then).
+        if (keyCode == KeyEvent.KEYCODE_SPACE) {
             player.playPause();
-            if (player.isPlaying()) {
+            if (isFullscreen && player.isPlaying()) {
                 hideControls(0, 0);
+            } else {
+                showControlsThenHide();
             }
             return true;
         }
