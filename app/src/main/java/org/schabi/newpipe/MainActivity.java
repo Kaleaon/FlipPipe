@@ -251,10 +251,15 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onDrawerOpened(final View drawerView) {
                 lastService = ServiceHelper.getSelectedServiceId(MainActivity.this);
+                // FlipPipe: D-pad focus must land inside the drawer, however
+                // it was opened (Menu key, toolbar, or swipe).
+                drawerView.requestFocus(View.FOCUS_FORWARD);
             }
 
             @Override
             public void onDrawerClosed(final View drawerView) {
+                // FlipPipe: never leave D-pad focus inside a closed drawer.
+                mainBinding.getRoot().requestFocus(View.FOCUS_FORWARD);
                 if (servicesShown) {
                     toggleServices();
                 }
@@ -582,6 +587,23 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: the Menu key toggles the navigation drawer, the only
+        // key path to it on a D-pad phone (the toolbar button and swipe
+        // need touch). A focused list item or search suggestion consumes
+        // Menu first for its context action, so this only fires when no
+        // focused view claimed the key. While the player sheet is expanded
+        // the key stays with the player.
+        if (keyCode == KeyEvent.KEYCODE_MENU && bottomSheetHiddenOrCollapsed()) {
+            if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
+                mainBinding.getRoot().closeDrawers();
+                return true;
+            }
+            if (mainBinding.getRoot().getDrawerLockMode(GravityCompat.START)
+                    != DrawerLayout.LOCK_MODE_LOCKED_CLOSED) {
+                mainBinding.getRoot().openDrawer(drawerLayoutBinding.navigation);
+                return true;
+            }
+        }
         final Fragment fragment = getSupportFragmentManager()
                 .findFragmentById(R.id.fragment_player_holder);
         if (fragment instanceof OnKeyDownListener
@@ -600,11 +622,12 @@ public class MainActivity extends AppCompatActivity {
             Log.d(TAG, "onBackPressed() called");
         }
 
-        if (DeviceUtils.isTv(this)) {
-            if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
-                mainBinding.getRoot().closeDrawers();
-                return;
-            }
+        // FlipPipe: Back closes an open drawer on every device, not just
+        // TV; otherwise it fell through to the fragment/finish path with
+        // the drawer still covering the screen.
+        if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
+            mainBinding.getRoot().closeDrawers();
+            return;
         }
 
         // In case bottomSheet is not visible on the screen or collapsed we can assume that the user
@@ -794,7 +817,7 @@ public class MainActivity extends AppCompatActivity {
             if (toggle != null) {
                 toggle.syncState();
                 toolbarLayoutBinding.toolbar.setNavigationOnClickListener(v -> mainBinding.getRoot()
-                        .open());
+                        .openDrawer(drawerLayoutBinding.navigation));
                 mainBinding.getRoot().setDrawerLockMode(DrawerLayout.LOCK_MODE_UNDEFINED);
             }
         } else {
