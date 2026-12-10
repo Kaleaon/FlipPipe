@@ -1,3 +1,14 @@
+# FlipPipe
+
+FlipPipe is a fork of [NewPipe](https://github.com/TeamNewPipe/NewPipe) rebuilt as a
+D-pad-only YouTube music player for flip phones (target: Schok SC3218, Android 8.1 Go,
+480x800, no touchscreen gestures, no long-press). Music and background audio are
+primary; video, search, and downloads keep working. FlipPipe is not affiliated with
+the NewPipe project. Like upstream, FlipPipe is free software under the
+[GPL-3.0](../LICENSE); all upstream copyright and attribution remain intact below.
+
+---
+
 <p align="center"><a href="https://newpipe.net"><img src="/assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">A libre lightweight streaming front-end for Android.</h4>
