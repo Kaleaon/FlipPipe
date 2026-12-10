@@ -11,8 +11,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -25,6 +27,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapterMenuWorkaround;
@@ -210,6 +213,23 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
                 final Tab tab = tabsList.get(i);
                 tabToSet.setIcon(tab.getTabIconRes(requireContext()));
                 tabToSet.setContentDescription(tab.getTabName(requireContext()));
+                // FlipPipe: a focused main tab must be visible on a
+                // D-pad phone. The tab ripple only shows on touch, so
+                // give the tab view the theme's focused_selector as its
+                // foreground (same highlight the list items use) and
+                // make sure it can take key focus.
+                final View tabView = tabToSet.getView();
+                tabView.setFocusable(true);
+                final TypedValue focusedSelector = new TypedValue();
+                if (requireContext().getTheme().resolveAttribute(
+                        R.attr.focused_selector, focusedSelector, true)
+                        && focusedSelector.resourceId != 0) {
+                    final Drawable foreground = ContextCompat.getDrawable(
+                            requireContext(), focusedSelector.resourceId);
+                    if (foreground != null) {
+                        tabView.setForeground(foreground.mutate());
+                    }
+                }
             }
         }
     }

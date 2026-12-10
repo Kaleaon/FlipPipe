@@ -604,6 +604,24 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             }
         }
+        // FlipPipe: the hardware Search key, or # when no focused text
+        // field claimed it (a focused EditText consumes # for typing, so
+        // this never steals keypad text entry), opens search directly.
+        // The toolbar search icon is otherwise the only way in, and
+        // reaching it by D-pad from a list is unreliable. Not while the
+        // drawer is open (keys belong to the drawer then) and not when
+        // search is already showing (no stacked copies).
+        if ((keyCode == KeyEvent.KEYCODE_SEARCH || keyCode == KeyEvent.KEYCODE_POUND)
+                && bottomSheetHiddenOrCollapsed()
+                && !mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
+            final Fragment current = getSupportFragmentManager()
+                    .findFragmentById(R.id.fragment_holder);
+            if (!(current instanceof SearchFragment)) {
+                NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                        ServiceHelper.getSelectedServiceId(this), "");
+                return true;
+            }
+        }
         final Fragment fragment = getSupportFragmentManager()
                 .findFragmentById(R.id.fragment_player_holder);
         if (fragment instanceof OnKeyDownListener
