@@ -2,6 +2,7 @@ package org.schabi.newpipe.player.playqueue;
 
 import android.content.Context;
 import android.text.TextUtils;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -45,6 +46,17 @@ public class PlayQueueItemBuilder {
             if (onItemClickListener != null) {
                 onItemClickListener.held(item, view);
                 return true;
+            }
+            return false;
+        });
+
+        // FlipPipe: no long-press on a flip phone - Menu (or *) on a
+        // focused queue item runs the same held action (remove etc.).
+        holder.itemRoot.setOnKeyListener((view, keyCode, event) -> {
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && (keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_STAR)) {
+                return view.performLongClick();
             }
             return false;
         });

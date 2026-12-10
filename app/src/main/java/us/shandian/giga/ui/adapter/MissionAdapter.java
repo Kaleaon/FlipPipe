@@ -914,11 +914,11 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
 
             // FlipPipe: no long-press on a flip phone - Menu (or *) on a
             // focused download opens the same popup as long-pressing it.
-            itemView.setOnKeyListener((view, keyCode, event) -> {
+            itemView.setOnKeyListener((v, keyCode, event) -> {
                 if (event.getAction() == KeyEvent.ACTION_DOWN
                         && (keyCode == KeyEvent.KEYCODE_MENU
                         || keyCode == KeyEvent.KEYCODE_STAR)) {
-                    return view.performLongClick();
+                    return v.performLongClick();
                 }
                 return false;
             });
