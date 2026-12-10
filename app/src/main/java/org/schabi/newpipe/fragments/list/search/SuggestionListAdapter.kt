@@ -40,11 +40,10 @@ class SuggestionListAdapter :
         // focused suggestion runs the long-press action (delete from
         // search history, for history items).
         holder.binding.suggestionSearch.setOnKeyListener { view, keyCode, event ->
-            if (event.action == KeyEvent.ACTION_DOWN &&
-                (keyCode == KeyEvent.KEYCODE_MENU ||
-                    keyCode == KeyEvent.KEYCODE_STAR ||
-                    keyCode == KeyEvent.KEYCODE_DEL)
-            ) {
+            val isContextKey = keyCode == KeyEvent.KEYCODE_MENU ||
+                keyCode == KeyEvent.KEYCODE_STAR ||
+                keyCode == KeyEvent.KEYCODE_DEL
+            if (event.action == KeyEvent.ACTION_DOWN && isContextKey) {
                 view.performLongClick()
             } else {
                 false
