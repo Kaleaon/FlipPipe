@@ -33,6 +33,7 @@
         android:layout_gravity="right|center_vertical"
         android:contentDescription="@string/clear"
         android:focusable="true"
+        android:foreground="?attr/focused_selector"
         tools:ignore="RtlHardcoded">
 
         <View
