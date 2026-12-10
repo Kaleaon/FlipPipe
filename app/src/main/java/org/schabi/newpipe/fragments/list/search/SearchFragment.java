@@ -652,9 +652,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                     }
                     if (actionId == EditorInfo.IME_ACTION_PREVIOUS) {
                         hideKeyboardSearch();
-                    } else if (event != null
+                    } else if (actionId == EditorInfo.IME_ACTION_SEARCH
+                            || (event != null
                             && (event.getKeyCode() == KeyEvent.KEYCODE_ENTER
-                            || event.getAction() == EditorInfo.IME_ACTION_SEARCH)) {
+                            || event.getKeyCode() == KeyEvent.KEYCODE_NUMPAD_ENTER))) {
                         searchEditText.setText(getSearchEditString().trim());
                         search(getSearchEditString(), new String[0], "");
                         return true;
@@ -705,6 +706,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (DEBUG) {
             Log.d(TAG, "showKeyboardSearch() called");
         }
+        // FlipPipe: showing the keyboard is not enough on a keypad phone -
+        // the field itself must hold focus or T9/keypad input goes to
+        // whatever list item had focus before search opened.
+        searchEditText.requestFocus();
         new SoftwareKeyboardControllerCompat(searchEditText).show();
     }
 
