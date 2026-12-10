@@ -493,6 +493,8 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         for (int i = 0; i < tabAdapter.getCount(); i++) {
             binding.tabLayout.getTabAt(i).setText(tabAdapter.getItemTitle(i));
         }
+        // FlipPipe: channel tabs must show D-pad focus.
+        ThemeHelper.applyTabKeyFocus(binding.tabLayout);
 
         // Restore previously selected tab
         final TabLayout.Tab ltab = binding.tabLayout.getTabAt(lastTab);

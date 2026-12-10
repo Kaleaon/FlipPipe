@@ -949,6 +949,8 @@ public final class VideoDetailFragment
                 tab.setContentDescription(tabContentDescriptions.get(i));
             }
         }
+        // FlipPipe: video-detail tabs must show D-pad focus.
+        ThemeHelper.applyTabKeyFocus(binding.tabLayout);
     }
 
     private void updateTabs(@NonNull final StreamInfo info) {
