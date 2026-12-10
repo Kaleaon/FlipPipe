@@ -430,6 +430,8 @@
     <!-- Play Queue -->
     <string name="title_activity_play_queue">Play queue</string>
     <string name="play_queue_remove">Remove</string>
+    <string name="play_queue_move_up">Move up</string>
+    <string name="play_queue_move_down">Move down</string>
     <string name="play_queue_stream_detail">Details</string>
     <string name="play_queue_audio_settings">Audio Settings</string>
     <string name="play_queue_audio_track">Audio: %s</string>
