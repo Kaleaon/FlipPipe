@@ -87,6 +87,12 @@ public class FilePickerActivityHelper extends com.nononsenseapps.filepicker.File
                                                           final int viewType) {
             final RecyclerView.ViewHolder viewHolder = super.onCreateViewHolder(parent, viewType);
 
+            // FlipPipe: file rows must be D-pad reachable with visible
+            // focus - import/export/backup all go through this picker,
+            // and the library row carries no focus highlight of its own.
+            viewHolder.itemView.setFocusable(true);
+            KeyHelper.applyFocusForeground(viewHolder.itemView);
+
             final View view = viewHolder.itemView.findViewById(android.R.id.text1);
             if (view instanceof TextView) {
                 ((TextView) view).setTextSize(TypedValue.COMPLEX_UNIT_PX,

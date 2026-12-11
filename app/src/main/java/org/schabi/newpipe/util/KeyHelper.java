@@ -142,7 +142,20 @@ public final class KeyHelper {
             return;
         }
         action.setFocusable(true);
-        final Context context = action.getContext();
+        applyFocusForeground(action);
+        action.post(action::requestFocus);
+    }
+
+    /**
+     * Give a view the theme's focused_selector as its foreground, so
+     * D-pad focus on it is visible. For rows built in code (or by a
+     * library) where the layout cannot carry
+     * {@code android:foreground="?attr/focused_selector"}.
+     *
+     * @param view the view whose focus should be visible
+     */
+    public static void applyFocusForeground(final View view) {
+        final Context context = view.getContext();
         final TypedValue selector = new TypedValue();
         if (context.getTheme()
                 .resolveAttribute(R.attr.focused_selector, selector, true)
@@ -150,10 +163,9 @@ public final class KeyHelper {
             final Drawable foreground = ContextCompat.getDrawable(
                     context, selector.resourceId);
             if (foreground != null) {
-                action.setForeground(foreground.mutate());
+                view.setForeground(foreground.mutate());
             }
         }
-        action.post(action::requestFocus);
     }
 
     /**
