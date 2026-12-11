@@ -33,6 +33,7 @@ import android.view.ViewParent;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -901,7 +902,44 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             }
             return true;
         }
+        // FlipPipe: fullscreen brightness was swipe-only (the gesture
+        // listener). # cycles it in steps, ending back at the system
+        // level; # opens search while browsing, so it is free here.
+        // The level is saved like the gesture saves it, and restored
+        // on re-entering fullscreen.
+        if (keyCode == KeyEvent.KEYCODE_POUND && isFullscreen) {
+            cycleBrightness();
+            return true;
+        }
         return super.onKeyDown(keyCode);
+    }
+
+    private void cycleBrightness() {
+        final AppCompatActivity activity = getParentActivity().orElse(null);
+        if (activity == null) {
+            return;
+        }
+        final float[] steps = {0.2f, 0.4f, 0.6f, 0.8f, 1.0f};
+        final WindowManager.LayoutParams layoutParams = activity.getWindow().getAttributes();
+        // System level (-1) starts the cycle; past full goes back to it.
+        float next = steps[0];
+        if (layoutParams.screenBrightness >= 0) {
+            next = -1f;
+            for (final float step : steps) {
+                if (step > layoutParams.screenBrightness + 0.01f) {
+                    next = step;
+                    break;
+                }
+            }
+        }
+        layoutParams.screenBrightness = next;
+        activity.getWindow().setAttributes(layoutParams);
+        PlayerHelper.setScreenBrightness(activity, next);
+        final String label = next < 0
+                ? context.getString(R.string.brightness_system)
+                : context.getString(R.string.brightness) + ": "
+                        + Math.round(next * 100) + "%";
+        Toast.makeText(context, label, Toast.LENGTH_SHORT).show();
     }
     //endregion
 

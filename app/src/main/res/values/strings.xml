@@ -114,6 +114,7 @@
     <string name="right_gesture_control_summary">Choose gesture for right half of player screen</string>
     <string name="right_gesture_control_title">Right gesture action</string>
     <string name="brightness">Brightness</string>
+    <string name="brightness_system">Brightness: system</string>
     <string name="volume">Volume</string>
     <string name="none">None</string>
     <string name="show_search_suggestions_title">Search suggestions</string>

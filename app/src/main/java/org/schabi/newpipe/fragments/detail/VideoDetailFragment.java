@@ -2173,13 +2173,8 @@ public final class VideoDetailFragment
             // Apply system brightness when the player is not in fullscreen
             restoreDefaultBrightness();
         } else {
-            // Do not restore if user has disabled brightness gesture
-            if (!PlayerHelper.getActionForRightGestureSide(activity)
-                    .equals(getString(R.string.brightness_control_key))
-                    && !PlayerHelper.getActionForLeftGestureSide(activity)
-                    .equals(getString(R.string.brightness_control_key))) {
-                return;
-            }
+            // FlipPipe: restore even when the brightness gesture is
+            // disabled on both sides, because # adjusts it by key.
             // Restore already saved brightness level
             final float brightnessLevel = PlayerHelper.getScreenBrightness(activity);
             if (brightnessLevel == lp.screenBrightness) {
