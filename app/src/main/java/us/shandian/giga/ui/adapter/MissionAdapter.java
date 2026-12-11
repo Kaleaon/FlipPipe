@@ -914,14 +914,41 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
 
             // FlipPipe: no long-press on a flip phone - Menu (or *) on a
             // focused download opens the same popup as long-pressing it.
+            // Del deletes the focused download (entry and file, with the
+            // same undo snackbar as the popup's Delete) wherever the
+            // popup would offer Delete - never while it is running.
             itemView.setOnKeyListener((v, keyCode, event) -> {
-                if (event.getAction() == KeyEvent.ACTION_DOWN
-                        && (keyCode == KeyEvent.KEYCODE_MENU
-                        || keyCode == KeyEvent.KEYCODE_STAR)) {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) {
+                    return false;
+                }
+                if (keyCode == KeyEvent.KEYCODE_MENU
+                        || keyCode == KeyEvent.KEYCODE_STAR) {
                     return v.performLongClick();
+                }
+                if (keyCode == KeyEvent.KEYCODE_DEL) {
+                    return deleteFocusedMission();
                 }
                 return false;
             });
+        }
+
+        // FlipPipe: Del-key delete, mirroring the popup Delete visibility
+        // rules in showPopupMenu() below.
+        private boolean deleteFocusedMission() {
+            if (item == null || item.mission == null) {
+                return false;
+            }
+            final DownloadMission mission =
+                    item.mission instanceof DownloadMission
+                            ? (DownloadMission) item.mission : null;
+            if (mission != null && !mission.hasInvalidStorage()
+                    && (mission.isPsRunning() || mission.running)) {
+                return false;
+            }
+            mDeleter.append(item.mission, true);
+            applyChanges();
+            checkMasterButtonsVisibility();
+            return true;
         }
 
         private void showPopupMenu() {
