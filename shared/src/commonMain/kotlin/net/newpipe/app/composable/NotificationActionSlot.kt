@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -126,7 +125,7 @@ private fun NotificationActionDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            FocusTextButton(onClick = onDismiss) {
                 Text(text = stringResource(Res.string.cancel))
             }
         }

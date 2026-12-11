@@ -15,7 +15,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,7 +100,7 @@ fun MultiSelectListPreference(
                 }
             },
             confirmButton = {
-                TextButton(
+                FocusTextButton(
                     onClick = {
                         onValuesSelected(pendingValues)
                         showDialog = false
@@ -111,7 +110,7 @@ fun MultiSelectListPreference(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
+                FocusTextButton(onClick = { showDialog = false }) {
                     Text(text = stringResource(Res.string.cancel))
                 }
             }

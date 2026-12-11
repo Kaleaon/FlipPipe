@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,6 +30,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.model.ChannelNotification
@@ -78,7 +78,7 @@ fun ChannelNotificationSettingsScreenContent(
                 title = stringResource(Res.string.channels),
                 onNavigateUp = onNavigateUp,
                 actions = {
-                    IconButton(onClick = onToggleAll) {
+                    FocusIconButton(onClick = onToggleAll) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_checklist),
                             contentDescription = stringResource(Res.string.toggle_all)

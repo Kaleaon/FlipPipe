@@ -20,7 +20,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +32,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.noFileManagerMessage
@@ -280,7 +280,7 @@ fun BackupRestoreSettingsScreenContent(
             title = { Text(text = stringResource(Res.string.no_app_to_open_intent)) },
             text = { Text(text = noFileManagerMessage(storageAccessFrameworkConfigurable)) },
             confirmButton = {
-                TextButton(onClick = onDismissNoFileManager) {
+                FocusTextButton(onClick = onDismissNoFileManager) {
                     Text(text = stringResource(Res.string.ok))
                 }
             }
@@ -312,12 +312,12 @@ private fun ConfirmationDialog(
         onDismissRequest = onDismiss,
         text = { Text(text = message) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            FocusTextButton(onClick = onConfirm) {
                 Text(text = stringResource(Res.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            FocusTextButton(onClick = onDismiss) {
                 Text(text = stringResource(Res.string.cancel))
             }
         }
@@ -343,12 +343,12 @@ private fun SettingsImportDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            FocusTextButton(onClick = onConfirm) {
                 Text(text = stringResource(Res.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            FocusTextButton(onClick = onDismiss) {
                 Text(text = stringResource(Res.string.cancel))
             }
         }

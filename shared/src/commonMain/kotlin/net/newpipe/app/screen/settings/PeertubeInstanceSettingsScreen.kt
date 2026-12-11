@@ -31,9 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -43,7 +41,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +74,9 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.FocusFloatingActionButton
+import net.newpipe.app.composable.FocusIconButton
+import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.ReorderableItem
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.rememberReorderableListState
@@ -194,7 +194,7 @@ fun PeertubeInstanceSettingsScreenContent(
                 title = stringResource(Res.string.peertube_instance_url_title),
                 onNavigateUp = onNavigateUp,
                 actions = {
-                    IconButton(onClick = { showRestoreDialog = true }, enabled = !isAdding) {
+                    FocusIconButton(onClick = { showRestoreDialog = true }, enabled = !isAdding) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_settings_backup_restore),
                             contentDescription = stringResource(Res.string.restore_defaults)
@@ -205,7 +205,7 @@ fun PeertubeInstanceSettingsScreenContent(
         },
         floatingActionButton = {
             if (!isAdding) {
-                FloatingActionButton(onClick = { showAddDialog = true }) {
+                FocusFloatingActionButton(onClick = { showAddDialog = true }) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_add),
                         contentDescription = stringResource(Res.string.peertube_instance_add_title)
@@ -281,7 +281,7 @@ fun PeertubeInstanceSettingsScreenContent(
             title = { Text(text = stringResource(Res.string.restore_defaults)) },
             text = { Text(text = stringResource(Res.string.restore_defaults_confirmation)) },
             confirmButton = {
-                TextButton(
+                FocusTextButton(
                     onClick = {
                         showRestoreDialog = false
                         onRestoreDefaults()
@@ -291,7 +291,7 @@ fun PeertubeInstanceSettingsScreenContent(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showRestoreDialog = false }) {
+                FocusTextButton(onClick = { showRestoreDialog = false }) {
                     Text(text = stringResource(Res.string.cancel))
                 }
             }
@@ -515,12 +515,12 @@ private fun AddInstanceDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onAdd(textFieldState.text.toString()) }) {
+            FocusTextButton(onClick = { onAdd(textFieldState.text.toString()) }) {
                 Text(text = stringResource(Res.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            FocusTextButton(onClick = onDismiss) {
                 Text(text = stringResource(Res.string.cancel))
             }
         }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.navigation.LocalNavigator
@@ -70,7 +70,7 @@ fun SettingsHomeScreenContent(
                 title = stringResource(Res.string.settings),
                 onNavigateUp = onNavigateUp,
                 actions = {
-                    IconButton(onClick = onSearchClick) {
+                    FocusIconButton(onClick = onSearchClick) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_search),
                             contentDescription = stringResource(Res.string.search)

@@ -6,13 +6,21 @@
 package net.newpipe.app.composable
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 /**
  * FlipPipe: visible D-pad focus for Compose rows. The touch ripple never
@@ -29,5 +37,75 @@ fun Modifier.focusHighlight(interactionSource: MutableInteractionSource): Modifi
         } else {
             Color.Transparent
         }
+    )
+}
+
+/**
+ * FlipPipe: [TextButton] with visible D-pad focus, for dialog and screen
+ * buttons that would otherwise show nothing when key-focused.
+ */
+@Composable
+fun FocusTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    TextButton(
+        onClick = onClick,
+        modifier = modifier.focusHighlight(interactionSource),
+        enabled = enabled,
+        interactionSource = interactionSource,
+        content = content
+    )
+}
+
+/**
+ * FlipPipe: [IconButton] with visible D-pad focus.
+ */
+@Composable
+fun FocusIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.focusHighlight(interactionSource),
+        enabled = enabled,
+        interactionSource = interactionSource,
+        content = content
+    )
+}
+
+/**
+ * FlipPipe: [FloatingActionButton] with visible D-pad focus. The button
+ * container is opaque, so focus is a border around it instead of the
+ * background highlight used for rows and flat buttons.
+ */
+@Composable
+fun FocusFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    FloatingActionButton(
+        onClick = onClick,
+        modifier = modifier.border(
+            width = if (isFocused) 3.dp else 0.dp,
+            color = if (isFocused) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                Color.Transparent
+            },
+            shape = RoundedCornerShape(16.dp)
+        ),
+        interactionSource = interactionSource,
+        content = content
     )
 }

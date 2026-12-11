@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,7 +90,7 @@ fun EditTextPreference(
                 )
             },
             confirmButton = {
-                TextButton(
+                FocusTextButton(
                     onClick = {
                         onValueChange(textFieldState.text.toString())
                         showDialog = false
@@ -101,7 +100,7 @@ fun EditTextPreference(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
+                FocusTextButton(onClick = { showDialog = false }) {
                     Text(text = stringResource(Res.string.cancel))
                 }
             }

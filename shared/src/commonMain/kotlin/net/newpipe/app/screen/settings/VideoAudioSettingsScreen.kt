@@ -20,7 +20,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +36,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.ListPreferenceEntry
 import net.newpipe.app.composable.PreferenceCategoryTitle
@@ -713,7 +713,7 @@ private fun PopupPermissionGuideDialog(
         title = { Text(text = stringResource(Res.string.permission_display_over_apps)) },
         text = { Text(text = styledMessage) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            FocusTextButton(onClick = onConfirm) {
                 Text(text = stringResource(Res.string.ok))
             }
         }
