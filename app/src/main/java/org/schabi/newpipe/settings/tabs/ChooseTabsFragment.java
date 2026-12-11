@@ -407,14 +407,20 @@ public class ChooseTabsFragment extends Fragment {
                 handle = itemView.findViewById(R.id.handle);
 
                 // FlipPipe: Menu/* opens move/remove for the focused
-                // tab; reordering and deleting were touch-only.
+                // tab and Del removes it directly; reordering and
+                // deleting were touch-only.
                 itemView.setOnKeyListener((view, keyCode, event) -> {
-                    if (!KeyHelper.isContextKey(keyCode, event)) {
+                    final boolean contextKey = KeyHelper.isContextKey(keyCode, event);
+                    if (!contextKey && !KeyHelper.isDeleteKey(keyCode, event)) {
                         return false;
                     }
                     final int position = getBindingAdapterPosition();
                     if (position == RecyclerView.NO_POSITION) {
                         return false;
+                    }
+                    if (!contextKey) {
+                        removeTab(position);
+                        return true;
                     }
                     KeyHelper.showReorderPopup(view,
                             position > 0,

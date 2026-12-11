@@ -74,6 +74,19 @@ public final class KeyHelper {
     }
 
     /**
+     * Whether a key event is the Del key being pressed, the direct
+     * keypad equivalent of swipe-to-delete on a focused list item.
+     *
+     * @param keyCode the key code from the key listener
+     * @param event   the key event from the key listener
+     * @return true if Del was pressed down
+     */
+    public static boolean isDeleteKey(final int keyCode, final KeyEvent event) {
+        return event.getAction() == KeyEvent.ACTION_DOWN
+                && keyCode == KeyEvent.KEYCODE_DEL;
+    }
+
+    /**
      * Show a Move up / Move down (and optionally Remove) popup anchored
      * at a focused list item. This is the keypad equivalent of the
      * drag-handle reordering and swipe-to-delete that several lists

@@ -396,12 +396,14 @@ public class PeertubeInstanceListFragment extends Fragment {
                 });
                 // FlipPipe: the row itself is the D-pad target. Center
                 // selects the instance; Menu/* offers the move/remove
-                // actions that were drag-handle and swipe only. The
-                // selected instance cannot be removed, same as swipe.
+                // actions that were drag-handle and swipe only, and
+                // Del removes directly. The selected instance cannot
+                // be removed, same as swipe.
                 itemBinding.getRoot().setOnClickListener(view ->
                         itemBinding.selectInstanceRB.setChecked(true));
                 itemBinding.getRoot().setOnKeyListener((view, keyCode, event) -> {
-                    if (!KeyHelper.isContextKey(keyCode, event)) {
+                    final boolean contextKey = KeyHelper.isContextKey(keyCode, event);
+                    if (!contextKey && !KeyHelper.isDeleteKey(keyCode, event)) {
                         return false;
                     }
                     final int currentPosition = getBindingAdapterPosition();
@@ -410,6 +412,13 @@ public class PeertubeInstanceListFragment extends Fragment {
                     }
                     final boolean isSelected = selectedInstance.getUrl()
                             .equals(getItem(currentPosition).getUrl());
+                    if (!contextKey) {
+                        if (isSelected) {
+                            return false;
+                        }
+                        removeItem(currentPosition);
+                        return true;
+                    }
                     KeyHelper.showReorderPopup(view,
                             currentPosition > 0,
                             currentPosition < getItemCount() - 1,
