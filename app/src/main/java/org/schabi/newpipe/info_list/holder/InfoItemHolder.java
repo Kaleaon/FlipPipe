@@ -43,13 +43,36 @@ public abstract class InfoItemHolder extends RecyclerView.ViewHolder {
         // long-click action, performLongClick() returns false and the key
         // falls through to the activity as before.
         itemView.setOnKeyListener((view, keyCode, event) -> {
-            if (event.getAction() == KeyEvent.ACTION_DOWN
-                    && (keyCode == KeyEvent.KEYCODE_MENU
-                    || keyCode == KeyEvent.KEYCODE_STAR)) {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) {
+                return false;
+            }
+            if (keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_STAR) {
                 return view.performLongClick();
+            }
+            // FlipPipe: the soft keys are the flip phone's context keys;
+            // holders may claim them (stream items enqueue). Unclaimed
+            // soft keys fall through to the activity (popup presets).
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                return onSoftKey(true);
+            }
+            if (keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+                return onSoftKey(false);
             }
             return false;
         });
+    }
+
+    /**
+     * FlipPipe soft-key hook for a focused list item.
+     *
+     * @param left {@code true} for the left soft key, {@code false} for
+     *             the right soft key
+     * @return {@code true} if the key was handled; {@code false} lets it
+     *         fall through to the activity
+     */
+    protected boolean onSoftKey(final boolean left) {
+        return false;
     }
 
     public abstract void updateFromItem(InfoItem infoItem,
