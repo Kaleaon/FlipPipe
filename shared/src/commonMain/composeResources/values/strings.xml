@@ -60,7 +60,7 @@
     <string name="night_theme_summary">Select your favorite night theme — %1$s</string>
     <string name="night_theme_available">This option is only available if %1$s is selected for Theme</string>
     <string name="select_night_theme_toast">You can select your favorite night theme below</string>
-    <string name="show_hold_to_append_title">Show "Hold to enqueue" tip</string>
+    <string name="show_hold_to_append_title">Show "Menu/* to enqueue" tip</string>
     <string name="show_hold_to_append_summary">Show tip when pressing the background or the popup button in video "Details:"</string>
     <string name="tablet_mode_title">Tablet mode</string>
     <string name="list_view_mode">List view mode</string>
@@ -358,8 +358,8 @@
     <string name="notification_action_2_title">Third action button</string>
     <string name="notification_action_3_title">Fourth action button</string>
     <string name="notification_action_4_title">Fifth action button</string>
-    <string name="notification_actions_summary">Edit each notification action below by tapping on it. Select up to three of them to be shown in the compact notification by using the checkboxes on the right.</string>
-    <string name="notification_actions_summary_android13">Edit each notification action below by tapping on it. The first three actions (play/pause, previous and next) are set by the system and cannot be customized.</string>
+    <string name="notification_actions_summary">Edit each notification action below by selecting it. Select up to three of them to be shown in the compact notification by using the checkboxes on the right.</string>
+    <string name="notification_actions_summary_android13">Edit each notification action below by selecting it. The first three actions (play/pause, previous and next) are set by the system and cannot be customized.</string>
     <string name="notification_actions_at_most_three">You can select at most three actions to show in the compact notification!</string>
     <string name="notification_action_nothing">Nothing</string>
     <string name="notification_action_previous">Previous</string>
