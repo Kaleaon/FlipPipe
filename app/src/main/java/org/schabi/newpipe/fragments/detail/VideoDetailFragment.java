@@ -2340,34 +2340,52 @@ public final class VideoDetailFragment
 
     /**
      * That's for Android TV support. Move focus from main fragment to the player or back
-     * based on what is currently selected
+     * based on what is currently selected.
      *
-     * @param toMain if true than the main fragment will be focused or the player otherwise
+     * FlipPipe: collapsed and hidden are different focus worlds. Hidden
+     * blocks the whole player sheet. Collapsed (mini player) must keep
+     * the overlay controls D-pad reachable -- they are the only way to
+     * expand the sheet, open the queue or close the player by key --
+     * while blocking the off-screen detail content behind them.
+     * Expanded blocks the invisible overlay (alpha 0, but its buttons
+     * stayed focusable) so focus cannot land on controls nobody can see.
+     *
+     * @param sheetState the new bottom-sheet state
      */
-    private void moveFocusToMainFragment(final boolean toMain) {
+    private void moveFocusToMainFragment(final int sheetState) {
         setupBrightness();
         final ViewGroup mainFragment = requireActivity().findViewById(R.id.fragment_holder);
         // Hamburger button steels a focus even under bottomSheet
         final Toolbar toolbar = requireActivity().findViewById(R.id.toolbar);
         final int afterDescendants = ViewGroup.FOCUS_AFTER_DESCENDANTS;
         final int blockDescendants = ViewGroup.FOCUS_BLOCK_DESCENDANTS;
-        if (toMain) {
-            mainFragment.setDescendantFocusability(afterDescendants);
-            toolbar.setDescendantFocusability(afterDescendants);
-            ((ViewGroup) requireView()).setDescendantFocusability(blockDescendants);
-            // Only focus the mainFragment if the mainFragment (e.g. search-results)
-            // or the toolbar (e.g. Textfield for search) don't have focus.
-            // This was done to fix problems with the keyboard input, see also #7490
-            if (!mainFragment.hasFocus() && !toolbar.hasFocus()) {
-                mainFragment.requestFocus();
-            }
-        } else {
+        if (sheetState == BottomSheetBehavior.STATE_EXPANDED) {
             mainFragment.setDescendantFocusability(blockDescendants);
             toolbar.setDescendantFocusability(blockDescendants);
             ((ViewGroup) requireView()).setDescendantFocusability(afterDescendants);
+            binding.detailMainContent.setDescendantFocusability(afterDescendants);
+            binding.overlayLayout.setDescendantFocusability(blockDescendants);
             // Only focus the player if it not already has focus
-            if (!binding.getRoot().hasFocus()) {
+            if (!binding.detailMainContent.hasFocus()) {
                 binding.detailThumbnailRootLayout.requestFocus();
+            }
+        } else {
+            mainFragment.setDescendantFocusability(afterDescendants);
+            toolbar.setDescendantFocusability(afterDescendants);
+            if (sheetState == BottomSheetBehavior.STATE_COLLAPSED) {
+                ((ViewGroup) requireView()).setDescendantFocusability(afterDescendants);
+                binding.detailMainContent.setDescendantFocusability(blockDescendants);
+                binding.overlayLayout.setDescendantFocusability(afterDescendants);
+            } else {
+                ((ViewGroup) requireView()).setDescendantFocusability(blockDescendants);
+            }
+            // Only focus the mainFragment if the mainFragment (e.g. search-results)
+            // or the toolbar (e.g. Textfield for search) don't have focus,
+            // and focus is not sitting on the mini-player controls.
+            // This was done to fix problems with the keyboard input, see also #7490
+            if (!mainFragment.hasFocus() && !toolbar.hasFocus()
+                    && !binding.overlayLayout.hasFocus()) {
+                mainFragment.requestFocus();
             }
         }
     }
@@ -2425,7 +2443,7 @@ public final class VideoDetailFragment
 
                 switch (newState) {
                     case BottomSheetBehavior.STATE_HIDDEN:
-                        moveFocusToMainFragment(true);
+                        moveFocusToMainFragment(BottomSheetBehavior.STATE_HIDDEN);
                         manageSpaceAtTheBottom(true);
 
                         bottomSheetBehavior.setPeekHeight(0);
@@ -2433,7 +2451,7 @@ public final class VideoDetailFragment
                         cleanUp();
                         break;
                     case BottomSheetBehavior.STATE_EXPANDED:
-                        moveFocusToMainFragment(false);
+                        moveFocusToMainFragment(BottomSheetBehavior.STATE_EXPANDED);
                         manageSpaceAtTheBottom(false);
 
                         bottomSheetBehavior.setPeekHeight(peekHeight);
@@ -2453,7 +2471,7 @@ public final class VideoDetailFragment
                         setOverlayLook(binding.appBarLayout, behavior, 1);
                         break;
                     case BottomSheetBehavior.STATE_COLLAPSED:
-                        moveFocusToMainFragment(true);
+                        moveFocusToMainFragment(BottomSheetBehavior.STATE_COLLAPSED);
                         manageSpaceAtTheBottom(false);
 
                         bottomSheetBehavior.setPeekHeight(peekHeight);
@@ -2491,6 +2509,9 @@ public final class VideoDetailFragment
         };
 
         bottomSheetBehavior.addBottomSheetCallback(bottomSheetCallback);
+        // FlipPipe: apply the focus world for the restored state too;
+        // setState above does not fire the callback when unchanged.
+        moveFocusToMainFragment(bottomSheetState);
 
         // User opened a new page and the player will hide itself
         activity.getSupportFragmentManager().addOnBackStackChangedListener(() -> {
@@ -2544,14 +2565,21 @@ public final class VideoDetailFragment
     }
 
     private void setOverlayElementsClickable(final boolean enable) {
+        // FlipPipe: focusable follows clickable, so the invisible
+        // overlay cannot take D-pad focus while the sheet is expanded.
         binding.overlayThumbnail.setClickable(enable);
         binding.overlayThumbnail.setLongClickable(enable);
+        binding.overlayThumbnail.setFocusable(enable);
         binding.overlayMetadataLayout.setClickable(enable);
         binding.overlayMetadataLayout.setLongClickable(enable);
+        binding.overlayMetadataLayout.setFocusable(enable);
         binding.overlayButtonsLayout.setClickable(enable);
         binding.overlayPlayQueueButton.setClickable(enable);
+        binding.overlayPlayQueueButton.setFocusable(enable);
         binding.overlayPlayPauseButton.setClickable(enable);
+        binding.overlayPlayPauseButton.setFocusable(enable);
         binding.overlayCloseButton.setClickable(enable);
+        binding.overlayCloseButton.setFocusable(enable);
     }
 
     // helpers to check the state of player and playerService
