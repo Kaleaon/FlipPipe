@@ -249,6 +249,13 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                 .setPositiveButton(resources.getString(R.string.ok), null)
                 .show()
             return true
+        } else if (item.itemId == R.id.menu_item_feed_refresh) {
+            // FlipPipe: same reload as pull-to-refresh / the refresh
+            // header, for keypad users who cannot swipe.
+            if (!isRefreshing) {
+                reloadContent()
+            }
+            return true
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
         }

@@ -2,6 +2,15 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- FlipPipe: pull-to-refresh is touch-only, so the feed also
+         refreshes from this toolbar item, reachable by D-pad. -->
+    <item
+        android:id="@+id/menu_item_feed_refresh"
+        android:orderInCategory="1"
+        android:icon="@drawable/ic_refresh"
+        android:title="@string/feed_refresh"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_feed_toggle_played_items"
         android:orderInCategory="2"
