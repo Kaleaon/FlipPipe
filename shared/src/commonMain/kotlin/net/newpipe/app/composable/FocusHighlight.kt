@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,5 +108,24 @@ fun FocusFloatingActionButton(
         ),
         interactionSource = interactionSource,
         content = content
+    )
+}
+
+/**
+ * FlipPipe: [DropdownMenuItem] with visible D-pad focus, for popup menus
+ * opened from the Menu key where the touch ripple never shows.
+ */
+@Composable
+fun FocusDropdownMenuItem(
+    text: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    DropdownMenuItem(
+        text = text,
+        onClick = onClick,
+        modifier = modifier.focusHighlight(interactionSource),
+        interactionSource = interactionSource
     )
 }

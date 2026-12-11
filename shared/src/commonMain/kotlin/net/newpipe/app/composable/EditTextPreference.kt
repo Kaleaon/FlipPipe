@@ -5,13 +5,16 @@
 
 package net.newpipe.app.composable
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -24,8 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
 import net.newpipe.app.preview.ThemePreviewProvider
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.cancel
@@ -74,6 +80,9 @@ fun EditTextPreference(
         // that is cancelled is discarded, like the AndroidX dialog does.
         val textFieldState = rememberTextFieldState(value)
         val focusRequester = remember { FocusRequester() }
+        // FlipPipe: the field's thin focus indicator is easy to miss at
+        // 480x800, so a focused field also gets a border
+        var isFieldFocused by remember { mutableStateOf(false) }
 
         LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
 
@@ -85,7 +94,17 @@ fun EditTextPreference(
                     state = textFieldState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusRequester(focusRequester),
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { isFieldFocused = it.isFocused }
+                        .border(
+                            width = if (isFieldFocused) 2.dp else 0.dp,
+                            color = if (isFieldFocused) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                Color.Transparent
+                            },
+                            shape = RoundedCornerShape(4.dp)
+                        ),
                     lineLimits = TextFieldLineLimits.SingleLine
                 )
             },

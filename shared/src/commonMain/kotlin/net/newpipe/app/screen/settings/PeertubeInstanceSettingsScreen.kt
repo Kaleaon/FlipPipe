@@ -30,7 +30,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -74,6 +74,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.FocusDropdownMenuItem
 import net.newpipe.app.composable.FocusFloatingActionButton
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
@@ -257,6 +258,9 @@ fun PeertubeInstanceSettingsScreenContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+                        // FlipPipe: block touches while adding, but never
+                        // take D-pad focus invisibly
+                        .focusProperties { canFocus = false }
                         .clickable(onClick = {})
                 ) {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -420,7 +424,7 @@ private fun PeertubeInstanceRow(
             )
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                 if (canMoveUp) {
-                    DropdownMenuItem(
+                    FocusDropdownMenuItem(
                         text = { Text(text = stringResource(Res.string.move_up)) },
                         onClick = {
                             showMenu = false
@@ -429,7 +433,7 @@ private fun PeertubeInstanceRow(
                     )
                 }
                 if (canMoveDown) {
-                    DropdownMenuItem(
+                    FocusDropdownMenuItem(
                         text = { Text(text = stringResource(Res.string.move_down)) },
                         onClick = {
                             showMenu = false
@@ -438,7 +442,7 @@ private fun PeertubeInstanceRow(
                     )
                 }
                 if (!selected) {
-                    DropdownMenuItem(
+                    FocusDropdownMenuItem(
                         text = { Text(text = stringResource(Res.string.remove)) },
                         onClick = {
                             showMenu = false
