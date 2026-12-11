@@ -6,14 +6,18 @@ import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
+import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
-
+import java.util.ArrayList;
+import java.util.List;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
@@ -171,13 +175,36 @@ public final class KeyHelper {
     public static boolean enqueuePlaylistOnSoftKey(final Context context,
                                                    final PlaylistInfoItem item,
                                                    final boolean left) {
-        if (item == null
+        if (item == null) {
+            return false;
+        }
+        return enqueuePlaylistOnSoftKey(context, item.getServiceId(), item.getUrl(), left);
+    }
+
+    /**
+     * FlipPipe: same whole-playlist soft-key enqueue for a playlist
+     * known only by service and URL, e.g. a bookmarked remote playlist
+     * in the library.
+     *
+     * @param context   the context to enqueue from
+     * @param serviceId the playlist's service id
+     * @param url       the playlist's URL, or null if none is bound
+     * @param left      {@code true} for the left soft key, {@code false}
+     *                  for the right soft key
+     * @return {@code true} if the playlist fetch was started;
+     *         {@code false} lets the key fall through to the activity
+     */
+    public static boolean enqueuePlaylistOnSoftKey(final Context context,
+                                                   final int serviceId,
+                                                   final String url,
+                                                   final boolean left) {
+        if (url == null
                 || PlayerHolder.getInstance().getType() == PlayerType.POPUP) {
             return false;
         }
         final Context appContext = context.getApplicationContext();
         Toast.makeText(appContext, R.string.enqueuing_playlist, Toast.LENGTH_SHORT).show();
-        ExtractorHelper.getPlaylistInfo(item.getServiceId(), item.getUrl(), false)
+        ExtractorHelper.getPlaylistInfo(serviceId, url, false)
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(info -> {
@@ -189,6 +216,56 @@ public final class KeyHelper {
                         NavigationHelper.enqueueOnPlayer(appContext, queue);
                     } else {
                         NavigationHelper.enqueueNextOnPlayer(appContext, queue);
+                    }
+                }, throwable -> Toast.makeText(appContext,
+                        R.string.playlist_enqueue_failed, Toast.LENGTH_SHORT).show());
+        return true;
+    }
+
+    /**
+     * FlipPipe: soft keys on a focused local playlist in the library
+     * enqueue the whole playlist - left appends it, right inserts it
+     * after the current stream - without opening the playlist first.
+     * Streams are read from the database in playlist order, the same
+     * order the playlist screen's play-all queue uses. While the popup
+     * player is up the soft keys keep their popup position/size job,
+     * so they fall through then.
+     *
+     * @param context    the context to enqueue from
+     * @param playlistId the local playlist's id, or negative if none
+     *                   is bound
+     * @param left       {@code true} for the left soft key,
+     *                   {@code false} for the right soft key
+     * @return {@code true} if the playlist load was started;
+     *         {@code false} lets the key fall through to the activity
+     */
+    public static boolean enqueueLocalPlaylistOnSoftKey(final Context context,
+                                                        final long playlistId,
+                                                        final boolean left) {
+        if (playlistId < 0
+                || PlayerHolder.getInstance().getType() == PlayerType.POPUP) {
+            return false;
+        }
+        final Context appContext = context.getApplicationContext();
+        Toast.makeText(appContext, R.string.enqueuing_playlist, Toast.LENGTH_SHORT).show();
+        new LocalPlaylistManager(NewPipeDatabase.getInstance(appContext))
+                .getPlaylistStreams(playlistId)
+                .firstOrError()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(entries -> {
+                    final List<StreamInfoItem> streams = new ArrayList<>(entries.size());
+                    for (final PlaylistStreamEntry entry : entries) {
+                        streams.add(entry.toStreamInfoItem());
+                    }
+                    if (streams.isEmpty()) {
+                        Toast.makeText(appContext, R.string.playlist_enqueue_failed,
+                                Toast.LENGTH_SHORT).show();
+                    } else if (left) {
+                        NavigationHelper.enqueueOnPlayer(appContext,
+                                new SinglePlayQueue(streams, 0));
+                    } else {
+                        NavigationHelper.enqueueNextOnPlayer(appContext,
+                                new SinglePlayQueue(streams, 0));
                     }
                 }, throwable -> Toast.makeText(appContext,
                         R.string.playlist_enqueue_failed, Toast.LENGTH_SHORT).show());
