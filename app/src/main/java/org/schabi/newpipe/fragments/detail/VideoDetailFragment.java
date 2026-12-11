@@ -2363,7 +2363,10 @@ public final class VideoDetailFragment
             mainFragment.setDescendantFocusability(blockDescendants);
             toolbar.setDescendantFocusability(blockDescendants);
             ((ViewGroup) requireView()).setDescendantFocusability(afterDescendants);
-            binding.detailMainContent.setDescendantFocusability(afterDescendants);
+            // detail_main_content has different view types across layout
+            // variants, so the binding field is a plain View.
+            ((ViewGroup) binding.detailMainContent)
+                    .setDescendantFocusability(afterDescendants);
             binding.overlayLayout.setDescendantFocusability(blockDescendants);
             // Only focus the player if it not already has focus
             if (!binding.detailMainContent.hasFocus()) {
@@ -2374,7 +2377,8 @@ public final class VideoDetailFragment
             toolbar.setDescendantFocusability(afterDescendants);
             if (sheetState == BottomSheetBehavior.STATE_COLLAPSED) {
                 ((ViewGroup) requireView()).setDescendantFocusability(afterDescendants);
-                binding.detailMainContent.setDescendantFocusability(blockDescendants);
+                ((ViewGroup) binding.detailMainContent)
+                        .setDescendantFocusability(blockDescendants);
                 binding.overlayLayout.setDescendantFocusability(afterDescendants);
             } else {
                 ((ViewGroup) requireView()).setDescendantFocusability(blockDescendants);
