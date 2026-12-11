@@ -63,7 +63,7 @@ fun LibraryListItem(modifier: Modifier = Modifier, library: Library, onClick: ()
                 enabled = enabled,
                 onClick = onClick
             ),
-        content = {
+        headlineContent = {
             Column {
                 Text(
                     text = library.name,
