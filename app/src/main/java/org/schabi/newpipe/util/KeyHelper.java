@@ -1,10 +1,15 @@
 package org.schabi.newpipe.util;
 
+import android.content.Context;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.PopupMenu;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.player.PlayerType;
+import org.schabi.newpipe.player.helper.PlayerHolder;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 
 /*
  * KeyHelper.java is part of FlipPipe, a fork of NewPipe.
@@ -98,6 +103,47 @@ public final class KeyHelper {
             }
         });
         popupMenu.show();
+    }
+
+    /**
+     * FlipPipe: soft keys build the music queue from a focused stream
+     * item - left enqueues it, right enqueues it next - without opening
+     * the context dialog for every track. While the popup player is up
+     * the soft keys keep their popup position/size job, so they fall
+     * through then, as they do for non-playable stream types.
+     *
+     * @param context the context to enqueue from
+     * @param item    the focused stream, or null if none is bound
+     * @param left    {@code true} for the left soft key, {@code false}
+     *                for the right soft key
+     * @return {@code true} if the stream was enqueued; {@code false}
+     *         lets the key fall through to the activity
+     */
+    public static boolean enqueueOnSoftKey(final Context context,
+                                           final StreamInfoItem item,
+                                           final boolean left) {
+        if (item == null
+                || PlayerHolder.getInstance().getType() == PlayerType.POPUP) {
+            return false;
+        }
+        switch (item.getStreamType()) {
+            case AUDIO_STREAM:
+            case VIDEO_STREAM:
+            case LIVE_STREAM:
+            case AUDIO_LIVE_STREAM:
+            case POST_LIVE_STREAM:
+            case POST_LIVE_AUDIO_STREAM:
+                break;
+            case NONE:
+            default:
+                return false;
+        }
+        if (left) {
+            NavigationHelper.enqueueOnPlayer(context, new SinglePlayQueue(item));
+        } else {
+            NavigationHelper.enqueueNextOnPlayer(context, new SinglePlayQueue(item));
+        }
+        return true;
     }
 
     /**

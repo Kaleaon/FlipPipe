@@ -1,5 +1,6 @@
 package org.schabi.newpipe.local.holder;
 
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -39,8 +40,36 @@ public abstract class LocalItemHolder extends RecyclerView.ViewHolder {
                            final ViewGroup parent) {
         super(LayoutInflater.from(itemBuilder.getContext()).inflate(layoutId, parent, false));
         this.itemBuilder = itemBuilder;
-        // FlipPipe: Menu/* on a focused local item runs its long-press action.
-        KeyHelper.installLongClickKey(itemView);
+        // FlipPipe: Menu/* on a focused local item runs its long-press
+        // action; the soft keys are offered to the holder (local stream
+        // items enqueue) and fall through unclaimed.
+        itemView.setOnKeyListener((view, keyCode, event) -> {
+            if (KeyHelper.isContextKey(keyCode, event)) {
+                return view.performLongClick();
+            }
+            if (event.getAction() != KeyEvent.ACTION_DOWN) {
+                return false;
+            }
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                return onSoftKey(true);
+            }
+            if (keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+                return onSoftKey(false);
+            }
+            return false;
+        });
+    }
+
+    /**
+     * FlipPipe soft-key hook for a focused local item.
+     *
+     * @param left {@code true} for the left soft key, {@code false} for
+     *             the right soft key
+     * @return {@code true} if the key was handled; {@code false} lets it
+     *         fall through to the activity
+     */
+    protected boolean onSoftKey(final boolean left) {
+        return false;
     }
 
     public abstract void updateFromItem(LocalItem item, HistoryRecordManager historyRecordManager,

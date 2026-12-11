@@ -14,12 +14,9 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.info_list.InfoItemBuilder;
 import org.schabi.newpipe.ktx.ViewUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
-import org.schabi.newpipe.player.PlayerType;
-import org.schabi.newpipe.player.helper.PlayerHolder;
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
-import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.image.CoilHelper;
 import org.schabi.newpipe.views.AnimatedProgressBar;
@@ -146,35 +143,7 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
 
     @Override
     protected boolean onSoftKey(final boolean left) {
-        // FlipPipe: left soft key enqueues the focused stream, right
-        // soft key enqueues it next - building a music queue from a
-        // list without opening the context dialog for every track.
-        // While the popup player is up the soft keys keep their popup
-        // position/size job, so they fall through then.
-        if (currentItem == null
-                || PlayerHolder.getInstance().getType() == PlayerType.POPUP) {
-            return false;
-        }
-        switch (currentItem.getStreamType()) {
-            case AUDIO_STREAM:
-            case VIDEO_STREAM:
-            case LIVE_STREAM:
-            case AUDIO_LIVE_STREAM:
-            case POST_LIVE_STREAM:
-            case POST_LIVE_AUDIO_STREAM:
-                break;
-            case NONE:
-            default:
-                return false;
-        }
-        if (left) {
-            NavigationHelper.enqueueOnPlayer(itemBuilder.getContext(),
-                    new SinglePlayQueue(currentItem));
-        } else {
-            NavigationHelper.enqueueNextOnPlayer(itemBuilder.getContext(),
-                    new SinglePlayQueue(currentItem));
-        }
-        return true;
+        return KeyHelper.enqueueOnSoftKey(itemBuilder.getContext(), currentItem, left);
     }
 
     private void enableLongClick(final StreamInfoItem item) {
