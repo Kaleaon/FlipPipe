@@ -51,7 +51,7 @@ class ChannelItem(
             // FlipPipe: Menu/* runs the long-press action; soft keys
             // enqueue the channel's latest streams (left appends,
             // right inserts next), like channel items elsewhere.
-            KeyHelper.installChannelKeys(viewHolder.root, infoItem)
+            KeyHelper.installChannelKeys(viewHolder.root, infoItem) { delete(infoItem) }
         }
     }
 

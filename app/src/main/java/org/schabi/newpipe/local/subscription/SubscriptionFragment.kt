@@ -331,6 +331,21 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         )
 
         override fun held(selectedItem: ChannelInfoItem) = showLongTapDialog(selectedItem)
+
+        // FlipPipe: Del asks before unsubscribing; the long-press
+        // dialog deletes outright with no undo, so a stray key press
+        // must not do the same.
+        override fun delete(selectedItem: ChannelInfoItem): Boolean {
+            AlertDialog.Builder(requireContext())
+                .setTitle(selectedItem.name)
+                .setMessage(R.string.unsubscribe)
+                .setPositiveButton(R.string.unsubscribe) { _, _ ->
+                    deleteChannel(selectedItem)
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            return true
+        }
     }
 
     override fun handleResult(result: SubscriptionState) {

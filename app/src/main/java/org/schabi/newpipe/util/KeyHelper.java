@@ -22,6 +22,7 @@ import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
@@ -374,11 +375,14 @@ public final class KeyHelper {
      * any soft-key handling and vice versa. While the popup player is
      * up the soft keys fall through to it, as elsewhere.
      *
-     * @param view the focused channel row
-     * @param item the channel bound to the row
+     * @param view     the focused channel row
+     * @param item     the channel bound to the row
+     * @param onDelete run on Del, returning whether it was handled,
+     *                 or null when the surface offers no delete action
      */
     public static void installChannelKeys(final View view,
-                                          final ChannelInfoItem item) {
+                                          final ChannelInfoItem item,
+                                          final BooleanSupplier onDelete) {
         view.setOnKeyListener((v, keyCode, event) -> {
             if (isContextKey(keyCode, event)) {
                 return v.performLongClick();
@@ -390,6 +394,11 @@ public final class KeyHelper {
             if (event.getAction() == KeyEvent.ACTION_DOWN
                     && keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
                 return enqueueChannelOnSoftKey(v.getContext(), item, false);
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && keyCode == KeyEvent.KEYCODE_DEL
+                    && onDelete != null) {
+                return onDelete.getAsBoolean();
             }
             return false;
         });

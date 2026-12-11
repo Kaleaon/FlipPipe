@@ -155,6 +155,20 @@ public class StatisticsPlaylistFragment
                     showInfoItemDialog((StreamStatisticsEntry) selectedItem);
                 }
             }
+
+            @Override
+            public boolean delete(final LocalItem selectedItem) {
+                // FlipPipe: Del deletes the focused history entry via
+                // the same path as the held/Menu dialog Delete entry.
+                if (selectedItem instanceof StreamStatisticsEntry) {
+                    final int index = itemListAdapter.getItemsList().indexOf(selectedItem);
+                    if (index >= 0) {
+                        deleteEntry(index);
+                        return true;
+                    }
+                }
+                return false;
+            }
         });
     }
 
