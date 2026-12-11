@@ -1,12 +1,15 @@
 package org.schabi.newpipe.util;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
 import android.widget.Toast;
+
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 
@@ -139,11 +142,16 @@ public final class KeyHelper {
             return;
         }
         action.setFocusable(true);
+        final Context context = action.getContext();
         final TypedValue selector = new TypedValue();
-        if (action.getContext().getTheme()
+        if (context.getTheme()
                 .resolveAttribute(R.attr.focused_selector, selector, true)
                 && selector.resourceId != 0) {
-            action.setForegroundResource(selector.resourceId);
+            final Drawable foreground = ContextCompat.getDrawable(
+                    context, selector.resourceId);
+            if (foreground != null) {
+                action.setForeground(foreground.mutate());
+            }
         }
         action.post(action::requestFocus);
     }
