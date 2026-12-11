@@ -457,6 +457,8 @@
     <string name="enqueued_next">Enqueued next</string>
     <string name="enqueuing_playlist">Enqueuing playlist…</string>
     <string name="playlist_enqueue_failed">Could not load playlist to enqueue</string>
+    <string name="enqueuing_channel">Enqueuing channel…</string>
+    <string name="channel_enqueue_failed">Could not load channel to enqueue</string>
     <string name="start_here_on_background">Start playing in the background</string>
     <string name="start_here_on_popup">Start playing in a popup</string>
     <string name="loading_stream_details">Loading stream details…</string>

@@ -9,6 +9,10 @@ import android.widget.Toast;
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
+import org.schabi.newpipe.extractor.InfoItem;
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs;
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
@@ -19,6 +23,7 @@ import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import java.util.ArrayList;
 import java.util.List;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /*
@@ -270,6 +275,77 @@ public final class KeyHelper {
                 }, throwable -> Toast.makeText(appContext,
                         R.string.playlist_enqueue_failed, Toast.LENGTH_SHORT).show());
         return true;
+    }
+
+    /**
+     * FlipPipe: soft keys on a focused channel item enqueue the
+     * channel's latest streams - left appends them, right inserts them
+     * after the current stream - without opening the channel first.
+     * The channel's streams tab (tracks preferred over videos, shorts
+     * last) is fetched and its first page of streams is enqueued.
+     * While the popup player is up the soft keys keep their popup
+     * position/size job, so they fall through then.
+     *
+     * @param context the context to enqueue from
+     * @param item    the focused channel, or null if none is bound
+     * @param left    {@code true} for the left soft key, {@code false}
+     *                for the right soft key
+     * @return {@code true} if the channel fetch was started;
+     *         {@code false} lets the key fall through to the activity
+     */
+    public static boolean enqueueChannelOnSoftKey(final Context context,
+                                                  final ChannelInfoItem item,
+                                                  final boolean left) {
+        if (item == null
+                || PlayerHolder.getInstance().getType() == PlayerType.POPUP) {
+            return false;
+        }
+        final Context appContext = context.getApplicationContext();
+        Toast.makeText(appContext, R.string.enqueuing_channel, Toast.LENGTH_SHORT).show();
+        ExtractorHelper.getChannelInfo(item.getServiceId(), item.getUrl(), false)
+                .flatMap(info -> {
+                    final ListLinkHandler tab = pickChannelStreamsTab(info.getTabs());
+                    if (tab == null) {
+                        return Single.error(new IllegalStateException("no streams tab"));
+                    }
+                    return ExtractorHelper.getChannelTab(item.getServiceId(), tab, false);
+                })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(tabInfo -> {
+                    final List<StreamInfoItem> streams = new ArrayList<>();
+                    for (final InfoItem related : tabInfo.getRelatedItems()) {
+                        if (related instanceof StreamInfoItem) {
+                            streams.add((StreamInfoItem) related);
+                        }
+                    }
+                    if (streams.isEmpty()) {
+                        Toast.makeText(appContext, R.string.channel_enqueue_failed,
+                                Toast.LENGTH_SHORT).show();
+                    } else if (left) {
+                        NavigationHelper.enqueueOnPlayer(appContext,
+                                new SinglePlayQueue(streams, 0));
+                    } else {
+                        NavigationHelper.enqueueNextOnPlayer(appContext,
+                                new SinglePlayQueue(streams, 0));
+                    }
+                }, throwable -> Toast.makeText(appContext,
+                        R.string.channel_enqueue_failed, Toast.LENGTH_SHORT).show());
+        return true;
+    }
+
+    private static ListLinkHandler pickChannelStreamsTab(final List<ListLinkHandler> tabs) {
+        final String[] preferred = {ChannelTabs.TRACKS, ChannelTabs.VIDEOS,
+                ChannelTabs.PODCASTS, ChannelTabs.COURSES, ChannelTabs.LIKES,
+                ChannelTabs.LIVESTREAMS, ChannelTabs.SHORTS};
+        for (final String wanted : preferred) {
+            for (final ListLinkHandler tab : tabs) {
+                if (tab.getContentFilters().contains(wanted)) {
+                    return tab;
+                }
+            }
+        }
+        return null;
     }
 
     /**
