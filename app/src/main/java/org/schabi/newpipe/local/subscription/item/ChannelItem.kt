@@ -48,8 +48,10 @@ class ChannelItem(
                 held(infoItem)
                 true
             }
-            // FlipPipe: Menu/* on a focused channel runs its long-press action.
-            KeyHelper.installLongClickKey(viewHolder.root)
+            // FlipPipe: Menu/* runs the long-press action; soft keys
+            // enqueue the channel's latest streams (left appends,
+            // right inserts next), like channel items elsewhere.
+            KeyHelper.installChannelKeys(viewHolder.root, infoItem)
         }
     }
 

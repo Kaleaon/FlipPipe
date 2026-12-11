@@ -365,4 +365,33 @@ public final class KeyHelper {
             });
         }
     }
+
+    /**
+     * FlipPipe: Menu/* long-press plus soft-key channel enqueue on one
+     * focused channel row, for surfaces (subscriptions) whose holder
+     * has no soft-key hook of its own. A single key listener carries
+     * both, since installing the long-press key alone would replace
+     * any soft-key handling and vice versa. While the popup player is
+     * up the soft keys fall through to it, as elsewhere.
+     *
+     * @param view the focused channel row
+     * @param item the channel bound to the row
+     */
+    public static void installChannelKeys(final View view,
+                                          final ChannelInfoItem item) {
+        view.setOnKeyListener((v, keyCode, event) -> {
+            if (isContextKey(keyCode, event)) {
+                return v.performLongClick();
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                return enqueueChannelOnSoftKey(v.getContext(), item, true);
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+                return enqueueChannelOnSoftKey(v.getContext(), item, false);
+            }
+            return false;
+        });
+    }
 }
