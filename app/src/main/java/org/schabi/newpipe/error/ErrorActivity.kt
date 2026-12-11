@@ -27,6 +27,7 @@ import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.ThemeHelper
 import org.schabi.newpipe.util.external_communication.ShareUtils
 import org.schabi.newpipe.util.text.setTextWithLinks
+import org.schabi.newpipe.views.FocusOverlayView
 
 /**
  * This activity is used to show error details and allow reporting them in various ways.
@@ -73,6 +74,10 @@ class ErrorActivity : AppCompatActivity() {
 
         binding = ActivityErrorBinding.inflate(layoutInflater)
         setContentView(binding.getRoot())
+
+        // FlipPipe: visible D-pad focus on the report buttons and
+        // comment box; this screen never got the focus overlay
+        FocusOverlayView.setupFocusObserver(this)
 
         setSupportActionBar(binding.toolbarLayout.toolbar)
         supportActionBar?.apply {

@@ -26,6 +26,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ActivityRecaptchaBinding;
 import org.schabi.newpipe.extractor.utils.Utils;
 import org.schabi.newpipe.util.ThemeHelper;
+import org.schabi.newpipe.views.FocusOverlayView;
 
 /*
  * Created by beneth <bmauduit@beneth.fr> on 06.12.16.
@@ -73,6 +74,10 @@ public class ReCaptchaActivity extends AppCompatActivity {
 
         recaptchaBinding = ActivityRecaptchaBinding.inflate(getLayoutInflater());
         setContentView(recaptchaBinding.getRoot());
+
+        // FlipPipe: visible D-pad focus for the toolbar/WebView;
+        // this screen never got the focus overlay
+        FocusOverlayView.setupFocusObserver(this);
         setSupportActionBar(recaptchaBinding.toolbar);
 
         final String url = sanitizeRecaptchaUrl(getIntent().getStringExtra(RECAPTCHA_URL_EXTRA));

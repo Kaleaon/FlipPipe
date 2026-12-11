@@ -21,6 +21,7 @@ import com.nononsenseapps.filepicker.AbstractFilePickerFragment;
 import com.nononsenseapps.filepicker.FilePickerFragment;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.io.File;
 
@@ -42,6 +43,10 @@ public class FilePickerActivityHelper extends com.nononsenseapps.filepicker.File
             this.setTheme(R.style.FilePickerThemeDark);
         }
         super.onCreate(savedInstanceState);
+
+        // FlipPipe: visible D-pad focus beyond the row foregrounds;
+        // the picker activity never got the focus overlay
+        FocusOverlayView.setupFocusObserver(this);
     }
 
     @Override
