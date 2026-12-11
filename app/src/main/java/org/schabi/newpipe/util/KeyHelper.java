@@ -155,7 +155,20 @@ public final class KeyHelper {
      * @param view the view whose focus should be visible
      */
     public static void applyFocusForeground(final View view) {
-        final Context context = view.getContext();
+        applyFocusForeground(view, view.getContext());
+    }
+
+    /**
+     * As {@link #applyFocusForeground(View)}, but resolving the
+     * selector from another context's theme. For views inflated under
+     * a library theme that does not define focused_selector (the
+     * description tag chips use a Material bridge theme), where
+     * resolving from the view's own context would find nothing.
+     *
+     * @param view    the view whose focus should be visible
+     * @param context the context whose theme defines focused_selector
+     */
+    public static void applyFocusForeground(final View view, final Context context) {
         final TypedValue selector = new TypedValue();
         if (context.getTheme()
                 .resolveAttribute(R.attr.focused_selector, selector, true)

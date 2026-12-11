@@ -258,7 +258,10 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
                 chip.setOnClickListener(this::onTagClick);
                 chip.setOnLongClickListener(this::onTagLongClick);
                 // FlipPipe: tag chips must take D-pad focus; Menu/* copies the tag.
+                // The chip's Material bridge theme has no focused_selector,
+                // so resolve the focus foreground from the app theme.
                 chip.setFocusable(true);
+                KeyHelper.applyFocusForeground(chip, requireContext());
                 KeyHelper.installLongClickKey(chip);
                 itemBinding.metadataTagsChips.addView(chip);
             });
