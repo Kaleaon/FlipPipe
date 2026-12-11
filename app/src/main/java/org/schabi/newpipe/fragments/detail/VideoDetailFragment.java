@@ -736,6 +736,28 @@ public final class VideoDetailFragment
                 return true;
             }
         }
+        // FlipPipe: with the sheet expanded, the soft keys act on the
+        // current stream - left adds it to a playlist, right opens the
+        // download dialog - the same actions as the detail control row,
+        // without a D-pad walk to reach them. While browsing they stay
+        // with the focused item (enqueue) and the popup player keeps
+        // its own soft-key presets, so both are excluded here.
+        if ((keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                || keyCode == KeyEvent.KEYCODE_SOFT_RIGHT)
+                && binding != null
+                && bottomSheetBehavior != null
+                && bottomSheetBehavior.getState()
+                        == BottomSheetBehavior.STATE_EXPANDED
+                && !player.UIs().get(VideoPlayerUi.class)
+                        .filter(ui -> ui instanceof PopupPlayerUi).isPresent()) {
+            final View control = keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                    ? binding.detailControlsPlaylistAppend
+                    : binding.detailControlsDownload;
+            if (control.getVisibility() == View.VISIBLE) {
+                return control.performClick();
+            }
+            return false;
+        }
         return player.UIs().get(VideoPlayerUi.class)
                 .map(playerUi -> playerUi.onKeyDown(keyCode))
                 // FlipPipe: the background (audio) player has no
