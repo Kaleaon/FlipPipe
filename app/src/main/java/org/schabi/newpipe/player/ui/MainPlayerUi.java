@@ -913,14 +913,28 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             }
             return true;
         }
-        // FlipPipe: fullscreen brightness was swipe-only (the gesture
-        // listener). # cycles it in steps, ending back at the system
-        // level; # opens search while browsing, so it is free here.
-        // The level is saved like the gesture saves it, and restored
-        // on re-entering fullscreen.
-        if (keyCode == KeyEvent.KEYCODE_POUND && isFullscreen) {
-            cycleBrightness();
-            return true;
+        // FlipPipe: # is the fullscreen key while the sheet is
+        // expanded (# opens search while browsing, so it is free
+        // here). Entering fullscreen otherwise needs rotating the
+        // phone or the screen-rotation button, which is only shown
+        // when orientation is locked, the video is vertical, or on
+        // tablets - none of which a flip phone can rely on. This
+        // enters portrait fullscreen directly, keypad still upright;
+        // Back exits, as before. Once fullscreen, # cycles the
+        // brightness instead (was swipe-only via the gesture
+        // listener), in steps ending back at the system level; the
+        // level is saved like the gesture saves it, and restored on
+        // re-entering fullscreen.
+        if (keyCode == KeyEvent.KEYCODE_POUND
+                && !isAnyListViewOpen() && !isSomePopupMenuVisible) {
+            if (isFullscreen) {
+                cycleBrightness();
+                return true;
+            }
+            if (!player.isAudioOnly()) {
+                toggleFullscreen();
+                return true;
+            }
         }
         // FlipPipe: * cycles the video resize mode (FIT/FILL/ZOOM) while
         // the sheet is expanded, the key equivalent of tapping the
