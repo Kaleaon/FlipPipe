@@ -1,6 +1,7 @@
 package org.schabi.newpipe.util;
 
 import android.content.Context;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -43,6 +44,8 @@ public class FilePickerActivityHelper extends com.nononsenseapps.filepicker.File
             this.setTheme(R.style.FilePickerThemeDark);
         }
         super.onCreate(savedInstanceState);
+        // FlipPipe: volume keys always drive the music stream here.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         // FlipPipe: visible D-pad focus beyond the row foregrounds;
         // the picker activity never got the focus overlay

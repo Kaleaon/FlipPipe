@@ -7,6 +7,7 @@ package org.schabi.newpipe.error
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -68,6 +69,8 @@ class ErrorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // FlipPipe: volume keys always drive the music stream here.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC)
 
         ThemeHelper.setDayNightMode(this)
         ThemeHelper.setTheme(this)
