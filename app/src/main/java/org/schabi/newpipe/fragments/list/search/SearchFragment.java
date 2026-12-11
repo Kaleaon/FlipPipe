@@ -13,6 +13,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.Html;
 import android.text.Layout;
@@ -33,6 +34,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -174,6 +176,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private View searchClear;
 
     private boolean suggestionsPanelVisible = false;
+
+    // FlipPipe multi-tap fallback state (see onSearchKey).
+    private static final String[] MULTI_TAP = {
+        " 0", ".,?!1", "abc2", "def3", "ghi4",
+        "jkl5", "mno6", "pqrs7", "tuv8", "wxyz9"
+    };
+    private int multiTapKey = -1;
+    private int multiTapIndex = 0;
+    private long multiTapTime = 0;
 
     /*////////////////////////////////////////////////////////////////////////*/
 
@@ -586,6 +597,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             showKeyboardSearch();
         });
 
+        searchEditText.setOnKeyListener((v, keyCode, event) -> onSearchKey(keyCode, event));
+
         searchEditText.setOnFocusChangeListener((final View v, final boolean hasFocus) -> {
             if (DEBUG) {
                 Log.d(TAG, "onFocusChange() called with: "
@@ -677,6 +690,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         searchClear.setOnClickListener(null);
         searchClear.setOnLongClickListener(null);
         searchEditText.setOnClickListener(null);
+        searchEditText.setOnKeyListener(null);
         searchEditText.setOnFocusChangeListener(null);
         searchEditText.setOnEditorActionListener(null);
 
@@ -704,22 +718,87 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 AnimationType.LIGHT_SLIDE_AND_ALPHA);
     }
 
+    /**
+     * FlipPipe multi-tap fallback. When a keypad IME (TT9) is active it
+     * consumes digit keys before the app sees them, so this only runs
+     * when no IME claimed the key - exactly the failure Joe hit on the
+     * Schok, where search typed digits only. Repeated presses of a key
+     * cycle its letters (2 = a/b/c/2, 0 = space/0, 1 = punctuation/1);
+     * a pause or a different key commits the character. Search is
+     * case-insensitive, so no caps handling is needed.
+     */
+    private boolean onSearchKey(final int keyCode, final KeyEvent event) {
+        final int digit;
+        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+            digit = keyCode - KeyEvent.KEYCODE_0;
+        } else if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0
+                && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
+            digit = keyCode - KeyEvent.KEYCODE_NUMPAD_0;
+        } else {
+            multiTapKey = -1;
+            return false;
+        }
+        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+            return true;
+        }
+        final Editable text = searchEditText.getText();
+        final int end = text.length();
+        final long now = SystemClock.uptimeMillis();
+        final String cycle = MULTI_TAP[digit];
+        if (digit == multiTapKey && now - multiTapTime < 1000
+                && searchEditText.getSelectionStart() == end && end > 0) {
+            multiTapIndex = (multiTapIndex + 1) % cycle.length();
+            text.replace(end - 1, end, String.valueOf(cycle.charAt(multiTapIndex)));
+        } else {
+            multiTapIndex = 0;
+            text.insert(searchEditText.getSelectionStart(),
+                    String.valueOf(cycle.charAt(0)));
+        }
+        multiTapKey = digit;
+        multiTapTime = now;
+        searchEditText.setSelection(text.length());
+        return true;
+    }
+
     private void showKeyboardSearch() {
         if (DEBUG) {
             Log.d(TAG, "showKeyboardSearch() called");
         }
-        // FlipPipe: showing the keyboard is not enough on a keypad phone -
-        // the field itself must hold focus or T9/keypad input goes to
-        // whatever list item had focus before search opened.
-        searchEditText.requestFocus();
-        new SoftwareKeyboardControllerCompat(searchEditText).show();
+        // FlipPipe: a flip phone's keypad counts as a hardware keyboard,
+        // so Android suppresses implicit soft-IME show requests and the
+        // T9 IME never activates - digit keys then reach the field raw
+        // and search types numbers only (Joe's Schok report). Post until
+        // the field is attached, focus it, and force the IME show.
+        searchEditText.post(() -> {
+            if (searchEditText == null) {
+                return;
+            }
+            searchEditText.requestFocus();
+            final Context context = getContext();
+            if (context == null) {
+                new SoftwareKeyboardControllerCompat(searchEditText).show();
+                return;
+            }
+            final InputMethodManager imm = (InputMethodManager)
+                    context.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(searchEditText, InputMethodManager.SHOW_FORCED);
+            }
+        });
     }
 
     private void hideKeyboardSearch() {
         if (DEBUG) {
             Log.d(TAG, "hideKeyboardSearch() called");
         }
-        new SoftwareKeyboardControllerCompat(searchEditText).hide();
+        final Context context = getContext();
+        final InputMethodManager imm = context == null ? null : (InputMethodManager)
+                context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null && searchEditText.getWindowToken() != null) {
+            imm.hideSoftInputFromWindow(searchEditText.getWindowToken(), 0);
+        } else {
+            new SoftwareKeyboardControllerCompat(searchEditText).hide();
+        }
         searchEditText.clearFocus();
     }
 

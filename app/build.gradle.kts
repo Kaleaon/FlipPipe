@@ -57,6 +57,20 @@ configure<ApplicationExtension> {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // FlipPipe: shared debug keystore committed in the repo root so
+        // every CI runner signs with the SAME key and updates install
+        // over the previous build (1.0.0 used a per-runner ephemeral
+        // key, forcing a one-time uninstall before 1.0.1). Standard
+        // public debug credentials - this is not a release secret.
+        getByName("debug") {
+            storeFile = file("../debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
             isDebuggable = true

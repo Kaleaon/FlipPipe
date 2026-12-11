@@ -497,7 +497,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
         if (searchLayoutBinding.toolbarSearchEditText.requestFocus()) {
             inputMethodManager.showSoftInput(
                 searchLayoutBinding.toolbarSearchEditText,
-                InputMethodManager.SHOW_IMPLICIT
+                InputMethodManager.SHOW_FORCED // FlipPipe: implicit show is suppressed on keypad phones
             )
         }
     }
@@ -514,7 +514,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
         if (feedGroupCreateBinding.groupNameInput.requestFocus()) {
             inputMethodManager.showSoftInput(
                 feedGroupCreateBinding.groupNameInput,
-                InputMethodManager.SHOW_IMPLICIT
+                InputMethodManager.SHOW_FORCED // FlipPipe: implicit show is suppressed on keypad phones
             )
         }
     }

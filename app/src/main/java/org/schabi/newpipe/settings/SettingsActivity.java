@@ -220,10 +220,7 @@ public class SettingsActivity extends AppCompatActivity implements
 
         // FlipPipe: Center on the focused field summons the keypad IME
         // again after navigating down to the results.
-        searchEditText.setOnClickListener(ev -> {
-            searchEditText.requestFocus();
-            new SoftwareKeyboardControllerCompat(searchEditText).show();
-        });
+        searchEditText.setOnClickListener(ev -> showSearchKeyboard());
 
         ensureSearchRepresentsApplicationState();
 
@@ -267,6 +264,22 @@ public class SettingsActivity extends AppCompatActivity implements
      * Some features are e.g. only available for debug builds, these should not
      * be found when searching inside a release.
      */
+    // FlipPipe: a flip phone keypad counts as a hardware keyboard, so
+    // implicit soft-IME shows are suppressed and T9 never activates;
+    // post until attached, focus the field, and force the show.
+    private void showSearchKeyboard() {
+        searchEditText.post(() -> {
+            searchEditText.requestFocus();
+            final android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager)
+                            getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(searchEditText,
+                        android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+            }
+        });
+    }
+
     private void ensureSearchRepresentsApplicationState() {
         // Check if the update settings are available
         if (!ReleaseVersionUtil.INSTANCE.isReleaseApk()) {
@@ -324,8 +337,7 @@ public class SettingsActivity extends AppCompatActivity implements
 
             // FlipPipe: the field must hold focus or keypad input goes
             // to whatever settings row had it before search opened.
-            searchEditText.requestFocus();
-            keyboardController.show();
+            showSearchKeyboard();
         } else if (searchFragment != null) {
             hideSearchFragment();
             getSupportFragmentManager()
