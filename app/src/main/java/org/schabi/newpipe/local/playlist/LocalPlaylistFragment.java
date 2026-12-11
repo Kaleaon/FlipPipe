@@ -711,6 +711,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     StreamDialogDefaultEntry.DELETE
             );
 
+            // FlipPipe: reordering was drag-handle only; offer Move
+            // up/down in this dialog (reached via Menu/*) instead.
+            final int itemIndex = itemListAdapter.getItemsList().indexOf(item);
+            final int itemCount = itemListAdapter.getItemsList().size();
+            if (itemIndex > 0) {
+                dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_UP);
+            }
+            if (itemIndex >= 0 && itemIndex < itemCount - 1) {
+                dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_DOWN);
+            }
+
             // set custom actions
             // all entries modified below have already been added within the builder
             dialogBuilder
@@ -726,10 +737,35 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     .setAction(
                             StreamDialogDefaultEntry.DELETE,
                             (f, i) -> deleteItem(item))
+                    .setAction(
+                            StreamDialogDefaultEntry.MOVE_UP,
+                            (f, i) -> moveItemBy(item, -1))
+                    .setAction(
+                            StreamDialogDefaultEntry.MOVE_DOWN,
+                            (f, i) -> moveItemBy(item, 1))
                     .create()
                     .show();
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
+        }
+    }
+
+    /**
+     * FlipPipe: move a stream one position in the playlist, using the
+     * same swap and save path as drag reordering.
+     *
+     * @param item  the stream to move
+     * @param delta -1 to move up, 1 to move down
+     */
+    private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
+        if (itemListAdapter == null) {
+            return;
+        }
+        final int index = itemListAdapter.getItemsList().indexOf(item);
+        if (index >= 0 && itemListAdapter.moveItem(index, index + delta)
+                && debounceSaver != null) {
+            debounceSaver.setHasChangesToSave();
+            saveImmediate();
         }
     }
 
