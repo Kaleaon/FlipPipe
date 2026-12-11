@@ -1062,6 +1062,11 @@ public class MainActivity extends AppCompatActivity {
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
             case KeyEvent.KEYCODE_MEDIA_NEXT:
+            // FlipPipe: * (expand popup to main player) and Del (close
+            // popup) ride the same forwarding; only PopupPlayerUi acts
+            // on them, other player UIs let them fall through.
+            case KeyEvent.KEYCODE_STAR:
+            case KeyEvent.KEYCODE_DEL:
                 return true;
             default:
                 return false;

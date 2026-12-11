@@ -17,6 +17,7 @@ import android.os.Build;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -41,6 +42,7 @@ import org.schabi.newpipe.player.gesture.BasePlayerGestureListener;
 import org.schabi.newpipe.player.gesture.PopupPlayerGestureListener;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.NavigationHelper;
 
 public final class PopupPlayerUi extends VideoPlayerUi {
     private static final String TAG = PopupPlayerUi.class.getSimpleName();
@@ -437,6 +439,29 @@ public final class PopupPlayerUi extends VideoPlayerUi {
     protected void setupSubtitleView(final float captionScale) {
         binding.subtitleView.setFractionalTextSize(
                 SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * captionScale);
+    }
+
+    @Override
+    public boolean onKeyDown(final int keyCode) {
+        // FlipPipe: the popup window is not focusable, so keys land on the
+        // activity underneath; MainActivity forwards these two while the
+        // sheet is collapsed/hidden. They are the key equivalents of the
+        // popup's touch-only actions: * expands to the main player (the
+        // fullscreen button), Del closes the popup (drag-to-close).
+        // Focused views claim * / Del first (context action, text entry,
+        // history deletion), so this only fires when nothing else did.
+        if (keyCode == KeyEvent.KEYCODE_STAR) {
+            if (player.getPlayQueue() != null) {
+                player.setRecovery();
+                NavigationHelper.playOnMainPlayer(context, player.getPlayQueue(), true);
+            }
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DEL) {
+            closePopup();
+            return true;
+        }
+        return super.onKeyDown(keyCode);
     }
 
     @Override
