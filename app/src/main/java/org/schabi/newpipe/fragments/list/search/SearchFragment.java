@@ -74,7 +74,6 @@ import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
@@ -579,9 +578,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             if ((showLocalSuggestions || showRemoteSuggestions) && !isErrorPanelVisible()) {
                 showSuggestionsPanel();
             }
-            if (DeviceUtils.isTv(getContext())) {
-                showKeyboardSearch();
-            }
+            // FlipPipe: upstream only summoned the keyboard on TV, where
+            // there is no touch to tap the field with. A flip phone is
+            // the same: Center on the focused field must bring up the
+            // keypad IME, or there is no way back into text entry after
+            // navigating down to the suggestions.
+            showKeyboardSearch();
         });
 
         searchEditText.setOnFocusChangeListener((final View v, final boolean hasFocus) -> {

@@ -218,6 +218,13 @@ public class SettingsActivity extends AppCompatActivity implements
         searchContainer.findViewById(R.id.toolbar_search_clear)
                 .setOnClickListener(ev -> resetSearchText());
 
+        // FlipPipe: Center on the focused field summons the keypad IME
+        // again after navigating down to the results.
+        searchEditText.setOnClickListener(ev -> {
+            searchEditText.requestFocus();
+            new SoftwareKeyboardControllerCompat(searchEditText).show();
+        });
+
         ensureSearchRepresentsApplicationState();
 
         // Build search configuration using SettingsResourceRegistry
@@ -315,6 +322,9 @@ public class SettingsActivity extends AppCompatActivity implements
                     .addToBackStack(PreferenceSearchFragment.NAME)
                     .commit();
 
+            // FlipPipe: the field must hold focus or keypad input goes
+            // to whatever settings row had it before search opened.
+            searchEditText.requestFocus();
             keyboardController.show();
         } else if (searchFragment != null) {
             hideSearchFragment();
