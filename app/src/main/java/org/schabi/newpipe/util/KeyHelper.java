@@ -1,11 +1,14 @@
 package org.schabi.newpipe.util;
 
 import android.content.Context;
+import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
 import android.widget.Toast;
+
+import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
@@ -117,6 +120,32 @@ public final class KeyHelper {
      */
     public static void installKeyboardOnClick(final View field) {
         field.setOnClickListener(v -> showKeyboardForced(field));
+    }
+
+    /**
+     * Put D-pad focus on a snackbar's action button (Undo, Report,
+     * Settings, ...) when it appears. Snackbar actions are touch-only
+     * upstream and several expire within seconds, so without this a
+     * flip phone user can never reach them. Call after setAction and
+     * before show; Center then activates the action and the D-pad
+     * moves focus back into the content.
+     *
+     * @param snackbar the snackbar whose action should take focus
+     */
+    public static void focusSnackbarAction(final Snackbar snackbar) {
+        final View action = snackbar.getView()
+                .findViewById(com.google.android.material.R.id.snackbar_action);
+        if (action == null) {
+            return;
+        }
+        action.setFocusable(true);
+        final TypedValue selector = new TypedValue();
+        if (action.getContext().getTheme()
+                .resolveAttribute(R.attr.focused_selector, selector, true)
+                && selector.resourceId != 0) {
+            action.setForegroundResource(selector.resourceId);
+        }
+        action.post(action::requestFocus);
     }
 
     /**

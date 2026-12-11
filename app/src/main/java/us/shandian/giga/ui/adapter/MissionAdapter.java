@@ -65,6 +65,7 @@ import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -606,6 +607,8 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
                 mHandler.removeCallbacksAndMessages(DELETE);
             });
             mSnackbar.setActionTextColor(Color.YELLOW);
+            // FlipPipe: D-pad focus lands on Undo before it expires.
+            KeyHelper.focusSnackbarAction(mSnackbar);
             mSnackbar.show();
 
             HandlerCompat.postDelayed(mHandler, this::deleteFinishedDownloads, DELETE, 5000);

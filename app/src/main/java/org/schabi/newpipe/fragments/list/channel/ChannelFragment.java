@@ -48,6 +48,7 @@ import org.schabi.newpipe.local.subscription.SubscriptionManager;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.StateSaver;
@@ -450,10 +451,13 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
      * Show a snackbar with the option to enable notifications on new streams for this channel.
      */
     private void showNotifySnackbar() {
-        Snackbar.make(binding.getRoot(), R.string.you_successfully_subscribed, Snackbar.LENGTH_LONG)
+        final Snackbar snackbar = Snackbar.make(binding.getRoot(),
+                R.string.you_successfully_subscribed, Snackbar.LENGTH_LONG)
                 .setAction(R.string.get_notified, v -> setNotify(true))
-                .setActionTextColor(Color.YELLOW)
-                .show();
+                .setActionTextColor(Color.YELLOW);
+        // FlipPipe: D-pad focus lands on the Get notified action.
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
     }
 
 
