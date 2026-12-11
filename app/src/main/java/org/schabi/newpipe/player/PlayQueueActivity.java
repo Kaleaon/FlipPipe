@@ -479,6 +479,12 @@ public final class PlayQueueActivity extends AppCompatActivity
                 case KeyEvent.KEYCODE_9:
                     player.toggleShuffleModeEnabled();
                     return true;
+                case KeyEvent.KEYCODE_2:
+                    player.stepPlaybackSpeed(false);
+                    return true;
+                case KeyEvent.KEYCODE_8:
+                    player.stepPlaybackSpeed(true);
+                    return true;
                 default:
                     break;
             }

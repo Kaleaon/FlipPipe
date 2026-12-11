@@ -1046,11 +1046,13 @@ public class MainActivity extends AppCompatActivity {
     private static boolean isTransportKey(final int keyCode) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_1:
+            case KeyEvent.KEYCODE_2:
             case KeyEvent.KEYCODE_3:
             case KeyEvent.KEYCODE_4:
             case KeyEvent.KEYCODE_5:
             case KeyEvent.KEYCODE_6:
             case KeyEvent.KEYCODE_7:
+            case KeyEvent.KEYCODE_8:
             case KeyEvent.KEYCODE_9:
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
             case KeyEvent.KEYCODE_MEDIA_PLAY:

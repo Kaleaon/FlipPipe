@@ -58,6 +58,7 @@ import android.media.AudioManager;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -960,6 +961,35 @@ public final class Player implements PlaybackListener, Listener {
 
     public void setPlaybackSpeed(final float speed) {
         setPlaybackParameters(speed, getPlaybackPitch(), getPlaybackSkipSilence());
+    }
+
+    /**
+     * FlipPipe: step playback speed through the standard speed menu
+     * values (the 2/8 keypad keys), for surfaces where opening the
+     * speed popup or parameter dialog is not the quick path. A custom
+     * speed from the dialog steps to the next standard value in the
+     * chosen direction; the ends clamp. A toast names the new speed
+     * because the background/queue/browsing surfaces show no label.
+     */
+    public void stepPlaybackSpeed(final boolean faster) {
+        if (exoPlayerIsNull()) {
+            return;
+        }
+        final float[] speeds = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
+        final float current = getPlaybackSpeed();
+        float target = faster ? speeds[speeds.length - 1] : speeds[0];
+        for (final float speed : speeds) {
+            if (faster && speed > current + 0.001f) {
+                target = speed;
+                break;
+            }
+            if (!faster && speed < current - 0.001f) {
+                target = speed;
+            }
+        }
+        setPlaybackSpeed(target);
+        Toast.makeText(context, PlayerHelper.formatSpeed(target),
+                Toast.LENGTH_SHORT).show();
     }
 
     public float getPlaybackPitch() {

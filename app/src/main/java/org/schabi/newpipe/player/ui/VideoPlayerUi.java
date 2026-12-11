@@ -1580,6 +1580,14 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 case KeyEvent.KEYCODE_9:
                     player.toggleShuffleModeEnabled();
                     break;
+                case KeyEvent.KEYCODE_2:
+                    player.stepPlaybackSpeed(false);
+                    binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+                    break;
+                case KeyEvent.KEYCODE_8:
+                    player.stepPlaybackSpeed(true);
+                    binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+                    break;
                 default:
                     transportHandled = false;
                     break;
