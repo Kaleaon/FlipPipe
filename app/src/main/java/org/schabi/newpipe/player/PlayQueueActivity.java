@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.SubMenu;
@@ -429,6 +430,60 @@ public final class PlayQueueActivity extends AppCompatActivity
                 Localization.getDurationString(queueProgress) + " / " + totalDuration
         );
         queueDuration.setVisibility(View.VISIBLE);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // FlipPipe keypad transport (same map as the player sheet: 5 play/pause,
+    // 4/6 seek, 1/3 previous/next; 7 repeat, 9 shuffle). This screen had no
+    // key handling at all, so the now-playing controls were D-pad-focus only.
+    ////////////////////////////////////////////////////////////////////////////
+
+    @Override
+    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        if (player != null) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_5:
+                case KeyEvent.KEYCODE_SPACE:
+                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                    player.playPause();
+                    return true;
+                case KeyEvent.KEYCODE_MEDIA_PLAY:
+                    if (!player.isPlaying()) {
+                        player.playPause();
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                    if (player.isPlaying()) {
+                        player.playPause();
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_4:
+                case KeyEvent.KEYCODE_MEDIA_REWIND:
+                    player.fastRewind();
+                    return true;
+                case KeyEvent.KEYCODE_6:
+                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                    player.fastForward();
+                    return true;
+                case KeyEvent.KEYCODE_1:
+                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                    player.playPrevious();
+                    return true;
+                case KeyEvent.KEYCODE_3:
+                case KeyEvent.KEYCODE_MEDIA_NEXT:
+                    player.playNext();
+                    return true;
+                case KeyEvent.KEYCODE_7:
+                    player.cycleNextRepeatMode();
+                    return true;
+                case KeyEvent.KEYCODE_9:
+                    player.toggleShuffleModeEnabled();
+                    return true;
+                default:
+                    break;
+            }
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     ////////////////////////////////////////////////////////////////////////////
