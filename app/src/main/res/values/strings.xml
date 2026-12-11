@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="main_bg_subtitle">Tap the magnifying glass to get started.</string>
+    <string name="main_bg_subtitle">Press # to search and get started.</string>
     <string name="upload_date_text">Published on %1$s</string>
     <string name="no_player_found">No stream player found. Install VLC?</string>
     <string name="no_player_found_toast">No stream player found (you can install VLC to play it).</string>
@@ -62,8 +62,8 @@
     <string name="notification_action_2_title">Third action button</string>
     <string name="notification_action_3_title">Fourth action button</string>
     <string name="notification_action_4_title">Fifth action button</string>
-    <string name="notification_actions_summary">Edit each notification action below by tapping on it. Select up to three of them to be shown in the compact notification by using the checkboxes on the right.</string>
-    <string name="notification_actions_summary_android13">Edit each notification action below by tapping on it. The first three actions (play/pause, previous and next) are set by the system and cannot be customized.</string>
+    <string name="notification_actions_summary">Edit each notification action below by selecting it. Select up to three of them to be shown in the compact notification by using the checkboxes on the right.</string>
+    <string name="notification_actions_summary_android13">Edit each notification action below by selecting it. The first three actions (play/pause, previous and next) are set by the system and cannot be customized.</string>
     <string name="notification_actions_at_most_three">You can select at most three actions to show in the compact notification!</string>
     <string name="notification_action_repeat">Repeat</string>
     <string name="notification_action_shuffle">Shuffle</string>
@@ -136,7 +136,7 @@
     <string name="start_main_player_fullscreen_title">Start main player in fullscreen</string>
     <string name="start_main_player_fullscreen_summary">Do not start videos in the mini player, but turn to fullscreen mode directly, if auto rotation is locked. You can still access the mini player by exiting fullscreen</string>
     <string name="autoplay_title">Autoplay</string>
-    <string name="show_hold_to_append_title">Show \"Hold to enqueue\" tip</string>
+    <string name="show_hold_to_append_title">Show \"Menu/* to enqueue\" tip</string>
     <string name="show_hold_to_append_summary">Show tip when pressing the background or the popup button in video \"Details:\"</string>
     <string name="unsupported_url">Unsupported URL</string>
     <string name="unsupported_url_dialog_message">Could not recognize the URL. Open with another app?</string>
@@ -261,7 +261,7 @@
     <string name="permission_display_over_apps_message">In order to use the Popup Player, please select %1$s in the following Android settings menu and enable %2$s.</string>
     <string name="permission_display_over_apps_permission_name">“Allow display over other apps”</string>
     <!-- error activity -->
-    <string name="error_report_notification_title">NewPipe encountered an error, tap to report</string>
+    <string name="error_report_notification_title">FlipPipe encountered an error, select to report</string>
     <string name="error_report_notification_toast">An error occurred, see the notification</string>
     <string name="sorry_string">Sorry, that should not have happened.</string>
     <string name="error_report_button_text">Report via e-mail</string>
@@ -286,7 +286,7 @@
     <string name="search_no_results">No results</string>
     <string name="empty_list_subtitle">Nothing here but crickets</string>
     <string name="import_subscriptions_hint">Import or export subscriptions from the 3-dot menu</string>
-    <string name="detail_drag_description">Drag to reorder</string>
+    <string name="detail_drag_description">Reorder handle</string>
     <string name="video">Video</string>
     <string name="audio">Audio</string>
     <string name="retry">Retry</string>
@@ -346,7 +346,7 @@
     <string name="msg_threads">Threads</string>
     <string name="msg_error">Error</string>
     <string name="msg_running">NewPipe Downloading</string>
-    <string name="msg_running_detail">Tap for details</string>
+    <string name="msg_running_detail">Select for details</string>
     <string name="msg_calculating_hash">Calculating hash</string>
     <string name="msg_wait">Please wait…</string>
     <string name="msg_copied">Copied to clipboard</string>
@@ -401,7 +401,7 @@
     <!-- Content -->
     <string name="main_page_content">Content of main page</string>
     <string name="main_page_content_summary">What tabs are shown on the main page</string>
-    <string name="main_page_content_swipe_remove">Swipe items to remove them</string>
+    <string name="main_page_content_swipe_remove">Press Del to remove an item, Menu or * to move it</string>
     <string name="blank_page_summary">Blank page</string>
     <string name="kiosk_page_summary">Kiosk page</string>
     <string name="default_kiosk_page_summary">Default Kiosk</string>
@@ -449,7 +449,7 @@
     <string name="play_queue_audio_settings">Audio Settings</string>
     <string name="play_queue_audio_track">Audio: %s</string>
     <string name="audio_track">Audio track</string>
-    <string name="hold_to_append">Hold to enqueue</string>
+    <string name="hold_to_append">Press Menu or * to enqueue</string>
     <string name="show_channel_details">Show channel details</string>
     <string name="enqueue_stream">Enqueue</string>
     <string name="enqueued">Enqueued</string>
@@ -628,7 +628,7 @@
     <!-- App update notification -->
     <string name="app_update_unavailable_toast">You are running the latest version of NewPipe</string>
     <string name="app_update_available_notification_title">NewPipe update is available!</string>
-    <string name="app_update_available_notification_text">Tap to download %s</string>
+    <string name="app_update_available_notification_text">Select to download %s</string>
     <string name="missions_header_finished">Finished</string>
     <string name="missions_header_pending">Pending</string>
     <string name="paused">paused</string>
