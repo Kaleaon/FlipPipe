@@ -749,6 +749,12 @@ public final class VideoDetailFragment
             case KeyEvent.KEYCODE_MEDIA_NEXT:
                 player.playNext();
                 return true;
+            case KeyEvent.KEYCODE_7:
+                player.cycleNextRepeatMode();
+                return true;
+            case KeyEvent.KEYCODE_9:
+                player.toggleShuffleModeEnabled();
+                return true;
             default:
                 return false;
         }

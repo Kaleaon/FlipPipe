@@ -1050,6 +1050,8 @@ public class MainActivity extends AppCompatActivity {
             case KeyEvent.KEYCODE_4:
             case KeyEvent.KEYCODE_5:
             case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_7:
+            case KeyEvent.KEYCODE_9:
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
             case KeyEvent.KEYCODE_MEDIA_PLAY:
             case KeyEvent.KEYCODE_MEDIA_PAUSE:

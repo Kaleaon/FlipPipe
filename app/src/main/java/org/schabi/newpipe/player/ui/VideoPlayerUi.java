@@ -1540,7 +1540,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // FlipPipe chunk 3: keypad/media transport while the player sheet
         // is expanded (MainActivity only forwards keys then). 5 toggles
         // play/pause, 4/6 seek by the configured seek duration, 1/3 go to
-        // the previous/next queue item; dedicated media keys do the same.
+        // the previous/next queue item, 7 cycles repeat, 9 toggles shuffle
+        // (same map as PlayQueueActivity); media keys do the same.
         // Skipped while a list (queue/playlist) or popup menu is open so
         // those surfaces keep their keys. Volume stays on the hardware
         // volume keys, which Android routes to the music stream.
@@ -1572,6 +1573,12 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 case KeyEvent.KEYCODE_3:
                 case KeyEvent.KEYCODE_MEDIA_NEXT:
                     player.playNext();
+                    break;
+                case KeyEvent.KEYCODE_7:
+                    player.cycleNextRepeatMode();
+                    break;
+                case KeyEvent.KEYCODE_9:
+                    player.toggleShuffleModeEnabled();
                     break;
                 default:
                     transportHandled = false;
