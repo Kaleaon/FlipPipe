@@ -381,6 +381,35 @@ public final class KeyHelper {
     }
 
     /**
+     * FlipPipe: Menu/* long-press plus soft-key stream enqueue on one
+     * focused stream row, for surfaces (the subscription feed) whose
+     * Groupie item has no key hook of its own. A single key listener
+     * carries both, since installing the long-press key alone would
+     * replace any soft-key handling and vice versa. While the popup
+     * player is up the soft keys fall through to it, as elsewhere.
+     *
+     * @param view the focused stream row
+     * @param item the stream bound to the row
+     */
+    public static void installStreamKeys(final View view,
+                                         final StreamInfoItem item) {
+        view.setOnKeyListener((v, keyCode, event) -> {
+            if (isContextKey(keyCode, event)) {
+                return v.performLongClick();
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                return enqueueOnSoftKey(v.getContext(), item, true);
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+                return enqueueOnSoftKey(v.getContext(), item, false);
+            }
+            return false;
+        });
+    }
+
+    /**
      * FlipPipe: Menu/* long-press plus soft-key channel enqueue on one
      * focused channel row, for surfaces (subscriptions) whose holder
      * has no soft-key hook of its own. A single key listener carries
