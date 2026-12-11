@@ -78,6 +78,7 @@ import net.newpipe.app.composable.FocusDropdownMenuItem
 import net.newpipe.app.composable.FocusFloatingActionButton
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
+import net.newpipe.app.composable.ForceKeyboardEffect
 import net.newpipe.app.composable.ReorderableItem
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.rememberReorderableListState
@@ -466,6 +467,9 @@ private fun AddInstanceDialog(
     val isFocused by interactionSource.collectIsFocusedAsState()
 
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+    // FlipPipe: implicit IME shows are suppressed on a flip phone
+    // keypad, so force the keypad IME up or only digits type
+    ForceKeyboardEffect()
 
     AlertDialog(
         onDismissRequest = onDismiss,

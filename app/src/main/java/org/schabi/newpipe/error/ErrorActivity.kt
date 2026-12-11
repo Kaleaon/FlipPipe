@@ -22,6 +22,7 @@ import java.time.format.DateTimeFormatter
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.ActivityErrorBinding
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.ThemeHelper
 import org.schabi.newpipe.util.external_communication.ShareUtils
@@ -86,6 +87,11 @@ class ErrorActivity : AppCompatActivity() {
         addGuruMeditation()
         // print current time, as zoned ISO8601 timestamp
         currentTimeStamp = ZonedDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+
+        // FlipPipe: Center on the comment box summons the keypad IME;
+        // implicit shows are suppressed on a flip phone keypad, so
+        // without this only digits would type
+        KeyHelper.installKeyboardOnClick(binding.errorCommentBox)
 
         binding.errorReportEmailButton.setOnClickListener { _ ->
             openPrivacyPolicyDialog(this, "EMAIL")

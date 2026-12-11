@@ -85,6 +85,9 @@ fun EditTextPreference(
         var isFieldFocused by remember { mutableStateOf(false) }
 
         LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+        // FlipPipe: implicit IME shows are suppressed on a flip phone
+        // keypad, so force the keypad IME up or only digits type
+        ForceKeyboardEffect()
 
         AlertDialog(
             onDismissRequest = { showDialog = false },
