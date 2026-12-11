@@ -307,6 +307,26 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Add the given items, in order, after the current stream.
+     * FlipPipe: enqueue-next for a whole playlist; the single-item
+     * variant would silently drop every track after the first.
+     *
+     * @param items items to add
+     */
+    public void enqueueNext(@NonNull final List<PlayQueueItem> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        final int currentIndex = getIndex();
+        append(items);
+        // The appended block is the last items.size() entries; move it
+        // behind the current stream one entry at a time, in order.
+        for (int i = 0; i < items.size(); i++) {
+            move(size() - items.size() + i, currentIndex + 1 + i);
+        }
+    }
+
+    /**
      * Removes the item at the given index from the play queue.
      * <p>
      * The current playing index will decrement if it is greater than the index being removed.

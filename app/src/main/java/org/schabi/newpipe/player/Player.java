@@ -394,7 +394,7 @@ public final class Player implements PlaybackListener, Listener {
             case Enqueue -> {
                 if (playQueue != null) {
                     final PlayQueue newQueue = getPlayQueueFromCache(intent);
-                    if (newQueue == null) {
+                    if (newQueue == null || newQueue.getStreams().isEmpty()) {
                         return;
                     }
                     playQueue.append(newQueue.getStreams());
@@ -408,11 +408,12 @@ public final class Player implements PlaybackListener, Listener {
             case EnqueueNext -> {
                 if (playQueue != null) {
                     final PlayQueue newQueue = getPlayQueueFromCache(intent);
-                    if (newQueue == null) {
+                    if (newQueue == null || newQueue.getStreams().isEmpty()) {
                         return;
                     }
-                    final PlayQueueItem newItem = newQueue.getStreams().get(0);
-                    playQueue.enqueueNext(newItem, false);
+                    // FlipPipe: insert the whole queue (e.g. a playlist),
+                    // not just its first stream.
+                    playQueue.enqueueNext(newQueue.getStreams());
                     return;
                 }
 
