@@ -233,6 +233,10 @@
     <!-- History and cache Settings: clear data -->
     <string name="settings_category_clear_data_title">Clear data</string>
     <string name="delete">Delete</string>
+    <!-- FlipPipe: key-driven list reordering/removal (Menu key popup) -->
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="remove">Remove</string>
     <string name="metadata_cache_wipe_title">Wipe cached metadata</string>
     <string name="metadata_cache_wipe_summary">Remove all cached webpage data</string>
     <string name="metadata_cache_wipe_complete_notice">Metadata cache wiped</string>

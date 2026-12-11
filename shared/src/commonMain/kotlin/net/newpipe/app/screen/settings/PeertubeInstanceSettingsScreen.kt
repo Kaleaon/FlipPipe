@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,6 +29,8 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,7 +57,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -86,6 +94,8 @@ import newpipe.shared.generated.resources.ic_add
 import newpipe.shared.generated.resources.ic_drag_handle
 import newpipe.shared.generated.resources.ic_placeholder_peertube
 import newpipe.shared.generated.resources.ic_settings_backup_restore
+import newpipe.shared.generated.resources.move_down
+import newpipe.shared.generated.resources.move_up
 import newpipe.shared.generated.resources.ok
 import newpipe.shared.generated.resources.peertube_instance_add_exists
 import newpipe.shared.generated.resources.peertube_instance_add_fail
@@ -94,6 +104,7 @@ import newpipe.shared.generated.resources.peertube_instance_add_https_only
 import newpipe.shared.generated.resources.peertube_instance_add_title
 import newpipe.shared.generated.resources.peertube_instance_url_help
 import newpipe.shared.generated.resources.peertube_instance_url_title
+import newpipe.shared.generated.resources.remove
 import newpipe.shared.generated.resources.restore_defaults
 import newpipe.shared.generated.resources.restore_defaults_confirmation
 import org.jetbrains.compose.resources.painterResource
@@ -218,17 +229,23 @@ fun PeertubeInstanceSettingsScreenContent(
                     PeertubeInstanceHelp()
                 }
 
-                items(
+                itemsIndexed(
                     items = instances,
-                    key = { instance -> instance.url },
-                    contentType = { INSTANCE_CONTENT_TYPE }
-                ) { instance ->
+                    key = { _, instance -> instance.url },
+                    contentType = { _, _ -> INSTANCE_CONTENT_TYPE }
+                ) { index, instance ->
                     ReorderableItem(state = reorderState, key = instance.url) { handleModifier ->
                         PeertubeInstanceRow(
                             instance = instance,
                             selected = instance.url == selectedUrl,
                             onSelect = { onSelect(instance) },
                             onRemove = { onRemove(instance) },
+                            // FlipPipe: key equivalents of the drag handle
+                            // and swipe-to-dismiss (see the row's Menu popup)
+                            canMoveUp = index > 0,
+                            canMoveDown = index < instances.lastIndex,
+                            onMoveUp = { onMove(instance.url, instances[index - 1].url) },
+                            onMoveDown = { onMove(instance.url, instances[index + 1].url) },
                             handleModifier = handleModifier
                         )
                     }
@@ -319,9 +336,21 @@ private fun PeertubeInstanceRow(
     selected: Boolean,
     onSelect: () -> Unit,
     onRemove: () -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
     handleModifier: Modifier
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
+    // FlipPipe: reordering was drag-handle-only and removal swipe-only, so
+    // neither worked from a D-pad. The Menu key on a focused row opens the
+    // same move/remove actions as a popup, and Del removes directly (the
+    // selected instance stays protected, like the swipe). Focus is shown
+    // with a container background, since the ripple is touch-only.
+    var showMenu by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
 
     LaunchedEffect(dismissState.currentValue) {
         if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
@@ -335,36 +364,90 @@ private fun PeertubeInstanceRow(
         // The selected instance can't be removed, so it can't be swiped away either
         gesturesEnabled = !selected
     ) {
-        ListItem(
-            modifier = Modifier.selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = onSelect
-            ),
-            leadingContent = {
-                Image(
-                    painter = painterResource(Res.drawable.ic_placeholder_peertube),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp)
-                )
-            },
-            headlineContent = {
-                Text(text = instance.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            supportingContent = {
-                Text(text = instance.url, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = selected, onClick = null)
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_drag_handle),
+        Box {
+            ListItem(
+                modifier = Modifier
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) {
+                            false
+                        } else if (event.key == Key.Menu) {
+                            showMenu = true
+                            true
+                        } else if (event.key == Key.Backspace && !selected) {
+                            onRemove()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    .background(
+                        if (isFocused) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            Color.Transparent
+                        }
+                    )
+                    .selectable(
+                        selected = selected,
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.RadioButton,
+                        onClick = onSelect
+                    ),
+                leadingContent = {
+                    Image(
+                        painter = painterResource(Res.drawable.ic_placeholder_peertube),
                         contentDescription = null,
-                        modifier = handleModifier.padding(start = 16.dp)
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                headlineContent = {
+                    Text(text = instance.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                supportingContent = {
+                    Text(text = instance.url, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                trailingContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selected, onClick = null)
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_drag_handle),
+                            contentDescription = null,
+                            modifier = handleModifier.padding(start = 16.dp)
+                        )
+                    }
+                }
+            )
+            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                if (canMoveUp) {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(Res.string.move_up)) },
+                        onClick = {
+                            showMenu = false
+                            onMoveUp()
+                        }
+                    )
+                }
+                if (canMoveDown) {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(Res.string.move_down)) },
+                        onClick = {
+                            showMenu = false
+                            onMoveDown()
+                        }
+                    )
+                }
+                if (!selected) {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(Res.string.remove)) },
+                        onClick = {
+                            showMenu = false
+                            onRemove()
+                        }
                     )
                 }
             }
-        )
+        }
     }
 }
 
