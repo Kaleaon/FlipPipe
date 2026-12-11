@@ -3,6 +3,7 @@ package org.schabi.newpipe.util;
 import android.content.Context;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
@@ -84,6 +85,38 @@ public final class KeyHelper {
     public static boolean isDeleteKey(final int keyCode, final KeyEvent event) {
         return event.getAction() == KeyEvent.ACTION_DOWN
                 && keyCode == KeyEvent.KEYCODE_DEL;
+    }
+
+    /**
+     * Focus a text field and force the soft keyboard (keypad IME) to
+     * show. A flip phone keypad counts as a hardware keyboard, so
+     * Android suppresses implicit IME shows and a T9 IME never
+     * activates - digit keys then reach the field raw and only
+     * numbers type. Posting waits until the field is attached, which
+     * also covers fields inside dialogs that are not shown yet.
+     *
+     * @param field the text field to focus and type into
+     */
+    public static void showKeyboardForced(final View field) {
+        field.post(() -> {
+            field.requestFocus();
+            final InputMethodManager imm = (InputMethodManager)
+                    field.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(field, InputMethodManager.SHOW_FORCED);
+            }
+        });
+    }
+
+    /**
+     * Make Center (click) on a focused text field summon the keypad
+     * IME, for fields that should not grab the keyboard as soon as
+     * their screen or dialog opens.
+     *
+     * @param field the text field to wire
+     */
+    public static void installKeyboardOnClick(final View field) {
+        field.setOnClickListener(v -> showKeyboardForced(field));
     }
 
     /**

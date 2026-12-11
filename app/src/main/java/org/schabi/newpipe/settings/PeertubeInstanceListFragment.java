@@ -187,6 +187,8 @@ public class PeertubeInstanceListFragment extends Fragment {
         dialogBinding.dialogEditText.setInputType(
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         dialogBinding.dialogEditText.setHint(R.string.peertube_instance_add_help);
+        // FlipPipe: force the keypad IME up so letters type, not digits.
+        KeyHelper.showKeyboardForced(dialogBinding.dialogEditText);
 
         new AlertDialog.Builder(c)
                 .setTitle(R.string.peertube_instance_add_title)
