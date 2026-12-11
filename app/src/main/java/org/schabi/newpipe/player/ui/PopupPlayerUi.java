@@ -26,6 +26,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.AnticipateInterpolator;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -461,7 +462,79 @@ public final class PopupPlayerUi extends VideoPlayerUi {
             closePopup();
             return true;
         }
+        // FlipPipe: moving and resizing the popup are drag/pinch-only
+        // upstream. The soft keys cycle presets instead, so browsing
+        // keeps the whole D-pad: left soft key walks the position
+        // (corners, then center), right soft key walks the width
+        // (50/75/100% of the screen). Both save like a drag does.
+        if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+            cyclePopupPosition();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+            cyclePopupSize();
+            return true;
+        }
         return super.onKeyDown(keyCode);
+    }
+
+    private void cyclePopupPosition() {
+        if (anyPopupViewIsNull() || screenWidth <= 0 || screenHeight <= 0) {
+            return;
+        }
+        final int margin = DeviceUtils.dpToPx(8, context);
+        final int maxX = Math.max(margin, screenWidth - popupLayoutParams.width - margin);
+        final int maxY = Math.max(margin, screenHeight - popupLayoutParams.height - margin);
+        final int[][] presets = {
+            {margin, margin},
+            {maxX, margin},
+            {maxX, maxY},
+            {margin, maxY},
+            {(screenWidth - popupLayoutParams.width) / 2,
+                (screenHeight - popupLayoutParams.height) / 2}
+        };
+        final int[] names = {
+            R.string.popup_position_top_left,
+            R.string.popup_position_top_right,
+            R.string.popup_position_bottom_right,
+            R.string.popup_position_bottom_left,
+            R.string.popup_position_center
+        };
+        int next = 0;
+        for (int i = 0; i < presets.length; i++) {
+            if (Math.abs(popupLayoutParams.x - presets[i][0]) <= 2
+                    && Math.abs(popupLayoutParams.y - presets[i][1]) <= 2) {
+                next = (i + 1) % presets.length;
+                break;
+            }
+        }
+        popupLayoutParams.x = presets[next][0];
+        popupLayoutParams.y = presets[next][1];
+        windowManager.updateViewLayout(binding.getRoot(), popupLayoutParams);
+        savePopupPositionAndSizeToPrefs();
+        Toast.makeText(context, names[next], Toast.LENGTH_SHORT).show();
+    }
+
+    private void cyclePopupSize() {
+        if (anyPopupViewIsNull() || screenWidth <= 0) {
+            return;
+        }
+        final float[] fractions = {0.5f, 0.75f, 1.0f};
+        final float current = popupLayoutParams.width / (float) screenWidth;
+        int nearest = 0;
+        for (int i = 1; i < fractions.length; i++) {
+            if (Math.abs(current - fractions[i]) < Math.abs(current - fractions[nearest])) {
+                nearest = i;
+            }
+        }
+        final float next = fractions[(nearest + 1) % fractions.length];
+        changePopupSize(Math.round(screenWidth * next));
+        checkPopupPositionBounds();
+        windowManager.updateViewLayout(binding.getRoot(), popupLayoutParams);
+        savePopupPositionAndSizeToPrefs();
+        Toast.makeText(context,
+                context.getString(R.string.popup_size_percent, Math.round(next * 100)),
+                Toast.LENGTH_SHORT).show();
     }
 
     @Override

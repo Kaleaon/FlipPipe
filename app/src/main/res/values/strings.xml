@@ -438,6 +438,12 @@
     <string name="sleep_timer_off">Sleep timer off</string>
     <string name="sleep_timer_set">Sleep timer: %1$d minutes</string>
     <string name="sleep_timer_expired">Sleep timer: playback paused</string>
+    <string name="popup_position_top_left">Popup: top left</string>
+    <string name="popup_position_top_right">Popup: top right</string>
+    <string name="popup_position_bottom_right">Popup: bottom right</string>
+    <string name="popup_position_bottom_left">Popup: bottom left</string>
+    <string name="popup_position_center">Popup: center</string>
+    <string name="popup_size_percent">Popup size: %1$d%%</string>
     <string name="remove">Remove</string>
     <string name="play_queue_stream_detail">Details</string>
     <string name="play_queue_audio_settings">Audio Settings</string>

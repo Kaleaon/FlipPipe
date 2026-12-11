@@ -1064,9 +1064,13 @@ public class MainActivity extends AppCompatActivity {
             case KeyEvent.KEYCODE_MEDIA_NEXT:
             // FlipPipe: * (expand popup to main player) and Del (close
             // popup) ride the same forwarding; only PopupPlayerUi acts
-            // on them, other player UIs let them fall through.
+            // on them, other player UIs let them fall through. The soft
+            // keys likewise only act on the popup (position/size
+            // presets), so browsing keeps the whole D-pad.
             case KeyEvent.KEYCODE_STAR:
             case KeyEvent.KEYCODE_DEL:
+            case KeyEvent.KEYCODE_SOFT_LEFT:
+            case KeyEvent.KEYCODE_SOFT_RIGHT:
                 return true;
             default:
                 return false;
