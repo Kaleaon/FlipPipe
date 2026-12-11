@@ -99,6 +99,7 @@
         <item name="colorAccent">@color/light_youtube_accent_color</item>
         <item name="android:windowBackground">@color/light_dialog_background_color</item>
         <item name="windowBackground">@color/light_dialog_background_color</item>
+        <item name="checked_selector">@drawable/selector_checked_light</item>
         <item name="focused_selector">@drawable/selector_focused_light</item>
         <item name="android:selectableItemBackground">@drawable/selector_selectable_item_light</item>
         <item name="selectableItemBackgroundBorderless">@drawable/selector_selectable_item_light</item>
@@ -111,6 +112,7 @@
         <item name="colorAccent">@color/dark_youtube_accent_color</item>
         <item name="android:windowBackground">@color/dark_dialog_background_color</item>
         <item name="windowBackground">@color/dark_dialog_background_color</item>
+        <item name="checked_selector">@drawable/selector_checked_dark</item>
         <item name="focused_selector">@drawable/selector_focused_dark</item>
         <item name="android:selectableItemBackground">@drawable/selector_selectable_item_dark</item>
         <item name="selectableItemBackgroundBorderless">@drawable/selector_selectable_item_dark</item>
@@ -123,6 +125,7 @@
         <item name="colorAccent">@color/light_youtube_accent_color</item>
         <item name="android:windowBackground">@color/light_dialog_background_color</item>
         <item name="windowBackground">@color/light_dialog_background_color</item>
+        <item name="checked_selector">@drawable/selector_checked_light</item>
         <item name="focused_selector">@drawable/selector_focused_light</item>
         <item name="android:selectableItemBackground">@drawable/selector_selectable_item_light</item>
         <item name="selectableItemBackgroundBorderless">@drawable/selector_selectable_item_light</item>
@@ -135,6 +138,7 @@
         <item name="colorAccent">@color/dark_youtube_accent_color</item>
         <item name="android:windowBackground">@color/dark_dialog_background_color</item>
         <item name="windowBackground">@color/dark_dialog_background_color</item>
+        <item name="checked_selector">@drawable/selector_checked_dark</item>
         <item name="focused_selector">@drawable/selector_focused_dark</item>
         <item name="android:selectableItemBackground">@drawable/selector_selectable_item_dark</item>
         <item name="selectableItemBackgroundBorderless">@drawable/selector_selectable_item_dark</item>
