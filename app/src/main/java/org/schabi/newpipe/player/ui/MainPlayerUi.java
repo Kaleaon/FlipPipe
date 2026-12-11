@@ -828,6 +828,17 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             }
 
             @Override
+            public void removed(final PlayQueueItem item, final View view) {
+                @Nullable final PlayQueue playQueue = player.getPlayQueue();
+                if (playQueue != null) {
+                    final int index = playQueue.indexOf(item);
+                    if (index != -1) {
+                        playQueue.remove(index);
+                    }
+                }
+            }
+
+            @Override
             public void onStartDrag(final PlayQueueItemHolder viewHolder) {
                 if (itemTouchHelper != null) {
                     itemTouchHelper.startDrag(viewHolder);

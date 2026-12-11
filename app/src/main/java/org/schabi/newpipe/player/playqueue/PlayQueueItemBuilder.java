@@ -52,11 +52,20 @@ public class PlayQueueItemBuilder {
 
         // FlipPipe: no long-press on a flip phone - Menu (or *) on a
         // focused queue item runs the same held action (remove etc.).
+        // Del removes the focused item directly, the key equivalent of
+        // the swipe-to-remove gesture, without opening the popup.
         holder.itemRoot.setOnKeyListener((view, keyCode, event) -> {
-            if (event.getAction() == KeyEvent.ACTION_DOWN
-                    && (keyCode == KeyEvent.KEYCODE_MENU
-                    || keyCode == KeyEvent.KEYCODE_STAR)) {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) {
+                return false;
+            }
+            if (keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_STAR) {
                 return view.performLongClick();
+            }
+            if (keyCode == KeyEvent.KEYCODE_DEL
+                    && onItemClickListener != null) {
+                onItemClickListener.removed(item, view);
+                return true;
             }
             return false;
         });
@@ -79,6 +88,8 @@ public class PlayQueueItemBuilder {
         void selected(PlayQueueItem item, View view);
 
         void held(PlayQueueItem item, View view);
+
+        void removed(PlayQueueItem item, View view);
 
         void onStartDrag(PlayQueueItemHolder viewHolder);
     }

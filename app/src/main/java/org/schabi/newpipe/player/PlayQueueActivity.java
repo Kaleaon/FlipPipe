@@ -344,6 +344,16 @@ public final class PlayQueueActivity extends AppCompatActivity
             }
 
             @Override
+            public void removed(final PlayQueueItem item, final View view) {
+                if (player != null) {
+                    final int index = player.getPlayQueue().indexOf(item);
+                    if (index != -1) {
+                        player.getPlayQueue().remove(index);
+                    }
+                }
+            }
+
+            @Override
             public void onStartDrag(final PlayQueueItemHolder viewHolder) {
                 if (itemTouchHelper != null) {
                     itemTouchHelper.startDrag(viewHolder);
