@@ -281,12 +281,9 @@ public final class Player implements PlaybackListener, Listener {
     // on the same thread as every other player control.
     private final Handler sleepTimerHandler = new Handler(Looper.getMainLooper());
     private int sleepTimerMinutes;
-    private final Runnable sleepTimerRunnable = () -> {
-        sleepTimerMinutes = 0;
-        pause();
-        Toast.makeText(context, R.string.sleep_timer_expired,
-                Toast.LENGTH_SHORT).show();
-    };
+    // Created in the constructor: the lambda reads the blank-final
+    // context field, which javac will not accept from an initializer.
+    private final Runnable sleepTimerRunnable;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Constructor
@@ -305,6 +302,12 @@ public final class Player implements PlaybackListener, Listener {
                   @NonNull final MediaSessionConnector sessionConnector) {
         this.service = service;
         context = service;
+        sleepTimerRunnable = () -> {
+            sleepTimerMinutes = 0;
+            pause();
+            Toast.makeText(context, R.string.sleep_timer_expired,
+                    Toast.LENGTH_SHORT).show();
+        };
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         recordManager = new HistoryRecordManager(context);
 
