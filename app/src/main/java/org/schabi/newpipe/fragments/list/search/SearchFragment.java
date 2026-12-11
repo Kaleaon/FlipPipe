@@ -726,6 +726,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
      * cycle its letters (2 = a/b/c/2, 0 = space/0, 1 = punctuation/1);
      * a pause or a different key commits the character. Search is
      * case-insensitive, so no caps handling is needed.
+     *
+     * @param keyCode the key code of the pressed key
+     * @param event   the key event
+     * @return true if the key was consumed as multi-tap input
      */
     private boolean onSearchKey(final int keyCode, final KeyEvent event) {
         final int digit;
