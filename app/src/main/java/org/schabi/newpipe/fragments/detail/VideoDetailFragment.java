@@ -110,6 +110,7 @@ import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.InfoCache;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -577,6 +578,17 @@ public final class VideoDetailFragment
                 openChannel(info.getUploaderUrl(), info.getUploaderName()));
         binding.overlayThumbnail.setOnLongClickListener(overlayListener);
         binding.overlayMetadataLayout.setOnLongClickListener(overlayListener);
+
+        // FlipPipe: Menu/* on a focused detail view runs its long-press action
+        // (copy title, open parent channel, append to queue, open downloads).
+        KeyHelper.installLongClickKey(
+                binding.detailTitleRootLayout,
+                binding.detailUploaderRootLayout,
+                binding.detailControlsBackground,
+                binding.detailControlsPopup,
+                binding.detailControlsDownload,
+                binding.overlayThumbnail,
+                binding.overlayMetadataLayout);
     }
 
     private View.OnLongClickListener makeOnLongClickListener(final Consumer<StreamInfo> consumer) {

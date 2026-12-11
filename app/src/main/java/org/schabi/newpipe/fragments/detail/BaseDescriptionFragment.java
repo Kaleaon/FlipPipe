@@ -31,6 +31,7 @@ import org.schabi.newpipe.databinding.ItemMetadataTagsBinding;
 import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.stream.Description;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.util.image.ImageStrategy;
@@ -165,6 +166,8 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
             ShareUtils.copyToClipboard(requireContext(), content);
             return true;
         });
+        // FlipPipe: Menu/* copies the metadata value, like long-pressing its label.
+        KeyHelper.installLongClickKey(itemBinding.metadataTypeView);
 
         if (linkifyContent) {
             TextLinkifier.fromPlainText(itemBinding.metadataContentView, content, null, null,
@@ -254,6 +257,9 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
                 chip.setText(tag);
                 chip.setOnClickListener(this::onTagClick);
                 chip.setOnLongClickListener(this::onTagLongClick);
+                // FlipPipe: tag chips must take D-pad focus; Menu/* copies the tag.
+                chip.setFocusable(true);
+                KeyHelper.installLongClickKey(chip);
                 itemBinding.metadataTagsChips.addView(chip);
             });
 

@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.schabi.newpipe.database.LocalItem;
 import org.schabi.newpipe.local.LocalItemBuilder;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.util.KeyHelper;
 
 import java.time.format.DateTimeFormatter;
 
@@ -38,6 +39,8 @@ public abstract class LocalItemHolder extends RecyclerView.ViewHolder {
                            final ViewGroup parent) {
         super(LayoutInflater.from(itemBuilder.getContext()).inflate(layoutId, parent, false));
         this.itemBuilder = itemBuilder;
+        // FlipPipe: Menu/* on a focused local item runs its long-press action.
+        KeyHelper.installLongClickKey(itemView);
     }
 
     public abstract void updateFromItem(LocalItem item, HistoryRecordManager historyRecordManager,

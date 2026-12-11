@@ -71,6 +71,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.KoreUtils;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -212,6 +213,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             hideSystemUIIfNeeded();
             return true;
         });
+        // FlipPipe: Menu/* on the focused button runs its long-press action.
+        KeyHelper.installLongClickKey(binding.moreOptionsButton);
     }
 
     @Override

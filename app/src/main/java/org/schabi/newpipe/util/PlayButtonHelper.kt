@@ -63,6 +63,14 @@ object PlayButtonHelper {
             NavigationHelper.enqueueOnPlayer(activity, fragment.getPlayQueue(), PlayerType.AUDIO)
             true
         }
+
+        // FlipPipe: Menu/* on a focused play button appends to the queue,
+        // like long-pressing it (hold-to-append has no keypad equivalent).
+        KeyHelper.installLongClickKey(
+            playlistControlBinding.playlistCtrlPlayAllButton,
+            playlistControlBinding.playlistCtrlPlayPopupButton,
+            playlistControlBinding.playlistCtrlPlayBgButton
+        )
     }
 
     /**
