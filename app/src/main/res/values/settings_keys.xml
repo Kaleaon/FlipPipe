@@ -515,8 +515,8 @@
         <item>@string/popup_player_key</item>
         <item>@string/download_key</item>
         <item>@string/add_to_playlist_key</item>
-        <item>@string/always_ask_open_action_key</item>
         <item>@string/enqueue_key</item>
+        <item>@string/always_ask_open_action_key</item>
     </string-array>
 
     <!-- Updates -->
