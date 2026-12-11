@@ -970,6 +970,8 @@ public final class Player implements PlaybackListener, Listener {
      * speed from the dialog steps to the next standard value in the
      * chosen direction; the ends clamp. A toast names the new speed
      * because the background/queue/browsing surfaces show no label.
+     *
+     * @param faster {@code true} to step up, {@code false} to step down
      */
     public void stepPlaybackSpeed(final boolean faster) {
         if (exoPlayerIsNull()) {
