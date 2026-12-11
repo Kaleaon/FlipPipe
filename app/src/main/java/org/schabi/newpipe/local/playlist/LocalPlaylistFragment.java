@@ -214,6 +214,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     itemTouchHelper.startDrag(viewHolder);
                 }
             }
+
+            @Override
+            public boolean delete(final LocalItem selectedItem) {
+                // FlipPipe: Del removes the focused stream, the same
+                // deleteItem path as the held/Menu dialog's Delete.
+                if (selectedItem instanceof PlaylistStreamEntry) {
+                    deleteItem((PlaylistStreamEntry) selectedItem);
+                    return true;
+                }
+                return false;
+            }
         });
     }
 

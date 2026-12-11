@@ -107,6 +107,12 @@ public class LocalPlaylistStreamItemHolder extends LocalItemHolder {
     }
 
     @Override
+    protected boolean onDeleteKey() {
+        return currentItem != null && itemBuilder.getOnItemSelectedListener() != null
+                && itemBuilder.getOnItemSelectedListener().delete(currentItem);
+    }
+
+    @Override
     protected boolean onSoftKey(final boolean left) {
         return KeyHelper.enqueueOnSoftKey(itemBuilder.getContext(),
                 currentItem == null ? null : currentItem.toStreamInfoItem(), left);

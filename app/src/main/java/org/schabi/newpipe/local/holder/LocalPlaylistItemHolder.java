@@ -56,6 +56,12 @@ public class LocalPlaylistItemHolder extends PlaylistItemHolder {
     }
 
     @Override
+    protected boolean onDeleteKey() {
+        return boundItem != null && itemBuilder.getOnItemSelectedListener() != null
+                && itemBuilder.getOnItemSelectedListener().delete(boundItem);
+    }
+
+    @Override
     protected boolean onSoftKey(final boolean left) {
         // FlipPipe: soft keys enqueue the whole local playlist.
         return KeyHelper.enqueueLocalPlaylistOnSoftKey(itemView.getContext(),

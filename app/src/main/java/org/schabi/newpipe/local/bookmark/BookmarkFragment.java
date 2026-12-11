@@ -169,6 +169,18 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                     itemTouchHelper.startDrag(viewHolder);
                 }
             }
+
+            @Override
+            public boolean delete(final LocalItem selectedItem) {
+                // FlipPipe: Del opens the same delete confirmation
+                // the held/Menu dialog leads to; never deletes outright.
+                if (selectedItem instanceof PlaylistLocalItem) {
+                    final PlaylistLocalItem item = (PlaylistLocalItem) selectedItem;
+                    showDeleteDialog(item.getOrderingName(), item);
+                    return true;
+                }
+                return false;
+            }
         });
     }
 

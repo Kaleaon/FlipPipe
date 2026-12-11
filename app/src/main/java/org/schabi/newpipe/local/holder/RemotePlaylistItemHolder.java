@@ -54,6 +54,12 @@ public class RemotePlaylistItemHolder extends PlaylistItemHolder {
     }
 
     @Override
+    protected boolean onDeleteKey() {
+        return boundItem != null && itemBuilder.getOnItemSelectedListener() != null
+                && itemBuilder.getOnItemSelectedListener().delete(boundItem);
+    }
+
+    @Override
     protected boolean onSoftKey(final boolean left) {
         // FlipPipe: soft keys enqueue the whole bookmarked playlist.
         if (boundItem == null) {

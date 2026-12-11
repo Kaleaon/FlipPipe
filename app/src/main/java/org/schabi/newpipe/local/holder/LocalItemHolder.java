@@ -56,6 +56,9 @@ public abstract class LocalItemHolder extends RecyclerView.ViewHolder {
             if (keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
                 return onSoftKey(false);
             }
+            if (keyCode == KeyEvent.KEYCODE_DEL) {
+                return onDeleteKey();
+            }
             return false;
         });
     }
@@ -69,6 +72,16 @@ public abstract class LocalItemHolder extends RecyclerView.ViewHolder {
      *         fall through to the activity
      */
     protected boolean onSoftKey(final boolean left) {
+        return false;
+    }
+
+    /**
+     * FlipPipe Del-key hook for a focused local item.
+     *
+     * @return {@code true} if the key was handled; {@code false} lets it
+     *         fall through to the activity
+     */
+    protected boolean onDeleteKey() {
         return false;
     }
 
