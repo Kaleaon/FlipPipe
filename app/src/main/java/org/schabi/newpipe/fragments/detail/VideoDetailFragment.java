@@ -105,6 +105,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.player.ui.MainPlayerUi;
+import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
@@ -711,6 +712,29 @@ public final class VideoDetailFragment
     public boolean onKeyDown(final int keyCode) {
         if (!isPlayerAvailable()) {
             return false;
+        }
+        // FlipPipe: * expands the collapsed/hidden player sheet and Del
+        // hides the collapsed sheet, the key equivalents of tapping the
+        // mini-player overlay and its close button. Focused views claim
+        // * / Del first (context action, text entry, history deletion),
+        // so this only fires while browsing. The popup player keeps its
+        // own * / Del handling (expand to main / close popup).
+        if ((keyCode == KeyEvent.KEYCODE_STAR || keyCode == KeyEvent.KEYCODE_DEL)
+                && bottomSheetBehavior != null
+                && !player.UIs().get(VideoPlayerUi.class)
+                        .filter(ui -> ui instanceof PopupPlayerUi).isPresent()) {
+            final int sheetState = bottomSheetBehavior.getState();
+            if (keyCode == KeyEvent.KEYCODE_STAR
+                    && (sheetState == BottomSheetBehavior.STATE_COLLAPSED
+                            || sheetState == BottomSheetBehavior.STATE_HIDDEN)) {
+                bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DEL
+                    && sheetState == BottomSheetBehavior.STATE_COLLAPSED) {
+                bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+                return true;
+            }
         }
         return player.UIs().get(VideoPlayerUi.class)
                 .map(playerUi -> playerUi.onKeyDown(keyCode))
