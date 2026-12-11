@@ -21,7 +21,6 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ListRadioIconItemBinding;
 import org.schabi.newpipe.databinding.SingleChoiceDialogViewBinding;
 import org.schabi.newpipe.player.notification.NotificationConstants;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.FocusOverlayView;
 
@@ -160,9 +159,10 @@ class NotificationSlot {
         }
         alertDialog.show();
 
-        if (DeviceUtils.isTv(context)) {
-            FocusOverlayView.setupFocusObserver(alertDialog);
-        }
+        // FlipPipe: the focus overlay was TV-only upstream; a flip phone
+        // is D-pad-only too, so it runs everywhere (it only draws while
+        // not in touch mode).
+        FocusOverlayView.setupFocusObserver(alertDialog);
     }
 
     @NotificationConstants.Action

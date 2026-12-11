@@ -187,9 +187,10 @@ public class MainActivity extends AppCompatActivity {
         } catch (final Exception e) {
             ErrorUtil.showUiErrorSnackbar(this, "Setting up drawer", e);
         }
-        if (DeviceUtils.isTv(this)) {
-            FocusOverlayView.setupFocusObserver(this);
-        }
+        // FlipPipe: the focus overlay was TV-only upstream; a flip phone
+        // is D-pad-only too, so it runs everywhere (it only draws while
+        // not in touch mode).
+        FocusOverlayView.setupFocusObserver(this);
         openMiniPlayerUponPlayerStarted();
 
         if (PermissionHelper.checkPostNotificationsPermission(this,

@@ -72,7 +72,6 @@ import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.Constants;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
@@ -504,9 +503,10 @@ public class RouterActivity extends AppCompatActivity {
 
         alertDialogChoice.show();
 
-        if (DeviceUtils.isTv(this)) {
-            FocusOverlayView.setupFocusObserver(alertDialogChoice);
-        }
+        // FlipPipe: the focus overlay was TV-only upstream; a flip phone
+        // is D-pad-only too, so it runs everywhere (it only draws while
+        // not in touch mode).
+        FocusOverlayView.setupFocusObserver(alertDialogChoice);
     }
 
     private List<AdapterChoiceItem> getChoicesForService(final StreamingService service,

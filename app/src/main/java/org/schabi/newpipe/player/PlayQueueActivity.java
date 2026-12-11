@@ -48,6 +48,7 @@ import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
+import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.util.List;
 import java.util.Optional;
@@ -97,6 +98,8 @@ public final class PlayQueueActivity extends AppCompatActivity
 
         queueControlBinding = ActivityPlayerQueueControlBinding.inflate(getLayoutInflater());
         setContentView(queueControlBinding.getRoot());
+        // FlipPipe: visible D-pad focus on the queue screen, as elsewhere.
+        FocusOverlayView.setupFocusObserver(this);
 
         setSupportActionBar(queueControlBinding.toolbar);
         if (getSupportActionBar() != null) {
