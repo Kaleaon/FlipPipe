@@ -161,7 +161,9 @@ class ErrorUtil {
                 createNotification(context, errorInfo)
             } else {
                 val snackbar = Snackbar.make(
-                    rootView, errorInfo.getMessage(context), Snackbar.LENGTH_LONG
+                    rootView,
+                    errorInfo.getMessage(context),
+                    Snackbar.LENGTH_LONG
                 ).setActionTextColor(Color.YELLOW)
                     .setAction(context.getString(R.string.error_snackbar_action).uppercase()) {
                         context.startActivity(getErrorActivityIntent(context, errorInfo))
