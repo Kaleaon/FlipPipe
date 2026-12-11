@@ -485,6 +485,9 @@ public final class PlayQueueActivity extends AppCompatActivity
                 case KeyEvent.KEYCODE_8:
                     player.stepPlaybackSpeed(true);
                     return true;
+                case KeyEvent.KEYCODE_0:
+                    player.cycleSleepTimer();
+                    return true;
                 default:
                     break;
             }

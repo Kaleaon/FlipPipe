@@ -55,6 +55,8 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -273,6 +275,18 @@ public final class Player implements PlaybackListener, Listener {
     private final HistoryRecordManager recordManager;
 
     private boolean screenOn = true;
+
+    // FlipPipe sleep timer (keypad 0): minutes until playback pauses,
+    // 0 when no timer is armed. Main-looper handler, so expiry pauses
+    // on the same thread as every other player control.
+    private final Handler sleepTimerHandler = new Handler(Looper.getMainLooper());
+    private int sleepTimerMinutes;
+    private final Runnable sleepTimerRunnable = () -> {
+        sleepTimerMinutes = 0;
+        pause();
+        Toast.makeText(context, R.string.sleep_timer_expired,
+                Toast.LENGTH_SHORT).show();
+    };
 
     /*//////////////////////////////////////////////////////////////////////////
     // Constructor
@@ -700,6 +714,8 @@ public final class Player implements PlaybackListener, Listener {
             Log.d(TAG, "destroy() called");
         }
 
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
+        sleepTimerMinutes = 0;
         saveStreamProgressState();
         setRecovery();
         stopActivityBinding();
@@ -992,6 +1008,36 @@ public final class Player implements PlaybackListener, Listener {
         setPlaybackSpeed(target);
         Toast.makeText(context, PlayerHelper.formatSpeed(target),
                 Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * FlipPipe: cycle the sleep timer (the 0 keypad key) through
+     * off, 15, 30, 45, 60 and 90 minutes, then back to off. Arming
+     * the timer restarts the countdown from now; at expiry playback
+     * pauses. A toast names the new setting because the background,
+     * queue and browsing surfaces show no timer label.
+     */
+    public void cycleSleepTimer() {
+        final int[] steps = {0, 15, 30, 45, 60, 90};
+        int next = steps[0];
+        for (int i = 0; i < steps.length; i++) {
+            if (steps[i] == sleepTimerMinutes) {
+                next = steps[(i + 1) % steps.length];
+                break;
+            }
+        }
+        sleepTimerMinutes = next;
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
+        if (next == 0) {
+            Toast.makeText(context, R.string.sleep_timer_off,
+                    Toast.LENGTH_SHORT).show();
+        } else {
+            sleepTimerHandler.postDelayed(sleepTimerRunnable,
+                    next * 60_000L);
+            Toast.makeText(context,
+                    context.getString(R.string.sleep_timer_set, next),
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     public float getPlaybackPitch() {

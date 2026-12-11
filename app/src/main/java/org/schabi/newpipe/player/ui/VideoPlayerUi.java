@@ -1588,6 +1588,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     player.stepPlaybackSpeed(true);
                     binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
                     break;
+                case KeyEvent.KEYCODE_0:
+                    player.cycleSleepTimer();
+                    break;
                 default:
                     transportHandled = false;
                     break;

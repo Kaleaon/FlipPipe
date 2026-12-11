@@ -761,6 +761,9 @@ public final class VideoDetailFragment
             case KeyEvent.KEYCODE_8:
                 player.stepPlaybackSpeed(true);
                 return true;
+            case KeyEvent.KEYCODE_0:
+                player.cycleSleepTimer();
+                return true;
             default:
                 return false;
         }
