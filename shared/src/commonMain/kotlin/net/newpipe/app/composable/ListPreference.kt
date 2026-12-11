@@ -6,6 +6,7 @@
 package net.newpipe.app.composable
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -67,10 +68,16 @@ fun ListPreference(
     var showDialog by remember { mutableStateOf(false) }
     val effectiveSummary = summary ?: entries.firstOrNull { it.value == selectedValue }?.title
 
+    val interactionSource = remember { MutableInteractionSource() }
     ListItem(
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .clickable(enabled = enabled) { showDialog = true },
+            .focusHighlight(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled
+            ) { showDialog = true },
         headlineContent = { Text(text = title) },
         supportingContent = effectiveSummary?.let { text -> { Text(text = text) } }
     )
@@ -87,11 +94,15 @@ fun ListPreference(
                 )
                 LazyColumn(state = listState, modifier = Modifier.selectableGroup()) {
                     items(items = entries, key = { entry -> entry.value }) { entry ->
+                        val entryInteractionSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusHighlight(entryInteractionSource)
                                 .selectable(
                                     selected = entry.value == selectedValue,
+                                    interactionSource = entryInteractionSource,
+                                    indication = null,
                                     role = Role.RadioButton,
                                     onClick = {
                                         onValueSelected(entry.value)

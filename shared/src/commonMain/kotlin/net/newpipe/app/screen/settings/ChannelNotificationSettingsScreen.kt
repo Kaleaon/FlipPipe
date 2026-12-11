@@ -5,6 +5,7 @@
 
 package net.newpipe.app.screen.settings
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +32,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.model.ChannelNotification
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
@@ -101,12 +104,17 @@ fun ChannelNotificationSettingsScreenContent(
             }
 
             items(items = channels, key = { channel -> channel.id }) { channel ->
+                val interactionSource = remember { MutableInteractionSource() }
                 ListItem(
-                    modifier = Modifier.toggleable(
-                        value = channel.enabled,
-                        role = Role.Checkbox,
-                        onValueChange = { enabled -> onEnabledChange(channel, enabled) }
-                    ),
+                    modifier = Modifier
+                        .focusHighlight(interactionSource)
+                        .toggleable(
+                            value = channel.enabled,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Checkbox,
+                            onValueChange = { enabled -> onEnabledChange(channel, enabled) }
+                        ),
                     headlineContent = {
                         Text(
                             text = channel.name,
@@ -114,7 +122,9 @@ fun ChannelNotificationSettingsScreenContent(
                             overflow = TextOverflow.Ellipsis
                         )
                     },
-                    trailingContent = { Checkbox(checked = channel.enabled, onCheckedChange = null) }
+                    trailingContent = {
+                        Checkbox(checked = channel.enabled, onCheckedChange = null)
+                    }
                 )
             }
         }

@@ -5,6 +5,7 @@
 
 package net.newpipe.app.composable
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -73,11 +74,15 @@ fun MultiSelectListPreference(
                 LazyColumn {
                     items(items = entries, key = { entry -> entry.value }) { entry ->
                         val checked = entry.value in pendingValues
+                        val entryInteractionSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusHighlight(entryInteractionSource)
                                 .toggleable(
                                     value = checked,
+                                    interactionSource = entryInteractionSource,
+                                    indication = null,
                                     role = Role.Checkbox,
                                     onValueChange = { isChecked ->
                                         pendingValues = when {

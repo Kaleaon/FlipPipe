@@ -6,6 +6,7 @@
 package net.newpipe.app.composable
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,10 +65,15 @@ fun NotificationActionSlot(
             .semantics { isTraversalGroup = true },
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val interactionSource = remember { MutableInteractionSource() }
         ListItem(
             modifier = Modifier
                 .weight(1f)
-                .clickable { showDialog = true },
+                .focusHighlight(interactionSource)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null
+                ) { showDialog = true },
             headlineContent = { Text(text = title) },
             supportingContent = { Text(text = action.title()) },
             leadingContent = {
@@ -111,26 +117,11 @@ private fun NotificationActionDialog(
         text = {
             Column(modifier = Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
                 NotificationAction.entries.forEach { action ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = action == selectedAction,
-                                role = Role.RadioButton,
-                                onClick = { onActionSelected(action) }
-                            )
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = action == selectedAction, onClick = null)
-                        Text(
-                            text = action.title(),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 16.dp)
-                        )
-                        action.icon?.let { icon -> Icon(painter = painterResource(icon), contentDescription = null) }
-                    }
+                    NotificationActionRow(
+                        action = action,
+                        selected = action == selectedAction,
+                        onClick = { onActionSelected(action) }
+                    )
                 }
             }
         },
@@ -140,6 +131,40 @@ private fun NotificationActionDialog(
             }
         }
     )
+}
+
+@Composable
+private fun NotificationActionRow(
+    action: NotificationAction,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusHighlight(interactionSource)
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(
+            text = action.title(),
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 16.dp)
+        )
+        action.icon?.let { icon ->
+            Icon(painter = painterResource(icon), contentDescription = null)
+        }
+    }
 }
 
 @Composable

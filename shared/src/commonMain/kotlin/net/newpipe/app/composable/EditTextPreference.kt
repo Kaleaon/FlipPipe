@@ -6,6 +6,7 @@
 package net.newpipe.app.composable
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -55,10 +56,16 @@ fun EditTextPreference(
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
+    val interactionSource = remember { MutableInteractionSource() }
     ListItem(
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .clickable(enabled = enabled) { showDialog = true },
+            .focusHighlight(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled
+            ) { showDialog = true },
         headlineContent = { Text(text = title) },
         supportingContent = summary?.let { text -> { Text(text = text) } }
     )
