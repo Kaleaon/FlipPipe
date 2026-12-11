@@ -911,6 +911,19 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             cycleBrightness();
             return true;
         }
+        // FlipPipe: * cycles the video resize mode (FIT/FILL/ZOOM) while
+        // the sheet is expanded, the key equivalent of tapping the
+        // resize label (also pinch). * expands the collapsed/hidden
+        // sheet and the popup player, so it is free here; a focused
+        // view claiming * as its context action never reaches this.
+        if (keyCode == KeyEvent.KEYCODE_STAR
+                && !isAnyListViewOpen() && !isSomePopupMenuVisible) {
+            onResizeClicked();
+            Toast.makeText(context, binding.resizeTextView.getText(),
+                    Toast.LENGTH_SHORT).show();
+            showControlsThenHide();
+            return true;
+        }
         return super.onKeyDown(keyCode);
     }
 
