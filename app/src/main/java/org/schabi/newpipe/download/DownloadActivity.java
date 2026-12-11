@@ -1,6 +1,7 @@
 package org.schabi.newpipe.download;
 
 import android.content.Intent;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -33,6 +34,8 @@ public class DownloadActivity extends AppCompatActivity {
         ThemeHelper.setTheme(this);
 
         super.onCreate(savedInstanceState);
+        // FlipPipe: volume keys always drive the music stream here.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         final ActivityDownloaderBinding downloaderBinding =
                 ActivityDownloaderBinding.inflate(getLayoutInflater());

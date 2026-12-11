@@ -6,6 +6,7 @@ import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.provider.Settings;
@@ -94,6 +95,8 @@ public final class PlayQueueActivity extends AppCompatActivity
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // FlipPipe: volume keys always drive the music stream here.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         ThemeHelper.setTheme(this, ServiceHelper.getSelectedServiceId(this));
 
         queueControlBinding = ActivityPlayerQueueControlBinding.inflate(getLayoutInflater());
