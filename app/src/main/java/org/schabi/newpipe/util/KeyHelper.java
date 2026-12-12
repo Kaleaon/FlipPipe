@@ -163,7 +163,11 @@ public final class KeyHelper {
             return false;
         }
         final View focused = activity.getCurrentFocus();
-        if (focused instanceof EditText) {
+        // FlipPipe: Call/End are never typing keys, so the text-entry
+        // guards below do not apply to them.
+        final boolean callKey = keyCode == KeyEvent.KEYCODE_CALL
+                || keyCode == KeyEvent.KEYCODE_ENDCALL;
+        if (!callKey && focused instanceof EditText) {
             return false;
         }
         // Compose text fields are not EditText views, so also stand
@@ -171,7 +175,7 @@ public final class KeyHelper {
         // typing there, not transport).
         final InputMethodManager imm = (InputMethodManager)
                 activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null && imm.isAcceptingText()) {
+        if (!callKey && imm != null && imm.isAcceptingText()) {
             return false;
         }
         // FlipPipe: held 1/3/5 must not skip/toggle repeatedly; held
@@ -191,7 +195,13 @@ public final class KeyHelper {
                 mediaKey = KeyEvent.KEYCODE_MEDIA_REWIND;
                 break;
             case KeyEvent.KEYCODE_5:
+            // FlipPipe: green Call toggles, red End pauses, on the
+            // screens that route transport through here as well.
+            case KeyEvent.KEYCODE_CALL:
                 mediaKey = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+                break;
+            case KeyEvent.KEYCODE_ENDCALL:
+                mediaKey = KeyEvent.KEYCODE_MEDIA_PAUSE;
                 break;
             case KeyEvent.KEYCODE_6:
                 mediaKey = KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;

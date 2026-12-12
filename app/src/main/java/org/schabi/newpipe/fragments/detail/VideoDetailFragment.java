@@ -771,12 +771,16 @@ public final class VideoDetailFragment
         switch (keyCode) {
             case KeyEvent.KEYCODE_5:
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            // FlipPipe: green Call toggles, red End pauses (see
+            // VideoPlayerUi); no player, no interception.
+            case KeyEvent.KEYCODE_CALL:
                 player.playPause();
                 return true;
             case KeyEvent.KEYCODE_MEDIA_PLAY:
                 player.play();
                 return true;
             case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_ENDCALL:
                 player.pause();
                 return true;
             case KeyEvent.KEYCODE_4:

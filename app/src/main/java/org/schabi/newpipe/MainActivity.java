@@ -1077,6 +1077,11 @@ public class MainActivity extends AppCompatActivity {
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
             case KeyEvent.KEYCODE_MEDIA_NEXT:
+            // FlipPipe: green Call / red End ride transport forwarding
+            // so they toggle/pause the mini/background player while
+            // browsing; with no player they fall through to the phone.
+            case KeyEvent.KEYCODE_CALL:
+            case KeyEvent.KEYCODE_ENDCALL:
             // FlipPipe: * (expand popup to main player) and Del (close
             // popup) ride the same forwarding; only PopupPlayerUi acts
             // on them, other player UIs let them fall through. The soft

@@ -468,7 +468,15 @@ public final class PlayQueueActivity extends AppCompatActivity
                 case KeyEvent.KEYCODE_5:
                 case KeyEvent.KEYCODE_SPACE:
                 case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                // FlipPipe: green Call toggles play/pause here too.
+                case KeyEvent.KEYCODE_CALL:
                     player.playPause();
+                    return true;
+                // FlipPipe: red End pauses instead of leaving.
+                case KeyEvent.KEYCODE_ENDCALL:
+                    if (player.isPlaying()) {
+                        player.playPause();
+                    }
                     return true;
                 case KeyEvent.KEYCODE_MEDIA_PLAY:
                     if (!player.isPlaying()) {

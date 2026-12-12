@@ -1566,12 +1566,18 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             switch (keyCode) {
                 case KeyEvent.KEYCODE_5:
                 case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                // FlipPipe: the green Call key toggles play/pause and
+                // the red End key pauses, like a flip phone's own
+                // music player. Only while a player is open - with no
+                // player these keys keep their phone behaviour.
+                case KeyEvent.KEYCODE_CALL:
                     player.playPause();
                     break;
                 case KeyEvent.KEYCODE_MEDIA_PLAY:
                     player.play();
                     break;
                 case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                case KeyEvent.KEYCODE_ENDCALL:
                     player.pause();
                     break;
                 case KeyEvent.KEYCODE_4:
