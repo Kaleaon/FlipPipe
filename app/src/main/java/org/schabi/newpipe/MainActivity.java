@@ -605,7 +605,11 @@ public class MainActivity extends AppCompatActivity {
         // need touch). A focused list item or search suggestion consumes
         // Menu first for its context action, so this only fires when no
         // focused view claimed the key. While the player sheet is expanded
-        // the key stays with the player.
+        // the key stays with the player. On screens where the drawer is
+        // locked closed (search, channel, playlist, feed, history and
+        // the like) Menu instead opens the toolbar options menu, so
+        // search filters and the other overflow actions have a key path
+        // that does not depend on reaching the overflow button by D-pad.
         if (keyCode == KeyEvent.KEYCODE_MENU && bottomSheetHiddenOrCollapsed()) {
             if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
                 mainBinding.getRoot().closeDrawers();
@@ -616,6 +620,8 @@ public class MainActivity extends AppCompatActivity {
                 mainBinding.getRoot().openDrawer(drawerLayoutBinding.navigation);
                 return true;
             }
+            openOptionsMenu();
+            return true;
         }
         // FlipPipe: the hardware Search key, or # when no focused text
         // field claimed it (a focused EditText consumes # for typing, so
