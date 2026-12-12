@@ -1,11 +1,14 @@
 package org.schabi.newpipe.util;
 
+import android.app.Activity;
 import android.content.Context;
+import android.media.AudioManager;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
@@ -91,6 +94,61 @@ public final class KeyHelper {
     public static boolean isDeleteKey(final int keyCode, final KeyEvent event) {
         return event.getAction() == KeyEvent.ACTION_DOWN
                 && keyCode == KeyEvent.KEYCODE_DEL;
+    }
+
+    /**
+     * Route a keypad transport key (1/3/4/5/6) to the running player
+     * from a screen that has no player sheet of its own, such as
+     * Downloads or Settings, so music stays controllable while the
+     * user is there. The key is re-dispatched as a media button event,
+     * which the player's media session already handles. Nothing
+     * happens when no player is open (another app's playback is never
+     * touched) or while a text field has focus (digits are typing).
+     *
+     * @param activity the foreground activity
+     * @param keyCode  the key code from onKeyDown
+     * @param event    the key event from onKeyDown
+     * @return true if the key was consumed as transport
+     */
+    public static boolean dispatchTransportKey(final Activity activity,
+                                               final int keyCode,
+                                               final KeyEvent event) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN
+                || !PlayerHolder.getInstance().isPlayerOpen()) {
+            return false;
+        }
+        final View focused = activity.getCurrentFocus();
+        if (focused instanceof EditText) {
+            return false;
+        }
+        final int mediaKey;
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_1:
+                mediaKey = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+                break;
+            case KeyEvent.KEYCODE_3:
+                mediaKey = KeyEvent.KEYCODE_MEDIA_NEXT;
+                break;
+            case KeyEvent.KEYCODE_4:
+                mediaKey = KeyEvent.KEYCODE_MEDIA_REWIND;
+                break;
+            case KeyEvent.KEYCODE_5:
+                mediaKey = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+                break;
+            case KeyEvent.KEYCODE_6:
+                mediaKey = KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
+                break;
+            default:
+                return false;
+        }
+        final AudioManager audio = (AudioManager)
+                activity.getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) {
+            return false;
+        }
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, mediaKey));
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, mediaKey));
+        return true;
     }
 
     /**
