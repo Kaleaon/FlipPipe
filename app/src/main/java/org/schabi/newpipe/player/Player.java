@@ -633,6 +633,19 @@ public final class Player implements PlaybackListener, Listener {
 
         playQueue = queue;
         playQueue.init();
+
+        // FlipPipe: repeat and shuffle are modes, not per-queue state, so
+        // restore the last-used values for every new queue (like playback
+        // speed above). Shuffle goes through the ExoPlayer callback, which
+        // shuffles the new queue around its current item; a queue that is
+        // already shuffled (re-init of a disposed queue) is left alone.
+        simpleExoPlayer.setRepeatMode(prefs.getInt(
+                context.getString(R.string.repeat_mode_key), REPEAT_MODE_OFF));
+        if (prefs.getBoolean(context.getString(R.string.shuffle_mode_key), false)
+                && !playQueue.isShuffled()) {
+            simpleExoPlayer.setShuffleModeEnabled(true);
+        }
+
         reloadPlayQueueManager();
 
         UIs.call(PlayerUi::initPlayback);
@@ -1378,6 +1391,10 @@ public final class Player implements PlaybackListener, Listener {
             Log.d(TAG, "ExoPlayer - onRepeatModeChanged() called with: "
                     + "repeatMode = [" + repeatMode + "]");
         }
+        // FlipPipe: remember the mode for the next queue/session.
+        prefs.edit()
+                .putInt(context.getString(R.string.repeat_mode_key), repeatMode)
+                .apply();
         UIs.call(playerUi -> playerUi.onRepeatModeChanged(repeatMode));
         notifyPlaybackUpdateToListeners();
     }
@@ -1388,6 +1405,12 @@ public final class Player implements PlaybackListener, Listener {
             Log.d(TAG, "ExoPlayer - onShuffleModeEnabledChanged() called with: "
                     + "mode = [" + shuffleModeEnabled + "]");
         }
+
+        // FlipPipe: remember the mode for the next queue/session.
+        prefs.edit()
+                .putBoolean(context.getString(R.string.shuffle_mode_key),
+                        shuffleModeEnabled)
+                .apply();
 
         if (playQueue != null) {
             if (shuffleModeEnabled) {
