@@ -142,7 +142,7 @@ public class VideoAudioSettingsFragment extends BasePreferenceFragment {
         final List<String> displayedDescriptionValues = new LinkedList<>();
         int currentDurationValue;
         final boolean inexactSeek = getPreferenceManager().getSharedPreferences()
-                .getBoolean(res.getString(R.string.use_inexact_seek_key), false);
+                .getBoolean(res.getString(R.string.use_inexact_seek_key), true);
 
         for (final String durationsValue : durationsValues) {
             currentDurationValue =

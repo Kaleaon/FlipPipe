@@ -437,7 +437,7 @@ public final class PlayerHelper {
 
     private static boolean isUsingInexactSeek(@NonNull final Context context) {
         return getPreferences(context)
-                .getBoolean(context.getString(R.string.use_inexact_seek_key), false);
+                .getBoolean(context.getString(R.string.use_inexact_seek_key), true);
     }
 
     private static SinglePlayQueue getAutoQueuedSinglePlayQueue(
