@@ -674,7 +674,7 @@ public final class Player implements PlaybackListener, Listener {
 
         // Disable media tunneling if requested by the user from ExoPlayer settings
         if (!PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(context.getString(R.string.disable_media_tunneling_key), false)) {
+                .getBoolean(context.getString(R.string.disable_media_tunneling_key), true)) {
             trackSelector.setParameters(trackSelector.buildUponParameters()
                     .setTunnelingEnabled(true));
         }
