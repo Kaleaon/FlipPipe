@@ -326,7 +326,7 @@ public final class Player implements PlaybackListener, Listener {
         renderFactory.setEnableDecoderFallback(
                 prefs.getBoolean(
                         context.getString(
-                                R.string.use_exoplayer_decoder_fallback_key), false));
+                                R.string.use_exoplayer_decoder_fallback_key), true));
 
         videoResolver = new VideoPlaybackResolver(context, dataSource, getQualityResolver());
         audioResolver = new AudioPlaybackResolver(context, dataSource);
