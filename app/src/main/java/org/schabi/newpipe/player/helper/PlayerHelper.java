@@ -226,7 +226,7 @@ public final class PlayerHelper {
 
     public static boolean isResumeAfterAudioFocusGain(@NonNull final Context context) {
         return getPreferences(context)
-                .getBoolean(context.getString(R.string.resume_on_audio_focus_gain_key), false);
+                .getBoolean(context.getString(R.string.resume_on_audio_focus_gain_key), true);
     }
 
     public static String getActionForRightGestureSide(@NonNull final Context context) {
@@ -248,7 +248,7 @@ public final class PlayerHelper {
 
     public static boolean isAutoQueueEnabled(@NonNull final Context context) {
         return getPreferences(context)
-                .getBoolean(context.getString(R.string.auto_queue_key), false);
+                .getBoolean(context.getString(R.string.auto_queue_key), true);
     }
 
     public static boolean isClearingQueueConfirmationRequired(@NonNull final Context context) {
