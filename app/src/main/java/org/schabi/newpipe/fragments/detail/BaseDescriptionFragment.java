@@ -242,6 +242,15 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
 
         itemBinding.metadataContentView.setText(urls);
         itemBinding.metadataContentView.setMovementMethod(LinkMovementMethod.getInstance());
+        // FlipPipe: visible D-pad focus on the image-size links, and
+        // Menu/* on the label copies the preferred image URL, like the
+        // other metadata rows.
+        KeyHelper.applyFocusForeground(itemBinding.metadataContentView);
+        itemBinding.metadataTypeView.setOnLongClickListener(v -> {
+            ShareUtils.copyToClipboard(requireContext(), preferredImageUrl);
+            return true;
+        });
+        KeyHelper.installLongClickKey(itemBinding.metadataTypeView);
         layout.addView(itemBinding.getRoot());
     }
 

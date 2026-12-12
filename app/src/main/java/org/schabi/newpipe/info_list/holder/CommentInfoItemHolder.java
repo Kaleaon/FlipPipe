@@ -24,6 +24,7 @@ import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.info_list.InfoItemBuilder;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -188,6 +189,8 @@ public class CommentInfoItemHolder extends InfoItemHolder {
 
     private void allowLinkFocus() {
         itemContentView.setMovementMethod(LinkMovementMethod.getInstance());
+        // FlipPipe: visible D-pad focus on linkified comment text.
+        KeyHelper.applyFocusForeground(itemContentView);
     }
 
     private void denyLinkFocus() {
