@@ -731,6 +731,20 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return binding != null && binding.playbackControlRoot.getVisibility() == View.VISIBLE;
     }
 
+    /**
+     * FlipPipe: how long controls stay up before auto-hiding. Touch
+     * users get the upstream 2 seconds; key users get 7, because
+     * reaching the next control is several D-pad presses, not a tap.
+     * Every auto-hide path must use this, not the touch default.
+     *
+     * @return the auto-hide delay in milliseconds
+     */
+    protected long controlsHideTime() {
+        return binding.playbackControlRoot.isInTouchMode()
+                ? DEFAULT_CONTROLS_HIDE_TIME
+                : DPAD_CONTROLS_HIDE_TIME;
+    }
+
     public void showControlsThenHide() {
         if (DEBUG) {
             Log.d(TAG, "showControlsThenHide() called");
@@ -739,13 +753,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         showOrHideButtons();
         showSystemUIPartially();
 
-        final long hideTime = binding.playbackControlRoot.isInTouchMode()
-                ? DEFAULT_CONTROLS_HIDE_TIME
-                : DPAD_CONTROLS_HIDE_TIME;
-
         showHideShadow(true, DEFAULT_CONTROLS_DURATION);
         animate(binding.playbackControlRoot, true, DEFAULT_CONTROLS_DURATION,
-                AnimationType.ALPHA, 0, () -> hideControls(DEFAULT_CONTROLS_DURATION, hideTime));
+                AnimationType.ALPHA, 0,
+                () -> hideControls(DEFAULT_CONTROLS_DURATION, controlsHideTime()));
     }
 
     public void showControls(final long duration) {
@@ -1524,12 +1535,17 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             animate(binding.playbackControlRoot, true, DEFAULT_CONTROLS_DURATION,
                     AnimationType.ALPHA, 0, () -> {
                         if (player.getCurrentState() == STATE_PLAYING && !isSomePopupMenuVisible) {
-                            if (v == binding.playPauseButton
+                            // FlipPipe: a Center press is a click too, but
+                            // key users keep the D-pad hide time - the
+                            // touch paths below (2s, instant in
+                            // fullscreen) strand focus mid-navigation.
+                            if (binding.playbackControlRoot.isInTouchMode()
+                                    && (v == binding.playPauseButton
                                     // Hide controls in fullscreen immediately
-                                    || (v == binding.screenRotationButton && isFullscreen())) {
+                                    || (v == binding.screenRotationButton && isFullscreen()))) {
                                 hideControls(0, 0);
                             } else {
-                                hideControls(DEFAULT_CONTROLS_DURATION, DEFAULT_CONTROLS_HIDE_TIME);
+                                hideControls(DEFAULT_CONTROLS_DURATION, controlsHideTime());
                             }
                         }
                     });
