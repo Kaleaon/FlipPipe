@@ -142,7 +142,7 @@
             tools:text="1:06:29" />
 
 
-        <androidx.appcompat.widget.AppCompatSeekBar
+        <org.schabi.newpipe.views.FocusAwareSeekBar
             android:id="@+id/seek_bar"
             android:foreground="?attr/focused_selector"
             style="@style/Widget.AppCompat.SeekBar"

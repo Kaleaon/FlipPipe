@@ -37,6 +37,7 @@ import org.schabi.newpipe.fragments.OnScrollBelowItemsListener;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.player.event.PlayerEventListener;
 import org.schabi.newpipe.player.helper.PlaybackParameterDialog;
+import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueAdapter;
@@ -631,6 +632,13 @@ public final class PlayQueueActivity extends AppCompatActivity
 
         // Set Duration
         queueControlBinding.seekBar.setMax(duration);
+        // FlipPipe: D-pad left/right on the focused seekbar steps by the
+        // configured seek duration, like the player seekbar, instead of
+        // the (max - min) / 20 default setMax would otherwise apply.
+        if (player != null) {
+            queueControlBinding.seekBar.setKeyProgressIncrement(
+                    PlayerHelper.retrieveSeekDurationFromPreferences(player));
+        }
         queueControlBinding.endTime.setText(Localization.getDurationString(duration / 1000));
 
         // Set current time if not seeking
