@@ -99,6 +99,6 @@ object PlayButtonHelper {
     @JvmStatic
     fun shouldShowHoldToAppendTip(context: Context): Boolean {
         return PreferenceManager.getDefaultSharedPreferences(context)
-            .getBoolean(context.getString(R.string.show_hold_to_append_key), true)
+            .getBoolean(context.getString(R.string.show_hold_to_append_key), false)
     }
 }
