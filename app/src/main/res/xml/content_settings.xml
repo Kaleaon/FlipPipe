@@ -54,7 +54,7 @@
         android:title="@string/show_channel_tabs"
         android:entries="@array/show_channel_tabs_description_list"
         android:entryValues="@array/show_channel_tabs_value_list"
-        android:defaultValue="@array/show_channel_tabs_value_list"
+        android:defaultValue="@array/show_channel_tabs_default_list"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 

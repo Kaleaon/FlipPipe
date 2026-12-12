@@ -57,7 +57,7 @@ class ContentSettingsViewModel(
         field = stringFlow(KEY_CONTENT_COUNTRY, DEFAULT_LOCALIZATION)
 
     val channelTabs: StateFlow<Set<String>>
-        field = stringSetFlow(KEY_CHANNEL_TABS, ChannelTab.SHOW_KEYS)
+        field = stringSetFlow(KEY_CHANNEL_TABS, ChannelTab.DEFAULT_SHOW_KEYS)
 
     val showAgeRestrictedContent: StateFlow<Boolean>
         field = booleanFlow(KEY_SHOW_AGE_RESTRICTED_CONTENT, DEFAULT_SHOW_AGE_RESTRICTED_CONTENT)

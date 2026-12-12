@@ -197,7 +197,7 @@ fun ContentSettingsScreenContent(
     systemAppLanguageName: String? = null,
     contentLanguage: String = DEFAULT_LOCALIZATION,
     contentCountry: String = DEFAULT_LOCALIZATION,
-    channelTabs: Set<String> = ChannelTab.SHOW_KEYS,
+    channelTabs: Set<String> = ChannelTab.DEFAULT_SHOW_KEYS,
     showAgeRestrictedContent: Boolean = DEFAULT_SHOW_AGE_RESTRICTED_CONTENT,
     youtubeRestrictedMode: Boolean = DEFAULT_YOUTUBE_RESTRICTED_MODE,
     searchSuggestions: Set<String> = DEFAULT_SEARCH_SUGGESTIONS,

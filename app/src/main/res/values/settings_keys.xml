@@ -313,6 +313,16 @@
         <item>@string/show_channel_tabs_courses</item>
         <item>@string/show_channel_tabs_about</item>
     </string-array>
+    <!-- FlipPipe: fresh installs show the music-first channel tabs only;
+         eleven tabs is a long D-pad walk at 480px wide. -->
+    <string-array name="show_channel_tabs_default_list">
+        <item>@string/show_channel_tabs_videos</item>
+        <item>@string/show_channel_tabs_tracks</item>
+        <item>@string/show_channel_tabs_playlists</item>
+        <item>@string/show_channel_tabs_albums</item>
+        <item>@string/show_channel_tabs_podcasts</item>
+        <item>@string/show_channel_tabs_about</item>
+    </string-array>
     <string-array name="show_channel_tabs_description_list">
         <item>@string/channel_tab_videos</item>
         <item>@string/channel_tab_tracks</item>
