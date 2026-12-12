@@ -38,7 +38,9 @@ object ContentPreferences {
     const val DEFAULT_LOCALIZATION = "system"
     const val DEFAULT_SHOW_AGE_RESTRICTED_CONTENT = false
     const val DEFAULT_YOUTUBE_RESTRICTED_MODE = false
-    val DEFAULT_SEARCH_SUGGESTIONS = setOf(SEARCH_SUGGESTIONS_LOCAL, SEARCH_SUGGESTIONS_REMOTE)
+    // FlipPipe: local (history) suggestions only by default; remote
+    // suggestions cost a network request per keypad keystroke.
+    val DEFAULT_SEARCH_SUGGESTIONS = setOf(SEARCH_SUGGESTIONS_LOCAL)
     const val DEFAULT_IMAGE_QUALITY = IMAGE_QUALITY_LOW
     const val DEFAULT_SHOW_COMMENTS = false
     const val DEFAULT_SHOW_NEXT_VIDEO = false
