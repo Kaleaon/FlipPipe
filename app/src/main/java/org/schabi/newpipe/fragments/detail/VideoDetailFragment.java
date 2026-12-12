@@ -184,7 +184,7 @@ public final class VideoDetailFragment
                     showComments = sharedPreferences.getBoolean(key, false);
                     tabSettingsChanged = true;
                 } else if (getString(R.string.show_next_video_key).equals(key)) {
-                    showRelatedItems = sharedPreferences.getBoolean(key, true);
+                    showRelatedItems = sharedPreferences.getBoolean(key, false);
                     tabSettingsChanged = true;
                 } else if (getString(R.string.show_description_key).equals(key)) {
                     showDescription = sharedPreferences.getBoolean(key, false);
@@ -325,7 +325,7 @@ public final class VideoDetailFragment
         showRelatedItems = prefs.getBoolean(getString(R.string.show_next_video_key), false);
         showDescription = prefs.getBoolean(getString(R.string.show_description_key), false);
         selectedTabTag = prefs.getString(
-                getString(R.string.stream_info_selected_tab_key), COMMENTS_TAB_TAG);
+                getString(R.string.stream_info_selected_tab_key), EMPTY_TAB_TAG);
         prefs.registerOnSharedPreferenceChangeListener(preferenceChangeListener);
 
         setupBroadcastReceiver();
