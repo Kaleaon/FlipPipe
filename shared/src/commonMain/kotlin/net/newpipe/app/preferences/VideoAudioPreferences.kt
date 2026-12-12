@@ -83,7 +83,7 @@ object VideoAudioPreferences {
 
     const val DEFAULT_RESOLUTION = "720p60"
     const val DEFAULT_POPUP_RESOLUTION = "480p"
-    const val DEFAULT_LIMIT_MOBILE_DATA_USAGE = LIMIT_DATA_USAGE_NONE
+    const val DEFAULT_LIMIT_MOBILE_DATA_USAGE = "360p"
     const val DEFAULT_SHOW_HIGHER_RESOLUTIONS = false
     const val DEFAULT_VIDEO_FORMAT = VIDEO_MP4
     const val DEFAULT_AUDIO_FORMAT = AUDIO_M4A
