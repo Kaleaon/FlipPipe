@@ -208,7 +208,7 @@ fun ContentSettingsScreenContent(
     showMetaInfo: Boolean = DEFAULT_SHOW_META_INFO,
     feedUpdateThreshold: String = DEFAULT_FEED_UPDATE_THRESHOLD,
     feedUseDedicatedFetchMethod: Boolean = DEFAULT_FEED_USE_DEDICATED_FETCH_METHOD,
-    feedFetchChannelTabs: Set<String> = ChannelTab.FETCH_KEYS,
+    feedFetchChannelTabs: Set<String> = ChannelTab.DEFAULT_FETCH_KEYS,
     imageCacheWiped: Boolean = false,
     onAppLanguageChange: (String) -> Unit = {},
     onOpenSystemAppLanguageSettings: () -> Unit = {},

@@ -417,6 +417,12 @@
         <item>@string/fetch_channel_tabs_podcasts</item>
         <item>@string/fetch_channel_tabs_courses</item>
     </string-array>
+    <!-- FlipPipe: fresh installs fetch only videos + tracks for the feed;
+         every extra tab is another request per subscription. -->
+    <string-array name="feed_fetch_channel_tabs_default_list">
+        <item>@string/fetch_channel_tabs_videos</item>
+        <item>@string/fetch_channel_tabs_tracks</item>
+    </string-array>
     <string-array name="feed_fetch_channel_tabs_description_list">
         <item>@string/channel_tab_videos</item>
         <item>@string/channel_tab_tracks</item>

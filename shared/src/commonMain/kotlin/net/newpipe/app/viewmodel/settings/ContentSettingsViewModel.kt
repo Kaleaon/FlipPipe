@@ -90,7 +90,7 @@ class ContentSettingsViewModel(
         field = booleanFlow(KEY_FEED_USE_DEDICATED_FETCH_METHOD, DEFAULT_FEED_USE_DEDICATED_FETCH_METHOD)
 
     val feedFetchChannelTabs: StateFlow<Set<String>>
-        field = stringSetFlow(KEY_FEED_FETCH_CHANNEL_TABS, ChannelTab.FETCH_KEYS)
+        field = stringSetFlow(KEY_FEED_FETCH_CHANNEL_TABS, ChannelTab.DEFAULT_FETCH_KEYS)
 
     val imageCacheWiped: StateFlow<Boolean>
         field = MutableStateFlow(false)

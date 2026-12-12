@@ -42,5 +42,10 @@ enum class ChannelTab(val title: StringResource, val showKey: String, val fetchK
     companion object {
         val SHOW_KEYS: Set<String> = entries.mapTo(linkedSetOf()) { tab -> tab.showKey }
         val FETCH_KEYS: Set<String> = entries.mapNotNullTo(linkedSetOf()) { tab -> tab.fetchKey }
+
+        // FlipPipe: fresh installs fetch only videos + tracks for the feed;
+        // every extra tab is another request per subscription.
+        val DEFAULT_FETCH_KEYS: Set<String> =
+            setOfNotNull(VIDEOS.fetchKey, TRACKS.fetchKey)
     }
 }
