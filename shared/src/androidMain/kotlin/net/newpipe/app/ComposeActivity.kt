@@ -5,6 +5,7 @@
 
 package net.newpipe.app
 
+import android.media.AudioManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,6 +23,10 @@ import net.newpipe.app.theme.currentService
  */
 class ComposeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // FlipPipe: hardware volume keys must drive the music stream on
+        // Compose screens (About, Compose settings) too, not the ringer,
+        // while background audio is playing.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
