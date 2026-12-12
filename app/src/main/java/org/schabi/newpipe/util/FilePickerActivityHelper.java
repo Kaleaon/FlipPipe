@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -50,6 +51,15 @@ public class FilePickerActivityHelper extends com.nononsenseapps.filepicker.File
         // FlipPipe: visible D-pad focus beyond the row foregrounds;
         // the picker activity never got the focus overlay
         FocusOverlayView.setupFocusObserver(this);
+    }
+
+    @Override
+    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: keypad transport keeps controlling playback here.
+        if (KeyHelper.dispatchTransportKey(this, keyCode, event)) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     @Override
