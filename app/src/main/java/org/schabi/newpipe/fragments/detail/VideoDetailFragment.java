@@ -187,7 +187,7 @@ public final class VideoDetailFragment
                     showRelatedItems = sharedPreferences.getBoolean(key, true);
                     tabSettingsChanged = true;
                 } else if (getString(R.string.show_description_key).equals(key)) {
-                    showDescription = sharedPreferences.getBoolean(key, true);
+                    showDescription = sharedPreferences.getBoolean(key, false);
                     tabSettingsChanged = true;
                 }
             };
@@ -323,7 +323,7 @@ public final class VideoDetailFragment
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         showComments = prefs.getBoolean(getString(R.string.show_comments_key), false);
         showRelatedItems = prefs.getBoolean(getString(R.string.show_next_video_key), false);
-        showDescription = prefs.getBoolean(getString(R.string.show_description_key), true);
+        showDescription = prefs.getBoolean(getString(R.string.show_description_key), false);
         selectedTabTag = prefs.getString(
                 getString(R.string.stream_info_selected_tab_key), COMMENTS_TAB_TAG);
         prefs.registerOnSharedPreferenceChangeListener(preferenceChangeListener);

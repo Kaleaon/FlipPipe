@@ -118,7 +118,7 @@
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
-        android:defaultValue="true"
+        android:defaultValue="false"
         android:key="@string/show_description_key"
         android:summary="@string/show_description_summary"
         android:title="@string/show_description_title"
