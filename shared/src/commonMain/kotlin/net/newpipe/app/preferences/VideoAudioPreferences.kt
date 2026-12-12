@@ -104,7 +104,7 @@ object VideoAudioPreferences {
     const val DEFAULT_POPUP_REMEMBER_SIZE_POS = true
     const val DEFAULT_USE_INEXACT_SEEK = false
     const val DEFAULT_SEEK_DURATION_MS = "10000"
-    const val DEFAULT_CLEAR_QUEUE_CONFIRMATION = false
+    const val DEFAULT_CLEAR_QUEUE_CONFIRMATION = true
     const val DEFAULT_IGNORE_HARDWARE_MEDIA_BUTTONS = false
 
     private const val MILLIS_PER_SECOND = 1000

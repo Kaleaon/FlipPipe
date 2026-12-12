@@ -41,7 +41,7 @@ object ContentPreferences {
     val DEFAULT_SEARCH_SUGGESTIONS = setOf(SEARCH_SUGGESTIONS_LOCAL, SEARCH_SUGGESTIONS_REMOTE)
     const val DEFAULT_IMAGE_QUALITY = IMAGE_QUALITY_LOW
     const val DEFAULT_SHOW_COMMENTS = false
-    const val DEFAULT_SHOW_NEXT_VIDEO = true
+    const val DEFAULT_SHOW_NEXT_VIDEO = false
     const val DEFAULT_SHOW_DESCRIPTION = true
     const val DEFAULT_SHOW_META_INFO = true
     const val DEFAULT_FEED_UPDATE_THRESHOLD = "3600"

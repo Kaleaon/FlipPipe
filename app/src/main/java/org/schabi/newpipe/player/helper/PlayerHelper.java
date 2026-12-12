@@ -253,7 +253,7 @@ public final class PlayerHelper {
 
     public static boolean isClearingQueueConfirmationRequired(@NonNull final Context context) {
         return getPreferences(context)
-                .getBoolean(context.getString(R.string.clear_queue_confirmation_key), false);
+                .getBoolean(context.getString(R.string.clear_queue_confirmation_key), true);
     }
 
     @MinimizeMode
