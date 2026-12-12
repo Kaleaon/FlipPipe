@@ -44,6 +44,6 @@ object ContentPreferences {
     const val DEFAULT_SHOW_NEXT_VIDEO = true
     const val DEFAULT_SHOW_DESCRIPTION = true
     const val DEFAULT_SHOW_META_INFO = true
-    const val DEFAULT_FEED_UPDATE_THRESHOLD = "300"
+    const val DEFAULT_FEED_UPDATE_THRESHOLD = "3600"
     const val DEFAULT_FEED_USE_DEDICATED_FETCH_METHOD = false
 }
