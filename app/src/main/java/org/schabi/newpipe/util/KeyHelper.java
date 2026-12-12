@@ -121,6 +121,14 @@ public final class KeyHelper {
         if (focused instanceof EditText) {
             return false;
         }
+        // Compose text fields are not EditText views, so also stand
+        // down while any input method is accepting text (digits are
+        // typing there, not transport).
+        final InputMethodManager imm = (InputMethodManager)
+                activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null && imm.isAcceptingText()) {
+            return false;
+        }
         final int mediaKey;
         switch (keyCode) {
             case KeyEvent.KEYCODE_1:
