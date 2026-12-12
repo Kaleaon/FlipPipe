@@ -58,6 +58,14 @@ public class PlayQueueItemBuilder {
             if (event.getAction() != KeyEvent.ACTION_DOWN) {
                 return false;
             }
+            // FlipPipe: first press only - holding Menu/*/Del must not
+            // reopen the popup or remove the next queue item per repeat.
+            if (event.getRepeatCount() > 0
+                    && (keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_STAR
+                    || keyCode == KeyEvent.KEYCODE_DEL)) {
+                return true;
+            }
             if (keyCode == KeyEvent.KEYCODE_MENU
                     || keyCode == KeyEvent.KEYCODE_STAR) {
                 return view.performLongClick();

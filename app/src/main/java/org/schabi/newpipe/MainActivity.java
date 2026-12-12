@@ -86,6 +86,7 @@ import org.schabi.newpipe.settings.UpdateSettingsFragment;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -592,6 +593,13 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: a held toggle/one-shot key auto-repeats; swallow the
+        // repeats so play/pause, skip, drawer, search, soft-key and
+        // popup actions fire once per press. Seek/speed/D-pad/volume
+        // repeats pass through (see KeyHelper.isRepeatToIgnore).
+        if (KeyHelper.isRepeatToIgnore(keyCode, event)) {
+            return true;
+        }
         // FlipPipe: the Menu key toggles the navigation drawer, the only
         // key path to it on a D-pad phone (the toolbar button and swipe
         // need touch). A focused list item or search suggestion consumes

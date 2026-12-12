@@ -50,6 +50,14 @@ public abstract class LocalItemHolder extends RecyclerView.ViewHolder {
             if (event.getAction() != KeyEvent.ACTION_DOWN) {
                 return false;
             }
+            // FlipPipe: swallow auto-repeats of a held soft/Del key so
+            // enqueue/delete fires once per press, not per repeat.
+            if (event.getRepeatCount() > 0
+                    && (keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                    || keyCode == KeyEvent.KEYCODE_SOFT_RIGHT
+                    || keyCode == KeyEvent.KEYCODE_DEL)) {
+                return true;
+            }
             if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
                 return onSoftKey(true);
             }

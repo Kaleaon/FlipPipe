@@ -43,8 +43,13 @@ class SuggestionListAdapter :
             val isContextKey = keyCode == KeyEvent.KEYCODE_MENU ||
                 keyCode == KeyEvent.KEYCODE_STAR ||
                 keyCode == KeyEvent.KEYCODE_DEL
-            if (event.action == KeyEvent.ACTION_DOWN && isContextKey) {
+            if (event.action == KeyEvent.ACTION_DOWN && isContextKey &&
+                event.repeatCount == 0
+            ) {
                 view.performLongClick()
+            } else if (event.action == KeyEvent.ACTION_DOWN && isContextKey) {
+                // FlipPipe: swallow auto-repeats of a held Menu/*/Del.
+                true
             } else {
                 false
             }

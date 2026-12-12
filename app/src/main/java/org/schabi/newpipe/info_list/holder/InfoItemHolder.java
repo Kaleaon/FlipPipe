@@ -46,6 +46,16 @@ public abstract class InfoItemHolder extends RecyclerView.ViewHolder {
             if (event.getAction() != KeyEvent.ACTION_DOWN) {
                 return false;
             }
+            // FlipPipe: swallow auto-repeats of a held context/soft key
+            // so the dialog/enqueue fires once, and a repeat cannot fall
+            // through to the activity (drawer toggle, popup presets).
+            if (event.getRepeatCount() > 0
+                    && (keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_STAR
+                    || keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                    || keyCode == KeyEvent.KEYCODE_SOFT_RIGHT)) {
+                return true;
+            }
             if (keyCode == KeyEvent.KEYCODE_MENU
                     || keyCode == KeyEvent.KEYCODE_STAR) {
                 return view.performLongClick();

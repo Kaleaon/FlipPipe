@@ -44,6 +44,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
@@ -456,6 +457,11 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: swallow auto-repeats of held toggle/one-shot keys
+        // (5/1/3/7/9/0); seek (4/6) and speed-step (2/8) keep repeating.
+        if (KeyHelper.isRepeatToIgnore(keyCode, event)) {
+            return true;
+        }
         if (player != null) {
             switch (keyCode) {
                 case KeyEvent.KEYCODE_5:

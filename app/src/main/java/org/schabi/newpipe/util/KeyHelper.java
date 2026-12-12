@@ -78,9 +78,51 @@ public final class KeyHelper {
      * @return true if Menu or * was pressed down
      */
     public static boolean isContextKey(final int keyCode, final KeyEvent event) {
+        // FlipPipe: first press only - a held key auto-repeats, and the
+        // context dialog must not reopen (or stack) on every repeat.
         return event.getAction() == KeyEvent.ACTION_DOWN
+                && event.getRepeatCount() == 0
                 && (keyCode == KeyEvent.KEYCODE_MENU
                 || keyCode == KeyEvent.KEYCODE_STAR);
+    }
+
+    /**
+     * Whether an activity should swallow this key event as an
+     * auto-repeat of a held key. Toggle and one-shot keys (play/pause,
+     * skip, repeat/shuffle/sleep cycling, Menu, #, *, Del, soft keys,
+     * Back) must fire once per press, however long the key is held.
+     * Keys that are meant to be held keep repeating: D-pad navigation,
+     * volume, tab, and the seek (4/6) and speed-step (2/8) keys.
+     * Focused text fields consume digits before the activity sees
+     * them, so keypad text entry is unaffected.
+     *
+     * @param keyCode the key code from onKeyDown
+     * @param event   the key event from onKeyDown
+     * @return true if this repeat should be ignored
+     */
+    public static boolean isRepeatToIgnore(final int keyCode, final KeyEvent event) {
+        if (event.getRepeatCount() == 0) {
+            return false;
+        }
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_VOLUME_UP:
+            case KeyEvent.KEYCODE_VOLUME_DOWN:
+            case KeyEvent.KEYCODE_VOLUME_MUTE:
+            case KeyEvent.KEYCODE_TAB:
+            case KeyEvent.KEYCODE_2:
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_8:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                return false;
+            default:
+                return true;
+        }
     }
 
     /**
@@ -92,7 +134,10 @@ public final class KeyHelper {
      * @return true if Del was pressed down
      */
     public static boolean isDeleteKey(final int keyCode, final KeyEvent event) {
+        // FlipPipe: first press only - holding Del must not delete the
+        // next item, and the next, as focus moves up the list.
         return event.getAction() == KeyEvent.ACTION_DOWN
+                && event.getRepeatCount() == 0
                 && keyCode == KeyEvent.KEYCODE_DEL;
     }
 
@@ -128,6 +173,11 @@ public final class KeyHelper {
                 activity.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null && imm.isAcceptingText()) {
             return false;
+        }
+        // FlipPipe: held 1/3/5 must not skip/toggle repeatedly; held
+        // 4/6 keep seeking. Swallow the repeat so it goes no further.
+        if (isRepeatToIgnore(keyCode, event)) {
+            return true;
         }
         final int mediaKey;
         switch (keyCode) {
@@ -559,10 +609,12 @@ public final class KeyHelper {
                 return v.performLongClick();
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && event.getRepeatCount() == 0
                     && keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
                 return enqueueOnSoftKey(v.getContext(), item, true);
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && event.getRepeatCount() == 0
                     && keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
                 return enqueueOnSoftKey(v.getContext(), item, false);
             }
@@ -591,16 +643,16 @@ public final class KeyHelper {
                 return v.performLongClick();
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && event.getRepeatCount() == 0
                     && keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
                 return enqueueChannelOnSoftKey(v.getContext(), item, true);
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && event.getRepeatCount() == 0
                     && keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
                 return enqueueChannelOnSoftKey(v.getContext(), item, false);
             }
-            if (event.getAction() == KeyEvent.ACTION_DOWN
-                    && keyCode == KeyEvent.KEYCODE_DEL
-                    && onDelete != null) {
+            if (isDeleteKey(keyCode, event) && onDelete != null) {
                 return onDelete.getAsBoolean();
             }
             return false;
