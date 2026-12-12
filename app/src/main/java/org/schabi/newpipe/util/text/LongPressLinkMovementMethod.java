@@ -16,6 +16,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.external_communication.ShareUtils;
 
 // Class adapted from https://stackoverflow.com/a/31786969
 
@@ -76,6 +77,7 @@ public class LongPressLinkMovementMethod extends LinkMovementMethod {
      * selects the next span after the cursor, wrapping to the first, so
      * links are reachable without stepping through the text character by
      * character; a second press then copies and Center opens the span.
+     * With no spans at all it copies the whole text instead.
      *
      * @param widget  the text view holding the buffer
      * @param buffer  the spannable text
@@ -94,7 +96,14 @@ public class LongPressLinkMovementMethod extends LinkMovementMethod {
         final LongPressClickableSpan[] spans = buffer.getSpans(0, buffer.length(),
                 LongPressClickableSpan.class);
         if (spans.length == 0) {
-            return false;
+            // FlipPipe: no links to copy, so Menu/* copies the whole text.
+            // Selecting part of it needs touch drag handles the keypad
+            // does not have, and falling through would open the drawer.
+            if (buffer.length() == 0) {
+                return false;
+            }
+            ShareUtils.copyToClipboard(widget.getContext(), buffer.toString());
+            return true;
         }
         final int selectionStart = Selection.getSelectionStart(buffer);
         final int selectionEnd = Selection.getSelectionEnd(buffer);

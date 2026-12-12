@@ -122,6 +122,20 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
                 enableDescriptionSelection();
             }
         });
+
+        // FlipPipe: in selection mode the movement method that handles
+        // Menu/* link copying is gone and the selection handles need
+        // touch, so Menu/* copies the whole description instead. Outside
+        // selection mode the key falls through to that movement method.
+        binding.detailDescriptionView.setOnKeyListener((v, keyCode, event) -> {
+            if (binding.detailDescriptionNoteView.getVisibility() == View.VISIBLE
+                    && KeyHelper.isContextKey(keyCode, event)) {
+                ShareUtils.copyToClipboard(requireContext(),
+                        binding.detailDescriptionView.getText().toString());
+                return true;
+            }
+            return false;
+        });
     }
 
     private void enableDescriptionSelection() {
