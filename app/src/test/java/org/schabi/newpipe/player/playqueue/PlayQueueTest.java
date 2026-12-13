@@ -456,6 +456,54 @@ public class PlayQueueTest {
         }
     }
 
+    public static class KeepOnlyCurrentArtistTests {
+        @Test
+        public void removesOtherArtistsKeepsCurrentArtist() {
+            final PlayQueueItem playing =
+                    makeItemWithArtist("URL_1", "Playing", "Artist A");
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithArtist("URL_0", "Other before", "Artist B"),
+                    playing,
+                    makeItemWithArtist("URL_2", "Same artist", "artist a"),
+                    makeItemWithArtist("URL_3", "Other after", "Artist C"),
+                    makeItemWithArtist("URL_4", "Also same", "Artist A")));
+            assertEquals(2, queue.keepOnlyCurrentArtist());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void sameArtistOnlyRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "One", "Artist A"),
+                    makeItemWithArtist("URL_1", "Two", "Artist A")));
+            assertEquals(0, queue.keepOnlyCurrentArtist());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void unknownCurrentArtistRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithArtist("URL_1", "Two", "Artist B")));
+            assertEquals(0, queue.keepOnlyCurrentArtist());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "One", "Artist A")));
+            assertEquals(0, queue.keepOnlyCurrentArtist());
+            assertEquals(1, queue.size());
+        }
+    }
+
     public static class ReverseUpcomingTests {
         @Test
         public void reversesOnlyUpcoming() {
