@@ -762,6 +762,77 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Moves every upcoming item by the same artist (uploader) as the
+     * currently playing one to play next, in their existing relative
+     * order, ahead of the other upcoming items. FlipPipe: in a mixed
+     * queue, hearing more of the artist now playing without removing
+     * anyone meant Move up on each of their tracks. Played items stay
+     * where they are. Artists match by uploader URL when both tracks
+     * have one, otherwise by name case-insensitively; when the
+     * playing track's artist is unknown nothing moves. Implemented
+     * as one {@link #move(int, int)} per misplaced item, so each
+     * {@link MoveEvent} keeps the media source playlist and the
+     * queue list in sync exactly as manual moves would.
+     *
+     * @return how many upcoming items by the current artist were
+     *         brought next, or 0 when there were none, they were
+     *         already next, or the current artist is unknown
+     */
+    public synchronized int moveCurrentArtistNext() {
+        final int start = getIndex() + 1;
+        if (size() - start <= 1 || getItem() == null) {
+            return 0;
+        }
+        final PlayQueueItem current = getItem();
+        final String currentUrl = current.getUploaderUrl();
+        final boolean hasUrl = currentUrl != null && !currentUrl.isEmpty();
+        final String currentName = current.getUploader();
+        if (!hasUrl && currentName.isEmpty()) {
+            return 0;
+        }
+        final List<PlayQueueItem> wanted = new ArrayList<>();
+        final List<PlayQueueItem> others = new ArrayList<>();
+        for (int i = start; i < size(); i++) {
+            final PlayQueueItem item = streams.get(i);
+            final String itemUrl = item.getUploaderUrl();
+            final boolean same;
+            if (hasUrl && itemUrl != null && !itemUrl.isEmpty()) {
+                same = currentUrl.equals(itemUrl);
+            } else {
+                same = !currentName.isEmpty()
+                        && currentName.equalsIgnoreCase(item.getUploader());
+            }
+            (same ? wanted : others).add(item);
+        }
+        if (wanted.isEmpty() || others.isEmpty()) {
+            return 0;
+        }
+        final List<PlayQueueItem> ordered = new ArrayList<>(wanted);
+        ordered.addAll(others);
+        boolean alreadyNext = true;
+        for (int i = 0; i < ordered.size(); i++) {
+            if (streams.get(start + i) != ordered.get(i)) {
+                alreadyNext = false;
+                break;
+            }
+        }
+        if (alreadyNext) {
+            return 0;
+        }
+        for (int i = 0; i < ordered.size(); i++) {
+            final PlayQueueItem item = ordered.get(i);
+            int at = start + i;
+            while (streams.get(at) != item) {
+                at++;
+            }
+            if (at != start + i) {
+                move(at, start + i);
+            }
+        }
+        return wanted.size();
+    }
+
+    /**
      * Reverses the order of the items after the currently playing one,
      * which keeps playing where it is. FlipPipe: a newest-first
      * playlist or channel queued whole plays backwards for a music

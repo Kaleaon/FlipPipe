@@ -84,6 +84,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_current_artist_next"
+        android:title="@string/current_artist_next"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_reverse_upcoming"
         android:title="@string/reverse_upcoming"
         app:showAsAction="never" />

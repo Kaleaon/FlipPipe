@@ -184,6 +184,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_remove_current_artist) {
             openRemoveCurrentArtistDialog();
             return true;
+        } else if (itemId == R.id.action_current_artist_next) {
+            openCurrentArtistNextDialog();
+            return true;
         } else if (itemId == R.id.action_reverse_upcoming) {
             reverseUpcoming();
             return true;
@@ -522,6 +525,42 @@ public final class PlayQueueActivity extends AppCompatActivity
                                             removed)
                                     : getString(
                                             R.string.no_current_artist_in_queue),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openCurrentArtistNextDialog() {
+        if (player == null || player.getPlayQueue() == null
+                || player.getPlayQueue().size() <= 1) {
+            Toast.makeText(this, R.string.no_current_artist_next,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Reordering a queue that is still fetching its playlist
+            // would only reorder the loaded part; the rest would be
+            // appended after it in the original order.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot lose the queue
+        // order by accident; bringing tracks next cannot be undone
+        // by doing it again.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.current_artist_next)
+                .setMessage(R.string.current_artist_next_message)
+                .setPositiveButton(R.string.move, (dialog, i) -> {
+                    final int moved = player.getPlayQueue()
+                            .moveCurrentArtistNext();
+                    Toast.makeText(this, moved > 0
+                                    ? getString(
+                                            R.string.current_artist_moved_next,
+                                            moved)
+                                    : getString(
+                                            R.string.no_current_artist_next),
                             Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.cancel, null)
