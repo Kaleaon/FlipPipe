@@ -79,6 +79,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_remove_current_artist"
+        android:title="@string/remove_current_artist"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_reverse_upcoming"
         android:title="@string/reverse_upcoming"
         app:showAsAction="never" />

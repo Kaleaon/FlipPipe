@@ -217,6 +217,10 @@
     <string name="keep_current_artist_message">Remove every track by a different artist than the one playing now?</string>
     <string name="other_artists_removed">%d track(s) by other artists removed</string>
     <string name="no_other_artists_in_queue">No tracks by other artists in queue</string>
+    <string name="remove_current_artist">Remove current artist</string>
+    <string name="remove_current_artist_message">Remove every other track by the artist playing now? The current track keeps playing.</string>
+    <string name="current_artist_removed">%d track(s) by the current artist removed</string>
+    <string name="no_current_artist_in_queue">No other tracks by the current artist in queue</string>
     <string name="reverse_upcoming">Reverse upcoming tracks</string>
     <string name="upcoming_reversed">%d upcoming track(s) reversed</string>
     <string name="no_upcoming_to_reverse">No upcoming tracks to reverse</string>

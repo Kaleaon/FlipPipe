@@ -698,6 +698,70 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every other item by the same artist (uploader) as the
+     * currently playing one, which keeps playing. FlipPipe: the
+     * inverse of {@link #keepOnlyCurrentArtist()} - in a mixed queue,
+     * hearing enough of one artist meant pressing Del on each of
+     * their remaining tracks. Artists match by uploader URL when
+     * both tracks have one, otherwise by name case-insensitively;
+     * when the playing track's artist is unknown nothing is removed,
+     * since there is no artist to remove. Each removal emits its own
+     * {@link RemoveEvent}, exactly as removing the items one by one
+     * would.
+     *
+     * @return how many items by the current artist were removed
+     */
+    public synchronized int removeCurrentArtist() {
+        if (size() <= 1 || getItem() == null) {
+            return 0;
+        }
+        final PlayQueueItem current = getItem();
+        final String currentUrl = current.getUploaderUrl();
+        final boolean hasUrl = currentUrl != null && !currentUrl.isEmpty();
+        final String currentName = current.getUploader();
+        if (!hasUrl && currentName.isEmpty()) {
+            return 0;
+        }
+        final int currentIndex = getIndex();
+        final List<Integer> sameArtist = new ArrayList<>();
+        for (int i = 0; i < size(); i++) {
+            if (i == currentIndex) {
+                continue;
+            }
+            final PlayQueueItem item = streams.get(i);
+            final String itemUrl = item.getUploaderUrl();
+            final boolean same;
+            if (hasUrl && itemUrl != null && !itemUrl.isEmpty()) {
+                same = currentUrl.equals(itemUrl);
+            } else {
+                same = !currentName.isEmpty()
+                        && currentName.equalsIgnoreCase(item.getUploader());
+            }
+            if (same) {
+                sameArtist.add(i);
+            }
+        }
+        for (int i = sameArtist.size() - 1; i >= 0; i--) {
+            remove(sameArtist.get(i));
+        }
+        if (!sameArtist.isEmpty()) {
+            // Each one-by-one removal appends the current item to the
+            // history again; collapse those repeats so previous()
+            // does not "go back" to the track already playing.
+            final List<PlayQueueItem> collapsed = new ArrayList<>();
+            for (final PlayQueueItem item : history) {
+                if (collapsed.isEmpty()
+                        || collapsed.get(collapsed.size() - 1) != item) {
+                    collapsed.add(item);
+                }
+            }
+            history.clear();
+            history.addAll(collapsed);
+        }
+        return sameArtist.size();
+    }
+
+    /**
      * Reverses the order of the items after the currently playing one,
      * which keeps playing where it is. FlipPipe: a newest-first
      * playlist or channel queued whole plays backwards for a music
