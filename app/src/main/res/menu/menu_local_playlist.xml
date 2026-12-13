@@ -57,4 +57,11 @@
         android:id="@+id/menu_item_remove_duplicates"
         android:title="@string/remove_duplicates"
         app:showAsAction="never" />
+
+    <!-- FlipPipe: reordering a long playlist one Move up/down at a
+         time is a lot of D-pad presses; sort it in one go. -->
+    <item
+        android:id="@+id/menu_item_sort_playlist_title"
+        android:title="@string/sort_playlist_by_title"
+        app:showAsAction="never" />
 </menu>

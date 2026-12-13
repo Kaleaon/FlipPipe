@@ -126,6 +126,41 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         disposables.add(disposable)
     }
 
+    /**
+     * FlipPipe: sorts the playlist alphabetically by title, uploader
+     * breaking ties. The sort is stable, so streams with the same
+     * title and uploader keep their relative order, and duplicates
+     * are kept. Reordering a long playlist one Move up/down at a
+     * time is a lot of D-pad presses on a flip phone.
+     */
+    fun sortByTitle(playlistId: Long) {
+        _workState.value = WorkState.Loading
+
+        val disposable = playlistManager.getPlaylistStreams(playlistId)
+            .firstElement()
+            .subscribeOn(Schedulers.io())
+            .flatMapCompletable { streams ->
+                val sortedIds = streams
+                    .sortedWith(
+                        compareBy<PlaylistStreamEntry, String>(
+                            String.CASE_INSENSITIVE_ORDER
+                        ) { it.streamEntity.title }
+                            .thenBy(String.CASE_INSENSITIVE_ORDER) {
+                                it.streamEntity.uploader
+                            }
+                    )
+                    .map { it.streamId }
+                playlistManager.updateJoin(playlistId, sortedIds)
+            }
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe(
+                { _workState.value = WorkState.Success },
+                { _workState.value = WorkState.Error(it) }
+            )
+
+        disposables.add(disposable)
+    }
+
     private fun updateThumbnailUrl(playlistId: Long, itemsToKeep: List<PlaylistStreamEntry>) {
         if (playlistManager.getIsPlaylistThumbnailPermanent(playlistId)) {
             return
