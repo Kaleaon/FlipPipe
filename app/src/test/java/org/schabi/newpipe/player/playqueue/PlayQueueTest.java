@@ -60,7 +60,7 @@ public class PlayQueueTest {
         final StreamInfoItem infoItem = new StreamInfoItem(
                 0, url, title, StreamType.VIDEO_STREAM
         );
-        infoItem.uploaderName = artist;
+        infoItem.setUploaderName(artist);
         return new PlayQueueItem(infoItem);
     }
 
