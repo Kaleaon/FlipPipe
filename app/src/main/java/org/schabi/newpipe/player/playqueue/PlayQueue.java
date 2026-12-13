@@ -1122,6 +1122,59 @@ public abstract class PlayQueue implements Serializable {
         return upcoming;
     }
 
+    /**
+     * Removes upcoming items so only one track per artist remains
+     * after the currently playing one, which counts as that artist's
+     * one track. FlipPipe: queueing whole channels or playlists for
+     * variety still left several tracks by each artist, and thinning
+     * them to one apiece meant pressing Del on every repeat. The
+     * first upcoming track by each other artist is kept, played
+     * items stay where they are, and tracks with no artist are each
+     * treated as their own artist and kept. Artists match by
+     * uploader URL when a track has one, otherwise by name
+     * case-insensitively. Each removal emits its own
+     * {@link RemoveEvent}, exactly as removing the items one by one
+     * would.
+     *
+     * @return how many upcoming items were removed
+     */
+    public synchronized int keepOneTrackPerArtist() {
+        final int start = getIndex() + 1;
+        if (size() - start <= 0 || getItem() == null) {
+            return 0;
+        }
+        final Set<String> seen = new HashSet<>();
+        final String currentArtist = artistKey(getItem());
+        if (currentArtist != null) {
+            seen.add(currentArtist);
+        }
+        final List<Integer> repeats = new ArrayList<>();
+        for (int i = start; i < size(); i++) {
+            final String artist = artistKey(streams.get(i));
+            if (artist != null && !seen.add(artist)) {
+                repeats.add(i);
+            }
+        }
+        for (int i = repeats.size() - 1; i >= 0; i--) {
+            remove(repeats.get(i));
+        }
+        if (!repeats.isEmpty()) {
+            // Each one-by-one removal appends the current item to the
+            // history again; collapse those repeats so previous()
+            // does not "go back" to the track already playing.
+            final List<PlayQueueItem> collapsed = new ArrayList<>();
+            for (final PlayQueueItem item : history) {
+                if (collapsed.isEmpty()
+                        || collapsed.get(collapsed.size() - 1) != item) {
+                    collapsed.add(item);
+                }
+            }
+            history.clear();
+            history.addAll(collapsed);
+        }
+        return repeats.size();
+    }
+
     @Nullable
     private static String artistKey(@NonNull final PlayQueueItem item) {
         final String url = item.getUploaderUrl();

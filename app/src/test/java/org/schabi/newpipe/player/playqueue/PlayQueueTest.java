@@ -751,6 +751,64 @@ public class PlayQueueTest {
         }
     }
 
+    public static class KeepOneTrackPerArtistTests {
+        @Test
+        public void keepsFirstPerArtistAndPlayed() {
+            final PlayQueueItem playing =
+                    makeItemWithArtist("URL_1", "Playing", "Artist A");
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithArtist("URL_0", "Played", "Artist B"),
+                    playing,
+                    makeItemWithArtist("URL_2", "Same artist", "artist a"),
+                    makeItemWithArtist("URL_3", "Other one", "Artist B"),
+                    makeItemWithArtist("URL_4", "Other two", "Artist B"),
+                    makeItemWithArtist("URL_5", "Third", "Artist C")));
+            assertEquals(2, queue.keepOneTrackPerArtist());
+            assertEquals(4, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void unknownArtistsAreKept() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithArtist("URL_2", "One", "Artist A"),
+                    makeItemWithArtist("URL_3", "Two", "Artist A")));
+            assertEquals(1, queue.keepOneTrackPerArtist());
+            assertEquals(3, queue.size());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void alreadyOnePerArtistRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "One", "Artist A"),
+                    makeItemWithArtist("URL_1", "Two", "Artist B"),
+                    makeItemWithArtist("URL_2", "Three", "Artist C")));
+            assertEquals(0, queue.keepOneTrackPerArtist());
+            assertEquals(3, queue.size());
+        }
+
+        @Test
+        public void noUpcomingRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "One", "Artist A")));
+            assertEquals(0, queue.keepOneTrackPerArtist());
+            assertEquals(1, queue.size());
+        }
+    }
+
     public static class ReverseUpcomingTests {
         @Test
         public void reversesOnlyUpcoming() {

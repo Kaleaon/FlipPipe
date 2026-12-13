@@ -193,6 +193,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_spread_upcoming_artists) {
             openSpreadUpcomingArtistsDialog();
             return true;
+        } else if (itemId == R.id.action_keep_one_per_artist) {
+            openKeepOnePerArtistDialog();
+            return true;
         } else if (itemId == R.id.action_reverse_upcoming) {
             reverseUpcoming();
             return true;
@@ -608,6 +611,38 @@ public final class PlayQueueActivity extends AppCompatActivity
                                             spread)
                                     : getString(R.string
                                             .upcoming_artists_already_spread),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openKeepOnePerArtistDialog() {
+        if (player == null || player.getPlayQueue() == null) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Thinning a queue that is still fetching its playlist
+            // would only thin the loaded part; the rest would be
+            // appended after it with repeats intact.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot remove tracks by
+        // accident; removed tracks cannot be restored.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.keep_one_per_artist)
+                .setMessage(R.string.keep_one_per_artist_message)
+                .setPositiveButton(R.string.remove, (dialog, i) -> {
+                    final int removed = player.getPlayQueue()
+                            .keepOneTrackPerArtist();
+                    Toast.makeText(this, removed > 0
+                                    ? getString(R.string
+                                                    .one_per_artist_removed,
+                                            removed)
+                                    : getString(R.string
+                                            .already_one_per_artist),
                             Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.cancel, null)

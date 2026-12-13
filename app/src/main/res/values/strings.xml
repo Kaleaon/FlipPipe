@@ -233,6 +233,10 @@
     <string name="spread_upcoming_artists_message">Reorder every track after the one playing now so the same artist does not play back-to-back? The current order cannot be restored.</string>
     <string name="upcoming_artists_spread">%d upcoming track(s) spread out by artist</string>
     <string name="upcoming_artists_already_spread">Upcoming artists are already spread out</string>
+    <string name="keep_one_per_artist">Keep one track per artist</string>
+    <string name="keep_one_per_artist_message">Remove upcoming tracks so only one track per artist remains? The track playing now counts as its artist\'s one track, and removed tracks cannot be restored.</string>
+    <string name="one_per_artist_removed">%d repeat track(s) removed, one per artist kept</string>
+    <string name="already_one_per_artist">Upcoming tracks are already one per artist</string>
     <string name="reverse_upcoming">Reverse upcoming tracks</string>
     <string name="upcoming_reversed">%d upcoming track(s) reversed</string>
     <string name="no_upcoming_to_reverse">No upcoming tracks to reverse</string>

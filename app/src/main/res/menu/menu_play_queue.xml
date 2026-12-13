@@ -99,6 +99,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_keep_one_per_artist"
+        android:title="@string/keep_one_per_artist"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_reverse_upcoming"
         android:title="@string/reverse_upcoming"
         app:showAsAction="never" />
