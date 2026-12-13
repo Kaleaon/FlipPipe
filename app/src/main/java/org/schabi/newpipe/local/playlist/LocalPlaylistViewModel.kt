@@ -134,6 +134,38 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * time is a lot of D-pad presses on a flip phone.
      */
     fun sortByTitle(playlistId: Long) {
+        sortPlaylist(
+            playlistId,
+            compareBy<PlaylistStreamEntry, String>(
+                String.CASE_INSENSITIVE_ORDER
+            ) { it.streamEntity.title }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) {
+                    it.streamEntity.uploader
+                }
+        )
+    }
+
+    /**
+     * FlipPipe: sorts the playlist by artist (uploader), title
+     * breaking ties, so one artist's tracks sit together. Stable,
+     * duplicates kept, like [sortByTitle].
+     */
+    fun sortByArtist(playlistId: Long) {
+        sortPlaylist(
+            playlistId,
+            compareBy<PlaylistStreamEntry, String>(
+                String.CASE_INSENSITIVE_ORDER
+            ) { it.streamEntity.uploader }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) {
+                    it.streamEntity.title
+                }
+        )
+    }
+
+    private fun sortPlaylist(
+        playlistId: Long,
+        comparator: Comparator<PlaylistStreamEntry>
+    ) {
         _workState.value = WorkState.Loading
 
         val disposable = playlistManager.getPlaylistStreams(playlistId)
@@ -141,14 +173,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             .subscribeOn(Schedulers.io())
             .flatMapCompletable { streams ->
                 val sortedIds = streams
-                    .sortedWith(
-                        compareBy<PlaylistStreamEntry, String>(
-                            String.CASE_INSENSITIVE_ORDER
-                        ) { it.streamEntity.title }
-                            .thenBy(String.CASE_INSENSITIVE_ORDER) {
-                                it.streamEntity.uploader
-                            }
-                    )
+                    .sortedWith(comparator)
                     .map { it.streamId }
                 playlistManager.updateJoin(playlistId, sortedIds)
             }

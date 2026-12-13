@@ -415,6 +415,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             openRemoveDuplicatesDialog();
         } else if (item.getItemId() == R.id.menu_item_sort_playlist_title) {
             openSortByTitleDialog();
+        } else if (item.getItemId() == R.id.menu_item_sort_playlist_artist) {
+            openSortByArtistDialog();
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -614,6 +616,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setMessage(R.string.sort_playlist_by_title_message)
                 .setPositiveButton(R.string.ok, (dialog, i) ->
                         viewModel.sortByTitle(playlistId))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    private void openSortByArtistDialog() {
+        // FlipPipe: sorting cannot be undone, so focus Cancel.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
+                .setTitle(R.string.sort_playlist_by_artist)
+                .setMessage(R.string.sort_playlist_by_artist_message)
+                .setPositiveButton(R.string.ok, (dialog, i) ->
+                        viewModel.sortByArtist(playlistId))
                 .setNeutralButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEUTRAL);
     }
