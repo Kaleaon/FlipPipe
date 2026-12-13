@@ -373,6 +373,49 @@ public class PlayQueueTest {
         }
     }
 
+    public static class RemoveLongTracksTests {
+        @Test
+        public void removesLongKeepsShortUnknownAndCurrent() {
+            final PlayQueueItem playing =
+                    makeItemWithDuration("URL_1", "Long playing", 3600);
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithDuration("URL_0", "Compilation", 1800),
+                    playing,
+                    makeItemWithDuration("URL_2", "Song", 180),
+                    makeItemWithDuration("URL_3", "Unknown", 0),
+                    makeItemWithDuration("URL_4", "Ten minutes", 600),
+                    makeItemWithDuration("URL_5", "Podcast", 601)));
+            assertEquals(2, queue.removeLongTracks());
+            assertEquals(4, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void noLongTracksRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithDuration("URL_0", "Song", 180),
+                    makeItemWithDuration("URL_1", "Unknown", -1)));
+            assertEquals(0, queue.removeLongTracks());
+            assertEquals(2, queue.size());
+            assertEquals(0, queue.getIndex());
+        }
+
+        @Test
+        public void singleLongTrackRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithDuration("URL_0", "Compilation", 1800)));
+            assertEquals(0, queue.removeLongTracks());
+            assertEquals(1, queue.size());
+        }
+    }
+
     public static class ReverseUpcomingTests {
         @Test
         public void reversesOnlyUpcoming() {

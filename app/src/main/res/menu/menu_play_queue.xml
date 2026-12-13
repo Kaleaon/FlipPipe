@@ -64,6 +64,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_remove_long_tracks"
+        android:title="@string/remove_long_tracks"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_reverse_upcoming"
         android:title="@string/reverse_upcoming"
         app:showAsAction="never" />
