@@ -206,6 +206,69 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /**
+     * FlipPipe: spreads artists through the saved playlist order so
+     * tracks by the same artist do not play back-to-back, like the
+     * play queue's spread. At each step the artist with the most
+     * tracks still to place goes next (earliest track first on a
+     * tie), which spreads as evenly as the counts allow and keeps
+     * each artist's tracks in their relative order. Artists match
+     * by uploader URL when a track has one, otherwise by name
+     * case-insensitively; tracks with neither are their own artist.
+     * Duplicates are kept. The previous order cannot be restored,
+     * so the caller confirms first, like the sorts.
+     */
+    fun spreadArtists(playlistId: Long) {
+        reorderPlaylist(playlistId) { streams ->
+            val remaining = streams.toMutableList()
+            val spread = mutableListOf<PlaylistStreamEntry>()
+            var previousArtist: String? = null
+            while (remaining.isNotEmpty()) {
+                var chosenIndex = -1
+                var chosenCount = -1
+                for (index in remaining.indices) {
+                    val artist = artistKey(remaining[index])
+                    if (artist != null && artist == previousArtist) {
+                        continue
+                    }
+                    var count = 0
+                    for (other in remaining) {
+                        if (artist == null) {
+                            if (other === remaining[index]) {
+                                count++
+                            }
+                        } else if (artist == artistKey(other)) {
+                            count++
+                        }
+                    }
+                    if (count > chosenCount) {
+                        chosenIndex = index
+                        chosenCount = count
+                    }
+                }
+                if (chosenIndex < 0) {
+                    // Only the previous artist is left; back-to-back
+                    // is unavoidable, so keep the remaining order.
+                    spread.addAll(remaining)
+                    break
+                }
+                val chosen = remaining.removeAt(chosenIndex)
+                spread.add(chosen)
+                previousArtist = artistKey(chosen)
+            }
+            spread.map { it.streamId }
+        }
+    }
+
+    private fun artistKey(entry: PlaylistStreamEntry): String? {
+        val url = entry.streamEntity.uploaderUrl
+        if (!url.isNullOrBlank()) {
+            return url
+        }
+        val name = entry.streamEntity.uploader
+        return if (name.isBlank()) null else name.lowercase()
+    }
+
     private fun sortPlaylist(
         playlistId: Long,
         comparator: Comparator<PlaylistStreamEntry>

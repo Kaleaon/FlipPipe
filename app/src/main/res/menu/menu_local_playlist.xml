@@ -82,6 +82,13 @@
         android:title="@string/shuffle_playlist"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: spread artists through the saved order so the
+         same artist does not play back-to-back; asks first. -->
+    <item
+        android:id="@+id/menu_item_spread_playlist_artists"
+        android:title="@string/spread_playlist_artists"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: flip the whole order in one go; reversing again
          restores it, so it needs no confirmation. -->
     <item
