@@ -493,6 +493,53 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every short item (under a minute) except the currently
+     * playing one. FlipPipe: queueing a whole channel or playlist
+     * mixes shorts, intros and interludes in with the music, and
+     * removing them meant pressing Del on each one. Tracks with
+     * unknown duration (live streams report none) are kept, and the
+     * playing track is never removed, so playback is not
+     * interrupted. Each removal emits its own {@link RemoveEvent},
+     * exactly as removing the items one by one would.
+     *
+     * @return how many short items were removed
+     */
+    public synchronized int removeShortTracks() {
+        if (size() <= 1) {
+            return 0;
+        }
+        final int currentIndex = getIndex();
+        final List<Integer> shortTracks = new ArrayList<>();
+        for (int i = 0; i < size(); i++) {
+            if (i == currentIndex) {
+                continue;
+            }
+            final long duration = streams.get(i).getDuration();
+            if (duration > 0 && duration < 60) {
+                shortTracks.add(i);
+            }
+        }
+        for (int i = shortTracks.size() - 1; i >= 0; i--) {
+            remove(shortTracks.get(i));
+        }
+        if (!shortTracks.isEmpty()) {
+            // Each one-by-one removal appends the current item to the
+            // history again; collapse those repeats so previous()
+            // does not "go back" to the track already playing.
+            final List<PlayQueueItem> collapsed = new ArrayList<>();
+            for (final PlayQueueItem item : history) {
+                if (collapsed.isEmpty()
+                        || collapsed.get(collapsed.size() - 1) != item) {
+                    collapsed.add(item);
+                }
+            }
+            history.clear();
+            history.addAll(collapsed);
+        }
+        return shortTracks.size();
+    }
+
+    /**
      * Reverses the order of the items after the currently playing one,
      * which keeps playing where it is. FlipPipe: a newest-first
      * playlist or channel queued whole plays backwards for a music

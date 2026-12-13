@@ -201,6 +201,10 @@
     <string name="remove_upcoming_message">Remove every track after the one playing now? Playback ends when this track finishes.</string>
     <string name="upcoming_removed">%d upcoming track(s) removed</string>
     <string name="no_upcoming_in_queue">No upcoming tracks to remove</string>
+    <string name="remove_short_tracks">Remove short tracks</string>
+    <string name="remove_short_tracks_message">Remove every track shorter than a minute, except the one playing now? Tracks with unknown duration are kept.</string>
+    <string name="short_tracks_removed">%d short track(s) removed</string>
+    <string name="no_short_tracks_in_queue">No short tracks in queue</string>
     <string name="reverse_upcoming">Reverse upcoming tracks</string>
     <string name="upcoming_reversed">%d upcoming track(s) reversed</string>
     <string name="no_upcoming_to_reverse">No upcoming tracks to reverse</string>
