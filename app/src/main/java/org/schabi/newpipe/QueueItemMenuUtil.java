@@ -51,6 +51,13 @@ public final class QueueItemMenuUtil {
                 .setVisible(queueIndex >= 0
                         && queueIndex != playQueue.getIndex()
                         && queueIndex != playQueue.getIndex() + 1);
+        // FlipPipe: Move to end is the one-step version of repeated
+        // Move down; hidden for the playing track and the one
+        // already last.
+        popupMenu.getMenu().findItem(R.id.menu_item_move_to_end)
+                .setVisible(queueIndex >= 0
+                        && queueIndex != playQueue.getIndex()
+                        && queueIndex != playQueue.size() - 1);
         popupMenu.getMenu().findItem(R.id.menu_item_move_up)
                 .setVisible(queueIndex > 0);
         popupMenu.getMenu().findItem(R.id.menu_item_move_down)
@@ -60,6 +67,9 @@ public final class QueueItemMenuUtil {
             final int itemId = menuItem.getItemId();
             if (itemId == R.id.menu_item_play_next) {
                 playQueue.moveToPlayNext(playQueue.indexOf(item));
+                return true;
+            } else if (itemId == R.id.menu_item_move_to_end) {
+                playQueue.moveToEnd(playQueue.indexOf(item));
                 return true;
             } else if (itemId == R.id.menu_item_move_up) {
                 final int index = playQueue.indexOf(item);

@@ -8,6 +8,9 @@
         android:id="@+id/menu_item_play_next"
         android:title="@string/play_queue_play_next" />
     <item
+        android:id="@+id/menu_item_move_to_end"
+        android:title="@string/play_queue_move_to_end" />
+    <item
         android:id="@+id/menu_item_move_up"
         android:title="@string/play_queue_move_up" />
     <item

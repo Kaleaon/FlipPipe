@@ -557,6 +557,30 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Moves the item at the given index to the end of the queue.
+     * FlipPipe: pushing a track to the back of a long queue by
+     * D-pad meant Move down once per track in between; this is the
+     * one-step version, the mirror of {@link #moveToPlayNext(int)}.
+     * A played item moved to the end queues up again, and the
+     * current item keeps playing either way. Implemented as one
+     * {@link #move(int, int)}, so the {@link MoveEvent} keeps the
+     * media source playlist and the queue list in sync exactly as
+     * a manual move would.
+     *
+     * @param index the index of the item to move to the end
+     * @return true when the item moved, false when it is already
+     *         playing, already last, or out of range
+     */
+    public synchronized boolean moveToEnd(final int index) {
+        if (index < 0 || index >= size() || index == getIndex()
+                || index == size() - 1) {
+            return false;
+        }
+        move(index, size() - 1);
+        return true;
+    }
+
+    /**
      * Report an exception for the item at the current index in order and skip to the next one
      * <p>
      * This is done as a separate event as the underlying manager may have
