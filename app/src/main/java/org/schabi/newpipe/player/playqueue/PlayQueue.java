@@ -459,6 +459,40 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every item after the currently playing one, keeping the
+     * played items and the current track. FlipPipe: ending playback
+     * after this track meant pressing Del on every upcoming track, or
+     * clearing the whole queue and losing the played history Previous
+     * walks back through. Each removal emits its own
+     * {@link RemoveEvent}, exactly as removing the items one by one
+     * would.
+     *
+     * @return how many upcoming items were removed
+     */
+    public synchronized int removeUpcoming() {
+        final int upcoming = size() - getIndex() - 1;
+        if (upcoming <= 0) {
+            return 0;
+        }
+        for (int i = size() - 1; i > getIndex(); i--) {
+            remove(i);
+        }
+        // Each one-by-one removal appends the current item to the
+        // history again; collapse those repeats so previous() goes
+        // back to the last played track, not the one already playing.
+        final List<PlayQueueItem> collapsed = new ArrayList<>();
+        for (final PlayQueueItem item : history) {
+            if (collapsed.isEmpty()
+                    || collapsed.get(collapsed.size() - 1) != item) {
+                collapsed.add(item);
+            }
+        }
+        history.clear();
+        history.addAll(collapsed);
+        return upcoming;
+    }
+
+    /**
      * Reverses the order of the items after the currently playing one,
      * which keeps playing where it is. FlipPipe: a newest-first
      * playlist or channel queued whole plays backwards for a music

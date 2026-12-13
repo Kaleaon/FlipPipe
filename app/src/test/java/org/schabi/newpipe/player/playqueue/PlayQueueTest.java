@@ -292,6 +292,44 @@ public class PlayQueueTest {
         }
     }
 
+    public static class RemoveUpcomingTests {
+        @Test
+        public void keepsPlayedAndCurrent() {
+            final List<PlayQueueItem> streams = new ArrayList<>(5);
+            for (int i = 0; i < 5; ++i) {
+                streams.add(makeItemWithUrl("URL_" + i));
+            }
+            final PlayQueue queue = makePlayQueue(2, streams);
+            assertEquals(2, queue.removeUpcoming());
+            assertEquals(3, queue.size());
+            assertEquals(2, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem()).getUrl());
+            assertFalse(queue.previous());
+        }
+
+        @Test
+        public void atEndRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1")));
+            assertEquals(0, queue.removeUpcoming());
+            assertEquals(2, queue.size());
+            assertEquals(1, queue.getIndex());
+        }
+
+        @Test
+        public void singleItemRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0,
+                    List.of(makeItemWithUrl("URL_0")));
+            assertEquals(0, queue.removeUpcoming());
+            assertEquals(1, queue.size());
+            assertEquals(0, queue.getIndex());
+        }
+    }
+
     public static class ReverseUpcomingTests {
         @Test
         public void reversesOnlyUpcoming() {

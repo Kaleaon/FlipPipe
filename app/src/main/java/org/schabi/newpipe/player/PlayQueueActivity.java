@@ -166,6 +166,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_remove_played) {
             openRemovePlayedDialog();
             return true;
+        } else if (itemId == R.id.action_remove_upcoming) {
+            openRemoveUpcomingDialog();
+            return true;
         } else if (itemId == R.id.action_reverse_upcoming) {
             reverseUpcoming();
             return true;
@@ -296,6 +299,41 @@ public final class PlayQueueActivity extends AppCompatActivity
                                             removed)
                                     : getString(
                                             R.string.no_played_in_queue),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openRemoveUpcomingDialog() {
+        if (player == null || player.getPlayQueue() == null
+                || player.getPlayQueue().getIndex()
+                        >= player.getPlayQueue().size() - 1) {
+            Toast.makeText(this, R.string.no_upcoming_in_queue,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Removing the upcoming part of a queue that is still
+            // fetching its playlist would only remove the loaded
+            // part; the rest would be appended again as it arrives.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot remove tracks
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.remove_upcoming)
+                .setMessage(R.string.remove_upcoming_message)
+                .setPositiveButton(R.string.remove, (dialog, i) -> {
+                    final int removed = player.getPlayQueue()
+                            .removeUpcoming();
+                    Toast.makeText(this, removed > 0
+                                    ? getString(R.string.upcoming_removed,
+                                            removed)
+                                    : getString(
+                                            R.string.no_upcoming_in_queue),
                             Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.cancel, null)

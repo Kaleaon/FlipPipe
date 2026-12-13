@@ -54,6 +54,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_remove_upcoming"
+        android:title="@string/remove_upcoming"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_reverse_upcoming"
         android:title="@string/reverse_upcoming"
         app:showAsAction="never" />
