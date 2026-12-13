@@ -44,6 +44,13 @@ public final class QueueItemMenuUtil {
         // (opened with Menu/* on a focused item) is the key path, so it
         // carries move up/down, hidden at the ends of the queue.
         final int queueIndex = playQueue.indexOf(item);
+        // FlipPipe: Play next is the one-step version of repeated
+        // Move up; hidden for the playing track and the one already
+        // queued right after it.
+        popupMenu.getMenu().findItem(R.id.menu_item_play_next)
+                .setVisible(queueIndex >= 0
+                        && queueIndex != playQueue.getIndex()
+                        && queueIndex != playQueue.getIndex() + 1);
         popupMenu.getMenu().findItem(R.id.menu_item_move_up)
                 .setVisible(queueIndex > 0);
         popupMenu.getMenu().findItem(R.id.menu_item_move_down)
@@ -51,7 +58,10 @@ public final class QueueItemMenuUtil {
 
         popupMenu.setOnMenuItemClickListener(menuItem -> {
             final int itemId = menuItem.getItemId();
-            if (itemId == R.id.menu_item_move_up) {
+            if (itemId == R.id.menu_item_play_next) {
+                playQueue.moveToPlayNext(playQueue.indexOf(item));
+                return true;
+            } else if (itemId == R.id.menu_item_move_up) {
                 final int index = playQueue.indexOf(item);
                 if (index > 0) {
                     playQueue.move(index, index - 1);

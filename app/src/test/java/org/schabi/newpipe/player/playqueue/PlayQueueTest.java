@@ -369,6 +369,59 @@ public class PlayQueueTest {
         }
     }
 
+    public static class MoveToPlayNextTests {
+        @Test
+        public void upcomingTrackMovesRightAfterCurrent() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2"),
+                    makeItemWithUrl("URL_3"),
+                    makeItemWithUrl("URL_4")));
+            assertTrue(queue.moveToPlayNext(4));
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void playedTrackMovesRightAfterCurrent() {
+            final PlayQueue queue = makePlayQueue(2, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2"),
+                    makeItemWithUrl("URL_3")));
+            assertTrue(queue.moveToPlayNext(0));
+            // The playing track keeps playing, one slot earlier.
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void currentNextAndOutOfRangeDoNotMove() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2")));
+            assertFalse(queue.moveToPlayNext(1));
+            assertFalse(queue.moveToPlayNext(2));
+            assertFalse(queue.moveToPlayNext(-1));
+            assertFalse(queue.moveToPlayNext(3));
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+    }
+
     public static class EqualsTests {
         private final PlayQueueItem item1 = makeItemWithUrl("URL_1");
         private final PlayQueueItem item2 = makeItemWithUrl("URL_2");

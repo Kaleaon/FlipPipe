@@ -529,6 +529,34 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Moves the item at the given index to play right after the
+     * currently playing one. FlipPipe: picking the next track out of
+     * a long queue by D-pad meant Move up once per track in between;
+     * this is the one-step version. A played item moved forward
+     * lands after the current one too, and the current item keeps
+     * playing either way. Implemented as one
+     * {@link #move(int, int)}, so the {@link MoveEvent} keeps the
+     * media source playlist and the queue list in sync exactly as a
+     * manual move would.
+     *
+     * @param index the index of the item to play next
+     * @return true when the item moved, false when it is already
+     *         playing, already next, or out of range
+     */
+    public synchronized boolean moveToPlayNext(final int index) {
+        final int current = getIndex();
+        if (index < 0 || index >= size() || index == current
+                || index == current + 1) {
+            return false;
+        }
+        // move() shifts the current index when an item crosses it,
+        // so a played item targets the current slot itself to land
+        // immediately after the track that keeps playing.
+        move(index, index < current ? current : current + 1);
+        return true;
+    }
+
+    /**
      * Report an exception for the item at the current index in order and skip to the next one
      * <p>
      * This is done as a separate event as the underlying manager may have
