@@ -74,4 +74,11 @@
         android:id="@+id/menu_item_sort_playlist_duration"
         android:title="@string/sort_playlist_by_duration"
         app:showAsAction="never" />
+
+    <!-- FlipPipe: flip the whole order in one go; reversing again
+         restores it, so it needs no confirmation. -->
+    <item
+        android:id="@+id/menu_item_reverse_playlist"
+        android:title="@string/reverse_playlist"
+        app:showAsAction="never" />
 </menu>

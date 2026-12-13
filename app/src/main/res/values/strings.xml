@@ -785,6 +785,7 @@
     <string name="sort_playlist_by_artist_message">Sort every stream in this playlist by artist, grouping tracks from the same artist together? The current order cannot be restored.</string>
     <string name="sort_playlist_by_duration">Sort playlist by duration</string>
     <string name="sort_playlist_by_duration_message">Sort every stream in this playlist by duration, shortest first? The current order cannot be restored.</string>
+    <string name="reverse_playlist">Reverse playlist order</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
     <string name="remove_watched_popup_partially_watched_streams">Remove partially watched streams</string>

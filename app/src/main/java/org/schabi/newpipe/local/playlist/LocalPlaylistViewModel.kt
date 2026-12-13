@@ -183,9 +183,29 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
+    /**
+     * FlipPipe: reverses the playlist order, so the last track plays
+     * first. Reversing again restores the original order exactly,
+     * duplicates included, so no confirmation is needed.
+     */
+    fun reversePlaylist(playlistId: Long) {
+        reorderPlaylist(playlistId) { streams ->
+            streams.reversed().map { it.streamId }
+        }
+    }
+
     private fun sortPlaylist(
         playlistId: Long,
         comparator: Comparator<PlaylistStreamEntry>
+    ) {
+        reorderPlaylist(playlistId) { streams ->
+            streams.sortedWith(comparator).map { it.streamId }
+        }
+    }
+
+    private fun reorderPlaylist(
+        playlistId: Long,
+        reorder: (List<PlaylistStreamEntry>) -> List<Long>
     ) {
         _workState.value = WorkState.Loading
 
@@ -193,10 +213,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             .firstElement()
             .subscribeOn(Schedulers.io())
             .flatMapCompletable { streams ->
-                val sortedIds = streams
-                    .sortedWith(comparator)
-                    .map { it.streamId }
-                playlistManager.updateJoin(playlistId, sortedIds)
+                playlistManager.updateJoin(playlistId, reorder(streams))
             }
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(

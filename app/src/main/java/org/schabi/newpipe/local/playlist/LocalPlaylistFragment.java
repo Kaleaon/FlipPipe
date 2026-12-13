@@ -419,6 +419,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             openSortByArtistDialog();
         } else if (item.getItemId() == R.id.menu_item_sort_playlist_duration) {
             openSortByDurationDialog();
+        } else if (item.getItemId() == R.id.menu_item_reverse_playlist) {
+            // FlipPipe: reversing again restores the order exactly,
+            // so no confirmation dialog.
+            viewModel.reversePlaylist(playlistId);
         } else {
             return super.onOptionsItemSelected(item);
         }
