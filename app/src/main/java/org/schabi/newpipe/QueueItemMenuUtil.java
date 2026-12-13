@@ -7,6 +7,7 @@ import android.content.Context;
 import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.widget.PopupMenu;
+import android.widget.Toast;
 
 import androidx.fragment.app.FragmentManager;
 
@@ -70,6 +71,15 @@ public final class QueueItemMenuUtil {
                 return true;
             } else if (itemId == R.id.menu_item_move_to_end) {
                 playQueue.moveToEnd(playQueue.indexOf(item));
+                return true;
+            } else if (itemId == R.id.menu_item_queue_again) {
+                // FlipPipe: queue a fresh copy at the end so the track
+                // plays again later; the copy lands out of sight on a
+                // long queue, so confirm with the usual toast.
+                if (playQueue.queueAgain(playQueue.indexOf(item))) {
+                    Toast.makeText(context, R.string.enqueued,
+                            Toast.LENGTH_SHORT).show();
+                }
                 return true;
             } else if (itemId == R.id.menu_item_move_up) {
                 final int index = playQueue.indexOf(item);

@@ -71,6 +71,20 @@ public class PlayQueueItem implements Serializable {
         this.recoveryPosition = RECOVERY_UNSET;
     }
 
+    /**
+     * A fresh copy of this item for queueing the same stream again.
+     * FlipPipe: the copy carries no recovery position, error, or
+     * auto-queued flag, so it plays from the start like a newly
+     * enqueued track and is not dropped as an auto-queued tail.
+     *
+     * @return the copy
+     */
+    @NonNull
+    public PlayQueueItem copy() {
+        return new PlayQueueItem(title, url, serviceId, duration,
+                thumbnails, uploader, uploaderUrl, streamType);
+    }
+
     /** Whether these two items should be treated as the same stream
      * for the sake of keeping the same player running when e.g. jumping between timestamps.
      *

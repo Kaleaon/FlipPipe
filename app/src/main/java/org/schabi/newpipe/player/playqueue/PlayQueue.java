@@ -676,6 +676,27 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Queues a fresh copy of the item at the given index at the end
+     * of the queue, so the same track plays again later without
+     * losing its place. FlipPipe: repeating a song from the queue
+     * otherwise meant leaving the queue, finding the track again,
+     * and enqueueing it from its own page. Implemented through
+     * {@link #append(List)}, so the {@code AppendEvent} keeps the
+     * media source playlist and the queue list in sync exactly as
+     * enqueueing from elsewhere would.
+     *
+     * @param index the index of the item to queue again
+     * @return true when a copy was queued, false when out of range
+     */
+    public synchronized boolean queueAgain(final int index) {
+        if (index < 0 || index >= size()) {
+            return false;
+        }
+        append(List.of(streams.get(index).copy()));
+        return true;
+    }
+
+    /**
      * Report an exception for the item at the current index in order and skip to the next one
      * <p>
      * This is done as a separate event as the underlying manager may have
