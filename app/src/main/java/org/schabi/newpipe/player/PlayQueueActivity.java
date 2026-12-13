@@ -154,6 +154,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_settings) {
             NavigationHelper.openSettings(this);
             return true;
+        } else if (itemId == R.id.action_jump_to_playing) {
+            jumpToPlaying();
+            return true;
         } else if (itemId == R.id.action_clear_queue) {
             openClearQueueDialog();
             return true;
@@ -551,6 +554,25 @@ public final class PlayQueueActivity extends AppCompatActivity
         // current track when nothing meaningful holds focus; a focused
         // control or queue item keeps focus on track changes.
         KeyHelper.focusItemIfUnfocused(this, queueControlBinding.playQueue,
+                currentPlayingIndex);
+    }
+
+    // FlipPipe: browsing a long queue by D-pad leaves focus far from
+    // the track playing; getting back meant scrolling the whole list
+    // again. The menu item jumps straight there and puts focus on
+    // the playing track, unlike scrollToSelected, which must not
+    // steal focus on track changes.
+    private void jumpToPlaying() {
+        if (player == null || player.getPlayQueue() == null) {
+            return;
+        }
+        final int currentPlayingIndex = player.getPlayQueue().getIndex();
+        if (currentPlayingIndex < 0
+                || currentPlayingIndex >= player.getPlayQueue().size()) {
+            return;
+        }
+        queueControlBinding.playQueue.scrollToPosition(currentPlayingIndex);
+        KeyHelper.focusItem(queueControlBinding.playQueue,
                 currentPlayingIndex);
     }
 
