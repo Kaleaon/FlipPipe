@@ -205,6 +205,11 @@
     <string name="sort_upcoming_message">Sort every track after the one playing now alphabetically by title? The current order cannot be restored.</string>
     <string name="upcoming_sorted">%d upcoming track(s) sorted by title</string>
     <string name="upcoming_already_sorted">Upcoming tracks are already sorted</string>
+    <string name="shuffle_upcoming">Shuffle upcoming tracks</string>
+    <string name="shuffle_upcoming_message">Shuffle every track after the one playing now into a random order? The current order cannot be restored.</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="upcoming_shuffled">%d upcoming track(s) shuffled</string>
+    <string name="no_upcoming_to_shuffle">No upcoming tracks to shuffle</string>
     <string name="best_resolution">Best resolution</string>
     <string name="undo">Undo</string>
     <string name="file_deleted">File deleted</string>

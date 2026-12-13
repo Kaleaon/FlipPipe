@@ -64,6 +64,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_shuffle_upcoming"
+        android:title="@string/shuffle_upcoming"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_settings"
         android:orderInCategory="1"
         android:title="@string/settings"

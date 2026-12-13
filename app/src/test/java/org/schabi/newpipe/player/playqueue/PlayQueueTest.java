@@ -8,8 +8,11 @@ import org.schabi.newpipe.extractor.stream.StreamType;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -366,6 +369,40 @@ public class PlayQueueTest {
                     Objects.requireNonNull(queue.getItem(1)).getUrl());
             assertEquals("URL_2",
                     Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+    }
+
+    public static class ShuffleUpcomingTests {
+        @Test
+        public void shufflesOnlyUpcoming() {
+            final List<PlayQueueItem> streams = new ArrayList<>(7);
+            for (int i = 0; i < 7; ++i) {
+                streams.add(makeItemWithUrl("URL_" + i));
+            }
+            final PlayQueue queue = makePlayQueue(1, streams);
+            assertEquals(5, queue.shuffleUpcoming(new Random(42)));
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            final Set<String> upcoming = new HashSet<>();
+            for (int i = 2; i < 7; ++i) {
+                upcoming.add(
+                        Objects.requireNonNull(queue.getItem(i)).getUrl());
+            }
+            assertEquals(Set.of("URL_2", "URL_3", "URL_4", "URL_5",
+                    "URL_6"), upcoming);
+        }
+
+        @Test
+        public void singleUpcomingShufflesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1")));
+            assertEquals(0, queue.shuffleUpcoming(new Random(42)));
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
         }
     }
 

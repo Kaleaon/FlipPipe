@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -517,6 +518,53 @@ public abstract class PlayQueue implements Serializable {
         }
         for (int i = 0; i < upcoming; i++) {
             final PlayQueueItem wanted = sorted.get(i);
+            int at = start + i;
+            while (streams.get(at) != wanted) {
+                at++;
+            }
+            if (at != start + i) {
+                move(at, start + i);
+            }
+        }
+        return upcoming;
+    }
+
+    /**
+     * Shuffles the items after the currently playing one into a random
+     * order, keeping the current and played items where they are.
+     * FlipPipe: shuffle mode reorders playback invisibly and the queue
+     * list keeps showing the original order, which is hard to follow
+     * by D-pad; this one-time shuffle makes the visible queue itself
+     * the random order, so what the list shows is what plays next.
+     * Implemented as one {@link #move(int, int)} per misplaced item,
+     * so each {@link MoveEvent} keeps the media source playlist and
+     * the queue list in sync exactly as manual moves would.
+     *
+     * @return how many upcoming items were shuffled, or 0 when there
+     *         were at most one
+     */
+    public synchronized int shuffleUpcoming() {
+        return shuffleUpcoming(new Random());
+    }
+
+    /**
+     * Shuffles the upcoming items using the given random source.
+     *
+     * @param random the random source for the shuffle
+     * @return how many upcoming items were shuffled, or 0 when there
+     *         were at most one
+     */
+    public synchronized int shuffleUpcoming(@NonNull final Random random) {
+        final int start = getIndex() + 1;
+        final int upcoming = size() - start;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        final List<PlayQueueItem> shuffled =
+                new ArrayList<>(streams.subList(start, size()));
+        Collections.shuffle(shuffled, random);
+        for (int i = 0; i < upcoming; i++) {
+            final PlayQueueItem wanted = shuffled.get(i);
             int at = start + i;
             while (streams.get(at) != wanted) {
                 at++;
