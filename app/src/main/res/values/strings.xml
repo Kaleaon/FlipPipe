@@ -463,6 +463,7 @@
     <string name="play_queue_play_next">Play next</string>
     <string name="play_queue_move_to_end">Move to end</string>
     <string name="play_queue_queue_again">Queue again</string>
+    <string name="play_queue_queue_again_next">Queue again next</string>
     <string name="play_queue_move_up">Move up</string>
     <string name="play_queue_move_down">Move down</string>
     <string name="move_up">Move up</string>

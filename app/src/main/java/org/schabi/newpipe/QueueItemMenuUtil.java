@@ -81,6 +81,15 @@ public final class QueueItemMenuUtil {
                             Toast.LENGTH_SHORT).show();
                 }
                 return true;
+            } else if (itemId == R.id.menu_item_queue_again_next) {
+                // FlipPipe: same fresh copy, but right after the
+                // playing track; on the playing track itself this is
+                // a one-pick repeat.
+                if (playQueue.queueAgainNext(playQueue.indexOf(item))) {
+                    Toast.makeText(context, R.string.enqueued_next,
+                            Toast.LENGTH_SHORT).show();
+                }
+                return true;
             } else if (itemId == R.id.menu_item_move_up) {
                 final int index = playQueue.indexOf(item);
                 if (index > 0) {

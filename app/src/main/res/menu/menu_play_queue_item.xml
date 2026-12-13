@@ -14,6 +14,9 @@
         android:id="@+id/menu_item_queue_again"
         android:title="@string/play_queue_queue_again" />
     <item
+        android:id="@+id/menu_item_queue_again_next"
+        android:title="@string/play_queue_queue_again_next" />
+    <item
         android:id="@+id/menu_item_move_up"
         android:title="@string/play_queue_move_up" />
     <item

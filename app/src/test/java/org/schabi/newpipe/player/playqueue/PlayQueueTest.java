@@ -644,6 +644,63 @@ public class PlayQueueTest {
         }
     }
 
+    public static class QueueAgainNextTests {
+        @Test
+        public void copyLandsAfterCurrentAndOriginalStays() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2"),
+                    makeItemWithUrl("URL_3")));
+            assertTrue(queue.queueAgainNext(3));
+            assertEquals(5, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            // The queued copy is a fresh item, not the original.
+            assertTrue(queue.getItem(2) != queue.getItem(4));
+        }
+
+        @Test
+        public void playingTrackRepeatsNext() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2")));
+            assertTrue(queue.queueAgainNext(1));
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void playedTrackAndLastCurrentQueueAgainNext() {
+            final PlayQueue queue = makePlayQueue(2, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2")));
+            assertTrue(queue.queueAgainNext(0));
+            assertEquals(2, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void outOfRangeDoesNotQueue() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0")));
+            assertFalse(queue.queueAgainNext(-1));
+            assertFalse(queue.queueAgainNext(1));
+            assertEquals(1, queue.size());
+        }
+    }
+
     public static class EqualsTests {
         private final PlayQueueItem item1 = makeItemWithUrl("URL_1");
         private final PlayQueueItem item2 = makeItemWithUrl("URL_2");
