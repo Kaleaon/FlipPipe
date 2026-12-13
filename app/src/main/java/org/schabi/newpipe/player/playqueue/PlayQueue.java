@@ -523,6 +523,26 @@ public abstract class PlayQueue implements Serializable {
                         String.CASE_INSENSITIVE_ORDER));
     }
 
+    /**
+     * Sorts the items after the currently playing one by duration,
+     * shortest first, keeping the current and played items where
+     * they are. FlipPipe: a queue mixing short tracks with long
+     * mixes or streams is easier to plan around on a flip phone
+     * when the short ones come first. Tracks with unknown duration
+     * (live streams report none) go last rather than first, and
+     * equal durations fall back to title order. The sort is stable.
+     *
+     * @return how many upcoming items were sorted, or 0 when there
+     *         were at most one or they were already in duration order
+     */
+    public synchronized int sortUpcomingByDuration() {
+        return sortUpcoming(Comparator
+                .comparingLong((PlayQueueItem item) -> item.getDuration() > 0
+                        ? item.getDuration() : Long.MAX_VALUE)
+                .thenComparing(PlayQueueItem::getTitle,
+                        String.CASE_INSENSITIVE_ORDER));
+    }
+
     private synchronized int sortUpcoming(
             @NonNull final Comparator<PlayQueueItem> comparator) {
         final int start = getIndex() + 1;

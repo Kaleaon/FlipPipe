@@ -208,6 +208,9 @@
     <string name="sort_upcoming_artist">Sort upcoming tracks by artist</string>
     <string name="sort_upcoming_artist_message">Group every track after the one playing now by artist, alphabetically? The current order cannot be restored.</string>
     <string name="upcoming_sorted_artist">%d upcoming track(s) sorted by artist</string>
+    <string name="sort_upcoming_duration">Sort upcoming tracks by duration</string>
+    <string name="sort_upcoming_duration_message">Sort every track after the one playing now shortest first? Tracks with unknown duration go last. The current order cannot be restored.</string>
+    <string name="upcoming_sorted_duration">%d upcoming track(s) sorted by duration</string>
     <string name="shuffle_upcoming">Shuffle upcoming tracks</string>
     <string name="shuffle_upcoming_message">Shuffle every track after the one playing now into a random order? The current order cannot be restored.</string>
     <string name="shuffle">Shuffle</string>

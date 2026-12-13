@@ -64,6 +64,16 @@ public class PlayQueueTest {
         return new PlayQueueItem(infoItem);
     }
 
+    static PlayQueueItem makeItemWithDuration(final String url,
+                                              final String title,
+                                              final long duration) {
+        final StreamInfoItem infoItem = new StreamInfoItem(
+                0, url, title, StreamType.VIDEO_STREAM
+        );
+        infoItem.setDuration(duration);
+        return new PlayQueueItem(infoItem);
+    }
+
     public static class SetIndexTests {
         private static final int SIZE = 5;
         private PlayQueue nonEmptyQueue;
@@ -412,6 +422,43 @@ public class PlayQueueTest {
                     makeItemWithArtist("URL_1", "apple", "Apple"),
                     makeItemWithArtist("URL_2", "banana", "Banana")));
             assertEquals(0, queue.sortUpcomingByArtist());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+    }
+
+    public static class SortUpcomingByDurationTests {
+        @Test
+        public void sortsShortestFirstUnknownLast() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithDuration("URL_0", "played", 10),
+                    makeItemWithDuration("URL_1", "playing", 999),
+                    makeItemWithDuration("URL_2", "long", 600),
+                    makeItemWithDuration("URL_3", "live", -1),
+                    makeItemWithDuration("URL_4", "short", 60)));
+            assertEquals(3, queue.sortUpcomingByDuration());
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadySortedSortsNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithDuration("URL_0", "playing", 999),
+                    makeItemWithDuration("URL_1", "short", 60),
+                    makeItemWithDuration("URL_2", "long", 600)));
+            assertEquals(0, queue.sortUpcomingByDuration());
             assertEquals("URL_1",
                     Objects.requireNonNull(queue.getItem(1)).getUrl());
             assertEquals("URL_2",
