@@ -497,6 +497,34 @@ public abstract class PlayQueue implements Serializable {
      *         were at most one or they were already in title order
      */
     public synchronized int sortUpcomingByTitle() {
+        return sortUpcoming(Comparator.comparing(PlayQueueItem::getTitle,
+                String.CASE_INSENSITIVE_ORDER));
+    }
+
+    /**
+     * Sorts the items after the currently playing one by artist
+     * (uploader), then by title within each artist, both
+     * case-insensitively, keeping the current and played items
+     * where they are. FlipPipe: a queue built from several channels
+     * interleaves artists in the order tracks were added, and
+     * hearing one artist's tracks together meant moving each by
+     * hand; this groups them. The sort is stable, so tracks sharing
+     * artist and title keep their relative order.
+     *
+     * @return how many upcoming items were sorted, or 0 when there
+     *         were at most one or they were already in artist order
+     */
+    public synchronized int sortUpcomingByArtist() {
+        return sortUpcoming(Comparator
+                .comparing(PlayQueueItem::getUploader,
+                        Comparator.nullsFirst(
+                                String.CASE_INSENSITIVE_ORDER))
+                .thenComparing(PlayQueueItem::getTitle,
+                        String.CASE_INSENSITIVE_ORDER));
+    }
+
+    private synchronized int sortUpcoming(
+            @NonNull final Comparator<PlayQueueItem> comparator) {
         final int start = getIndex() + 1;
         final int upcoming = size() - start;
         if (upcoming <= 1) {
@@ -504,8 +532,7 @@ public abstract class PlayQueue implements Serializable {
         }
         final List<PlayQueueItem> sorted =
                 new ArrayList<>(streams.subList(start, size()));
-        sorted.sort(Comparator.comparing(PlayQueueItem::getTitle,
-                String.CASE_INSENSITIVE_ORDER));
+        sorted.sort(comparator);
         boolean alreadySorted = true;
         for (int i = 0; i < upcoming; i++) {
             if (streams.get(start + i) != sorted.get(i)) {

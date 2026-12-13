@@ -54,6 +54,16 @@ public class PlayQueueTest {
         return new PlayQueueItem(infoItem);
     }
 
+    static PlayQueueItem makeItemWithArtist(final String url,
+                                            final String title,
+                                            final String artist) {
+        final StreamInfoItem infoItem = new StreamInfoItem(
+                0, url, title, StreamType.VIDEO_STREAM
+        );
+        infoItem.uploaderName = artist;
+        return new PlayQueueItem(infoItem);
+    }
+
     public static class SetIndexTests {
         private static final int SIZE = 5;
         private PlayQueue nonEmptyQueue;
@@ -365,6 +375,43 @@ public class PlayQueueTest {
                     makeItemWithTitle("URL_1", "apple"),
                     makeItemWithTitle("URL_2", "Banana")));
             assertEquals(0, queue.sortUpcomingByTitle());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+    }
+
+    public static class SortUpcomingByArtistTests {
+        @Test
+        public void groupsOnlyUpcomingByArtistThenTitle() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithArtist("URL_0", "zebra", "Zed"),
+                    makeItemWithArtist("URL_1", "middle", "Mid"),
+                    makeItemWithArtist("URL_2", "banana", "zed"),
+                    makeItemWithArtist("URL_3", "cherry", "Apple"),
+                    makeItemWithArtist("URL_4", "apricot", "apple")));
+            assertEquals(3, queue.sortUpcomingByArtist());
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyGroupedSortsNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "playing", "Zed"),
+                    makeItemWithArtist("URL_1", "apple", "Apple"),
+                    makeItemWithArtist("URL_2", "banana", "Banana")));
+            assertEquals(0, queue.sortUpcomingByArtist());
             assertEquals("URL_1",
                     Objects.requireNonNull(queue.getItem(1)).getUrl());
             assertEquals("URL_2",

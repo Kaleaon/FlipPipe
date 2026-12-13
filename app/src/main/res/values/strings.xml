@@ -205,6 +205,9 @@
     <string name="sort_upcoming_message">Sort every track after the one playing now alphabetically by title? The current order cannot be restored.</string>
     <string name="upcoming_sorted">%d upcoming track(s) sorted by title</string>
     <string name="upcoming_already_sorted">Upcoming tracks are already sorted</string>
+    <string name="sort_upcoming_artist">Sort upcoming tracks by artist</string>
+    <string name="sort_upcoming_artist_message">Group every track after the one playing now by artist, alphabetically? The current order cannot be restored.</string>
+    <string name="upcoming_sorted_artist">%d upcoming track(s) sorted by artist</string>
     <string name="shuffle_upcoming">Shuffle upcoming tracks</string>
     <string name="shuffle_upcoming_message">Shuffle every track after the one playing now into a random order? The current order cannot be restored.</string>
     <string name="shuffle">Shuffle</string>
