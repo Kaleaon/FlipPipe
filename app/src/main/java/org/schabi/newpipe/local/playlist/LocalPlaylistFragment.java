@@ -417,6 +417,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             openSortByTitleDialog();
         } else if (item.getItemId() == R.id.menu_item_sort_playlist_artist) {
             openSortByArtistDialog();
+        } else if (item.getItemId() == R.id.menu_item_sort_playlist_duration) {
+            openSortByDurationDialog();
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -627,6 +629,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setMessage(R.string.sort_playlist_by_artist_message)
                 .setPositiveButton(R.string.ok, (dialog, i) ->
                         viewModel.sortByArtist(playlistId))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    private void openSortByDurationDialog() {
+        // FlipPipe: sorting cannot be undone, so focus Cancel.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
+                .setTitle(R.string.sort_playlist_by_duration)
+                .setMessage(R.string.sort_playlist_by_duration_message)
+                .setPositiveButton(R.string.ok, (dialog, i) ->
+                        viewModel.sortByDuration(playlistId))
                 .setNeutralButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEUTRAL);
     }

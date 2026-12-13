@@ -162,6 +162,27 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
+    /**
+     * FlipPipe: sorts the playlist by duration, shortest first,
+     * title breaking ties. Tracks with unknown duration (live
+     * streams report none) go last rather than first. Stable,
+     * duplicates kept, like [sortByTitle].
+     */
+    fun sortByDuration(playlistId: Long) {
+        sortPlaylist(
+            playlistId,
+            compareBy<PlaylistStreamEntry> {
+                if (it.streamEntity.duration > 0) {
+                    it.streamEntity.duration
+                } else {
+                    Long.MAX_VALUE
+                }
+            }.thenBy(String.CASE_INSENSITIVE_ORDER) {
+                it.streamEntity.title
+            }
+        )
+    }
+
     private fun sortPlaylist(
         playlistId: Long,
         comparator: Comparator<PlaylistStreamEntry>

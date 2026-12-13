@@ -69,4 +69,9 @@
         android:id="@+id/menu_item_sort_playlist_artist"
         android:title="@string/sort_playlist_by_artist"
         app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_item_sort_playlist_duration"
+        android:title="@string/sort_playlist_by_duration"
+        app:showAsAction="never" />
 </menu>
