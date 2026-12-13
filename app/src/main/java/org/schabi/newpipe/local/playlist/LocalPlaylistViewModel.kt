@@ -194,6 +194,18 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /**
+     * FlipPipe: shuffles the saved playlist order itself, unlike
+     * shuffle-play which only shuffles the queue. Duplicates are
+     * kept. The previous order cannot be restored, so the caller
+     * confirms first, like the sorts.
+     */
+    fun shufflePlaylist(playlistId: Long) {
+        reorderPlaylist(playlistId) { streams ->
+            streams.shuffled().map { it.streamId }
+        }
+    }
+
     private fun sortPlaylist(
         playlistId: Long,
         comparator: Comparator<PlaylistStreamEntry>

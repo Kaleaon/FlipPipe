@@ -419,6 +419,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             openSortByArtistDialog();
         } else if (item.getItemId() == R.id.menu_item_sort_playlist_duration) {
             openSortByDurationDialog();
+        } else if (item.getItemId() == R.id.menu_item_shuffle_playlist) {
+            openShufflePlaylistDialog();
         } else if (item.getItemId() == R.id.menu_item_reverse_playlist) {
             // FlipPipe: reversing again restores the order exactly,
             // so no confirmation dialog.
@@ -644,6 +646,18 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setMessage(R.string.sort_playlist_by_duration_message)
                 .setPositiveButton(R.string.ok, (dialog, i) ->
                         viewModel.sortByDuration(playlistId))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    private void openShufflePlaylistDialog() {
+        // FlipPipe: shuffling the saved order cannot be undone, so
+        // focus Cancel, like the sort confirmations.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
+                .setTitle(R.string.shuffle_playlist)
+                .setMessage(R.string.shuffle_playlist_message)
+                .setPositiveButton(R.string.ok, (dialog, i) ->
+                        viewModel.shufflePlaylist(playlistId))
                 .setNeutralButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEUTRAL);
     }
