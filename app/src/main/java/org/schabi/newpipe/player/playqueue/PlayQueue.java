@@ -779,6 +779,42 @@ public abstract class PlayQueue implements Serializable {
      *         already next, or the current artist is unknown
      */
     public synchronized int moveCurrentArtistNext() {
+        return moveCurrentArtist(true);
+    }
+
+    /**
+     * Moves every upcoming item by the same artist (uploader) as the
+     * currently playing one to the end of the queue, in their
+     * existing relative order, behind the other upcoming items.
+     * FlipPipe: the inverse of {@link #moveCurrentArtistNext()} - in
+     * a mixed queue, hearing the rest before more of the artist now
+     * playing, without removing anyone, meant Move down on each of
+     * their tracks. Played items stay where they are. Artists match
+     * by uploader URL when both tracks have one, otherwise by name
+     * case-insensitively; when the playing track's artist is unknown
+     * nothing moves. Implemented as one {@link #move(int, int)} per
+     * misplaced item, so each {@link MoveEvent} keeps the media
+     * source playlist and the queue list in sync exactly as manual
+     * moves would.
+     *
+     * @return how many upcoming items by the current artist were
+     *         moved last, or 0 when there were none, they were
+     *         already last, or the current artist is unknown
+     */
+    public synchronized int moveCurrentArtistLast() {
+        return moveCurrentArtist(false);
+    }
+
+    /**
+     * Shared core of {@link #moveCurrentArtistNext()} and
+     * {@link #moveCurrentArtistLast()}.
+     *
+     * @param next true to bring the current artist's upcoming items
+     *             next, false to move them last
+     * @return how many upcoming items by the current artist moved,
+     *         or 0 when none needed to
+     */
+    private synchronized int moveCurrentArtist(final boolean next) {
         final int start = getIndex() + 1;
         if (size() - start <= 1 || getItem() == null) {
             return 0;
@@ -807,16 +843,17 @@ public abstract class PlayQueue implements Serializable {
         if (wanted.isEmpty() || others.isEmpty()) {
             return 0;
         }
-        final List<PlayQueueItem> ordered = new ArrayList<>(wanted);
-        ordered.addAll(others);
-        boolean alreadyNext = true;
+        final List<PlayQueueItem> ordered =
+                new ArrayList<>(next ? wanted : others);
+        ordered.addAll(next ? others : wanted);
+        boolean alreadyOrdered = true;
         for (int i = 0; i < ordered.size(); i++) {
             if (streams.get(start + i) != ordered.get(i)) {
-                alreadyNext = false;
+                alreadyOrdered = false;
                 break;
             }
         }
-        if (alreadyNext) {
+        if (alreadyOrdered) {
             return 0;
         }
         for (int i = 0; i < ordered.size(); i++) {

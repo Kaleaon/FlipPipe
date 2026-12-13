@@ -185,7 +185,10 @@ public final class PlayQueueActivity extends AppCompatActivity
             openRemoveCurrentArtistDialog();
             return true;
         } else if (itemId == R.id.action_current_artist_next) {
-            openCurrentArtistNextDialog();
+            openCurrentArtistMoveDialog(true);
+            return true;
+        } else if (itemId == R.id.action_current_artist_last) {
+            openCurrentArtistMoveDialog(false);
             return true;
         } else if (itemId == R.id.action_reverse_upcoming) {
             reverseUpcoming();
@@ -531,10 +534,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                 .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
-    private void openCurrentArtistNextDialog() {
+    private void openCurrentArtistMoveDialog(final boolean next) {
         if (player == null || player.getPlayQueue() == null
                 || player.getPlayQueue().size() <= 1) {
-            Toast.makeText(this, R.string.no_current_artist_next,
+            Toast.makeText(this, next ? R.string.no_current_artist_next
+                            : R.string.no_current_artist_last,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -547,20 +551,27 @@ public final class PlayQueueActivity extends AppCompatActivity
             return;
         }
         // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; bringing tracks next cannot be undone
-        // by doing it again.
+        // order by accident; moving tracks next or last cannot be
+        // undone by doing it again.
         KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.current_artist_next)
-                .setMessage(R.string.current_artist_next_message)
+                .setTitle(next ? R.string.current_artist_next
+                        : R.string.current_artist_last)
+                .setMessage(next ? R.string.current_artist_next_message
+                        : R.string.current_artist_last_message)
                 .setPositiveButton(R.string.move, (dialog, i) -> {
-                    final int moved = player.getPlayQueue()
-                            .moveCurrentArtistNext();
+                    final int moved = next
+                            ? player.getPlayQueue().moveCurrentArtistNext()
+                            : player.getPlayQueue().moveCurrentArtistLast();
                     Toast.makeText(this, moved > 0
-                                    ? getString(
-                                            R.string.current_artist_moved_next,
+                                    ? getString(next
+                                                    ? R.string
+                                                            .current_artist_moved_next
+                                                    : R.string
+                                                            .current_artist_moved_last,
                                             moved)
-                                    : getString(
-                                            R.string.no_current_artist_next),
+                                    : getString(next
+                                            ? R.string.no_current_artist_next
+                                            : R.string.no_current_artist_last),
                             Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.cancel, null)

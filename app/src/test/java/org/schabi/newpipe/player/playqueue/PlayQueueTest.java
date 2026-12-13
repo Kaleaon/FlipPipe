@@ -611,6 +611,65 @@ public class PlayQueueTest {
         }
     }
 
+    public static class MoveCurrentArtistLastTests {
+        @Test
+        public void defersSameArtistKeepsPlayedAndOrder() {
+            final PlayQueueItem playing =
+                    makeItemWithArtist("URL_1", "Playing", "Artist A");
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithArtist("URL_0", "Played", "Artist B"),
+                    playing,
+                    makeItemWithArtist("URL_2", "Same one", "artist a"),
+                    makeItemWithArtist("URL_3", "Other", "Artist B"),
+                    makeItemWithArtist("URL_4", "Same two", "Artist A"),
+                    makeItemWithArtist("URL_5", "Other two", "Artist C")));
+            assertEquals(2, queue.moveCurrentArtistLast());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "One", "Artist A"),
+                    makeItemWithArtist("URL_1", "Two", "Artist B"),
+                    makeItemWithArtist("URL_2", "Three", "Artist A")));
+            assertEquals(0, queue.moveCurrentArtistLast());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+        }
+
+        @Test
+        public void unknownCurrentArtistMovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithArtist("URL_1", "Two", "Artist B"),
+                    makeItemWithArtist("URL_2", "Three", "Artist B")));
+            assertEquals(0, queue.moveCurrentArtistLast());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+        }
+
+        @Test
+        public void singleUpcomingMovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "One", "Artist A"),
+                    makeItemWithArtist("URL_1", "Two", "Artist A")));
+            assertEquals(0, queue.moveCurrentArtistLast());
+            assertEquals(2, queue.size());
+        }
+    }
+
     public static class ReverseUpcomingTests {
         @Test
         public void reversesOnlyUpcoming() {
