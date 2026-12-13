@@ -94,6 +94,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_spread_upcoming_artists"
+        android:title="@string/spread_upcoming_artists"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_reverse_upcoming"
         android:title="@string/reverse_upcoming"
         app:showAsAction="never" />

@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1032,6 +1033,106 @@ public abstract class PlayQueue implements Serializable {
             }
         }
         return upcoming;
+    }
+
+    /**
+     * Reorders the items after the currently playing one so tracks
+     * by the same artist are spread out instead of playing
+     * back-to-back, keeping the current and played items where they
+     * are. FlipPipe: a queue built by adding whole channels or
+     * playlists arrives in artist blocks, and breaking those blocks
+     * up by hand meant Move up/down on track after track; shuffle
+     * mode does it invisibly, this makes the visible queue itself
+     * the spread order. The next track also avoids the playing
+     * artist when another artist is queued. At each step the artist
+     * with the most tracks still to place goes next (earliest track
+     * first on a tie), which spreads as evenly as the counts allow
+     * and keeps each artist's tracks in their relative order.
+     * Artists match by uploader URL when a track has one, otherwise
+     * by name case-insensitively; tracks with neither are treated as
+     * their own artist. Implemented as one {@link #move(int, int)}
+     * per misplaced item, so each {@link MoveEvent} keeps the media
+     * source playlist and the queue list in sync exactly as manual
+     * moves would.
+     *
+     * @return how many upcoming items were spread, or 0 when there
+     *         were at most one or they were already spread out
+     */
+    public synchronized int spreadUpcomingArtists() {
+        final int start = getIndex() + 1;
+        final int upcoming = size() - start;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        final List<PlayQueueItem> remaining =
+                new ArrayList<>(streams.subList(start, size()));
+        final List<PlayQueueItem> spread = new ArrayList<>(upcoming);
+        String previousArtist = getItem() == null ? null
+                : artistKey(getItem());
+        while (!remaining.isEmpty()) {
+            PlayQueueItem chosen = null;
+            int chosenCount = -1;
+            for (final PlayQueueItem candidate : remaining) {
+                final String artist = artistKey(candidate);
+                if (artist != null && artist.equals(previousArtist)) {
+                    continue;
+                }
+                int count = 0;
+                for (final PlayQueueItem other : remaining) {
+                    if (artist == null ? other == candidate
+                            : artist.equals(artistKey(other))) {
+                        count++;
+                    }
+                }
+                if (count > chosenCount) {
+                    chosen = candidate;
+                    chosenCount = count;
+                }
+            }
+            if (chosen == null) {
+                // Only the previous artist is left; back-to-back is
+                // unavoidable, so keep the remaining order.
+                spread.addAll(remaining);
+                break;
+            }
+            spread.add(chosen);
+            remaining.remove(chosen);
+            previousArtist = artistKey(chosen);
+        }
+        boolean alreadySpread = true;
+        for (int i = 0; i < upcoming; i++) {
+            if (streams.get(start + i) != spread.get(i)) {
+                alreadySpread = false;
+                break;
+            }
+        }
+        if (alreadySpread) {
+            return 0;
+        }
+        for (int i = 0; i < upcoming; i++) {
+            final PlayQueueItem wanted = spread.get(i);
+            int at = start + i;
+            while (streams.get(at) != wanted) {
+                at++;
+            }
+            if (at != start + i) {
+                move(at, start + i);
+            }
+        }
+        return upcoming;
+    }
+
+    @Nullable
+    private static String artistKey(@NonNull final PlayQueueItem item) {
+        final String url = item.getUploaderUrl();
+        if (url != null && !url.isEmpty()) {
+            return "url:" + url;
+        }
+        final String name = item.getUploader();
+        if (!name.isEmpty()) {
+            return "name:" + name.toLowerCase(Locale.ROOT);
+        }
+        return null;
     }
 
     /**

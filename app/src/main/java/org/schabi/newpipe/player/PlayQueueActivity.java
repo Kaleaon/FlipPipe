@@ -190,6 +190,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_current_artist_last) {
             openCurrentArtistMoveDialog(false);
             return true;
+        } else if (itemId == R.id.action_spread_upcoming_artists) {
+            openSpreadUpcomingArtistsDialog();
+            return true;
         } else if (itemId == R.id.action_reverse_upcoming) {
             reverseUpcoming();
             return true;
@@ -572,6 +575,39 @@ public final class PlayQueueActivity extends AppCompatActivity
                                     : getString(next
                                             ? R.string.no_current_artist_next
                                             : R.string.no_current_artist_last),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openSpreadUpcomingArtistsDialog() {
+        if (player == null || player.getPlayQueue() == null) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Spreading a queue that is still fetching its playlist
+            // would only spread the loaded part; the rest would be
+            // appended after it in the original order.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot lose the queue
+        // order by accident; spreading cannot be undone by doing it
+        // again.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.spread_upcoming_artists)
+                .setMessage(R.string.spread_upcoming_artists_message)
+                .setPositiveButton(R.string.move, (dialog, i) -> {
+                    final int spread = player.getPlayQueue()
+                            .spreadUpcomingArtists();
+                    Toast.makeText(this, spread > 0
+                                    ? getString(
+                                            R.string.upcoming_artists_spread,
+                                            spread)
+                                    : getString(R.string
+                                            .upcoming_artists_already_spread),
                             Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.cancel, null)
