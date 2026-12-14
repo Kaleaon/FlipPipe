@@ -967,6 +967,43 @@ public class PlayQueueTest {
         }
     }
 
+    public static class SortUpcomingByTitleDescendingTests {
+        @Test
+        public void sortsOnlyUpcomingReverseCaseInsensitively() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithTitle("URL_0", "apple"),
+                    makeItemWithTitle("URL_1", "middle"),
+                    makeItemWithTitle("URL_2", "banana"),
+                    makeItemWithTitle("URL_3", "Zebra"),
+                    makeItemWithTitle("URL_4", "cherry")));
+            assertEquals(3, queue.sortUpcomingByTitleDescending());
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadySortedSortsNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithTitle("URL_0", "playing"),
+                    makeItemWithTitle("URL_1", "Banana"),
+                    makeItemWithTitle("URL_2", "apple")));
+            assertEquals(0, queue.sortUpcomingByTitleDescending());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+    }
+
     public static class SortUpcomingByArtistTests {
         @Test
         public void groupsOnlyUpcomingByArtistThenTitle() {

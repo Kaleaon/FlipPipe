@@ -248,6 +248,8 @@
     <string name="sort_upcoming">Sort upcoming tracks by title</string>
     <string name="sort_upcoming_message">Sort every track after the one playing now alphabetically by title? The current order cannot be restored.</string>
     <string name="upcoming_sorted">%d upcoming track(s) sorted by title</string>
+    <string name="sort_upcoming_title_desc">Sort upcoming tracks by title Z-A</string>
+    <string name="sort_upcoming_title_desc_message">Sort every track after the one playing now in reverse alphabetical order by title? The current order cannot be restored.</string>
     <string name="upcoming_already_sorted">Upcoming tracks are already sorted</string>
     <string name="sort_upcoming_artist">Sort upcoming tracks by artist</string>
     <string name="sort_upcoming_artist_message">Group every track after the one playing now by artist, alphabetically? The current order cannot be restored.</string>
