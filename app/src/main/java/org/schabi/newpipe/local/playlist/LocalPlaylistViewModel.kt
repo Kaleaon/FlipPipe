@@ -260,6 +260,24 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /**
+     * FlipPipe: removes every short stream (under a minute) from the
+     * saved playlist, like the play queue's remove-short-tracks.
+     * Saving a whole channel or playlist mixes shorts, intros and
+     * interludes in with the music, and removing them meant deleting
+     * each one. Streams with unknown duration (live streams report
+     * none) are kept. Removal cannot be undone, so the caller
+     * confirms first, like remove-duplicates.
+     */
+    fun removeShortTracks(playlistId: Long) {
+        reorderPlaylist(playlistId) { streams ->
+            streams.filter {
+                val duration = it.streamEntity.duration
+                duration <= 0 || duration >= 60
+            }.map { it.streamId }
+        }
+    }
+
     private fun artistKey(entry: PlaylistStreamEntry): String? {
         val url = entry.streamEntity.uploaderUrl
         if (!url.isNullOrBlank()) {

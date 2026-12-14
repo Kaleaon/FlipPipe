@@ -790,6 +790,8 @@
     <string name="shuffle_playlist_message">Shuffle every stream in this playlist into a random order? The current order cannot be restored.</string>
     <string name="spread_playlist_artists">Spread artists in playlist</string>
     <string name="spread_playlist_artists_message">Reorder every stream in this playlist so tracks by the same artist do not play back-to-back? The current order cannot be restored.</string>
+    <string name="remove_short_tracks_playlist">Remove short tracks</string>
+    <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
     <string name="remove_watched_popup_partially_watched_streams">Remove partially watched streams</string>

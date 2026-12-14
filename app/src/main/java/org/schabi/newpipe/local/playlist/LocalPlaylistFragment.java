@@ -423,6 +423,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             openShufflePlaylistDialog();
         } else if (item.getItemId() == R.id.menu_item_spread_playlist_artists) {
             openSpreadArtistsDialog();
+        } else if (item.getItemId() == R.id.menu_item_remove_short_tracks) {
+            openRemoveShortTracksDialog();
         } else if (item.getItemId() == R.id.menu_item_reverse_playlist) {
             // FlipPipe: reversing again restores the order exactly,
             // so no confirmation dialog.
@@ -672,6 +674,18 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setMessage(R.string.spread_playlist_artists_message)
                 .setPositiveButton(R.string.ok, (dialog, i) ->
                         viewModel.spreadArtists(playlistId))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    private void openRemoveShortTracksDialog() {
+        // FlipPipe: removal cannot be undone, so focus Cancel, like
+        // the remove-duplicates confirmation.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
+                .setTitle(R.string.remove_short_tracks_playlist)
+                .setMessage(R.string.remove_short_tracks_playlist_message)
+                .setPositiveButton(R.string.ok, (dialog, i) ->
+                        viewModel.removeShortTracks(playlistId))
                 .setNeutralButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEUTRAL);
     }
