@@ -1041,6 +1041,43 @@ public class PlayQueueTest {
         }
     }
 
+    public static class SortUpcomingByDurationDescendingTests {
+        @Test
+        public void sortsLongestFirstUnknownLast() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithDuration("URL_0", "played", 9999),
+                    makeItemWithDuration("URL_1", "playing", 10),
+                    makeItemWithDuration("URL_2", "short", 60),
+                    makeItemWithDuration("URL_3", "live", -1),
+                    makeItemWithDuration("URL_4", "long", 600)));
+            assertEquals(3, queue.sortUpcomingByDurationDescending());
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadySortedSortsNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithDuration("URL_0", "playing", 10),
+                    makeItemWithDuration("URL_1", "long", 600),
+                    makeItemWithDuration("URL_2", "short", 60)));
+            assertEquals(0, queue.sortUpcomingByDurationDescending());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+    }
+
     public static class ShuffleUpcomingTests {
         @Test
         public void shufflesOnlyUpcoming() {
