@@ -237,6 +237,10 @@
     <string name="keep_one_per_artist_message">Remove upcoming tracks so only one track per artist remains? The track playing now counts as its artist\'s one track, and removed tracks cannot be restored.</string>
     <string name="one_per_artist_removed">%d repeat track(s) removed, one per artist kept</string>
     <string name="already_one_per_artist">Upcoming tracks are already one per artist</string>
+    <string name="remove_duplicate_titles">Remove duplicate titles</string>
+    <string name="remove_duplicate_titles_message">Remove upcoming tracks whose title repeats the track playing now or an earlier upcoming track, keeping the first copy? The same song from different uploads counts as a duplicate, and removed tracks cannot be restored.</string>
+    <string name="duplicate_titles_removed">%d duplicate-title track(s) removed</string>
+    <string name="no_duplicate_titles_in_queue">No duplicate titles in upcoming tracks</string>
     <string name="reverse_upcoming">Reverse upcoming tracks</string>
     <string name="upcoming_reversed">%d upcoming track(s) reversed</string>
     <string name="no_upcoming_to_reverse">No upcoming tracks to reverse</string>

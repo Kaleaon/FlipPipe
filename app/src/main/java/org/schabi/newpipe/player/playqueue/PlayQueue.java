@@ -1175,6 +1175,66 @@ public abstract class PlayQueue implements Serializable {
         return repeats.size();
     }
 
+    /**
+     * Removes upcoming items whose title repeats the playing
+     * track's or an earlier upcoming track's title, keeping the
+     * first copy. FlipPipe: queueing a whole channel or playlist
+     * mixes the same song from different uploads in, which
+     * remove-duplicates does not catch because the streams differ,
+     * and removing them meant pressing Del on each repeat. Titles
+     * match trimmed and case-insensitively, played items stay where
+     * they are, and tracks with a blank title are all kept. Each
+     * removal emits its own {@link RemoveEvent}, exactly as removing
+     * the items one by one would.
+     *
+     * @return how many upcoming items were removed
+     */
+    public synchronized int removeDuplicateTitles() {
+        final int start = getIndex() + 1;
+        if (size() - start <= 0 || getItem() == null) {
+            return 0;
+        }
+        final Set<String> seen = new HashSet<>();
+        final String currentTitle = titleKey(getItem());
+        if (currentTitle != null) {
+            seen.add(currentTitle);
+        }
+        final List<Integer> repeats = new ArrayList<>();
+        for (int i = start; i < size(); i++) {
+            final String title = titleKey(streams.get(i));
+            if (title != null && !seen.add(title)) {
+                repeats.add(i);
+            }
+        }
+        for (int i = repeats.size() - 1; i >= 0; i--) {
+            remove(repeats.get(i));
+        }
+        if (!repeats.isEmpty()) {
+            // Each one-by-one removal appends the current item to the
+            // history again; collapse those repeats so previous()
+            // does not "go back" to the track already playing.
+            final List<PlayQueueItem> collapsed = new ArrayList<>();
+            for (final PlayQueueItem item : history) {
+                if (collapsed.isEmpty()
+                        || collapsed.get(collapsed.size() - 1) != item) {
+                    collapsed.add(item);
+                }
+            }
+            history.clear();
+            history.addAll(collapsed);
+        }
+        return repeats.size();
+    }
+
+    @Nullable
+    private static String titleKey(@NonNull final PlayQueueItem item) {
+        final String title = item.getTitle().trim();
+        if (title.isEmpty()) {
+            return null;
+        }
+        return title.toLowerCase(Locale.ROOT);
+    }
+
     @Nullable
     private static String artistKey(@NonNull final PlayQueueItem item) {
         final String url = item.getUploaderUrl();

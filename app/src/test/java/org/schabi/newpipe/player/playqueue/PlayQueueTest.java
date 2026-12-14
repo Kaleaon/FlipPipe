@@ -809,6 +809,64 @@ public class PlayQueueTest {
         }
     }
 
+    public static class RemoveDuplicateTitlesTests {
+        @Test
+        public void keepsFirstCopyAndPlayed() {
+            final PlayQueueItem playing =
+                    makeItemWithTitle("URL_1", "Playing Song");
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithTitle("URL_0", "Other Song"),
+                    playing,
+                    makeItemWithTitle("URL_2", " playing song "),
+                    makeItemWithTitle("URL_3", "Other Song"),
+                    makeItemWithTitle("URL_4", "OTHER SONG"),
+                    makeItemWithTitle("URL_5", "Third Song")));
+            assertEquals(2, queue.removeDuplicateTitles());
+            assertEquals(4, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void blankTitlesAreKept() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithTitle("URL_0", ""),
+                    makeItemWithTitle("URL_1", "  "),
+                    makeItemWithTitle("URL_2", "One"),
+                    makeItemWithTitle("URL_3", "one")));
+            assertEquals(1, queue.removeDuplicateTitles());
+            assertEquals(3, queue.size());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void noDuplicatesRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithTitle("URL_0", "One"),
+                    makeItemWithTitle("URL_1", "Two"),
+                    makeItemWithTitle("URL_2", "Three")));
+            assertEquals(0, queue.removeDuplicateTitles());
+            assertEquals(3, queue.size());
+        }
+
+        @Test
+        public void noUpcomingRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithTitle("URL_0", "One")));
+            assertEquals(0, queue.removeDuplicateTitles());
+            assertEquals(1, queue.size());
+        }
+    }
+
     public static class ReverseUpcomingTests {
         @Test
         public void reversesOnlyUpcoming() {

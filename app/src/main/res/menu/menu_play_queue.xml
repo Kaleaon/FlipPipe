@@ -104,6 +104,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_remove_duplicate_titles"
+        android:title="@string/remove_duplicate_titles"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_reverse_upcoming"
         android:title="@string/reverse_upcoming"
         app:showAsAction="never" />
