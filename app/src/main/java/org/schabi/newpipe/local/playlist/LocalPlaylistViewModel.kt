@@ -278,6 +278,24 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /**
+     * FlipPipe: removes every long stream (over ten minutes) from the
+     * saved playlist, like the play queue's remove-long-tracks.
+     * Saving a whole channel or playlist mixes full sets, mixes and
+     * compilations in with the songs, and removing them meant
+     * deleting each one. Streams with unknown duration (live streams
+     * report none) are kept. Removal cannot be undone, so the caller
+     * confirms first, like remove-short-tracks.
+     */
+    fun removeLongTracks(playlistId: Long) {
+        reorderPlaylist(playlistId) { streams ->
+            streams.filter {
+                val duration = it.streamEntity.duration
+                duration <= 0 || duration <= 600
+            }.map { it.streamId }
+        }
+    }
+
     private fun artistKey(entry: PlaylistStreamEntry): String? {
         val url = entry.streamEntity.uploaderUrl
         if (!url.isNullOrBlank()) {
