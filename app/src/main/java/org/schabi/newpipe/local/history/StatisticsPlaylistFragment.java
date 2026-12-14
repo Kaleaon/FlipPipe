@@ -70,15 +70,28 @@ public class StatisticsPlaylistFragment
         final Comparator<StreamStatisticsEntry> comparator;
         switch (sortMode) {
             case LAST_PLAYED:
-                comparator = Comparator.comparing(StreamStatisticsEntry::getLatestAccessDate);
+                comparator = Comparator.comparing(StreamStatisticsEntry::getLatestAccessDate)
+                        .reversed();
                 break;
             case MOST_PLAYED:
-                comparator = Comparator.comparingLong(StreamStatisticsEntry::getWatchCount);
+                comparator = Comparator.comparingLong(StreamStatisticsEntry::getWatchCount)
+                        .reversed();
+                break;
+            case TITLE:
+                // FlipPipe: finding a song in a long history by scrolling
+                // it chronologically is a lot of D-pad presses; title
+                // order makes the walk predictable. Uploader breaks ties.
+                comparator = Comparator
+                        .comparing((StreamStatisticsEntry entry) ->
+                                entry.getStreamEntity().getTitle(),
+                                String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(entry -> entry.getStreamEntity().getUploader(),
+                                String.CASE_INSENSITIVE_ORDER);
                 break;
             default:
                 return null;
         }
-        Collections.sort(results, comparator.reversed());
+        Collections.sort(results, comparator);
         return results;
     }
 
@@ -333,9 +346,16 @@ public class StatisticsPlaylistFragment
     //////////////////////////////////////////////////////////////////////////*/
 
     private void toggleSortMode() {
+        // FlipPipe: the sort button cycles Last Played -> Most Played ->
+        // By Title; its label names the next mode in the cycle.
         if (sortMode == StatisticSortMode.LAST_PLAYED) {
             sortMode = StatisticSortMode.MOST_PLAYED;
             setTitle(getString(R.string.title_most_played));
+            headerBinding.sortButtonIcon.setImageResource(R.drawable.ic_filter_list);
+            headerBinding.sortButtonText.setText(R.string.title_history_by_title);
+        } else if (sortMode == StatisticSortMode.MOST_PLAYED) {
+            sortMode = StatisticSortMode.TITLE;
+            setTitle(getString(R.string.title_history_by_title));
             headerBinding.sortButtonIcon.setImageResource(R.drawable.ic_history);
             headerBinding.sortButtonText.setText(R.string.title_last_played);
         } else {
@@ -426,7 +446,8 @@ public class StatisticsPlaylistFragment
 
     private enum StatisticSortMode {
         LAST_PLAYED(R.string.title_last_played),
-        MOST_PLAYED(R.string.title_most_played);
+        MOST_PLAYED(R.string.title_most_played),
+        TITLE(R.string.title_history_by_title);
 
         private final int resourceId;
 
