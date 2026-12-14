@@ -253,6 +253,8 @@
     <string name="upcoming_already_sorted">Upcoming tracks are already sorted</string>
     <string name="sort_upcoming_artist">Sort upcoming tracks by artist</string>
     <string name="sort_upcoming_artist_message">Group every track after the one playing now by artist, alphabetically? The current order cannot be restored.</string>
+    <string name="sort_upcoming_artist_desc">Sort upcoming tracks by artist Z-A</string>
+    <string name="sort_upcoming_artist_desc_message">Group every track after the one playing now by artist, Z-A? The current order cannot be restored.</string>
     <string name="upcoming_sorted_artist">%d upcoming track(s) sorted by artist</string>
     <string name="sort_upcoming_duration">Sort upcoming tracks by duration</string>
     <string name="sort_upcoming_duration_message">Sort every track after the one playing now shortest first? Tracks with unknown duration go last. The current order cannot be restored.</string>

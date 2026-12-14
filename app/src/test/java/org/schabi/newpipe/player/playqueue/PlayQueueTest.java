@@ -1041,6 +1041,43 @@ public class PlayQueueTest {
         }
     }
 
+    public static class SortUpcomingByArtistDescendingTests {
+        @Test
+        public void groupsOnlyUpcomingByArtistReverseThenTitle() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithArtist("URL_0", "apple", "Apple"),
+                    makeItemWithArtist("URL_1", "middle", "Mid"),
+                    makeItemWithArtist("URL_2", "cherry", "apple"),
+                    makeItemWithArtist("URL_3", "banana", "Zed"),
+                    makeItemWithArtist("URL_4", "apricot", "zed")));
+            assertEquals(3, queue.sortUpcomingByArtistDescending());
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyGroupedSortsNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "playing", "Apple"),
+                    makeItemWithArtist("URL_1", "banana", "Banana"),
+                    makeItemWithArtist("URL_2", "apple", "Apple")));
+            assertEquals(0, queue.sortUpcomingByArtistDescending());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+    }
+
     public static class SortUpcomingByDurationTests {
         @Test
         public void sortsShortestFirstUnknownLast() {

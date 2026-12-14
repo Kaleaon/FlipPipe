@@ -129,6 +129,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_sort_upcoming_artist_desc"
+        android:title="@string/sort_upcoming_artist_desc"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_sort_upcoming_duration"
         android:title="@string/sort_upcoming_duration"
         app:showAsAction="never" />

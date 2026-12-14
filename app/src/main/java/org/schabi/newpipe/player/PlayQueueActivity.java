@@ -211,6 +211,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_sort_upcoming_artist) {
             openSortUpcomingByArtistDialog();
             return true;
+        } else if (itemId == R.id.action_sort_upcoming_artist_desc) {
+            openSortUpcomingByArtistDescendingDialog();
+            return true;
         } else if (itemId == R.id.action_sort_upcoming_duration) {
             openSortUpcomingByDurationDialog();
             return true;
@@ -795,6 +798,39 @@ public final class PlayQueueActivity extends AppCompatActivity
                 .setPositiveButton(R.string.sort, (dialog, i) -> {
                     final int sorted = player.getPlayQueue()
                             .sortUpcomingByArtist();
+                    Toast.makeText(this, sorted > 0
+                                    ? getString(
+                                            R.string.upcoming_sorted_artist,
+                                            sorted)
+                                    : getString(
+                                            R.string.upcoming_already_sorted),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openSortUpcomingByArtistDescendingDialog() {
+        if (player == null || player.getPlayQueue() == null) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Sorting a queue that is still fetching its playlist
+            // would only sort the loaded part; the rest would be
+            // appended after it in the original order.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot lose the queue
+        // order by accident; unlike reversing, sorting cannot be
+        // undone by doing it again.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.sort_upcoming_artist_desc)
+                .setMessage(R.string.sort_upcoming_artist_desc_message)
+                .setPositiveButton(R.string.sort, (dialog, i) -> {
+                    final int sorted = player.getPlayQueue()
+                            .sortUpcomingByArtistDescending();
                     Toast.makeText(this, sorted > 0
                                     ? getString(
                                             R.string.upcoming_sorted_artist,

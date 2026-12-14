@@ -954,6 +954,30 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Sorts the items after the currently playing one by artist
+     * (uploader) in reverse alphabetical order, then by title
+     * within each artist, both case-insensitively, keeping the
+     * current and played items where they are. FlipPipe: the
+     * complement of the A-to-Z artist grouping, for queues whose
+     * wanted artists cluster at the end of the alphabet. Tracks
+     * with no uploader go last rather than first. The sort is
+     * stable, so tracks sharing artist and title keep their
+     * relative order.
+     *
+     * @return how many upcoming items were sorted, or 0 when there
+     *         were at most one or they were already in reverse
+     *         artist order
+     */
+    public synchronized int sortUpcomingByArtistDescending() {
+        return sortUpcoming(Comparator
+                .comparing(PlayQueueItem::getUploader,
+                        Comparator.nullsLast(
+                                String.CASE_INSENSITIVE_ORDER.reversed()))
+                .thenComparing(PlayQueueItem::getTitle,
+                        String.CASE_INSENSITIVE_ORDER));
+    }
+
+    /**
      * Sorts the items after the currently playing one by duration,
      * shortest first, keeping the current and played items where
      * they are. FlipPipe: a queue mixing short tracks with long
