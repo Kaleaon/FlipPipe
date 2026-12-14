@@ -478,6 +478,7 @@
     <string name="title_last_played">Last Played</string>
     <string name="title_most_played">Most Played</string>
     <string name="title_history_by_title">By Title</string>
+    <string name="title_history_by_artist">By Artist</string>
     <!-- Content -->
     <string name="main_page_content">Content of main page</string>
     <string name="main_page_content_summary">What tabs are shown on the main page</string>

@@ -88,6 +88,17 @@ public class StatisticsPlaylistFragment
                         .thenComparing(entry -> entry.getStreamEntity().getUploader(),
                                 String.CASE_INSENSITIVE_ORDER);
                 break;
+            case ARTIST:
+                // FlipPipe: the other way people hunt a song is by who
+                // made it; artist order groups one uploader's tracks
+                // together, title order inside the group.
+                comparator = Comparator
+                        .comparing((StreamStatisticsEntry entry) ->
+                                entry.getStreamEntity().getUploader(),
+                                String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(entry -> entry.getStreamEntity().getTitle(),
+                                String.CASE_INSENSITIVE_ORDER);
+                break;
             default:
                 return null;
         }
@@ -347,7 +358,7 @@ public class StatisticsPlaylistFragment
 
     private void toggleSortMode() {
         // FlipPipe: the sort button cycles Last Played -> Most Played ->
-        // By Title; its label names the next mode in the cycle.
+        // By Title -> By Artist; its label names the next mode.
         if (sortMode == StatisticSortMode.LAST_PLAYED) {
             sortMode = StatisticSortMode.MOST_PLAYED;
             setTitle(getString(R.string.title_most_played));
@@ -356,6 +367,11 @@ public class StatisticsPlaylistFragment
         } else if (sortMode == StatisticSortMode.MOST_PLAYED) {
             sortMode = StatisticSortMode.TITLE;
             setTitle(getString(R.string.title_history_by_title));
+            headerBinding.sortButtonIcon.setImageResource(R.drawable.ic_filter_list);
+            headerBinding.sortButtonText.setText(R.string.title_history_by_artist);
+        } else if (sortMode == StatisticSortMode.TITLE) {
+            sortMode = StatisticSortMode.ARTIST;
+            setTitle(getString(R.string.title_history_by_artist));
             headerBinding.sortButtonIcon.setImageResource(R.drawable.ic_history);
             headerBinding.sortButtonText.setText(R.string.title_last_played);
         } else {
@@ -447,7 +463,8 @@ public class StatisticsPlaylistFragment
     private enum StatisticSortMode {
         LAST_PLAYED(R.string.title_last_played),
         MOST_PLAYED(R.string.title_most_played),
-        TITLE(R.string.title_history_by_title);
+        TITLE(R.string.title_history_by_title),
+        ARTIST(R.string.title_history_by_artist);
 
         private final int resourceId;
 
