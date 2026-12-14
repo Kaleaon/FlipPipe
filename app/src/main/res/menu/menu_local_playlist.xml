@@ -66,6 +66,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/menu_item_sort_playlist_title_desc"
+        android:title="@string/sort_playlist_by_title_desc"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_item_sort_playlist_artist"
         android:title="@string/sort_playlist_by_artist"
         app:showAsAction="never" />
