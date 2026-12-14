@@ -75,6 +75,11 @@
         android:title="@string/sort_playlist_by_duration"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/menu_item_sort_playlist_duration_desc"
+        android:title="@string/sort_playlist_by_duration_desc"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: shuffle the saved order itself; unlike reverse
          it cannot be undone, so it asks first. -->
     <item

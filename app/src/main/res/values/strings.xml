@@ -791,6 +791,8 @@
     <string name="sort_playlist_by_artist_message">Sort every stream in this playlist by artist, grouping tracks from the same artist together? The current order cannot be restored.</string>
     <string name="sort_playlist_by_duration">Sort playlist by duration</string>
     <string name="sort_playlist_by_duration_message">Sort every stream in this playlist by duration, shortest first? The current order cannot be restored.</string>
+    <string name="sort_playlist_by_duration_desc">Sort playlist longest first</string>
+    <string name="sort_playlist_by_duration_desc_message">Sort every stream in this playlist by duration, longest first? Streams with unknown duration go last. The current order cannot be restored.</string>
     <string name="reverse_playlist">Reverse playlist order</string>
     <string name="shuffle_playlist">Shuffle playlist order</string>
     <string name="shuffle_playlist_message">Shuffle every stream in this playlist into a random order? The current order cannot be restored.</string>
