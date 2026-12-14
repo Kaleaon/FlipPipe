@@ -110,6 +110,13 @@
         android:title="@string/remove_live_tracks_playlist"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: one song per artist for a variety list;
+         removal cannot be undone, so it asks first. -->
+    <item
+        android:id="@+id/menu_item_keep_one_per_artist"
+        android:title="@string/keep_one_per_artist_playlist"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: flip the whole order in one go; reversing again
          restores it, so it needs no confirmation. -->
     <item

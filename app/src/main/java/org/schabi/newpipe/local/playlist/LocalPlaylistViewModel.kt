@@ -312,6 +312,25 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /**
+     * FlipPipe: keeps only the first track by each artist in the
+     * saved playlist, turning a saved channel or album list into a
+     * one-song-per-artist variety list without deleting the rest
+     * one by one. Artists match by uploader URL, else name
+     * case-insensitively, like spread-artists; tracks with neither
+     * are their own artist and are all kept. Removal cannot be
+     * undone, so the caller confirms first, like remove-live-tracks.
+     */
+    fun keepOneTrackPerArtist(playlistId: Long) {
+        reorderPlaylist(playlistId) { streams ->
+            val seenArtists = mutableSetOf<String>()
+            streams.filter { entry ->
+                val artist = artistKey(entry)
+                artist == null || seenArtists.add(artist)
+            }.map { it.streamId }
+        }
+    }
+
     private fun artistKey(entry: PlaylistStreamEntry): String? {
         val url = entry.streamEntity.uploaderUrl
         if (!url.isNullOrBlank()) {
