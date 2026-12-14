@@ -21,12 +21,31 @@
         android:layout_height="1dp"
         android:background="?attr/separator_color" />
 
-    <Button
-        android:id="@+id/confirm_button"
-        android:foreground="?attr/focused_selector"
-        style="?buttonBarButtonStyle"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:text="@string/ok" />
+        android:orientation="horizontal">
+
+        <!-- FlipPipe: one-press alphabetical order; saved only on OK. -->
+        <Button
+            android:id="@+id/sort_by_name_button"
+            android:foreground="?attr/focused_selector"
+            style="?buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/sort_feed_groups_by_name" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/confirm_button"
+            android:foreground="?attr/focused_selector"
+            style="?buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/ok" />
+    </LinearLayout>
 </LinearLayout>

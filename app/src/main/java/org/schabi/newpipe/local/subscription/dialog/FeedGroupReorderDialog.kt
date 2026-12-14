@@ -34,6 +34,7 @@ class FeedGroupReorderDialog : DialogFragment() {
     @State
     @JvmField
     var groupOrderedIdList = ArrayList<Long>()
+    private var groupEntities: List<FeedGroupEntity> = emptyList()
     private val groupAdapter = GroupieAdapter()
     private val itemTouchHelper = ItemTouchHelper(getItemTouchCallback())
 
@@ -68,6 +69,9 @@ class FeedGroupReorderDialog : DialogFragment() {
         binding.confirmButton.setOnClickListener {
             viewModel.updateOrder(groupOrderedIdList)
         }
+        binding.sortByNameButton.setOnClickListener {
+            sortGroupsByName()
+        }
     }
 
     override fun onDestroyView() {
@@ -90,13 +94,8 @@ class FeedGroupReorderDialog : DialogFragment() {
             groupList = list.sortedBy { groupOrderedIdList.indexOf(it.uid) }
         }
 
-        groupAdapter.update(
-            groupList.map {
-                FeedGroupReorderItem(it, itemTouchHelper) { view, position ->
-                    showReorderPopup(view, position)
-                }
-            }
-        )
+        groupEntities = groupList
+        updateAdapter(groupList)
 
         // FlipPipe: start D-pad focus on the first group instead of
         // nowhere; only when nothing in the list holds focus yet, so
@@ -104,6 +103,32 @@ class FeedGroupReorderDialog : DialogFragment() {
         if (_binding != null && binding.feedGroupsList.findFocus() == null) {
             KeyHelper.focusFirstItem(binding.feedGroupsList)
         }
+    }
+
+    private fun updateAdapter(groupList: List<FeedGroupEntity>) {
+        groupAdapter.update(
+            groupList.map {
+                FeedGroupReorderItem(it, itemTouchHelper) { view, position ->
+                    showReorderPopup(view, position)
+                }
+            }
+        )
+    }
+
+    // FlipPipe: alphabetical order in one press instead of repeated
+    // Move up/down walks. Nothing is saved until OK, so no
+    // confirmation is needed; Back discards the sort.
+    private fun sortGroupsByName() {
+        if (groupEntities.size < 2) {
+            return
+        }
+        val sorted = groupEntities.sortedWith(
+            compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+        )
+        groupEntities = sorted
+        groupOrderedIdList.clear()
+        groupOrderedIdList.addAll(sorted.map { it.uid })
+        updateAdapter(sorted)
     }
 
     // FlipPipe: Menu/* move up/down, the keypad equivalent of the
@@ -131,6 +156,7 @@ class FeedGroupReorderDialog : DialogFragment() {
 
     private fun disableInput() {
         _binding?.confirmButton?.isEnabled = false
+        _binding?.sortByNameButton?.isEnabled = false
         isCancelable = false
     }
 
