@@ -104,7 +104,10 @@ public class MissionsFragment extends Fragment {
         View v = inflater.inflate(R.layout.missions, container, false);
 
         mPrefs = PreferenceManager.getDefaultSharedPreferences(requireActivity());
-        mLinear = mPrefs.getBoolean("linear", false);
+        // FlipPipe: default to the list layout; the two-column grid
+        // squeezes titles at 480px wide and makes D-pad walks zigzag.
+        // A stored choice from the toolbar toggle still wins.
+        mLinear = mPrefs.getBoolean("linear", true);
 
         // Bind the service
         mContext.bindService(new Intent(mContext, DownloadManagerService.class), mConnection, Context.BIND_AUTO_CREATE);
