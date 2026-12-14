@@ -154,8 +154,13 @@ class FeedViewModel(
     fun getShowFutureItemsFromPreferences() = getShowFutureItemsFromPreferences(application)
 
     companion object {
+        // FlipPipe: fully watched items are done; on a D-pad they
+        // only lengthen the walk to something new, so hide them by
+        // default. Partially played items stay (resume). The feed
+        // visibility dialog can show them again, and a stored
+        // choice still wins.
         private fun getShowPlayedItemsFromPreferences(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
-            .getBoolean(context.getString(R.string.feed_show_watched_items_key), true)
+            .getBoolean(context.getString(R.string.feed_show_watched_items_key), false)
 
         private fun getShowPartiallyPlayedItemsFromPreferences(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
             .getBoolean(context.getString(R.string.feed_show_partially_watched_items_key), true)
