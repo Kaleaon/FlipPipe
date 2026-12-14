@@ -140,6 +140,11 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_title_desc) {
             openSortBookmarksDialog(true);
             return true;
+        } else if (item.getItemId() == R.id.menu_item_reverse_bookmarks) {
+            // FlipPipe: reversing again restores the order exactly,
+            // so no confirmation dialog.
+            reverseBookmarks();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -175,6 +180,21 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 String.CASE_INSENSITIVE_ORDER);
         Collections.sort(itemListAdapter.getItemsList(),
                 descending ? byTitle.reversed() : byTitle);
+        itemListAdapter.notifyDataSetChanged();
+        debounceSaver.setHasChangesToSave();
+    }
+
+    /**
+     * FlipPipe: flips the bookmarks order in one press, so the last
+     * bookmark is the first D-pad stop. Reversing again restores the
+     * original order exactly. Uses the same debounced save as
+     * drag/Move reordering.
+     */
+    private void reverseBookmarks() {
+        if (itemListAdapter == null || debounceSaver == null) {
+            return;
+        }
+        Collections.reverse(itemListAdapter.getItemsList());
         itemListAdapter.notifyDataSetChanged();
         debounceSaver.setHasChangesToSave();
     }
