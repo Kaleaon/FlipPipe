@@ -145,6 +145,9 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             // so no confirmation dialog.
             reverseBookmarks();
             return true;
+        } else if (item.getItemId() == R.id.menu_item_shuffle_bookmarks) {
+            openShuffleBookmarksDialog();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -195,6 +198,32 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return;
         }
         Collections.reverse(itemListAdapter.getItemsList());
+        itemListAdapter.notifyDataSetChanged();
+        debounceSaver.setHasChangesToSave();
+    }
+
+    private void openShuffleBookmarksDialog() {
+        // FlipPipe: shuffling the saved order cannot be undone, so
+        // focus Cancel, like the sort confirmations.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
+                .setTitle(R.string.shuffle_bookmarks)
+                .setMessage(R.string.shuffle_bookmarks_message)
+                .setPositiveButton(R.string.ok, (dialog, i) -> shuffleBookmarks())
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    /**
+     * FlipPipe: shuffles the saved bookmarks order itself, so a
+     * long list gets a fresh D-pad walk in one press instead of
+     * repeated Move up/down. Uses the same debounced save as
+     * drag/Move reordering.
+     */
+    private void shuffleBookmarks() {
+        if (itemListAdapter == null || debounceSaver == null) {
+            return;
+        }
+        Collections.shuffle(itemListAdapter.getItemsList());
         itemListAdapter.notifyDataSetChanged();
         debounceSaver.setHasChangesToSave();
     }

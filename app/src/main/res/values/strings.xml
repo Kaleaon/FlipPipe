@@ -798,6 +798,8 @@
     <string name="sort_bookmarks_by_title_desc">Sort bookmarks by title Z-A</string>
     <string name="sort_bookmarks_by_title_desc_message">Sort every bookmarked playlist by title, Z-A? The current order cannot be restored.</string>
     <string name="reverse_bookmarks">Reverse bookmarks order</string>
+    <string name="shuffle_bookmarks">Shuffle bookmarks order</string>
+    <string name="shuffle_bookmarks_message">Shuffle every bookmarked playlist into a random order? The current order cannot be restored.</string>
     <string name="sort_feed_groups_by_name">Sort by name</string>
     <string name="sort_playlist_by_title_message">Sort every stream in this playlist alphabetically by title? The current order cannot be restored.</string>
     <string name="sort_playlist_by_title_desc">Sort playlist by title Z-A</string>

@@ -20,4 +20,11 @@
         android:id="@+id/menu_item_reverse_bookmarks"
         android:title="@string/reverse_bookmarks"
         app:showAsAction="never" />
+
+    <!-- FlipPipe: shuffle the saved order itself; unlike reverse
+         it cannot be undone, so it asks first. -->
+    <item
+        android:id="@+id/menu_item_shuffle_bookmarks"
+        android:title="@string/shuffle_bookmarks"
+        app:showAsAction="never" />
 </menu>
