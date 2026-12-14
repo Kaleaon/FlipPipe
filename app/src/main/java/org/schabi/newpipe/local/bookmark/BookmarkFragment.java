@@ -10,6 +10,9 @@ import android.text.InputType;
 import android.util.Log;
 import android.util.Pair;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -46,6 +49,8 @@ import org.schabi.newpipe.util.debounce.DebounceSavable;
 import org.schabi.newpipe.util.debounce.DebounceSaver;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -114,6 +119,64 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         if (activity != null) {
             setTitle(activity.getString(R.string.tab_bookmarks));
         }
+    }
+
+    ///////////////////////////////////////////////////////////////////////////
+    // Menu
+    ///////////////////////////////////////////////////////////////////////////
+
+    @Override
+    public void onCreateOptionsMenu(@NonNull final Menu menu,
+                                    @NonNull final MenuInflater inflater) {
+        super.onCreateOptionsMenu(menu, inflater);
+        inflater.inflate(R.menu.menu_bookmarks, menu);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+        if (item.getItemId() == R.id.menu_item_sort_bookmarks_title) {
+            openSortBookmarksDialog(false);
+            return true;
+        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_title_desc) {
+            openSortBookmarksDialog(true);
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void openSortBookmarksDialog(final boolean descending) {
+        // FlipPipe: sorting cannot be undone, so focus Cancel, like
+        // the local-playlist sort confirmations.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
+                .setTitle(descending ? R.string.sort_bookmarks_by_title_desc
+                        : R.string.sort_bookmarks_by_title)
+                .setMessage(descending ? R.string.sort_bookmarks_by_title_desc_message
+                        : R.string.sort_bookmarks_by_title_message)
+                .setPositiveButton(R.string.ok, (dialog, i) -> sortBookmarksByTitle(descending))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    /**
+     * FlipPipe: alphabetical order makes a long bookmarks list a
+     * predictable D-pad walk instead of a hunt through display order.
+     * Uses the same debounced save as drag/Move reordering.
+     *
+     * @param descending true for Z-A, false for A-Z
+     */
+    private void sortBookmarksByTitle(final boolean descending) {
+        if (itemListAdapter == null || debounceSaver == null) {
+            return;
+        }
+        final Comparator<LocalItem> byTitle = Comparator.comparing(
+                item -> item instanceof PlaylistLocalItem
+                        && ((PlaylistLocalItem) item).getOrderingName() != null
+                        ? ((PlaylistLocalItem) item).getOrderingName() : "",
+                String.CASE_INSENSITIVE_ORDER);
+        Collections.sort(itemListAdapter.getItemsList(),
+                descending ? byTitle.reversed() : byTitle);
+        itemListAdapter.notifyDataSetChanged();
+        debounceSaver.setHasChangesToSave();
     }
 
     ///////////////////////////////////////////////////////////////////////////

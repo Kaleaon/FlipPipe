@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- FlipPipe: alphabetical order makes a long bookmarks list a
+         predictable D-pad walk; reordering one Move at a time is not. -->
+    <item
+        android:id="@+id/menu_item_sort_bookmarks_title"
+        android:title="@string/sort_bookmarks_by_title"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_item_sort_bookmarks_title_desc"
+        android:title="@string/sort_bookmarks_by_title_desc"
+        app:showAsAction="never" />
+</menu>
