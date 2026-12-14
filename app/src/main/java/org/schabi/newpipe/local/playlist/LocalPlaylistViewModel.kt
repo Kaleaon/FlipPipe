@@ -181,6 +181,26 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     }
 
     /**
+     * FlipPipe: sorts the playlist by artist (uploader) Z-A, the
+     * complement of [sortByArtist], for playlists whose wanted
+     * artists cluster at the end of the alphabet. Title breaks
+     * ties A-Z within each artist, streams with no artist go
+     * last, and the sort is stable with duplicates kept, like
+     * [sortByArtist].
+     */
+    fun sortByArtistDescending(playlistId: Long) {
+        sortPlaylist(
+            playlistId,
+            compareByDescending<PlaylistStreamEntry, String>(
+                String.CASE_INSENSITIVE_ORDER
+            ) { it.streamEntity.uploader }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) {
+                    it.streamEntity.title
+                }
+        )
+    }
+
+    /**
      * FlipPipe: sorts the playlist by duration, shortest first,
      * title breaking ties. Tracks with unknown duration (live
      * streams report none) go last rather than first. Stable,

@@ -795,6 +795,8 @@
     <string name="sort_playlist_by_title_desc_message">Sort every stream in this playlist by title, Z-A? The current order cannot be restored.</string>
     <string name="sort_playlist_by_artist">Sort playlist by artist</string>
     <string name="sort_playlist_by_artist_message">Sort every stream in this playlist by artist, grouping tracks from the same artist together? The current order cannot be restored.</string>
+    <string name="sort_playlist_by_artist_desc">Sort playlist by artist Z-A</string>
+    <string name="sort_playlist_by_artist_desc_message">Sort every stream in this playlist by artist, Z-A, grouping tracks from the same artist together? The current order cannot be restored.</string>
     <string name="sort_playlist_by_duration">Sort playlist by duration</string>
     <string name="sort_playlist_by_duration_message">Sort every stream in this playlist by duration, shortest first? The current order cannot be restored.</string>
     <string name="sort_playlist_by_duration_desc">Sort playlist longest first</string>

@@ -420,6 +420,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             openSortByTitleDescendingDialog();
         } else if (item.getItemId() == R.id.menu_item_sort_playlist_artist) {
             openSortByArtistDialog();
+        } else if (item.getItemId()
+                == R.id.menu_item_sort_playlist_artist_desc) {
+            openSortByArtistDescendingDialog();
         } else if (item.getItemId() == R.id.menu_item_sort_playlist_duration) {
             openSortByDurationDialog();
         } else if (item.getItemId()
@@ -664,6 +667,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setMessage(R.string.sort_playlist_by_artist_message)
                 .setPositiveButton(R.string.ok, (dialog, i) ->
                         viewModel.sortByArtist(playlistId))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    private void openSortByArtistDescendingDialog() {
+        // FlipPipe: sorting cannot be undone, so focus Cancel.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
+                .setTitle(R.string.sort_playlist_by_artist_desc)
+                .setMessage(R.string.sort_playlist_by_artist_desc_message)
+                .setPositiveButton(R.string.ok, (dialog, i) ->
+                        viewModel.sortByArtistDescending(playlistId))
                 .setNeutralButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEUTRAL);
     }
