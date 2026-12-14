@@ -798,6 +798,8 @@
     <string name="remove_live_tracks_playlist_message">Remove every live or unknown-duration stream from this playlist? This cannot be undone.</string>
     <string name="keep_one_per_artist_playlist">Keep one track per artist</string>
     <string name="keep_one_per_artist_playlist_message">Keep only the first stream by each artist in this playlist and remove the rest? Streams with no artist are kept. This cannot be undone.</string>
+    <string name="remove_duplicate_titles_playlist">Remove duplicate titles</string>
+    <string name="remove_duplicate_titles_playlist_message">Keep only the first stream with each title in this playlist and remove later streams with the same title, even from different uploads? This cannot be undone.</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
     <string name="remove_watched_popup_partially_watched_streams">Remove partially watched streams</string>

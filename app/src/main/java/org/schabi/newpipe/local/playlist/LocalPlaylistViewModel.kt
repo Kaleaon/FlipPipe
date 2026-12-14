@@ -331,6 +331,25 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /**
+     * FlipPipe: removes later streams whose title repeats an earlier
+     * one in the saved playlist, keeping the first copy. The same
+     * song saved from different uploads (or a whole channel saved
+     * twice) is not caught by remove-duplicates, which only matches
+     * the same stream. Titles match trimmed and case-insensitively;
+     * streams with a blank title are all kept. Removal cannot be
+     * undone, so the caller confirms first, like keep-one-per-artist.
+     */
+    fun removeDuplicateTitles(playlistId: Long) {
+        reorderPlaylist(playlistId) { streams ->
+            val seenTitles = mutableSetOf<String>()
+            streams.filter { entry ->
+                val title = entry.streamEntity.title.trim().lowercase()
+                title.isEmpty() || seenTitles.add(title)
+            }.map { it.streamId }
+        }
+    }
+
     private fun artistKey(entry: PlaylistStreamEntry): String? {
         val url = entry.streamEntity.uploaderUrl
         if (!url.isNullOrBlank()) {
