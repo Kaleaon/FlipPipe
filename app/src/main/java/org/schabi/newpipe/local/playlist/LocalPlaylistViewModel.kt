@@ -296,6 +296,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /**
+     * FlipPipe: removes every live stream (unknown duration) from the
+     * saved playlist, like the play queue's remove-live-tracks.
+     * Saving a whole channel mixes live streams in with the songs,
+     * and a live stream reached in a music playlist never ends;
+     * removing them meant deleting each one. Removal cannot be
+     * undone, so the caller confirms first, like remove-long-tracks.
+     */
+    fun removeLiveTracks(playlistId: Long) {
+        reorderPlaylist(playlistId) { streams ->
+            streams.filter {
+                it.streamEntity.duration > 0
+            }.map { it.streamId }
+        }
+    }
+
     private fun artistKey(entry: PlaylistStreamEntry): String? {
         val url = entry.streamEntity.uploaderUrl
         if (!url.isNullOrBlank()) {

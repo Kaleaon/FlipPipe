@@ -103,6 +103,13 @@
         android:title="@string/remove_long_tracks_playlist"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: drop live/unknown-duration streams in one go;
+         removal cannot be undone, so it asks first. -->
+    <item
+        android:id="@+id/menu_item_remove_live_tracks"
+        android:title="@string/remove_live_tracks_playlist"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: flip the whole order in one go; reversing again
          restores it, so it needs no confirmation. -->
     <item

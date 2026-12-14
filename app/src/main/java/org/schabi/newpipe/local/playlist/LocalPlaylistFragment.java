@@ -427,6 +427,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             openRemoveShortTracksDialog();
         } else if (item.getItemId() == R.id.menu_item_remove_long_tracks) {
             openRemoveLongTracksDialog();
+        } else if (item.getItemId() == R.id.menu_item_remove_live_tracks) {
+            openRemoveLiveTracksDialog();
         } else if (item.getItemId() == R.id.menu_item_reverse_playlist) {
             // FlipPipe: reversing again restores the order exactly,
             // so no confirmation dialog.
@@ -700,6 +702,18 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setMessage(R.string.remove_long_tracks_playlist_message)
                 .setPositiveButton(R.string.ok, (dialog, i) ->
                         viewModel.removeLongTracks(playlistId))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    private void openRemoveLiveTracksDialog() {
+        // FlipPipe: removal cannot be undone, so focus Cancel, like
+        // the remove-long-tracks confirmation.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
+                .setTitle(R.string.remove_live_tracks_playlist)
+                .setMessage(R.string.remove_live_tracks_playlist_message)
+                .setPositiveButton(R.string.ok, (dialog, i) ->
+                        viewModel.removeLiveTracks(playlistId))
                 .setNeutralButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEUTRAL);
     }
