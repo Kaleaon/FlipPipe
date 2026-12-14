@@ -160,8 +160,12 @@ class FeedViewModel(
         private fun getShowPartiallyPlayedItemsFromPreferences(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
             .getBoolean(context.getString(R.string.feed_show_partially_watched_items_key), true)
 
+        // FlipPipe: upcoming premieres cannot play yet, so they only
+        // lengthen the D-pad walk through the feed; hide them by
+        // default. The feed visibility dialog can show them again,
+        // and a stored choice still wins.
         private fun getShowFutureItemsFromPreferences(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
-            .getBoolean(context.getString(R.string.feed_show_future_items_key), true)
+            .getBoolean(context.getString(R.string.feed_show_future_items_key), false)
 
         fun getFactory(context: Context, groupId: Long) = viewModelFactory {
             initializer {
