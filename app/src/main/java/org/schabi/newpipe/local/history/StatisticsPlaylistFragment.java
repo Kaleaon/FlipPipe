@@ -235,7 +235,9 @@ public class StatisticsPlaylistFragment
                 }
             }
         } else if (item.getItemId() == R.id.menu_item_history_remove_short_tracks) {
-            openRemoveShortTracksDialog();
+            openRemoveTracksDialog(false);
+        } else if (item.getItemId() == R.id.menu_item_history_remove_long_tracks) {
+            openRemoveTracksDialog(true);
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -433,19 +435,23 @@ public class StatisticsPlaylistFragment
         }
     }
 
-    private void openRemoveShortTracksDialog() {
-        // FlipPipe: shorts and intros clutter a music history and
-        // deleting them one Del at a time is a long D-pad walk;
-        // removal cannot be undone, so focus Cancel.
+    private void openRemoveTracksDialog(final boolean longTracks) {
+        // FlipPipe: shorts/intros and long mixes clutter a music
+        // history and deleting them one Del at a time is a long
+        // D-pad walk; removal cannot be undone, so focus Cancel.
         KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.remove_short_tracks_history)
-                .setMessage(R.string.remove_short_tracks_history_message)
-                .setPositiveButton(R.string.ok, (dialog, i) -> removeShortTracks())
+                .setTitle(longTracks ? R.string.remove_long_tracks_history
+                        : R.string.remove_short_tracks_history)
+                .setMessage(longTracks
+                        ? R.string.remove_long_tracks_history_message
+                        : R.string.remove_short_tracks_history_message)
+                .setPositiveButton(R.string.ok,
+                        (dialog, i) -> removeTracks(longTracks))
                 .setNeutralButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEUTRAL);
     }
 
-    private void removeShortTracks() {
+    private void removeTracks(final boolean longTracks) {
         if (itemListAdapter == null || recordManager == null) {
             return;
         }
@@ -454,7 +460,7 @@ public class StatisticsPlaylistFragment
             if (item instanceof StreamStatisticsEntry) {
                 final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
                 final long duration = entry.getStreamEntity().getDuration();
-                if (duration > 0 && duration < 60) {
+                if (longTracks ? duration > 600 : duration > 0 && duration < 60) {
                     deletions.add(recordManager
                             .deleteStreamHistoryAndState(entry.getStreamId()));
                 }
@@ -462,7 +468,8 @@ public class StatisticsPlaylistFragment
         }
         if (deletions.isEmpty()) {
             Toast.makeText(getContext(),
-                    getString(R.string.short_tracks_removed, 0),
+                    getString(longTracks ? R.string.long_tracks_removed
+                            : R.string.short_tracks_removed, 0),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -471,7 +478,9 @@ public class StatisticsPlaylistFragment
                 .subscribe(
                         () -> {
                             Toast.makeText(getContext(),
-                                    getString(R.string.short_tracks_removed,
+                                    getString(longTracks
+                                                    ? R.string.long_tracks_removed
+                                                    : R.string.short_tracks_removed,
                                             deletions.size()),
                                     Toast.LENGTH_SHORT).show();
                             startLoading(true);
