@@ -260,6 +260,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_play_top_played) {
             playTopPlayed();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_enqueue_top_played) {
+            enqueueTopPlayed();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -458,12 +461,30 @@ public class StatisticsPlaylistFragment
     }
 
     private void playTopPlayed() {
+        final List<StreamInfoItem> top = topPlayed();
+        if (!top.isEmpty()) {
+            NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                    new SinglePlayQueue(top, 0), false);
+        }
+    }
+
+    private void enqueueTopPlayed() {
+        // FlipPipe: same favourites set, appended to whatever is
+        // already queued instead of replacing it.
+        final List<StreamInfoItem> top = topPlayed();
+        if (!top.isEmpty()) {
+            NavigationHelper.enqueueOnPlayer(requireContext(),
+                    new SinglePlayQueue(top, 0));
+        }
+    }
+
+    private List<StreamInfoItem> topPlayed() {
         // FlipPipe: a favourites queue without first cycling the
         // sort button to Most Played and then playing the whole
         // history; the twenty-five most-played tracks, most
         // played first, whatever the list is sorted by now.
         if (itemListAdapter == null) {
-            return;
+            return new ArrayList<>();
         }
         final List<StreamStatisticsEntry> entries = new ArrayList<>();
         for (final LocalItem item : itemListAdapter.getItemsList()) {
@@ -483,10 +504,7 @@ public class StatisticsPlaylistFragment
             }
             top.add(entry.toStreamInfoItem());
         }
-        if (!top.isEmpty()) {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(top, 0), false);
-        }
+        return top;
     }
 
     private void openRemoveTracksDialog(final int mode) {
