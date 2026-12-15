@@ -890,6 +890,8 @@
     <string name="remove_short_tracks_history_message">Remove every stream shorter than a minute from your history? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
     <string name="remove_long_tracks_history">Remove long tracks from history</string>
     <string name="remove_long_tracks_history_message">Remove every stream longer than ten minutes from your history? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
+    <string name="remove_live_tracks_history">Remove live tracks from history</string>
+    <string name="remove_live_tracks_history_message">Remove every live or unknown-duration stream from your history? This cannot be undone.</string>
     <string name="related_shuffle_background">Shuffle related in background</string>
     <string name="feed_enqueue_next">Enqueue feed next</string>
     <string name="search_enqueue_next">Enqueue results next</string>

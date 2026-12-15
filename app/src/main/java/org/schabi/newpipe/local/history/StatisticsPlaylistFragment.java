@@ -57,6 +57,11 @@ import io.reactivex.rxjava3.disposables.Disposable;
 public class StatisticsPlaylistFragment
         extends BaseLocalListFragment<List<StreamStatisticsEntry>, Void>
         implements PlaylistControlViewHolder {
+    // FlipPipe: which slice of history a remove-tracks pass drops.
+    private static final int REMOVE_SHORT = 0;
+    private static final int REMOVE_LONG = 1;
+    private static final int REMOVE_LIVE = 2;
+
     private final CompositeDisposable disposables = new CompositeDisposable();
     @State
     Parcelable itemsListState;
@@ -235,9 +240,11 @@ public class StatisticsPlaylistFragment
                 }
             }
         } else if (item.getItemId() == R.id.menu_item_history_remove_short_tracks) {
-            openRemoveTracksDialog(false);
+            openRemoveTracksDialog(REMOVE_SHORT);
         } else if (item.getItemId() == R.id.menu_item_history_remove_long_tracks) {
-            openRemoveTracksDialog(true);
+            openRemoveTracksDialog(REMOVE_LONG);
+        } else if (item.getItemId() == R.id.menu_item_history_remove_live_tracks) {
+            openRemoveTracksDialog(REMOVE_LIVE);
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -435,32 +442,60 @@ public class StatisticsPlaylistFragment
         }
     }
 
-    private void openRemoveTracksDialog(final boolean longTracks) {
-        // FlipPipe: shorts/intros and long mixes clutter a music
-        // history and deleting them one Del at a time is a long
-        // D-pad walk; removal cannot be undone, so focus Cancel.
+    private void openRemoveTracksDialog(final int mode) {
+        // FlipPipe: shorts/intros, long mixes and live streams
+        // clutter a music history and deleting them one Del at a
+        // time is a long D-pad walk; removal cannot be undone,
+        // so focus Cancel.
+        final int title;
+        final int message;
+        if (mode == REMOVE_LONG) {
+            title = R.string.remove_long_tracks_history;
+            message = R.string.remove_long_tracks_history_message;
+        } else if (mode == REMOVE_LIVE) {
+            title = R.string.remove_live_tracks_history;
+            message = R.string.remove_live_tracks_history_message;
+        } else {
+            title = R.string.remove_short_tracks_history;
+            message = R.string.remove_short_tracks_history_message;
+        }
         KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(longTracks ? R.string.remove_long_tracks_history
-                        : R.string.remove_short_tracks_history)
-                .setMessage(longTracks
-                        ? R.string.remove_long_tracks_history_message
-                        : R.string.remove_short_tracks_history_message)
+                .setTitle(title)
+                .setMessage(message)
                 .setPositiveButton(R.string.ok,
-                        (dialog, i) -> removeTracks(longTracks))
+                        (dialog, i) -> removeTracks(mode))
                 .setNeutralButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEUTRAL);
     }
 
-    private void removeTracks(final boolean longTracks) {
+    private void removeTracks(final int mode) {
         if (itemListAdapter == null || recordManager == null) {
             return;
+        }
+        final int removedMessage;
+        if (mode == REMOVE_LONG) {
+            removedMessage = R.string.long_tracks_removed;
+        } else if (mode == REMOVE_LIVE) {
+            removedMessage = R.string.live_tracks_removed;
+        } else {
+            removedMessage = R.string.short_tracks_removed;
         }
         final List<Completable> deletions = new ArrayList<>();
         for (final LocalItem item : itemListAdapter.getItemsList()) {
             if (item instanceof StreamStatisticsEntry) {
                 final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
                 final long duration = entry.getStreamEntity().getDuration();
-                if (longTracks ? duration > 600 : duration > 0 && duration < 60) {
+                final boolean matches;
+                if (mode == REMOVE_LONG) {
+                    matches = duration > 600;
+                } else if (mode == REMOVE_LIVE) {
+                    // Live and unknown-duration streams report no
+                    // positive duration, as in the play queue.
+                    matches = duration <= 0;
+                } else {
+                    matches = duration > 0 && duration < 60;
+                }
+                if (matches) {
                     deletions.add(recordManager
                             .deleteStreamHistoryAndState(entry.getStreamId()));
                 }
@@ -468,8 +503,7 @@ public class StatisticsPlaylistFragment
         }
         if (deletions.isEmpty()) {
             Toast.makeText(getContext(),
-                    getString(longTracks ? R.string.long_tracks_removed
-                            : R.string.short_tracks_removed, 0),
+                    getString(removedMessage, 0),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -478,9 +512,7 @@ public class StatisticsPlaylistFragment
                 .subscribe(
                         () -> {
                             Toast.makeText(getContext(),
-                                    getString(longTracks
-                                                    ? R.string.long_tracks_removed
-                                                    : R.string.short_tracks_removed,
+                                    getString(removedMessage,
                                             deletions.size()),
                                     Toast.LENGTH_SHORT).show();
                             startLoading(true);

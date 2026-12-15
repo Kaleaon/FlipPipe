@@ -54,6 +54,14 @@
         android:title="@string/remove_long_tracks_history"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: drop live/unknown-duration streams from history
+         in one go; removal cannot be undone, so it asks first. -->
+    <item
+        android:id="@+id/menu_item_history_remove_live_tracks"
+        android:orderInCategory="920"
+        android:title="@string/remove_live_tracks_history"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/action_history_clear"
         android:orderInCategory="940"
