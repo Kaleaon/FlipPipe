@@ -38,6 +38,15 @@
         android:title="@string/history_shuffle_background"
         app:showAsAction="ifRoom" />
 
+    <!-- FlipPipe: the twenty-five most-played tracks as a
+         favourites queue, without re-sorting the list first. -->
+    <item
+        android:id="@+id/menu_item_history_play_top_played"
+        android:icon="@drawable/ic_playlist_play"
+        android:orderInCategory="4"
+        android:title="@string/history_play_top_played"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: drop shorts/intros under a minute from history
          in one go; removal cannot be undone, so it asks first. -->
     <item

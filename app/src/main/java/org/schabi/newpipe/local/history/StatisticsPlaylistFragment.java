@@ -257,6 +257,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_remove_recent_tracks) {
             openRemoveTracksDialog(REMOVE_RECENT);
+        } else if (item.getItemId()
+                == R.id.menu_item_history_play_top_played) {
+            playTopPlayed();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -451,6 +454,38 @@ public class StatisticsPlaylistFragment
                     .show();
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
+        }
+    }
+
+    private void playTopPlayed() {
+        // FlipPipe: a favourites queue without first cycling the
+        // sort button to Most Played and then playing the whole
+        // history; the twenty-five most-played tracks, most
+        // played first, whatever the list is sorted by now.
+        if (itemListAdapter == null) {
+            return;
+        }
+        final List<StreamStatisticsEntry> entries = new ArrayList<>();
+        for (final LocalItem item : itemListAdapter.getItemsList()) {
+            if (item instanceof StreamStatisticsEntry) {
+                entries.add((StreamStatisticsEntry) item);
+            }
+        }
+        entries.sort(Comparator
+                .comparingLong(StreamStatisticsEntry::getWatchCount)
+                .reversed()
+                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
+                        String.CASE_INSENSITIVE_ORDER));
+        final List<StreamInfoItem> top = new ArrayList<>();
+        for (final StreamStatisticsEntry entry : entries) {
+            if (top.size() >= 25) {
+                break;
+            }
+            top.add(entry.toStreamInfoItem());
+        }
+        if (!top.isEmpty()) {
+            NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                    new SinglePlayQueue(top, 0), false);
         }
     }
 
