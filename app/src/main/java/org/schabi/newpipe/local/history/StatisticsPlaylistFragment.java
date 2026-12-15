@@ -312,6 +312,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_least_played) {
             shuffleLeastPlayed();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_play_shortest) {
+            playShortest();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -667,6 +670,45 @@ public class StatisticsPlaylistFragment
             KeyHelper.shufflePlayInBackground(requireContext(),
                     new SinglePlayQueue(leastPlayed, 0));
         }
+    }
+
+    private void playShortest() {
+        // FlipPipe: the twenty-five shortest tracks in history,
+        // shortest first, for a quick listen whatever the list is
+        // sorted by now. Live/unknown durations are left out.
+        final List<StreamInfoItem> shortest = shortestPlayed();
+        if (!shortest.isEmpty()) {
+            NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                    new SinglePlayQueue(shortest, 0), false);
+        }
+    }
+
+    private List<StreamInfoItem> shortestPlayed() {
+        if (itemListAdapter == null) {
+            return new ArrayList<>();
+        }
+        final List<StreamStatisticsEntry> entries = new ArrayList<>();
+        for (final LocalItem item : itemListAdapter.getItemsList()) {
+            if (item instanceof StreamStatisticsEntry) {
+                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
+                if (entry.getStreamEntity().getDuration() > 0) {
+                    entries.add(entry);
+                }
+            }
+        }
+        entries.sort(Comparator
+                .comparingLong((StreamStatisticsEntry entry) ->
+                        entry.getStreamEntity().getDuration())
+                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
+                        String.CASE_INSENSITIVE_ORDER));
+        final List<StreamInfoItem> shortest = new ArrayList<>();
+        for (final StreamStatisticsEntry entry : entries) {
+            if (shortest.size() >= 25) {
+                break;
+            }
+            shortest.add(entry.toStreamInfoItem());
+        }
+        return shortest;
     }
 
     private List<StreamInfoItem> leastPlayed() {

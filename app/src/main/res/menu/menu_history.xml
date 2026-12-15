@@ -182,6 +182,15 @@
         android:title="@string/history_shuffle_least_played"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: the twenty-five shortest tracks in history,
+         shortest first, for a quick listen. -->
+    <item
+        android:id="@+id/menu_item_history_play_shortest"
+        android:icon="@drawable/ic_playlist_play"
+        android:orderInCategory="20"
+        android:title="@string/history_play_shortest"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: drop shorts/intros under a minute from history
          in one go; removal cannot be undone, so it asks first. -->
     <item
