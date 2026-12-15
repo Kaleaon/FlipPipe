@@ -300,6 +300,9 @@ public class StatisticsPlaylistFragment
                 == R.id.menu_item_history_enqueue_least_played) {
             enqueueLeastPlayed();
         } else if (item.getItemId()
+                == R.id.menu_item_history_enqueue_next_least_played) {
+            enqueueNextLeastPlayed();
+        } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_least_played) {
             shuffleLeastPlayed();
         } else if (item.getItemId() == R.id.action_history_clear) {
@@ -635,6 +638,16 @@ public class StatisticsPlaylistFragment
         final List<StreamInfoItem> leastPlayed = leastPlayed();
         if (!leastPlayed.isEmpty()) {
             NavigationHelper.enqueueOnPlayer(requireContext(),
+                    new SinglePlayQueue(leastPlayed, 0));
+        }
+    }
+
+    private void enqueueNextLeastPlayed() {
+        // FlipPipe: same least-played set, inserted right after
+        // the current track instead of appended to the queue end.
+        final List<StreamInfoItem> leastPlayed = leastPlayed();
+        if (!leastPlayed.isEmpty()) {
+            NavigationHelper.enqueueNextOnPlayer(requireContext(),
                     new SinglePlayQueue(leastPlayed, 0));
         }
     }

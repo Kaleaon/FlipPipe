@@ -903,6 +903,7 @@
     <string name="history_shuffle_least_recent">Shuffle 25 least recent in background</string>
     <string name="history_play_least_played">Play 25 least played in background</string>
     <string name="history_enqueue_least_played">Enqueue 25 least played</string>
+    <string name="history_enqueue_next_least_played">Enqueue 25 least played next</string>
     <string name="history_shuffle_least_played">Shuffle 25 least played in background</string>
     <string name="remove_short_tracks_history">Remove short tracks from history</string>
     <string name="remove_short_tracks_history_message">Remove every stream shorter than a minute from your history? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>

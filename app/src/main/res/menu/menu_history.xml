@@ -164,12 +164,21 @@
         android:title="@string/history_enqueue_least_played"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: insert that least-played set right after the
+         current track instead of appending it. -->
+    <item
+        android:id="@+id/menu_item_history_enqueue_next_least_played"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="18"
+        android:title="@string/history_enqueue_next_least_played"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: shuffle-play that least-played set instead of
          fewest-plays-first. -->
     <item
         android:id="@+id/menu_item_history_shuffle_least_played"
         android:icon="@drawable/ic_shuffle"
-        android:orderInCategory="18"
+        android:orderInCategory="19"
         android:title="@string/history_shuffle_least_played"
         app:showAsAction="never" />
 
