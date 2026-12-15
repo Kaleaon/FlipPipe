@@ -110,6 +110,15 @@
         android:title="@string/history_shuffle_recent"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: the twenty-five least recently played tracks,
+         oldest first, to rediscover forgotten favourites. -->
+    <item
+        android:id="@+id/menu_item_history_play_least_recent"
+        android:icon="@drawable/ic_playlist_play"
+        android:orderInCategory="12"
+        android:title="@string/history_play_least_recent"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: drop shorts/intros under a minute from history
          in one go; removal cannot be undone, so it asks first. -->
     <item

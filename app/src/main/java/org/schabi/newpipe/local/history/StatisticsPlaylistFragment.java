@@ -281,6 +281,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_recent) {
             shuffleRecentPlayed();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_play_least_recent) {
+            playLeastRecentPlayed();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -554,6 +557,42 @@ public class StatisticsPlaylistFragment
             KeyHelper.shufflePlayInBackground(requireContext(),
                     new SinglePlayQueue(recent, 0));
         }
+    }
+
+    private void playLeastRecentPlayed() {
+        // FlipPipe: the twenty-five least recently played tracks,
+        // oldest first, to rediscover forgotten favourites
+        // whatever the list is sorted by now.
+        final List<StreamInfoItem> leastRecent = leastRecentPlayed();
+        if (!leastRecent.isEmpty()) {
+            NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                    new SinglePlayQueue(leastRecent, 0), false);
+        }
+    }
+
+    private List<StreamInfoItem> leastRecentPlayed() {
+        if (itemListAdapter == null) {
+            return new ArrayList<>();
+        }
+        final List<StreamStatisticsEntry> entries = new ArrayList<>();
+        for (final LocalItem item : itemListAdapter.getItemsList()) {
+            if (item instanceof StreamStatisticsEntry) {
+                entries.add((StreamStatisticsEntry) item);
+            }
+        }
+        entries.sort(Comparator
+                .comparing(StreamStatisticsEntry::getLatestAccessDate,
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
+                        String.CASE_INSENSITIVE_ORDER));
+        final List<StreamInfoItem> leastRecent = new ArrayList<>();
+        for (final StreamStatisticsEntry entry : entries) {
+            if (leastRecent.size() >= 25) {
+                break;
+            }
+            leastRecent.add(entry.toStreamInfoItem());
+        }
+        return leastRecent;
     }
 
     private List<StreamInfoItem> recentPlayed() {
