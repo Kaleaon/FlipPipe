@@ -26,6 +26,18 @@
         android:title="@string/sort_bookmarks_by_uploader_desc"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: order by track count, so short (or big) lists
+         are the first D-pad stops. -->
+    <item
+        android:id="@+id/menu_item_sort_bookmarks_size"
+        android:title="@string/sort_bookmarks_by_size"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_item_sort_bookmarks_size_desc"
+        android:title="@string/sort_bookmarks_by_size_desc"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: flip the whole order in one go; reversing again
          restores it, so it needs no confirmation. -->
     <item

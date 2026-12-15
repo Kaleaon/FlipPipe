@@ -151,6 +151,12 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_uploader_desc) {
             openSortBookmarksByUploaderDialog(true);
             return true;
+        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_size) {
+            openSortBookmarksBySizeDialog(false);
+            return true;
+        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_size_desc) {
+            openSortBookmarksBySizeDialog(true);
+            return true;
         } else if (item.getItemId() == R.id.menu_item_shuffle_bookmarks) {
             openShuffleBookmarksDialog();
             return true;
@@ -268,6 +274,62 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         Collections.reverse(itemListAdapter.getItemsList());
         itemListAdapter.notifyDataSetChanged();
         debounceSaver.setHasChangesToSave();
+    }
+
+    private void openSortBookmarksBySizeDialog(final boolean descending) {
+        // FlipPipe: sorting cannot be undone, so focus Cancel, like
+        // the title sort confirmations.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
+                .setTitle(descending ? R.string.sort_bookmarks_by_size_desc
+                        : R.string.sort_bookmarks_by_size)
+                .setMessage(descending ? R.string.sort_bookmarks_by_size_desc_message
+                        : R.string.sort_bookmarks_by_size_message)
+                .setPositiveButton(R.string.ok,
+                        (dialog, i) -> sortBookmarksBySize(descending))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    /**
+     * FlipPipe: orders bookmarked playlists by track count, so the
+     * short lists (or the big ones) are the first D-pad stops.
+     * Playlists with an unknown count stay last either way; title
+     * breaks ties. Uses the same debounced save as drag/Move
+     * reordering.
+     *
+     * @param descending true for largest first, false for smallest
+     */
+    private void sortBookmarksBySize(final boolean descending) {
+        if (itemListAdapter == null || debounceSaver == null) {
+            return;
+        }
+        final Comparator<LocalItem> bySize = (first, second) -> {
+            final long firstCount = streamCountOf(first);
+            final long secondCount = streamCountOf(second);
+            if ((firstCount < 0) != (secondCount < 0)) {
+                return firstCount < 0 ? 1 : -1;
+            }
+            int result = Long.compare(firstCount, secondCount);
+            if (result == 0) {
+                result = String.CASE_INSENSITIVE_ORDER.compare(
+                        titleOf(first), titleOf(second));
+            }
+            return descending ? -result : result;
+        };
+        Collections.sort(itemListAdapter.getItemsList(), bySize);
+        itemListAdapter.notifyDataSetChanged();
+        debounceSaver.setHasChangesToSave();
+    }
+
+    private static long streamCountOf(final LocalItem item) {
+        if (item instanceof PlaylistMetadataEntry) {
+            return ((PlaylistMetadataEntry) item).getStreamCount();
+        }
+        if (item instanceof PlaylistRemoteEntity
+                && ((PlaylistRemoteEntity) item).getStreamCount() != null) {
+            return ((PlaylistRemoteEntity) item).getStreamCount();
+        }
+        return -1;
     }
 
     private void openShuffleBookmarksDialog() {
