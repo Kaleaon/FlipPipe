@@ -275,6 +275,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_enqueue_recent) {
             enqueueRecentPlayed();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_shuffle_recent) {
+            shuffleRecentPlayed();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -526,6 +529,16 @@ public class StatisticsPlaylistFragment
         final List<StreamInfoItem> recent = recentPlayed();
         if (!recent.isEmpty()) {
             NavigationHelper.enqueueOnPlayer(requireContext(),
+                    new SinglePlayQueue(recent, 0));
+        }
+    }
+
+    private void shuffleRecentPlayed() {
+        // FlipPipe: same recent set, shuffle-played in the
+        // background instead of newest-first.
+        final List<StreamInfoItem> recent = recentPlayed();
+        if (!recent.isEmpty()) {
+            KeyHelper.shufflePlayInBackground(requireContext(),
                     new SinglePlayQueue(recent, 0));
         }
     }
