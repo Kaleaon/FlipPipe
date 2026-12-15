@@ -128,6 +128,15 @@
         android:title="@string/history_enqueue_least_recent"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: shuffle-play that least-recent set instead of
+         oldest-first. -->
+    <item
+        android:id="@+id/menu_item_history_shuffle_least_recent"
+        android:icon="@drawable/ic_shuffle"
+        android:orderInCategory="14"
+        android:title="@string/history_shuffle_least_recent"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: drop shorts/intros under a minute from history
          in one go; removal cannot be undone, so it asks first. -->
     <item
