@@ -917,6 +917,8 @@
     <string name="remove_stale_tracks_history_message">Remove every stream not played in the last ninety days from your history? This cannot be undone.</string>
     <string name="remove_recent_tracks_history">Remove tracks played in the last day from history</string>
     <string name="remove_recent_tracks_history_message">Remove every stream played in the last day from your history? This cannot be undone.</string>
+    <string name="remove_duplicate_titles_history">Remove duplicate titles from history</string>
+    <string name="remove_duplicate_titles_history_message">Keep only the most-played stream with each title in your history and remove the others, even from different uploads? This cannot be undone.</string>
     <string name="related_shuffle_background">Shuffle related in background</string>
     <string name="feed_enqueue_next">Enqueue feed next</string>
     <string name="search_enqueue_next">Enqueue results next</string>

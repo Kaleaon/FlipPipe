@@ -232,6 +232,15 @@
         android:title="@string/remove_recent_tracks_history"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: same song from different uploads in history;
+         keep the most-played copy, drop the rest in one go.
+         Removal cannot be undone, so it asks first. -->
+    <item
+        android:id="@+id/menu_item_history_remove_duplicate_titles"
+        android:orderInCategory="938"
+        android:title="@string/remove_duplicate_titles_history"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/action_history_clear"
         android:orderInCategory="940"

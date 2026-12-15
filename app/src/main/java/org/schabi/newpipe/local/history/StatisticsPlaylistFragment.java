@@ -45,7 +45,10 @@ import org.schabi.newpipe.util.PlayButtonHelper;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -64,6 +67,7 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_PLAYED_ONCE = 3;
     private static final int REMOVE_STALE = 4;
     private static final int REMOVE_RECENT = 5;
+    private static final int REMOVE_DUPLICATE_TITLES = 6;
 
     private final CompositeDisposable disposables = new CompositeDisposable();
     @State
@@ -257,6 +261,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_remove_recent_tracks) {
             openRemoveTracksDialog(REMOVE_RECENT);
+        } else if (item.getItemId()
+                == R.id.menu_item_history_remove_duplicate_titles) {
+            openRemoveTracksDialog(REMOVE_DUPLICATE_TITLES);
         } else if (item.getItemId()
                 == R.id.menu_item_history_play_top_played) {
             playTopPlayed();
@@ -788,6 +795,9 @@ public class StatisticsPlaylistFragment
         } else if (mode == REMOVE_RECENT) {
             title = R.string.remove_recent_tracks_history;
             message = R.string.remove_recent_tracks_history_message;
+        } else if (mode == REMOVE_DUPLICATE_TITLES) {
+            title = R.string.remove_duplicate_titles_history;
+            message = R.string.remove_duplicate_titles_history_message;
         } else {
             title = R.string.remove_short_tracks_history;
             message = R.string.remove_short_tracks_history_message;
@@ -816,8 +826,36 @@ public class StatisticsPlaylistFragment
             removedMessage = R.string.stale_tracks_removed;
         } else if (mode == REMOVE_RECENT) {
             removedMessage = R.string.recent_tracks_removed;
+        } else if (mode == REMOVE_DUPLICATE_TITLES) {
+            removedMessage = R.string.duplicate_titles_removed;
         } else {
             removedMessage = R.string.short_tracks_removed;
+        }
+        // FlipPipe: for duplicate titles the copy kept is the
+        // most-played one (most recent on a tie), so the favourite
+        // upload survives; blank titles are never grouped.
+        final Map<String, StreamStatisticsEntry> titleKeepers = new HashMap<>();
+        if (mode == REMOVE_DUPLICATE_TITLES) {
+            for (final LocalItem item : itemListAdapter.getItemsList()) {
+                if (item instanceof StreamStatisticsEntry) {
+                    final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
+                    final String title = entry.getStreamEntity().getTitle();
+                    if (title == null || title.trim().isEmpty()) {
+                        continue;
+                    }
+                    final String key = title.trim().toLowerCase(Locale.ROOT);
+                    final StreamStatisticsEntry keeper = titleKeepers.get(key);
+                    if (keeper == null
+                            || entry.getWatchCount() > keeper.getWatchCount()
+                            || (entry.getWatchCount() == keeper.getWatchCount()
+                                    && entry.getLatestAccessDate() != null
+                                    && (keeper.getLatestAccessDate() == null
+                                            || entry.getLatestAccessDate().isAfter(
+                                                    keeper.getLatestAccessDate())))) {
+                        titleKeepers.put(key, entry);
+                    }
+                }
+            }
         }
         final List<Completable> deletions = new ArrayList<>();
         for (final LocalItem item : itemListAdapter.getItemsList()) {
@@ -847,6 +885,13 @@ public class StatisticsPlaylistFragment
                     matches = entry.getLatestAccessDate() != null
                             && entry.getLatestAccessDate().isAfter(
                                     java.time.OffsetDateTime.now().minusDays(1));
+                } else if (mode == REMOVE_DUPLICATE_TITLES) {
+                    // Same song from different uploads; only the
+                    // keeper chosen above stays.
+                    final String title = entry.getStreamEntity().getTitle();
+                    matches = title != null && !title.trim().isEmpty()
+                            && titleKeepers.get(
+                                    title.trim().toLowerCase(Locale.ROOT)) != entry;
                 } else {
                     matches = duration > 0 && duration < 60;
                 }
