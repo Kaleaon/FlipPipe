@@ -886,6 +886,8 @@
     <string name="channel_shuffle_background">Shuffle channel in background</string>
     <string name="playlist_shuffle_background">Shuffle playlist in background</string>
     <string name="history_shuffle_background">Shuffle history in background</string>
+    <string name="remove_short_tracks_history">Remove short tracks from history</string>
+    <string name="remove_short_tracks_history_message">Remove every stream shorter than a minute from your history? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
     <string name="related_shuffle_background">Shuffle related in background</string>
     <string name="feed_enqueue_next">Enqueue feed next</string>
     <string name="search_enqueue_next">Enqueue results next</string>
