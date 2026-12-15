@@ -324,6 +324,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_shortest) {
             shuffleShortest();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_play_longest) {
+            playLongest();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -720,6 +723,46 @@ public class StatisticsPlaylistFragment
             KeyHelper.shufflePlayInBackground(requireContext(),
                     new SinglePlayQueue(shortest, 0));
         }
+    }
+
+    private void playLongest() {
+        // FlipPipe: the twenty-five longest tracks in history,
+        // longest first, for settling in whatever the list is
+        // sorted by now. Live/unknown durations are left out.
+        final List<StreamInfoItem> longest = longestPlayed();
+        if (!longest.isEmpty()) {
+            NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                    new SinglePlayQueue(longest, 0), false);
+        }
+    }
+
+    private List<StreamInfoItem> longestPlayed() {
+        if (itemListAdapter == null) {
+            return new ArrayList<>();
+        }
+        final List<StreamStatisticsEntry> entries = new ArrayList<>();
+        for (final LocalItem item : itemListAdapter.getItemsList()) {
+            if (item instanceof StreamStatisticsEntry) {
+                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
+                if (entry.getStreamEntity().getDuration() > 0) {
+                    entries.add(entry);
+                }
+            }
+        }
+        entries.sort(Comparator
+                .comparingLong((StreamStatisticsEntry entry) ->
+                        entry.getStreamEntity().getDuration())
+                .reversed()
+                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
+                        String.CASE_INSENSITIVE_ORDER));
+        final List<StreamInfoItem> longest = new ArrayList<>();
+        for (final StreamStatisticsEntry entry : entries) {
+            if (longest.size() >= 25) {
+                break;
+            }
+            longest.add(entry.toStreamInfoItem());
+        }
+        return longest;
     }
 
     private List<StreamInfoItem> shortestPlayed() {
