@@ -911,6 +911,7 @@
     <string name="history_shuffle_shortest">Shuffle 25 shortest in background</string>
     <string name="history_play_longest">Play 25 longest in background</string>
     <string name="history_enqueue_longest">Enqueue 25 longest</string>
+    <string name="history_enqueue_next_longest">Enqueue 25 longest next</string>
     <string name="remove_short_tracks_history">Remove short tracks from history</string>
     <string name="remove_short_tracks_history_message">Remove every stream shorter than a minute from your history? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
     <string name="remove_long_tracks_history">Remove long tracks from history</string>

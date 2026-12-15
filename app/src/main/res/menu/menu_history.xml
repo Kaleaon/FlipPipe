@@ -236,6 +236,15 @@
         android:title="@string/history_enqueue_longest"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: same longest set, inserted right after the
+         current track instead of at the queue end. -->
+    <item
+        android:id="@+id/menu_item_history_enqueue_next_longest"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="26"
+        android:title="@string/history_enqueue_next_longest"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: drop shorts/intros under a minute from history
          in one go; removal cannot be undone, so it asks first. -->
     <item
