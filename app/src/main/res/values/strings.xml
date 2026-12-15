@@ -797,6 +797,10 @@
     <string name="sort_bookmarks_by_title_message">Sort every bookmarked playlist alphabetically by title? The current order cannot be restored.</string>
     <string name="sort_bookmarks_by_title_desc">Sort bookmarks by title Z-A</string>
     <string name="sort_bookmarks_by_title_desc_message">Sort every bookmarked playlist by title, Z-A? The current order cannot be restored.</string>
+    <string name="sort_bookmarks_by_uploader">Sort bookmarks by uploader</string>
+    <string name="sort_bookmarks_by_uploader_message">Sort every bookmarked playlist by uploader, A-Z? Local playlists go last. The current order cannot be restored.</string>
+    <string name="sort_bookmarks_by_uploader_desc">Sort bookmarks by uploader Z-A</string>
+    <string name="sort_bookmarks_by_uploader_desc_message">Sort every bookmarked playlist by uploader, Z-A? Local playlists go last. The current order cannot be restored.</string>
     <string name="reverse_bookmarks">Reverse bookmarks order</string>
     <string name="shuffle_bookmarks">Shuffle bookmarks order</string>
     <string name="shuffle_bookmarks_message">Shuffle every bookmarked playlist into a random order? The current order cannot be restored.</string>

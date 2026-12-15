@@ -145,6 +145,12 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             // so no confirmation dialog.
             reverseBookmarks();
             return true;
+        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_uploader) {
+            openSortBookmarksByUploaderDialog(false);
+            return true;
+        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_uploader_desc) {
+            openSortBookmarksByUploaderDialog(true);
+            return true;
         } else if (item.getItemId() == R.id.menu_item_shuffle_bookmarks) {
             openShuffleBookmarksDialog();
             return true;
@@ -185,6 +191,68 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 descending ? byTitle.reversed() : byTitle);
         itemListAdapter.notifyDataSetChanged();
         debounceSaver.setHasChangesToSave();
+    }
+
+    private void openSortBookmarksByUploaderDialog(final boolean descending) {
+        // FlipPipe: sorting cannot be undone, so focus Cancel, like
+        // the title sort confirmations.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
+                .setTitle(descending ? R.string.sort_bookmarks_by_uploader_desc
+                        : R.string.sort_bookmarks_by_uploader)
+                .setMessage(descending ? R.string.sort_bookmarks_by_uploader_desc_message
+                        : R.string.sort_bookmarks_by_uploader_message)
+                .setPositiveButton(R.string.ok,
+                        (dialog, i) -> sortBookmarksByUploader(descending))
+                .setNeutralButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEUTRAL);
+    }
+
+    /**
+     * FlipPipe: groups bookmarked playlists by uploader, so every
+     * list from one channel sits together in the D-pad walk. Local
+     * playlists have no uploader and stay last either way; title
+     * breaks ties. Uses the same debounced save as drag/Move
+     * reordering.
+     *
+     * @param descending true for Z-A, false for A-Z
+     */
+    private void sortBookmarksByUploader(final boolean descending) {
+        if (itemListAdapter == null || debounceSaver == null) {
+            return;
+        }
+        final Comparator<LocalItem> byUploader = (first, second) -> {
+            final String firstUploader = uploaderOf(first);
+            final String secondUploader = uploaderOf(second);
+            if (firstUploader.isEmpty() != secondUploader.isEmpty()) {
+                return firstUploader.isEmpty() ? 1 : -1;
+            }
+            int result = String.CASE_INSENSITIVE_ORDER.compare(
+                    firstUploader, secondUploader);
+            if (result == 0) {
+                result = String.CASE_INSENSITIVE_ORDER.compare(
+                        titleOf(first), titleOf(second));
+            }
+            return descending ? -result : result;
+        };
+        Collections.sort(itemListAdapter.getItemsList(), byUploader);
+        itemListAdapter.notifyDataSetChanged();
+        debounceSaver.setHasChangesToSave();
+    }
+
+    private static String uploaderOf(final LocalItem item) {
+        if (item instanceof PlaylistRemoteEntity
+                && ((PlaylistRemoteEntity) item).getUploader() != null) {
+            return ((PlaylistRemoteEntity) item).getUploader();
+        }
+        return "";
+    }
+
+    private static String titleOf(final LocalItem item) {
+        if (item instanceof PlaylistLocalItem
+                && ((PlaylistLocalItem) item).getOrderingName() != null) {
+            return ((PlaylistLocalItem) item).getOrderingName();
+        }
+        return "";
     }
 
     /**

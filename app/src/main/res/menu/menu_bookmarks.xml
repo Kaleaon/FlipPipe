@@ -14,6 +14,18 @@
         android:title="@string/sort_bookmarks_by_title_desc"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: group bookmarked playlists by uploader, so one
+         channel's lists sit together in the D-pad walk. -->
+    <item
+        android:id="@+id/menu_item_sort_bookmarks_uploader"
+        android:title="@string/sort_bookmarks_by_uploader"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/menu_item_sort_bookmarks_uploader_desc"
+        android:title="@string/sort_bookmarks_by_uploader_desc"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: flip the whole order in one go; reversing again
          restores it, so it needs no confirmation. -->
     <item
