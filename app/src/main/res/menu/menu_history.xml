@@ -155,6 +155,15 @@
         android:title="@string/history_play_least_played"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: same least-played set, appended to the current
+         queue instead of replacing it. -->
+    <item
+        android:id="@+id/menu_item_history_enqueue_least_played"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="17"
+        android:title="@string/history_enqueue_least_played"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: drop shorts/intros under a minute from history
          in one go; removal cannot be undone, so it asks first. -->
     <item

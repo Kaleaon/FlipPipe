@@ -296,6 +296,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_play_least_played) {
             playLeastPlayed();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_enqueue_least_played) {
+            enqueueLeastPlayed();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -620,6 +623,16 @@ public class StatisticsPlaylistFragment
         if (!leastPlayed.isEmpty()) {
             NavigationHelper.playOnBackgroundPlayer(requireContext(),
                     new SinglePlayQueue(leastPlayed, 0), false);
+        }
+    }
+
+    private void enqueueLeastPlayed() {
+        // FlipPipe: same least-played set, appended to whatever is
+        // already queued instead of replacing it.
+        final List<StreamInfoItem> leastPlayed = leastPlayed();
+        if (!leastPlayed.isEmpty()) {
+            NavigationHelper.enqueueOnPlayer(requireContext(),
+                    new SinglePlayQueue(leastPlayed, 0));
         }
     }
 
