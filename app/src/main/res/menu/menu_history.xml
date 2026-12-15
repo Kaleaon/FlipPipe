@@ -56,12 +56,21 @@
         android:title="@string/history_enqueue_top_played"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: insert that favourites set right after the
+         current track instead of appending it. -->
+    <item
+        android:id="@+id/menu_item_history_enqueue_next_top_played"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="6"
+        android:title="@string/history_enqueue_next_top_played"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: shuffle-play that favourites set instead of
          most-played-first. -->
     <item
         android:id="@+id/menu_item_history_shuffle_top_played"
         android:icon="@drawable/ic_shuffle"
-        android:orderInCategory="6"
+        android:orderInCategory="7"
         android:title="@string/history_shuffle_top_played"
         app:showAsAction="never" />
 

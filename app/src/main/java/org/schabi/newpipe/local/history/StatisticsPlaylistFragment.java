@@ -264,6 +264,9 @@ public class StatisticsPlaylistFragment
                 == R.id.menu_item_history_enqueue_top_played) {
             enqueueTopPlayed();
         } else if (item.getItemId()
+                == R.id.menu_item_history_enqueue_next_top_played) {
+            enqueueNextTopPlayed();
+        } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_top_played) {
             shuffleTopPlayed();
         } else if (item.getItemId() == R.id.action_history_clear) {
@@ -477,6 +480,16 @@ public class StatisticsPlaylistFragment
         final List<StreamInfoItem> top = topPlayed();
         if (!top.isEmpty()) {
             NavigationHelper.enqueueOnPlayer(requireContext(),
+                    new SinglePlayQueue(top, 0));
+        }
+    }
+
+    private void enqueueNextTopPlayed() {
+        // FlipPipe: same favourites set, inserted right after the
+        // current track instead of appended to the queue end.
+        final List<StreamInfoItem> top = topPlayed();
+        if (!top.isEmpty()) {
+            NavigationHelper.enqueueNextOnPlayer(requireContext(),
                     new SinglePlayQueue(top, 0));
         }
     }
