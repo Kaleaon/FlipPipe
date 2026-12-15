@@ -79,6 +79,15 @@
         android:title="@string/remove_stale_tracks_history"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: drop tracks played in the last day from
+         history in one go; removal cannot be undone, so it
+         asks first. -->
+    <item
+        android:id="@+id/menu_item_history_remove_recent_tracks"
+        android:orderInCategory="937"
+        android:title="@string/remove_recent_tracks_history"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/action_history_clear"
         android:orderInCategory="940"

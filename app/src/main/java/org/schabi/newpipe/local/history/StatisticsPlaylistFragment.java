@@ -63,6 +63,7 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_LIVE = 2;
     private static final int REMOVE_PLAYED_ONCE = 3;
     private static final int REMOVE_STALE = 4;
+    private static final int REMOVE_RECENT = 5;
 
     private final CompositeDisposable disposables = new CompositeDisposable();
     @State
@@ -253,6 +254,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_remove_stale_tracks) {
             openRemoveTracksDialog(REMOVE_STALE);
+        } else if (item.getItemId()
+                == R.id.menu_item_history_remove_recent_tracks) {
+            openRemoveTracksDialog(REMOVE_RECENT);
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -452,8 +456,8 @@ public class StatisticsPlaylistFragment
 
     private void openRemoveTracksDialog(final int mode) {
         // FlipPipe: shorts/intros, long mixes, live streams,
-        // one-off plays and long-unplayed tracks clutter a music
-        // history and deleting them
+        // one-off plays, long-unplayed and just-played tracks
+        // clutter a music history and deleting them
         // one Del at a time is a long D-pad walk; removal cannot be
         // undone, so focus Cancel.
         final int title;
@@ -470,6 +474,9 @@ public class StatisticsPlaylistFragment
         } else if (mode == REMOVE_STALE) {
             title = R.string.remove_stale_tracks_history;
             message = R.string.remove_stale_tracks_history_message;
+        } else if (mode == REMOVE_RECENT) {
+            title = R.string.remove_recent_tracks_history;
+            message = R.string.remove_recent_tracks_history_message;
         } else {
             title = R.string.remove_short_tracks_history;
             message = R.string.remove_short_tracks_history_message;
@@ -496,6 +503,8 @@ public class StatisticsPlaylistFragment
             removedMessage = R.string.played_once_tracks_removed;
         } else if (mode == REMOVE_STALE) {
             removedMessage = R.string.stale_tracks_removed;
+        } else if (mode == REMOVE_RECENT) {
+            removedMessage = R.string.recent_tracks_removed;
         } else {
             removedMessage = R.string.short_tracks_removed;
         }
@@ -521,6 +530,12 @@ public class StatisticsPlaylistFragment
                     matches = entry.getLatestAccessDate() != null
                             && entry.getLatestAccessDate().isBefore(
                                     java.time.OffsetDateTime.now().minusDays(90));
+                } else if (mode == REMOVE_RECENT) {
+                    // Played within the last day, e.g. accidental
+                    // plays; a missing date is kept.
+                    matches = entry.getLatestAccessDate() != null
+                            && entry.getLatestAccessDate().isAfter(
+                                    java.time.OffsetDateTime.now().minusDays(1));
                 } else {
                     matches = duration > 0 && duration < 60;
                 }

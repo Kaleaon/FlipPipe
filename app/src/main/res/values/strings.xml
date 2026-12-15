@@ -214,6 +214,7 @@
     <string name="live_tracks_removed">%d live track(s) removed</string>
     <string name="played_once_tracks_removed">%d played-once track(s) removed</string>
     <string name="stale_tracks_removed">%d stale track(s) removed</string>
+    <string name="recent_tracks_removed">%d recent track(s) removed</string>
     <string name="no_live_tracks_in_queue">No live tracks in queue</string>
     <string name="keep_current_artist">Keep only current artist</string>
     <string name="keep_current_artist_message">Remove every track by a different artist than the one playing now?</string>
@@ -898,6 +899,8 @@
     <string name="remove_played_once_tracks_history_message">Remove every stream played only once from your history? Streams played twice or more are kept. This cannot be undone.</string>
     <string name="remove_stale_tracks_history">Remove tracks not played in 90 days from history</string>
     <string name="remove_stale_tracks_history_message">Remove every stream not played in the last ninety days from your history? This cannot be undone.</string>
+    <string name="remove_recent_tracks_history">Remove tracks played in the last day from history</string>
+    <string name="remove_recent_tracks_history_message">Remove every stream played in the last day from your history? This cannot be undone.</string>
     <string name="related_shuffle_background">Shuffle related in background</string>
     <string name="feed_enqueue_next">Enqueue feed next</string>
     <string name="search_enqueue_next">Enqueue results next</string>
