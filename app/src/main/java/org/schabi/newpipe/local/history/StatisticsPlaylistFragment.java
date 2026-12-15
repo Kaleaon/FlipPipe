@@ -315,6 +315,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_play_shortest) {
             playShortest();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_enqueue_shortest) {
+            enqueueShortest();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -680,6 +683,16 @@ public class StatisticsPlaylistFragment
         if (!shortest.isEmpty()) {
             NavigationHelper.playOnBackgroundPlayer(requireContext(),
                     new SinglePlayQueue(shortest, 0), false);
+        }
+    }
+
+    private void enqueueShortest() {
+        // FlipPipe: same shortest set, appended to whatever is
+        // already queued instead of replacing it.
+        final List<StreamInfoItem> shortest = shortestPlayed();
+        if (!shortest.isEmpty()) {
+            NavigationHelper.enqueueOnPlayer(requireContext(),
+                    new SinglePlayQueue(shortest, 0));
         }
     }
 
