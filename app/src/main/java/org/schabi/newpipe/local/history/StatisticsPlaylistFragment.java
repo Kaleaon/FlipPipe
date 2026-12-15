@@ -319,6 +319,9 @@ public class StatisticsPlaylistFragment
                 == R.id.menu_item_history_enqueue_shortest) {
             enqueueShortest();
         } else if (item.getItemId()
+                == R.id.menu_item_history_enqueue_next_shortest) {
+            enqueueNextShortest();
+        } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_shortest) {
             shuffleShortest();
         } else if (item.getItemId() == R.id.action_history_clear) {
@@ -695,6 +698,16 @@ public class StatisticsPlaylistFragment
         final List<StreamInfoItem> shortest = shortestPlayed();
         if (!shortest.isEmpty()) {
             NavigationHelper.enqueueOnPlayer(requireContext(),
+                    new SinglePlayQueue(shortest, 0));
+        }
+    }
+
+    private void enqueueNextShortest() {
+        // FlipPipe: same shortest set, inserted right after
+        // the current track instead of appended to the queue end.
+        final List<StreamInfoItem> shortest = shortestPlayed();
+        if (!shortest.isEmpty()) {
+            NavigationHelper.enqueueNextOnPlayer(requireContext(),
                     new SinglePlayQueue(shortest, 0));
         }
     }

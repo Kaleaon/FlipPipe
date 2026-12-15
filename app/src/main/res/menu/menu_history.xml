@@ -200,12 +200,21 @@
         android:title="@string/history_enqueue_shortest"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: insert that shortest set right after the
+         current track instead of appending it. -->
+    <item
+        android:id="@+id/menu_item_history_enqueue_next_shortest"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="22"
+        android:title="@string/history_enqueue_next_shortest"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: shuffle-play that shortest set instead of
          shortest-first. -->
     <item
         android:id="@+id/menu_item_history_shuffle_shortest"
         android:icon="@drawable/ic_shuffle"
-        android:orderInCategory="22"
+        android:orderInCategory="23"
         android:title="@string/history_shuffle_shortest"
         app:showAsAction="never" />
 
