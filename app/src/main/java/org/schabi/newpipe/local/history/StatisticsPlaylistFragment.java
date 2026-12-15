@@ -269,6 +269,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_top_played) {
             shuffleTopPlayed();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_play_recent) {
+            playRecentPlayed();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -502,6 +505,41 @@ public class StatisticsPlaylistFragment
             KeyHelper.shufflePlayInBackground(requireContext(),
                     new SinglePlayQueue(top, 0));
         }
+    }
+
+    private void playRecentPlayed() {
+        // FlipPipe: the twenty-five most recently played tracks,
+        // newest first, whatever the list is sorted by now.
+        final List<StreamInfoItem> recent = recentPlayed();
+        if (!recent.isEmpty()) {
+            NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                    new SinglePlayQueue(recent, 0), false);
+        }
+    }
+
+    private List<StreamInfoItem> recentPlayed() {
+        if (itemListAdapter == null) {
+            return new ArrayList<>();
+        }
+        final List<StreamStatisticsEntry> entries = new ArrayList<>();
+        for (final LocalItem item : itemListAdapter.getItemsList()) {
+            if (item instanceof StreamStatisticsEntry) {
+                entries.add((StreamStatisticsEntry) item);
+            }
+        }
+        entries.sort(Comparator
+                .comparing(StreamStatisticsEntry::getLatestAccessDate,
+                        Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
+                        String.CASE_INSENSITIVE_ORDER));
+        final List<StreamInfoItem> recent = new ArrayList<>();
+        for (final StreamStatisticsEntry entry : entries) {
+            if (recent.size() >= 25) {
+                break;
+            }
+            recent.add(entry.toStreamInfoItem());
+        }
+        return recent;
     }
 
     private List<StreamInfoItem> topPlayed() {
