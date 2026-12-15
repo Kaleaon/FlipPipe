@@ -62,6 +62,14 @@
         android:title="@string/remove_live_tracks_history"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: drop one-off plays from history in one go;
+         removal cannot be undone, so it asks first. -->
+    <item
+        android:id="@+id/menu_item_history_remove_played_once_tracks"
+        android:orderInCategory="930"
+        android:title="@string/remove_played_once_tracks_history"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/action_history_clear"
         android:orderInCategory="940"

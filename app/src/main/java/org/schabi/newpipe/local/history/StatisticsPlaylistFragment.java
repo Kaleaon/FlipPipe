@@ -61,6 +61,7 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_SHORT = 0;
     private static final int REMOVE_LONG = 1;
     private static final int REMOVE_LIVE = 2;
+    private static final int REMOVE_PLAYED_ONCE = 3;
 
     private final CompositeDisposable disposables = new CompositeDisposable();
     @State
@@ -245,6 +246,9 @@ public class StatisticsPlaylistFragment
             openRemoveTracksDialog(REMOVE_LONG);
         } else if (item.getItemId() == R.id.menu_item_history_remove_live_tracks) {
             openRemoveTracksDialog(REMOVE_LIVE);
+        } else if (item.getItemId()
+                == R.id.menu_item_history_remove_played_once_tracks) {
+            openRemoveTracksDialog(REMOVE_PLAYED_ONCE);
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -443,10 +447,10 @@ public class StatisticsPlaylistFragment
     }
 
     private void openRemoveTracksDialog(final int mode) {
-        // FlipPipe: shorts/intros, long mixes and live streams
-        // clutter a music history and deleting them one Del at a
-        // time is a long D-pad walk; removal cannot be undone,
-        // so focus Cancel.
+        // FlipPipe: shorts/intros, long mixes, live streams and
+        // one-off plays clutter a music history and deleting them
+        // one Del at a time is a long D-pad walk; removal cannot be
+        // undone, so focus Cancel.
         final int title;
         final int message;
         if (mode == REMOVE_LONG) {
@@ -455,6 +459,9 @@ public class StatisticsPlaylistFragment
         } else if (mode == REMOVE_LIVE) {
             title = R.string.remove_live_tracks_history;
             message = R.string.remove_live_tracks_history_message;
+        } else if (mode == REMOVE_PLAYED_ONCE) {
+            title = R.string.remove_played_once_tracks_history;
+            message = R.string.remove_played_once_tracks_history_message;
         } else {
             title = R.string.remove_short_tracks_history;
             message = R.string.remove_short_tracks_history_message;
@@ -477,6 +484,8 @@ public class StatisticsPlaylistFragment
             removedMessage = R.string.long_tracks_removed;
         } else if (mode == REMOVE_LIVE) {
             removedMessage = R.string.live_tracks_removed;
+        } else if (mode == REMOVE_PLAYED_ONCE) {
+            removedMessage = R.string.played_once_tracks_removed;
         } else {
             removedMessage = R.string.short_tracks_removed;
         }
@@ -492,6 +501,10 @@ public class StatisticsPlaylistFragment
                     // Live and unknown-duration streams report no
                     // positive duration, as in the play queue.
                     matches = duration <= 0;
+                } else if (mode == REMOVE_PLAYED_ONCE) {
+                    // One-off plays never became favourites; anything
+                    // played twice or more is kept.
+                    matches = entry.getWatchCount() <= 1;
                 } else {
                     matches = duration > 0 && duration < 60;
                 }
