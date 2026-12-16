@@ -884,6 +884,7 @@
     <string name="history_play_all_background">Play history in background</string>
     <string name="history_enqueue_all">Enqueue history</string>
     <string name="feed_shuffle_background">Shuffle feed in background</string>
+    <string name="feed_play_newest">Play 25 newest in background</string>
     <string name="search_shuffle_background">Shuffle results in background</string>
     <string name="kiosk_shuffle_background">Shuffle all in background</string>
     <string name="channel_shuffle_background">Shuffle channel in background</string>

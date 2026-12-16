@@ -270,14 +270,24 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         } else if (item.itemId == R.id.menu_item_feed_play_all_background ||
             item.itemId == R.id.menu_item_feed_enqueue_all ||
             item.itemId == R.id.menu_item_feed_enqueue_next ||
-            item.itemId == R.id.menu_item_feed_shuffle_background
+            item.itemId == R.id.menu_item_feed_shuffle_background ||
+            item.itemId == R.id.menu_item_feed_play_newest
         ) {
             // FlipPipe: play the whole feed as a background queue, in
             // feed order, like Play All on a playlist; or append it
-            // to the current queue instead of replacing it.
-            val items = (0 until groupAdapter.itemCount).mapNotNull { position ->
+            // to the current queue instead of replacing it. Play
+            // newest takes only the twenty-five most recently
+            // uploaded streams, newest first, undated ones last.
+            val streams = (0 until groupAdapter.itemCount).mapNotNull { position ->
                 (groupAdapter.getItem(position) as? StreamItem)
-                    ?.streamWithState?.stream?.toStreamInfoItem()
+                    ?.streamWithState?.stream
+            }
+            val items = if (item.itemId == R.id.menu_item_feed_play_newest) {
+                streams.sortedWith(
+                    compareByDescending { it.uploadDate }
+                ).take(25).map { it.toStreamInfoItem() }
+            } else {
+                streams.map { it.toStreamInfoItem() }
             }
             if (items.isNotEmpty()) {
                 if (item.itemId == R.id.menu_item_feed_enqueue_all) {
