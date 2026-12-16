@@ -275,7 +275,8 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             item.itemId == R.id.menu_item_feed_shuffle_newest ||
             item.itemId == R.id.menu_item_feed_enqueue_newest ||
             item.itemId == R.id.menu_item_feed_enqueue_next_newest ||
-            item.itemId == R.id.menu_item_feed_play_shortest
+            item.itemId == R.id.menu_item_feed_play_shortest ||
+            item.itemId == R.id.menu_item_feed_shuffle_shortest
         ) {
             // FlipPipe: play the whole feed as a background queue, in
             // feed order, like Play All on a playlist; or append it
@@ -283,12 +284,15 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             // newest takes only the twenty-five most recently
             // uploaded streams, newest first, undated ones last.
             // Play shortest takes the twenty-five shortest known
-            // durations, shortest first, live/unknown left out.
+            // durations, shortest first, live/unknown left out;
+            // shuffle shortest plays that same set shuffled.
             val streams = (0 until groupAdapter.itemCount).mapNotNull { position ->
                 (groupAdapter.getItem(position) as? StreamItem)
                     ?.streamWithState?.stream
             }
-            val items = if (item.itemId == R.id.menu_item_feed_play_shortest) {
+            val items = if (item.itemId == R.id.menu_item_feed_play_shortest ||
+                item.itemId == R.id.menu_item_feed_shuffle_shortest
+            ) {
                 streams.filter { it.duration > 0 }.sortedWith(
                     compareBy({ it.duration }, { it.title.lowercase() })
                 ).take(25).map { it.toStreamInfoItem() }
@@ -319,7 +323,8 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                         SinglePlayQueue(items, 0)
                     )
                 } else if (item.itemId == R.id.menu_item_feed_shuffle_background ||
-                    item.itemId == R.id.menu_item_feed_shuffle_newest
+                    item.itemId == R.id.menu_item_feed_shuffle_newest ||
+                    item.itemId == R.id.menu_item_feed_shuffle_shortest
                 ) {
                     KeyHelper.shufflePlayInBackground(
                         requireContext(),
