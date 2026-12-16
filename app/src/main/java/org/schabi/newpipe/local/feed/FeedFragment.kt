@@ -299,8 +299,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             }
             val items = if (item.itemId == R.id.menu_item_feed_play_longest) {
                 streams.filter { it.duration > 0 }.sortedWith(
-                    compareByDescending { it.duration }
-                        .thenBy { it.title.lowercase() }
+                    compareBy({ -it.duration }, { it.title.lowercase() })
                 ).take(25).map { it.toStreamInfoItem() }
             } else if (item.itemId == R.id.menu_item_feed_play_shortest ||
                 item.itemId == R.id.menu_item_feed_shuffle_shortest ||
