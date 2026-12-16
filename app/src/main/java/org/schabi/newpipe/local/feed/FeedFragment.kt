@@ -271,7 +271,8 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             item.itemId == R.id.menu_item_feed_enqueue_all ||
             item.itemId == R.id.menu_item_feed_enqueue_next ||
             item.itemId == R.id.menu_item_feed_shuffle_background ||
-            item.itemId == R.id.menu_item_feed_play_newest
+            item.itemId == R.id.menu_item_feed_play_newest ||
+            item.itemId == R.id.menu_item_feed_shuffle_newest
         ) {
             // FlipPipe: play the whole feed as a background queue, in
             // feed order, like Play All on a playlist; or append it
@@ -282,7 +283,9 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                 (groupAdapter.getItem(position) as? StreamItem)
                     ?.streamWithState?.stream
             }
-            val items = if (item.itemId == R.id.menu_item_feed_play_newest) {
+            val items = if (item.itemId == R.id.menu_item_feed_play_newest ||
+                item.itemId == R.id.menu_item_feed_shuffle_newest
+            ) {
                 streams.sortedWith(
                     compareByDescending { it.uploadDate }
                 ).take(25).map { it.toStreamInfoItem() }
@@ -300,7 +303,9 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                         requireContext(),
                         SinglePlayQueue(items, 0)
                     )
-                } else if (item.itemId == R.id.menu_item_feed_shuffle_background) {
+                } else if (item.itemId == R.id.menu_item_feed_shuffle_background ||
+                    item.itemId == R.id.menu_item_feed_shuffle_newest
+                ) {
                     KeyHelper.shufflePlayInBackground(
                         requireContext(),
                         SinglePlayQueue(items, 0)

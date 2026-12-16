@@ -47,18 +47,27 @@
         android:title="@string/feed_play_newest"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: the same twenty-five newest uploads,
+         shuffle-played in the background. -->
+    <item
+        android:id="@+id/menu_item_feed_shuffle_newest"
+        android:orderInCategory="5"
+        android:icon="@drawable/ic_shuffle"
+        android:title="@string/feed_shuffle_newest"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: pull-to-refresh is touch-only, so the feed also
          refreshes from this toolbar item, reachable by D-pad. -->
     <item
         android:id="@+id/menu_item_feed_refresh"
-        android:orderInCategory="5"
+        android:orderInCategory="6"
         android:icon="@drawable/ic_refresh"
         android:title="@string/feed_refresh"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_item_feed_toggle_played_items"
-        android:orderInCategory="6"
+        android:orderInCategory="7"
         android:icon="@drawable/ic_visibility_on"
         android:title="@string/feed_show_hide_streams"
         app:showAsAction="ifRoom" />
@@ -67,6 +76,6 @@
         android:id="@+id/menu_item_feed_help"
         android:icon="@drawable/ic_help"
         android:title="@string/fast_mode"
-        android:orderInCategory="7"
+        android:orderInCategory="8"
         app:showAsAction="ifRoom" />
 </menu>
