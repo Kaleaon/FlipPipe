@@ -333,6 +333,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_enqueue_next_longest) {
             enqueueNextLongest();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_shuffle_longest) {
+            shuffleLongest();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -758,6 +761,16 @@ public class StatisticsPlaylistFragment
         final List<StreamInfoItem> longest = longestPlayed();
         if (!longest.isEmpty()) {
             NavigationHelper.enqueueNextOnPlayer(requireContext(),
+                    new SinglePlayQueue(longest, 0));
+        }
+    }
+
+    private void shuffleLongest() {
+        // FlipPipe: same longest set, shuffle-played in the
+        // background instead of longest-first.
+        final List<StreamInfoItem> longest = longestPlayed();
+        if (!longest.isEmpty()) {
+            KeyHelper.shufflePlayInBackground(requireContext(),
                     new SinglePlayQueue(longest, 0));
         }
     }
