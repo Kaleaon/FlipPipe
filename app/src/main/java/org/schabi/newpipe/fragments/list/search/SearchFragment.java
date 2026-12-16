@@ -127,6 +127,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private static final int MENU_SHUFFLE_RESULTS = 1002;
     private static final int MENU_ENQUEUE_NEXT_RESULTS = 1003;
     private static final int MENU_PLAY_SHORTEST_RESULTS = 1004;
+    private static final int MENU_SHUFFLE_SHORTEST_RESULTS = 1005;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     @State
@@ -505,6 +506,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                         R.string.search_play_shortest)
                 .setIcon(R.drawable.ic_playlist_play)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or shuffle-play that same shortest set.
+        menu.add(0, MENU_SHUFFLE_SHORTEST_RESULTS, 5,
+                        R.string.search_shuffle_shortest)
+                .setIcon(R.drawable.ic_shuffle)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
         int itemId = 0;
         boolean isFirstItem = true;
@@ -565,12 +571,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 || item.getItemId() == MENU_ENQUEUE_RESULTS
                 || item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS
                 || item.getItemId() == MENU_SHUFFLE_RESULTS
-                || item.getItemId() == MENU_PLAY_SHORTEST_RESULTS) {
+                || item.getItemId() == MENU_PLAY_SHORTEST_RESULTS
+                || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS) {
             List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
                     .map(StreamInfoItem.class::cast)
                     .collect(Collectors.toList());
-            if (item.getItemId() == MENU_PLAY_SHORTEST_RESULTS) {
+            if (item.getItemId() == MENU_PLAY_SHORTEST_RESULTS
+                    || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS) {
                 // FlipPipe: the twenty-five shortest known durations,
                 // shortest first, title tiebreak; live/unknown out.
                 streams = streams.stream()
@@ -590,7 +598,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 } else if (item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS) {
                     NavigationHelper.enqueueNextOnPlayer(requireContext(),
                             new SinglePlayQueue(streams, 0));
-                } else if (item.getItemId() == MENU_SHUFFLE_RESULTS) {
+                } else if (item.getItemId() == MENU_SHUFFLE_RESULTS
+                        || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS) {
                     KeyHelper.shufflePlayInBackground(requireContext(),
                             new SinglePlayQueue(streams, 0));
                 } else {
