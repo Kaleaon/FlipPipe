@@ -281,7 +281,8 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             item.itemId == R.id.menu_item_feed_enqueue_next_shortest ||
             item.itemId == R.id.menu_item_feed_play_longest ||
             item.itemId == R.id.menu_item_feed_shuffle_longest ||
-            item.itemId == R.id.menu_item_feed_enqueue_longest
+            item.itemId == R.id.menu_item_feed_enqueue_longest ||
+            item.itemId == R.id.menu_item_feed_enqueue_next_longest
         ) {
             // FlipPipe: play the whole feed as a background queue, in
             // feed order, like Play All on a playlist; or append it
@@ -296,14 +297,17 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             // track. Play longest takes the twenty-five longest
             // known durations, longest first, live/unknown out;
             // shuffle longest plays that same set shuffled;
-            // enqueue longest appends it to the current queue.
+            // enqueue longest appends it to the current queue;
+            // enqueue longest next inserts it after the playing
+            // track.
             val streams = (0 until groupAdapter.itemCount).mapNotNull { position ->
                 (groupAdapter.getItem(position) as? StreamItem)
                     ?.streamWithState?.stream
             }
             val items = if (item.itemId == R.id.menu_item_feed_play_longest ||
                 item.itemId == R.id.menu_item_feed_shuffle_longest ||
-                item.itemId == R.id.menu_item_feed_enqueue_longest
+                item.itemId == R.id.menu_item_feed_enqueue_longest ||
+                item.itemId == R.id.menu_item_feed_enqueue_next_longest
             ) {
                 streams.filter { it.duration > 0 }.sortedWith(
                     compareBy({ -it.duration }, { it.title.lowercase() })
@@ -339,7 +343,8 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                     )
                 } else if (item.itemId == R.id.menu_item_feed_enqueue_next ||
                     item.itemId == R.id.menu_item_feed_enqueue_next_newest ||
-                    item.itemId == R.id.menu_item_feed_enqueue_next_shortest
+                    item.itemId == R.id.menu_item_feed_enqueue_next_shortest ||
+                    item.itemId == R.id.menu_item_feed_enqueue_next_longest
                 ) {
                     NavigationHelper.enqueueNextOnPlayer(
                         requireContext(),
