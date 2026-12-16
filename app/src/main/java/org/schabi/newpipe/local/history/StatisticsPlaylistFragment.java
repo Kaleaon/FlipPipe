@@ -336,6 +336,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_longest) {
             shuffleLongest();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_play_top_artist) {
+            playTopArtist();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -773,6 +776,66 @@ public class StatisticsPlaylistFragment
             KeyHelper.shufflePlayInBackground(requireContext(),
                     new SinglePlayQueue(longest, 0));
         }
+    }
+
+    private void playTopArtist() {
+        // FlipPipe: up to twenty-five tracks by the artist with
+        // the most total plays in history, most played first,
+        // for a one-artist session without sorting by artist
+        // and picking through the list on the D-pad.
+        final List<StreamInfoItem> topArtist = topArtistPlayed();
+        if (!topArtist.isEmpty()) {
+            NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                    new SinglePlayQueue(topArtist, 0), false);
+        }
+    }
+
+    private List<StreamInfoItem> topArtistPlayed() {
+        if (itemListAdapter == null) {
+            return new ArrayList<>();
+        }
+        final Map<String, Long> playsByArtist = new HashMap<>();
+        final List<StreamStatisticsEntry> entries = new ArrayList<>();
+        for (final LocalItem item : itemListAdapter.getItemsList()) {
+            if (item instanceof StreamStatisticsEntry) {
+                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
+                final String artist = entry.getStreamEntity().getUploader();
+                if (artist != null && !artist.trim().isEmpty()) {
+                    entries.add(entry);
+                    playsByArtist.merge(artist, entry.getWatchCount(), Long::sum);
+                }
+            }
+        }
+        String topArtist = null;
+        long topPlays = -1;
+        for (final Map.Entry<String, Long> artistPlays : playsByArtist.entrySet()) {
+            if (artistPlays.getValue() > topPlays
+                    || (artistPlays.getValue() == topPlays && topArtist != null
+                    && String.CASE_INSENSITIVE_ORDER.compare(
+                            artistPlays.getKey(), topArtist) < 0)) {
+                topArtist = artistPlays.getKey();
+                topPlays = artistPlays.getValue();
+            }
+        }
+        if (topArtist == null) {
+            return new ArrayList<>();
+        }
+        final String artist = topArtist;
+        entries.removeIf(entry ->
+                !artist.equals(entry.getStreamEntity().getUploader()));
+        entries.sort(Comparator
+                .comparingLong(StreamStatisticsEntry::getWatchCount)
+                .reversed()
+                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
+                        String.CASE_INSENSITIVE_ORDER));
+        final List<StreamInfoItem> top = new ArrayList<>();
+        for (final StreamStatisticsEntry entry : entries) {
+            if (top.size() >= 25) {
+                break;
+            }
+            top.add(entry.toStreamInfoItem());
+        }
+        return top;
     }
 
     private List<StreamInfoItem> longestPlayed() {
