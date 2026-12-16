@@ -280,6 +280,15 @@
         android:title="@string/history_enqueue_top_artist"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: same top-artist set, inserted right after the
+         playing track instead of appended to the queue end. -->
+    <item
+        android:id="@+id/menu_item_history_enqueue_next_top_artist"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="30"
+        android:title="@string/history_enqueue_next_top_artist"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: drop shorts/intros under a minute from history
          in one go; removal cannot be undone, so it asks first. -->
     <item
