@@ -342,6 +342,9 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_shuffle_top_artist) {
             shuffleTopArtist();
+        } else if (item.getItemId()
+                == R.id.menu_item_history_enqueue_top_artist) {
+            enqueueTopArtist();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -799,6 +802,16 @@ public class StatisticsPlaylistFragment
         final List<StreamInfoItem> topArtist = topArtistPlayed();
         if (!topArtist.isEmpty()) {
             KeyHelper.shufflePlayInBackground(requireContext(),
+                    new SinglePlayQueue(topArtist, 0));
+        }
+    }
+
+    private void enqueueTopArtist() {
+        // FlipPipe: same top-artist set, appended to whatever is
+        // already queued instead of replacing it.
+        final List<StreamInfoItem> topArtist = topArtistPlayed();
+        if (!topArtist.isEmpty()) {
+            NavigationHelper.enqueueOnPlayer(requireContext(),
                     new SinglePlayQueue(topArtist, 0));
         }
     }
