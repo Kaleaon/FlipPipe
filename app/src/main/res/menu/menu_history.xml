@@ -263,6 +263,14 @@
         android:title="@string/history_play_top_artist"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: same top-artist set, shuffle-played. -->
+    <item
+        android:id="@+id/menu_item_history_shuffle_top_artist"
+        android:icon="@drawable/ic_playlist_play"
+        android:orderInCategory="29"
+        android:title="@string/history_shuffle_top_artist"
+        app:showAsAction="never" />
+
     <!-- FlipPipe: drop shorts/intros under a minute from history
          in one go; removal cannot be undone, so it asks first. -->
     <item
