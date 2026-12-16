@@ -274,18 +274,25 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             item.itemId == R.id.menu_item_feed_play_newest ||
             item.itemId == R.id.menu_item_feed_shuffle_newest ||
             item.itemId == R.id.menu_item_feed_enqueue_newest ||
-            item.itemId == R.id.menu_item_feed_enqueue_next_newest
+            item.itemId == R.id.menu_item_feed_enqueue_next_newest ||
+            item.itemId == R.id.menu_item_feed_play_shortest
         ) {
             // FlipPipe: play the whole feed as a background queue, in
             // feed order, like Play All on a playlist; or append it
             // to the current queue instead of replacing it. Play
             // newest takes only the twenty-five most recently
             // uploaded streams, newest first, undated ones last.
+            // Play shortest takes the twenty-five shortest known
+            // durations, shortest first, live/unknown left out.
             val streams = (0 until groupAdapter.itemCount).mapNotNull { position ->
                 (groupAdapter.getItem(position) as? StreamItem)
                     ?.streamWithState?.stream
             }
-            val items = if (item.itemId == R.id.menu_item_feed_play_newest ||
+            val items = if (item.itemId == R.id.menu_item_feed_play_shortest) {
+                streams.filter { it.duration > 0 }.sortedWith(
+                    compareBy({ it.duration }, { it.title.lowercase() })
+                ).take(25).map { it.toStreamInfoItem() }
+            } else if (item.itemId == R.id.menu_item_feed_play_newest ||
                 item.itemId == R.id.menu_item_feed_shuffle_newest ||
                 item.itemId == R.id.menu_item_feed_enqueue_newest ||
                 item.itemId == R.id.menu_item_feed_enqueue_next_newest
