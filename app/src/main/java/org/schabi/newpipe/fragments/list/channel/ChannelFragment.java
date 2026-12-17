@@ -110,6 +110,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private static final int MENU_ENQUEUE_NEXT_SHORTEST_CHANNEL = 1008;
     private static final int MENU_PLAY_LONGEST_CHANNEL = 1009;
     private static final int MENU_SHUFFLE_LONGEST_CHANNEL = 1010;
+    private static final int MENU_ENQUEUE_LONGEST_CHANNEL = 1011;
 
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
@@ -219,6 +220,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                     R.string.channel_shuffle_longest)
                             .setIcon(R.drawable.ic_shuffle)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: or append that same longest set to
+                    // the current queue instead of replacing it.
+                    menu.add(0, MENU_ENQUEUE_LONGEST_CHANNEL, 10,
+                                    R.string.channel_enqueue_longest)
+                            .setIcon(R.drawable.ic_playlist_add)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
                     if (DEBUG) {
                         Log.d(TAG, "onCreateOptionsMenu() called with: "
@@ -271,6 +278,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                 serviceId, url);
                     } else if (itemId == MENU_SHUFFLE_LONGEST_CHANNEL) {
                         KeyHelper.shuffleChannelLongestInBackground(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_ENQUEUE_LONGEST_CHANNEL) {
+                        KeyHelper.enqueueChannelLongest(requireContext(),
                                 serviceId, url);
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());
