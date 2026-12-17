@@ -890,6 +890,21 @@ public final class KeyHelper {
         fetchChannelStreams(context, serviceId, url, false, false, false, false, true);
     }
 
+    /**
+     * FlipPipe: shuffle-play a channel's twenty-five longest
+     * streams. Same set as {@link #playChannelLongestInBackground};
+     * live/unknown durations are left out.
+     *
+     * @param context   the context to play from
+     * @param serviceId the channel's service id
+     * @param url       the channel url
+     */
+    public static void shuffleChannelLongestInBackground(final Context context,
+                                                         final int serviceId,
+                                                         final String url) {
+        fetchChannelStreams(context, serviceId, url, false, false, true, false, true);
+    }
+
     private static void fetchChannelStreams(final Context context,
                                             final int serviceId,
                                             final String url,
