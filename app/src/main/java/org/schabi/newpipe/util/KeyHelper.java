@@ -741,7 +741,7 @@ public final class KeyHelper {
     public static void playChannelInBackground(final Context context,
                                                final int serviceId,
                                                final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, false, false);
+        fetchChannelStreams(context, serviceId, url, false, false, false, false, false);
     }
 
     /**
@@ -778,7 +778,7 @@ public final class KeyHelper {
     public static void shuffleChannelInBackground(final Context context,
                                                   final int serviceId,
                                                   final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, true, false);
+        fetchChannelStreams(context, serviceId, url, false, false, true, false, false);
     }
 
     /**
@@ -793,7 +793,7 @@ public final class KeyHelper {
     public static void enqueueChannel(final Context context,
                                       final int serviceId,
                                       final String url) {
-        fetchChannelStreams(context, serviceId, url, true, false, false, false);
+        fetchChannelStreams(context, serviceId, url, true, false, false, false, false);
     }
 
     /**
@@ -808,7 +808,7 @@ public final class KeyHelper {
     public static void enqueueChannelNext(final Context context,
                                           final int serviceId,
                                           final String url) {
-        fetchChannelStreams(context, serviceId, url, false, true, false, false);
+        fetchChannelStreams(context, serviceId, url, false, true, false, false, false);
     }
 
     /**
@@ -824,7 +824,7 @@ public final class KeyHelper {
     public static void playChannelShortestInBackground(final Context context,
                                                        final int serviceId,
                                                        final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, false, true);
+        fetchChannelStreams(context, serviceId, url, false, false, false, true, false);
     }
 
     /**
@@ -839,7 +839,7 @@ public final class KeyHelper {
     public static void shuffleChannelShortestInBackground(final Context context,
                                                           final int serviceId,
                                                           final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, true, true);
+        fetchChannelStreams(context, serviceId, url, false, false, true, true, false);
     }
 
     /**
@@ -855,7 +855,7 @@ public final class KeyHelper {
     public static void enqueueChannelShortest(final Context context,
                                               final int serviceId,
                                               final String url) {
-        fetchChannelStreams(context, serviceId, url, true, false, false, true);
+        fetchChannelStreams(context, serviceId, url, true, false, false, true, false);
     }
 
     /**
@@ -871,7 +871,23 @@ public final class KeyHelper {
     public static void enqueueChannelShortestNext(final Context context,
                                                   final int serviceId,
                                                   final String url) {
-        fetchChannelStreams(context, serviceId, url, false, true, false, true);
+        fetchChannelStreams(context, serviceId, url, false, true, false, true, false);
+    }
+
+    /**
+     * FlipPipe: play a channel's twenty-five longest streams,
+     * longest first, for a long listen. Same fetch as
+     * {@link #playChannelInBackground}; live/unknown durations are
+     * left out.
+     *
+     * @param context   the context to play from
+     * @param serviceId the channel's service id
+     * @param url       the channel url
+     */
+    public static void playChannelLongestInBackground(final Context context,
+                                                      final int serviceId,
+                                                      final String url) {
+        fetchChannelStreams(context, serviceId, url, false, false, false, false, true);
     }
 
     private static void fetchChannelStreams(final Context context,
@@ -880,7 +896,8 @@ public final class KeyHelper {
                                             final boolean enqueue,
                                             final boolean enqueueNext,
                                             final boolean shuffle,
-                                            final boolean shortest) {
+                                            final boolean shortest,
+                                            final boolean longest) {
         final Context appContext = context.getApplicationContext();
         Toast.makeText(appContext, R.string.loading_channel, Toast.LENGTH_SHORT).show();
         ExtractorHelper.getChannelInfo(serviceId, url, false)
@@ -900,13 +917,14 @@ public final class KeyHelper {
                             streams.add((StreamInfoItem) related);
                         }
                     }
-                    if (shortest) {
-                        // FlipPipe: the twenty-five shortest known
-                        // durations, shortest first, title tiebreak;
+                    if (shortest || longest) {
+                        // FlipPipe: the twenty-five shortest or
+                        // longest known durations, title tiebreak;
                         // live/unknown out.
                         streams.removeIf(stream -> stream.getDuration() <= 0);
-                        streams.sort(Comparator
-                                .comparingLong(StreamInfoItem::getDuration)
+                        final Comparator<StreamInfoItem> byDuration = Comparator
+                                .comparingLong(StreamInfoItem::getDuration);
+                        streams.sort((longest ? byDuration.reversed() : byDuration)
                                 .thenComparing(stream ->
                                         stream.getName()
                                                 .toLowerCase(Locale.ROOT)));
