@@ -98,6 +98,15 @@
         android:title="@string/playlist_enqueue_longest"
         app:showAsAction="ifRoom" />
 
+    <!-- FlipPipe: that same twenty-five longest set, inserted
+         after the current track. -->
+    <item
+        android:id="@+id/menu_item_playlist_enqueue_longest_next"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="9"
+        android:title="@string/playlist_enqueue_longest_next"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_share"
         android:icon="@drawable/ic_share"

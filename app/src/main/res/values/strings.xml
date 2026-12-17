@@ -931,6 +931,7 @@
     <string name="playlist_play_longest">Play 25 longest in background</string>
     <string name="playlist_shuffle_longest">Shuffle 25 longest in background</string>
     <string name="playlist_enqueue_longest">Enqueue 25 longest</string>
+    <string name="playlist_enqueue_longest_next">Enqueue 25 longest next</string>
     <string name="history_shuffle_background">Shuffle history in background</string>
     <string name="history_play_top_played">Play top 25 most played in background</string>
     <string name="history_enqueue_top_played">Enqueue top 25 most played</string>
