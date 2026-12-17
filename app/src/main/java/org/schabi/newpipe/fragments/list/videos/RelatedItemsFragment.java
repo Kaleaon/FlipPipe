@@ -118,13 +118,15 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 view -> playRelated(RelatedAction.ENQUEUE_SHORTEST_NEXT));
         headerBinding.playRelatedLongest.setOnClickListener(
                 view -> playRelated(RelatedAction.PLAY_LONGEST));
+        headerBinding.shuffleRelatedLongest.setOnClickListener(
+                view -> playRelated(RelatedAction.SHUFFLE_LONGEST));
 
         return headerBinding::getRoot;
     }
 
     private enum RelatedAction {
         PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE, PLAY_SHORTEST, SHUFFLE_SHORTEST,
-        ENQUEUE_SHORTEST, ENQUEUE_SHORTEST_NEXT, PLAY_LONGEST
+        ENQUEUE_SHORTEST, ENQUEUE_SHORTEST_NEXT, PLAY_LONGEST, SHUFFLE_LONGEST
     }
 
     private void playRelated(final RelatedAction action) {
@@ -139,14 +141,16 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 || action == RelatedAction.SHUFFLE_SHORTEST
                 || action == RelatedAction.ENQUEUE_SHORTEST
                 || action == RelatedAction.ENQUEUE_SHORTEST_NEXT
-                || action == RelatedAction.PLAY_LONGEST) {
+                || action == RelatedAction.PLAY_LONGEST
+                || action == RelatedAction.SHUFFLE_LONGEST) {
             // FlipPipe: twenty-five shortest related streams with a
             // known duration, shortest first; live/unknown left out.
-            // Play longest takes the twenty-five longest instead,
+            // Longest actions take the twenty-five longest instead,
             // longest first.
             Comparator<StreamInfoItem> byDuration =
                     Comparator.comparingLong(StreamInfoItem::getDuration);
-            if (action == RelatedAction.PLAY_LONGEST) {
+            if (action == RelatedAction.PLAY_LONGEST
+                    || action == RelatedAction.SHUFFLE_LONGEST) {
                 byDuration = byDuration.reversed();
             }
             streams = streams.stream()
@@ -173,6 +177,7 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 break;
             case SHUFFLE:
             case SHUFFLE_SHORTEST:
+            case SHUFFLE_LONGEST:
                 KeyHelper.shufflePlayInBackground(requireContext(),
                         new SinglePlayQueue(streams, 0));
                 break;
