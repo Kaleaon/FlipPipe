@@ -57,6 +57,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     private static final int MENU_PLAY_SHORTEST = 1004;
     private static final int MENU_SHUFFLE_SHORTEST = 1005;
     private static final int MENU_ENQUEUE_SHORTEST = 1006;
+    private static final int MENU_ENQUEUE_NEXT_SHORTEST = 1007;
 
     @State
     String kioskId = "";
@@ -179,6 +180,12 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                         R.string.kiosk_enqueue_shortest)
                 .setIcon(R.drawable.ic_playlist_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or insert that same shortest set right after
+        // the current track.
+        menu.add(0, MENU_ENQUEUE_NEXT_SHORTEST, 7,
+                        R.string.kiosk_enqueue_next_shortest)
+                .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
     }
 
     @Override
@@ -189,14 +196,16 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                 || item.getItemId() == MENU_SHUFFLE_ALL
                 || item.getItemId() == MENU_PLAY_SHORTEST
                 || item.getItemId() == MENU_SHUFFLE_SHORTEST
-                || item.getItemId() == MENU_ENQUEUE_SHORTEST) {
+                || item.getItemId() == MENU_ENQUEUE_SHORTEST
+                || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST) {
             List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
                     .map(StreamInfoItem.class::cast)
                     .collect(Collectors.toList());
             if (item.getItemId() == MENU_PLAY_SHORTEST
                     || item.getItemId() == MENU_SHUFFLE_SHORTEST
-                    || item.getItemId() == MENU_ENQUEUE_SHORTEST) {
+                    || item.getItemId() == MENU_ENQUEUE_SHORTEST
+                    || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST) {
                 // FlipPipe: the twenty-five shortest known durations,
                 // shortest first, title tiebreak; live/unknown out.
                 streams = streams.stream()
@@ -214,7 +223,8 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                         || item.getItemId() == MENU_ENQUEUE_SHORTEST) {
                     NavigationHelper.enqueueOnPlayer(requireContext(),
                             new SinglePlayQueue(streams, 0));
-                } else if (item.getItemId() == MENU_ENQUEUE_NEXT_ALL) {
+                } else if (item.getItemId() == MENU_ENQUEUE_NEXT_ALL
+                        || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST) {
                     NavigationHelper.enqueueNextOnPlayer(requireContext(),
                             new SinglePlayQueue(streams, 0));
                 } else if (item.getItemId() == MENU_SHUFFLE_ALL
