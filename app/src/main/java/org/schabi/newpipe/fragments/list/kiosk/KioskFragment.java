@@ -55,6 +55,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     private static final int MENU_SHUFFLE_ALL = 1002;
     private static final int MENU_ENQUEUE_NEXT_ALL = 1003;
     private static final int MENU_PLAY_SHORTEST = 1004;
+    private static final int MENU_SHUFFLE_SHORTEST = 1005;
 
     @State
     String kioskId = "";
@@ -167,6 +168,11 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                         R.string.kiosk_play_shortest)
                 .setIcon(R.drawable.ic_playlist_play)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or shuffle-play that same shortest set.
+        menu.add(0, MENU_SHUFFLE_SHORTEST, 5,
+                        R.string.kiosk_shuffle_shortest)
+                .setIcon(R.drawable.ic_shuffle)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
     }
 
     @Override
@@ -175,12 +181,14 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                 || item.getItemId() == MENU_ENQUEUE_ALL
                 || item.getItemId() == MENU_ENQUEUE_NEXT_ALL
                 || item.getItemId() == MENU_SHUFFLE_ALL
-                || item.getItemId() == MENU_PLAY_SHORTEST) {
+                || item.getItemId() == MENU_PLAY_SHORTEST
+                || item.getItemId() == MENU_SHUFFLE_SHORTEST) {
             List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
                     .map(StreamInfoItem.class::cast)
                     .collect(Collectors.toList());
-            if (item.getItemId() == MENU_PLAY_SHORTEST) {
+            if (item.getItemId() == MENU_PLAY_SHORTEST
+                    || item.getItemId() == MENU_SHUFFLE_SHORTEST) {
                 // FlipPipe: the twenty-five shortest known durations,
                 // shortest first, title tiebreak; live/unknown out.
                 streams = streams.stream()
@@ -200,7 +208,8 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                 } else if (item.getItemId() == MENU_ENQUEUE_NEXT_ALL) {
                     NavigationHelper.enqueueNextOnPlayer(requireContext(),
                             new SinglePlayQueue(streams, 0));
-                } else if (item.getItemId() == MENU_SHUFFLE_ALL) {
+                } else if (item.getItemId() == MENU_SHUFFLE_ALL
+                        || item.getItemId() == MENU_SHUFFLE_SHORTEST) {
                     KeyHelper.shufflePlayInBackground(requireContext(),
                             new SinglePlayQueue(streams, 0));
                 } else {
