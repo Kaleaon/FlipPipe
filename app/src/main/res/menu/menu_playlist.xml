@@ -72,6 +72,15 @@
         android:title="@string/playlist_enqueue_shortest_next"
         app:showAsAction="ifRoom" />
 
+    <!-- FlipPipe: the twenty-five longest loaded streams,
+         longest first, for a long listen. -->
+    <item
+        android:id="@+id/menu_item_playlist_play_longest"
+        android:icon="@drawable/ic_playlist_play"
+        android:orderInCategory="8"
+        android:title="@string/playlist_play_longest"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_share"
         android:icon="@drawable/ic_share"
