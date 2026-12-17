@@ -921,6 +921,22 @@ public final class KeyHelper {
         fetchChannelStreams(context, serviceId, url, true, false, false, false, true);
     }
 
+    /**
+     * FlipPipe: insert a channel's twenty-five longest streams
+     * right after the currently playing track. Same set as
+     * {@link #playChannelLongestInBackground}; live/unknown
+     * durations are left out.
+     *
+     * @param context   the context to enqueue from
+     * @param serviceId the channel's service id
+     * @param url       the channel url
+     */
+    public static void enqueueChannelLongestNext(final Context context,
+                                                 final int serviceId,
+                                                 final String url) {
+        fetchChannelStreams(context, serviceId, url, false, true, false, false, true);
+    }
+
     private static void fetchChannelStreams(final Context context,
                                             final int serviceId,
                                             final String url,
