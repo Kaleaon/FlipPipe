@@ -40,7 +40,9 @@ import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.core.Single;
@@ -52,6 +54,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     private static final int MENU_ENQUEUE_ALL = 1001;
     private static final int MENU_SHUFFLE_ALL = 1002;
     private static final int MENU_ENQUEUE_NEXT_ALL = 1003;
+    private static final int MENU_PLAY_SHORTEST = 1004;
 
     @State
     String kioskId = "";
@@ -157,6 +160,13 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                         R.string.kiosk_shuffle_background)
                 .setIcon(R.drawable.ic_shuffle)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or play the twenty-five shortest streams,
+        // shortest first, for a quick listen; live/unknown
+        // durations are left out.
+        menu.add(0, MENU_PLAY_SHORTEST, 4,
+                        R.string.kiosk_play_shortest)
+                .setIcon(R.drawable.ic_playlist_play)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
     }
 
     @Override
@@ -164,11 +174,25 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
         if (item.getItemId() == MENU_PLAY_ALL_BACKGROUND
                 || item.getItemId() == MENU_ENQUEUE_ALL
                 || item.getItemId() == MENU_ENQUEUE_NEXT_ALL
-                || item.getItemId() == MENU_SHUFFLE_ALL) {
-            final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+                || item.getItemId() == MENU_SHUFFLE_ALL
+                || item.getItemId() == MENU_PLAY_SHORTEST) {
+            List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
                     .map(StreamInfoItem.class::cast)
                     .collect(Collectors.toList());
+            if (item.getItemId() == MENU_PLAY_SHORTEST) {
+                // FlipPipe: the twenty-five shortest known durations,
+                // shortest first, title tiebreak; live/unknown out.
+                streams = streams.stream()
+                        .filter(stream -> stream.getDuration() > 0)
+                        .sorted(Comparator
+                                .comparingLong(StreamInfoItem::getDuration)
+                                .thenComparing(stream ->
+                                        stream.getName()
+                                                .toLowerCase(Locale.ROOT)))
+                        .limit(25)
+                        .collect(Collectors.toList());
+            }
             if (!streams.isEmpty()) {
                 if (item.getItemId() == MENU_ENQUEUE_ALL) {
                     NavigationHelper.enqueueOnPlayer(requireContext(),
