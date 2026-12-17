@@ -64,6 +64,14 @@
         android:title="@string/playlist_enqueue_shortest"
         app:showAsAction="ifRoom" />
 
+    <!-- FlipPipe: that same set, inserted after the current track. -->
+    <item
+        android:id="@+id/menu_item_playlist_enqueue_shortest_next"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="7"
+        android:title="@string/playlist_enqueue_shortest_next"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_share"
         android:icon="@drawable/ic_share"
