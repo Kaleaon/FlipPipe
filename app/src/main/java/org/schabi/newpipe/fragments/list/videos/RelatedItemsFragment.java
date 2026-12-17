@@ -116,13 +116,15 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 view -> playRelated(RelatedAction.ENQUEUE_SHORTEST));
         headerBinding.enqueueRelatedShortestNext.setOnClickListener(
                 view -> playRelated(RelatedAction.ENQUEUE_SHORTEST_NEXT));
+        headerBinding.playRelatedLongest.setOnClickListener(
+                view -> playRelated(RelatedAction.PLAY_LONGEST));
 
         return headerBinding::getRoot;
     }
 
     private enum RelatedAction {
         PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE, PLAY_SHORTEST, SHUFFLE_SHORTEST,
-        ENQUEUE_SHORTEST, ENQUEUE_SHORTEST_NEXT
+        ENQUEUE_SHORTEST, ENQUEUE_SHORTEST_NEXT, PLAY_LONGEST
     }
 
     private void playRelated(final RelatedAction action) {
@@ -136,12 +138,20 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
         if (action == RelatedAction.PLAY_SHORTEST
                 || action == RelatedAction.SHUFFLE_SHORTEST
                 || action == RelatedAction.ENQUEUE_SHORTEST
-                || action == RelatedAction.ENQUEUE_SHORTEST_NEXT) {
+                || action == RelatedAction.ENQUEUE_SHORTEST_NEXT
+                || action == RelatedAction.PLAY_LONGEST) {
             // FlipPipe: twenty-five shortest related streams with a
             // known duration, shortest first; live/unknown left out.
+            // Play longest takes the twenty-five longest instead,
+            // longest first.
+            Comparator<StreamInfoItem> byDuration =
+                    Comparator.comparingLong(StreamInfoItem::getDuration);
+            if (action == RelatedAction.PLAY_LONGEST) {
+                byDuration = byDuration.reversed();
+            }
             streams = streams.stream()
                     .filter(stream -> stream.getDuration() > 0)
-                    .sorted(Comparator.comparingLong(StreamInfoItem::getDuration)
+                    .sorted(byDuration
                             .thenComparing(stream -> stream.getName()
                                     .toLowerCase(Locale.ROOT)))
                     .limit(25)
