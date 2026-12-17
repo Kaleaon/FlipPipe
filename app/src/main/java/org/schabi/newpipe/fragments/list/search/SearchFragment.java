@@ -131,6 +131,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private static final int MENU_ENQUEUE_SHORTEST_RESULTS = 1006;
     private static final int MENU_ENQUEUE_NEXT_SHORTEST_RESULTS = 1007;
     private static final int MENU_PLAY_LONGEST_RESULTS = 1008;
+    private static final int MENU_SHUFFLE_LONGEST_RESULTS = 1009;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     @State
@@ -532,6 +533,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                         R.string.search_play_longest)
                 .setIcon(R.drawable.ic_playlist_play)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or shuffle-play that same longest set.
+        menu.add(0, MENU_SHUFFLE_LONGEST_RESULTS, 9,
+                        R.string.search_shuffle_longest)
+                .setIcon(R.drawable.ic_shuffle)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
         int itemId = 0;
         boolean isFirstItem = true;
@@ -596,7 +602,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS
                 || item.getItemId() == MENU_ENQUEUE_SHORTEST_RESULTS
                 || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST_RESULTS
-                || item.getItemId() == MENU_PLAY_LONGEST_RESULTS) {
+                || item.getItemId() == MENU_PLAY_LONGEST_RESULTS
+                || item.getItemId() == MENU_SHUFFLE_LONGEST_RESULTS) {
             List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
                     .map(StreamInfoItem.class::cast)
@@ -616,7 +623,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                                                 .toLowerCase(Locale.ROOT)))
                         .limit(25)
                         .collect(Collectors.toList());
-            } else if (item.getItemId() == MENU_PLAY_LONGEST_RESULTS) {
+            } else if (item.getItemId() == MENU_PLAY_LONGEST_RESULTS
+                    || item.getItemId() == MENU_SHUFFLE_LONGEST_RESULTS) {
                 // FlipPipe: the twenty-five longest known durations,
                 // longest first, title tiebreak; live/unknown out.
                 streams = streams.stream()
@@ -640,7 +648,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                     NavigationHelper.enqueueNextOnPlayer(requireContext(),
                             new SinglePlayQueue(streams, 0));
                 } else if (item.getItemId() == MENU_SHUFFLE_RESULTS
-                        || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS) {
+                        || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS
+                        || item.getItemId() == MENU_SHUFFLE_LONGEST_RESULTS) {
                     KeyHelper.shufflePlayInBackground(requireContext(),
                             new SinglePlayQueue(streams, 0));
                 } else {

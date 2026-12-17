@@ -902,6 +902,7 @@
     <string name="search_enqueue_shortest">Enqueue 25 shortest</string>
     <string name="search_enqueue_next_shortest">Enqueue 25 shortest next</string>
     <string name="search_play_longest">Play 25 longest in background</string>
+    <string name="search_shuffle_longest">Shuffle 25 longest in background</string>
     <string name="kiosk_shuffle_background">Shuffle all in background</string>
     <string name="channel_shuffle_background">Shuffle channel in background</string>
     <string name="playlist_shuffle_background">Shuffle playlist in background</string>
