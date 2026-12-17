@@ -104,6 +104,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private static final int MENU_ENQUEUE_CHANNEL = 1002;
     private static final int MENU_SHUFFLE_CHANNEL = 1003;
     private static final int MENU_ENQUEUE_NEXT_CHANNEL = 1004;
+    private static final int MENU_PLAY_SHORTEST_CHANNEL = 1005;
 
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
@@ -177,6 +178,13 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                     R.string.channel_shuffle_background)
                             .setIcon(R.drawable.ic_shuffle)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: or play the channel's twenty-five
+                    // shortest streams, shortest first, for a quick
+                    // listen; live/unknown durations are left out.
+                    menu.add(0, MENU_PLAY_SHORTEST_CHANNEL, 4,
+                                    R.string.channel_play_shortest)
+                            .setIcon(R.drawable.ic_playlist_play)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
                     if (DEBUG) {
                         Log.d(TAG, "onCreateOptionsMenu() called with: "
@@ -211,6 +219,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                 serviceId, url);
                     } else if (itemId == MENU_SHUFFLE_CHANNEL) {
                         KeyHelper.shuffleChannelInBackground(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_PLAY_SHORTEST_CHANNEL) {
+                        KeyHelper.playChannelShortestInBackground(requireContext(),
                                 serviceId, url);
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());

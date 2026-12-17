@@ -40,6 +40,8 @@ import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.List;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
@@ -739,7 +741,7 @@ public final class KeyHelper {
     public static void playChannelInBackground(final Context context,
                                                final int serviceId,
                                                final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, false);
+        fetchChannelStreams(context, serviceId, url, false, false, false, false);
     }
 
     /**
@@ -776,7 +778,7 @@ public final class KeyHelper {
     public static void shuffleChannelInBackground(final Context context,
                                                   final int serviceId,
                                                   final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, true);
+        fetchChannelStreams(context, serviceId, url, false, false, true, false);
     }
 
     /**
@@ -791,7 +793,7 @@ public final class KeyHelper {
     public static void enqueueChannel(final Context context,
                                       final int serviceId,
                                       final String url) {
-        fetchChannelStreams(context, serviceId, url, true, false, false);
+        fetchChannelStreams(context, serviceId, url, true, false, false, false);
     }
 
     /**
@@ -806,7 +808,23 @@ public final class KeyHelper {
     public static void enqueueChannelNext(final Context context,
                                           final int serviceId,
                                           final String url) {
-        fetchChannelStreams(context, serviceId, url, false, true, false);
+        fetchChannelStreams(context, serviceId, url, false, true, false, false);
+    }
+
+    /**
+     * FlipPipe: play a channel's twenty-five shortest streams,
+     * shortest first, for a quick listen. Same fetch as
+     * {@link #playChannelInBackground}; live/unknown durations are
+     * left out.
+     *
+     * @param context   the context to play from
+     * @param serviceId the channel's service id
+     * @param url       the channel url
+     */
+    public static void playChannelShortestInBackground(final Context context,
+                                                       final int serviceId,
+                                                       final String url) {
+        fetchChannelStreams(context, serviceId, url, false, false, false, true);
     }
 
     private static void fetchChannelStreams(final Context context,
@@ -814,7 +832,8 @@ public final class KeyHelper {
                                             final String url,
                                             final boolean enqueue,
                                             final boolean enqueueNext,
-                                            final boolean shuffle) {
+                                            final boolean shuffle,
+                                            final boolean shortest) {
         final Context appContext = context.getApplicationContext();
         Toast.makeText(appContext, R.string.loading_channel, Toast.LENGTH_SHORT).show();
         ExtractorHelper.getChannelInfo(serviceId, url, false)
@@ -828,10 +847,24 @@ public final class KeyHelper {
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(tabInfo -> {
-                    final List<StreamInfoItem> streams = new ArrayList<>();
+                    List<StreamInfoItem> streams = new ArrayList<>();
                     for (final InfoItem related : tabInfo.getRelatedItems()) {
                         if (related instanceof StreamInfoItem) {
                             streams.add((StreamInfoItem) related);
+                        }
+                    }
+                    if (shortest) {
+                        // FlipPipe: the twenty-five shortest known
+                        // durations, shortest first, title tiebreak;
+                        // live/unknown out.
+                        streams.removeIf(stream -> stream.getDuration() <= 0);
+                        streams.sort(Comparator
+                                .comparingLong(StreamInfoItem::getDuration)
+                                .thenComparing(stream ->
+                                        stream.getName()
+                                                .toLowerCase(Locale.ROOT)));
+                        if (streams.size() > 25) {
+                            streams = new ArrayList<>(streams.subList(0, 25));
                         }
                     }
                     if (streams.isEmpty()) {
