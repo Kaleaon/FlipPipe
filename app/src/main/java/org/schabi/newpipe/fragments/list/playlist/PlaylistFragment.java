@@ -244,7 +244,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                 || itemId == R.id.menu_item_playlist_enqueue_shortest
                 || itemId == R.id.menu_item_playlist_enqueue_shortest_next
                 || itemId == R.id.menu_item_playlist_play_longest
-                || itemId == R.id.menu_item_playlist_shuffle_longest) {
+                || itemId == R.id.menu_item_playlist_shuffle_longest
+                || itemId == R.id.menu_item_playlist_enqueue_longest) {
             // FlipPipe: whole playlist from the menu, in list order;
             // enqueue appends instead of replacing the queue. Play
             // shortest takes the twenty-five shortest loaded known
@@ -254,7 +255,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
             // enqueue shortest next inserts it after the current
             // track. Play longest takes the twenty-five longest
             // loaded known durations, longest first; shuffle longest
-            // plays that same set shuffled.
+            // plays that same set shuffled; enqueue longest appends
+            // it to the current queue.
             if (currentInfo != null) {
                 final PlayQueue queue;
                 if (itemId == R.id.menu_item_playlist_play_shortest
@@ -262,7 +264,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                         || itemId == R.id.menu_item_playlist_enqueue_shortest
                         || itemId == R.id.menu_item_playlist_enqueue_shortest_next
                         || itemId == R.id.menu_item_playlist_play_longest
-                        || itemId == R.id.menu_item_playlist_shuffle_longest) {
+                        || itemId == R.id.menu_item_playlist_shuffle_longest
+                        || itemId == R.id.menu_item_playlist_enqueue_longest) {
                     final List<StreamInfoItem> shortest = new ArrayList<>();
                     for (final InfoItem i : infoListAdapter.getItemsList()) {
                         if (i instanceof StreamInfoItem
@@ -271,7 +274,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                         }
                     }
                     if (itemId == R.id.menu_item_playlist_play_longest
-                            || itemId == R.id.menu_item_playlist_shuffle_longest) {
+                            || itemId == R.id.menu_item_playlist_shuffle_longest
+                            || itemId == R.id.menu_item_playlist_enqueue_longest) {
                         shortest.sort(Comparator
                                 .comparingLong(StreamInfoItem::getDuration)
                                 .reversed()
@@ -292,7 +296,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                 }
                 if (queue.size() > 0) {
                     if (itemId == R.id.menu_item_playlist_enqueue_all
-                            || itemId == R.id.menu_item_playlist_enqueue_shortest) {
+                            || itemId == R.id.menu_item_playlist_enqueue_shortest
+                            || itemId == R.id.menu_item_playlist_enqueue_longest) {
                         NavigationHelper.enqueueOnPlayer(requireContext(), queue);
                     } else if (itemId == R.id.menu_item_playlist_enqueue_next
                             || itemId == R.id.menu_item_playlist_enqueue_shortest_next) {
