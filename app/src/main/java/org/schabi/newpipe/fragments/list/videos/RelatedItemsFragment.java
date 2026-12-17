@@ -110,12 +110,14 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 view -> playRelated(RelatedAction.SHUFFLE));
         headerBinding.playRelatedShortest.setOnClickListener(
                 view -> playRelated(RelatedAction.PLAY_SHORTEST));
+        headerBinding.shuffleRelatedShortest.setOnClickListener(
+                view -> playRelated(RelatedAction.SHUFFLE_SHORTEST));
 
         return headerBinding::getRoot;
     }
 
     private enum RelatedAction {
-        PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE, PLAY_SHORTEST
+        PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE, PLAY_SHORTEST, SHUFFLE_SHORTEST
     }
 
     private void playRelated(final RelatedAction action) {
@@ -126,7 +128,8 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 .filter(StreamInfoItem.class::isInstance)
                 .map(StreamInfoItem.class::cast)
                 .collect(Collectors.toList());
-        if (action == RelatedAction.PLAY_SHORTEST) {
+        if (action == RelatedAction.PLAY_SHORTEST
+                || action == RelatedAction.SHUFFLE_SHORTEST) {
             // FlipPipe: twenty-five shortest related streams with a
             // known duration, shortest first; live/unknown left out.
             streams = streams.stream()
@@ -150,6 +153,7 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                         new SinglePlayQueue(streams, 0));
                 break;
             case SHUFFLE:
+            case SHUFFLE_SHORTEST:
                 KeyHelper.shufflePlayInBackground(requireContext(),
                         new SinglePlayQueue(streams, 0));
                 break;
