@@ -875,6 +875,7 @@
     <string name="related_play_all_background">Play related in background</string>
     <string name="related_play_shortest">Play 25 shortest related in background</string>
     <string name="related_shuffle_shortest">Shuffle 25 shortest related in background</string>
+    <string name="related_enqueue_shortest">Enqueue 25 shortest related</string>
     <string name="channel_play_all_background">Play channel in background</string>
     <string name="feed_enqueue_all">Enqueue feed</string>
     <string name="search_enqueue_all">Enqueue results</string>
