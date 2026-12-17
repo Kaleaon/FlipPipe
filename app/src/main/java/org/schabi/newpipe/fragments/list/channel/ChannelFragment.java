@@ -106,6 +106,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private static final int MENU_ENQUEUE_NEXT_CHANNEL = 1004;
     private static final int MENU_PLAY_SHORTEST_CHANNEL = 1005;
     private static final int MENU_SHUFFLE_SHORTEST_CHANNEL = 1006;
+    private static final int MENU_ENQUEUE_SHORTEST_CHANNEL = 1007;
 
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
@@ -191,6 +192,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                     R.string.channel_shuffle_shortest)
                             .setIcon(R.drawable.ic_shuffle)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: or append that same shortest set to
+                    // the current queue instead of replacing it.
+                    menu.add(0, MENU_ENQUEUE_SHORTEST_CHANNEL, 6,
+                                    R.string.channel_enqueue_shortest)
+                            .setIcon(R.drawable.ic_playlist_add)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
                     if (DEBUG) {
                         Log.d(TAG, "onCreateOptionsMenu() called with: "
@@ -231,6 +238,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                 serviceId, url);
                     } else if (itemId == MENU_SHUFFLE_SHORTEST_CHANNEL) {
                         KeyHelper.shuffleChannelShortestInBackground(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_ENQUEUE_SHORTEST_CHANNEL) {
+                        KeyHelper.enqueueChannelShortest(requireContext(),
                                 serviceId, url);
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());
