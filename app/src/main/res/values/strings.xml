@@ -926,6 +926,7 @@
     <string name="playlist_shuffle_background">Shuffle playlist in background</string>
     <string name="playlist_play_shortest">Play 25 shortest in background</string>
     <string name="playlist_shuffle_shortest">Shuffle 25 shortest in background</string>
+    <string name="playlist_enqueue_shortest">Enqueue 25 shortest</string>
     <string name="history_shuffle_background">Shuffle history in background</string>
     <string name="history_play_top_played">Play top 25 most played in background</string>
     <string name="history_enqueue_top_played">Enqueue top 25 most played</string>
