@@ -47,6 +47,7 @@ import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
@@ -57,7 +58,9 @@ import org.schabi.newpipe.util.image.CoilHelper;
 import org.schabi.newpipe.util.text.TextEllipsizer;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -235,11 +238,33 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         if (itemId == R.id.menu_item_playlist_play_all_background
                 || itemId == R.id.menu_item_playlist_enqueue_all
                 || itemId == R.id.menu_item_playlist_enqueue_next
-                || itemId == R.id.menu_item_playlist_shuffle_background) {
+                || itemId == R.id.menu_item_playlist_shuffle_background
+                || itemId == R.id.menu_item_playlist_play_shortest) {
             // FlipPipe: whole playlist from the menu, in list order;
-            // enqueue appends instead of replacing the queue.
+            // enqueue appends instead of replacing the queue. Play
+            // shortest takes the twenty-five shortest loaded known
+            // durations, shortest first, live/unknown left out.
             if (currentInfo != null) {
-                final PlayQueue queue = getPlayQueue();
+                final PlayQueue queue;
+                if (itemId == R.id.menu_item_playlist_play_shortest) {
+                    final List<StreamInfoItem> shortest = new ArrayList<>();
+                    for (final InfoItem i : infoListAdapter.getItemsList()) {
+                        if (i instanceof StreamInfoItem
+                                && ((StreamInfoItem) i).getDuration() > 0) {
+                            shortest.add((StreamInfoItem) i);
+                        }
+                    }
+                    shortest.sort(Comparator
+                            .comparingLong(StreamInfoItem::getDuration)
+                            .thenComparing(stream -> stream.getName()
+                                    .toLowerCase(Locale.ROOT)));
+                    queue = new SinglePlayQueue(
+                            shortest.size() > 25
+                                    ? new ArrayList<>(shortest.subList(0, 25))
+                                    : shortest, 0);
+                } else {
+                    queue = getPlayQueue();
+                }
                 if (queue.size() > 0) {
                     if (itemId == R.id.menu_item_playlist_enqueue_all) {
                         NavigationHelper.enqueueOnPlayer(requireContext(), queue);
