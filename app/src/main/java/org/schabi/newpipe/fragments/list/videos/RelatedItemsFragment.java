@@ -29,7 +29,10 @@ import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -105,22 +108,35 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 view -> playRelated(RelatedAction.ENQUEUE_NEXT));
         headerBinding.shuffleRelated.setOnClickListener(
                 view -> playRelated(RelatedAction.SHUFFLE));
+        headerBinding.playRelatedShortest.setOnClickListener(
+                view -> playRelated(RelatedAction.PLAY_SHORTEST));
 
         return headerBinding::getRoot;
     }
 
     private enum RelatedAction {
-        PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE
+        PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE, PLAY_SHORTEST
     }
 
     private void playRelated(final RelatedAction action) {
         if (infoListAdapter == null) {
             return;
         }
-        final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+        List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                 .filter(StreamInfoItem.class::isInstance)
                 .map(StreamInfoItem.class::cast)
                 .collect(Collectors.toList());
+        if (action == RelatedAction.PLAY_SHORTEST) {
+            // FlipPipe: twenty-five shortest related streams with a
+            // known duration, shortest first; live/unknown left out.
+            streams = streams.stream()
+                    .filter(stream -> stream.getDuration() > 0)
+                    .sorted(Comparator.comparingLong(StreamInfoItem::getDuration)
+                            .thenComparing(stream -> stream.getName()
+                                    .toLowerCase(Locale.ROOT)))
+                    .limit(25)
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
         if (streams.isEmpty()) {
             return;
         }
