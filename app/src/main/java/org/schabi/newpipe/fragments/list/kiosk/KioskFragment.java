@@ -58,6 +58,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     private static final int MENU_SHUFFLE_SHORTEST = 1005;
     private static final int MENU_ENQUEUE_SHORTEST = 1006;
     private static final int MENU_ENQUEUE_NEXT_SHORTEST = 1007;
+    private static final int MENU_PLAY_LONGEST = 1008;
 
     @State
     String kioskId = "";
@@ -186,6 +187,13 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                         R.string.kiosk_enqueue_next_shortest)
                 .setIcon(R.drawable.ic_playlist_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or play the twenty-five longest streams,
+        // longest first, for settling in; live/unknown
+        // durations are left out.
+        menu.add(0, MENU_PLAY_LONGEST, 8,
+                        R.string.kiosk_play_longest)
+                .setIcon(R.drawable.ic_playlist_play)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
     }
 
     @Override
@@ -197,7 +205,8 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                 || item.getItemId() == MENU_PLAY_SHORTEST
                 || item.getItemId() == MENU_SHUFFLE_SHORTEST
                 || item.getItemId() == MENU_ENQUEUE_SHORTEST
-                || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST) {
+                || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST
+                || item.getItemId() == MENU_PLAY_LONGEST) {
             List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
                     .map(StreamInfoItem.class::cast)
@@ -212,6 +221,19 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                         .filter(stream -> stream.getDuration() > 0)
                         .sorted(Comparator
                                 .comparingLong(StreamInfoItem::getDuration)
+                                .thenComparing(stream ->
+                                        stream.getName()
+                                                .toLowerCase(Locale.ROOT)))
+                        .limit(25)
+                        .collect(Collectors.toList());
+            } else if (item.getItemId() == MENU_PLAY_LONGEST) {
+                // FlipPipe: the twenty-five longest known durations,
+                // longest first, title tiebreak; live/unknown out.
+                streams = streams.stream()
+                        .filter(stream -> stream.getDuration() > 0)
+                        .sorted(Comparator
+                                .comparingLong(StreamInfoItem::getDuration)
+                                .reversed()
                                 .thenComparing(stream ->
                                         stream.getName()
                                                 .toLowerCase(Locale.ROOT)))
