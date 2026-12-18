@@ -425,10 +425,32 @@ class UpdateActivity : AppCompatActivity() {
                     }
 
                     else -> {
-                        statusView.text = getString(
-                            R.string.update_download_failed,
-                            failure ?: "unknown error"
-                        )
+                        // FlipPipe: a failed download that kept its
+                        // partial file resumes on retry; say how
+                        // much is already here and how much is
+                        // left, like the cancelled case, instead of
+                        // leaving the retry cost a guess. A corrupt
+                        // download deletes its partial, so it falls
+                        // back to the plain failure message.
+                        val target = apkFile(versionName)
+                        val partial = File(target.parentFile, target.name + ".part")
+                        val kept = if (partial.isFile) partial.length() else 0L
+                        statusView.text = if (kept > 0 && apkSize > 0 &&
+                            kept < apkSize
+                        ) {
+                            getString(
+                                R.string.update_download_failed_resume,
+                                failure ?: "unknown error",
+                                formatSize(kept),
+                                (kept * 100 / apkSize).toInt(),
+                                formatSize(apkSize - kept)
+                            )
+                        } else {
+                            getString(
+                                R.string.update_download_failed,
+                                failure ?: "unknown error"
+                            )
+                        }
                         showPrimary(getString(R.string.update_retry)) { download() }
                     }
                 }
