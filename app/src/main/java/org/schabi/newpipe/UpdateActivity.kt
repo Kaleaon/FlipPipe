@@ -227,6 +227,15 @@ class UpdateActivity : AppCompatActivity() {
     private fun fetchLatestRelease(): JsonObject {
         val connection = openConnection(RELEASES_API_URL)
         try {
+            // FlipPipe: a non-200 answer (rate limit, server
+            // error) still carries a JSON body, and parsing it as
+            // a release misreported the failure as "no APK in
+            // latest release"; name the HTTP status instead so
+            // retrying later reads as the right move.
+            val responseCode = connection.responseCode
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                throw IOException("GitHub answered HTTP $responseCode")
+            }
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             return JsonParser.`object`().from(body)
         } finally {
@@ -239,7 +248,11 @@ class UpdateActivity : AppCompatActivity() {
         val asset = release.getArray("assets")
             ?.filterIsInstance<JsonObject>()
             ?.firstOrNull { it.getString("name")?.endsWith(".apk") == true }
-        if (versionName == null || asset == null) {
+        // FlipPipe: an APK asset without a download URL would
+        // leave the Download button doing nothing at all when
+        // pressed; treat it like a missing APK and offer retry.
+        val downloadUrl = asset?.getString("browser_download_url")
+        if (versionName == null || asset == null || downloadUrl.isNullOrBlank()) {
             statusView.text = getString(R.string.update_check_failed, "no APK in latest release")
             showPrimary(getString(R.string.update_retry)) { checkForUpdate() }
             return
@@ -248,7 +261,7 @@ class UpdateActivity : AppCompatActivity() {
         latestVersionName = versionName
         latestVersionCode = (parts.getOrElse(0) { 0 } * 10000) +
             (parts.getOrElse(1) { 0 } * 100) + parts.getOrElse(2) { 0 }
-        apkUrl = asset.getString("browser_download_url")
+        apkUrl = downloadUrl
         apkSize = asset.getLong("size", -1L)
         apkSha256 = asset.getString("digest")
             ?.removePrefix("sha256:")
