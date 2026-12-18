@@ -853,15 +853,12 @@ class UpdateActivity : AppCompatActivity() {
             calendar.set(Calendar.MILLISECOND, 0)
             return calendar.timeInMillis
         }
-        val days = ((startOfDay(Date()) - startOfDay(releaseDate)) /
-            (24L * 60L * 60L * 1000L)).toInt()
+        val elapsed = startOfDay(Date()) - startOfDay(releaseDate)
+        val days = (elapsed / (24L * 60L * 60L * 1000L)).toInt()
         return when {
             days < 0 -> null
-
             days == 0 -> getString(R.string.update_released_today)
-
             days == 1 -> getString(R.string.update_released_yesterday)
-
             else -> getString(R.string.update_released_days_ago, days)
         }
     }
