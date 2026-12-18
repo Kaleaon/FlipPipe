@@ -261,6 +261,20 @@ class UpdateActivity : AppCompatActivity() {
         } else {
             ""
         }
+        // FlipPipe: version codes step by one per release, so the
+        // gap says how far behind this install is; a phone that
+        // has not updated in weeks sees that at a glance instead
+        // of comparing version numbers by eye.
+        val releasesBehind = latestVersionCode - BuildConfig.VERSION_CODE
+        val behindSuffix = when {
+            releasesBehind == 1 ->
+                " " + getString(R.string.update_one_release_newer)
+
+            releasesBehind > 1 ->
+                " " + getString(R.string.update_releases_newer, releasesBehind)
+
+            else -> ""
+        }
         if (latestVersionCode <= BuildConfig.VERSION_CODE) {
             // FlipPipe: name the latest version the check actually
             // found, and offer Check again here; before, this state
@@ -294,7 +308,7 @@ class UpdateActivity : AppCompatActivity() {
             statusView.text = getString(
                 R.string.update_ready_to_install,
                 versionName
-            ) + releasedSuffix
+            ) + releasedSuffix + behindSuffix
             showPrimary(getString(R.string.update_install, versionName)) { install() }
         } else {
             // FlipPipe: a kept partial download resumes instead of
@@ -318,7 +332,7 @@ class UpdateActivity : AppCompatActivity() {
                     versionName,
                     formatSize(apkSize)
                 )
-            } + releasedSuffix
+            } + releasedSuffix + behindSuffix
             // FlipPipe: warn before an ~18 MB download on a metered
             // connection (mobile data), naming what is still left
             // to fetch; on Wi-Fi nothing extra is shown. The choice
