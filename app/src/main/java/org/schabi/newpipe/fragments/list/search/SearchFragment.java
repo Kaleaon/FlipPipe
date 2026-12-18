@@ -1368,6 +1368,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public void handleResult(@NonNull final SearchInfo result) {
+        // FlipPipe: record the outcome, not just the submit, so the
+        // MCP event log can tell "searched, got nothing" apart from
+        // "query never submitted" when Joe reads it back.
+        McpControl.log("search", "results " + result.getRelatedItems().size()
+                + " for \"" + searchString + "\""
+                + (result.getErrors().isEmpty() ? ""
+                        : ", errors " + result.getErrors().size()
+                                + " first " + result.getErrors().get(0)
+                                        .getClass().getSimpleName()));
         final List<Throwable> exceptions = result.getErrors();
         if (!exceptions.isEmpty()
                 && !(exceptions.size() == 1
@@ -1450,6 +1459,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public void handleNextItems(final ListExtractor.InfoItemsPage<?> result) {
+        McpControl.log("search", "more results " + result.getItems().size()
+                + (result.getErrors().isEmpty() ? ""
+                        : ", errors " + result.getErrors().size()));
         showListFooter(false);
         infoListAdapter.addInfoItemList(result.getItems());
 

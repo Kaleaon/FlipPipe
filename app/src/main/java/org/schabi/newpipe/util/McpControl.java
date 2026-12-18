@@ -11,8 +11,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.schabi.newpipe.BuildConfig;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -354,12 +355,11 @@ public final class McpControl {
 
     private static void handleClient(final Socket client) {
         try (Socket socket = client;
-             BufferedReader reader = new BufferedReader(
-                     new InputStreamReader(socket.getInputStream(),
-                             StandardCharsets.UTF_8));
+             BufferedInputStream in = new BufferedInputStream(
+                     socket.getInputStream());
              OutputStream out = socket.getOutputStream()) {
             socket.setSoTimeout(10_000);
-            final String requestLine = reader.readLine();
+            final String requestLine = readLine(in);
             if (requestLine == null) {
                 return;
             }
@@ -368,29 +368,41 @@ public final class McpControl {
             final String path = parts.length > 1 ? parts[1] : "/";
             int contentLength = 0;
             String code = "";
-            String line = reader.readLine();
+            String line = readLine(in);
             while (line != null && !line.isEmpty()) {
                 final String lower = line.toLowerCase(Locale.US);
                 if (lower.startsWith("content-length:")) {
-                    contentLength = Integer.parseInt(
-                            line.substring("content-length:".length()).trim());
+                    try {
+                        contentLength = Integer.parseInt(line
+                                .substring("content-length:".length()).trim());
+                    } catch (final NumberFormatException e) {
+                        respond(out, 400, "{\"error\":\"bad content-length\"}");
+                        return;
+                    }
                 } else if (lower.startsWith("x-pairing-code:")) {
                     code = line.substring("x-pairing-code:".length()).trim();
                 }
-                line = reader.readLine();
+                line = readLine(in);
             }
             if (contentLength < 0 || contentLength > MAX_BODY_CHARS) {
                 respond(out, 413, "{\"error\":\"request too large\"}");
                 return;
             }
-            final StringBuilder body = new StringBuilder();
-            for (int i = 0; i < contentLength; i++) {
-                final int ch = reader.read();
-                if (ch < 0) {
+            // Content-Length counts bytes, not chars: read exactly
+            // that many bytes and decode UTF-8, so a search query
+            // with non-ASCII text does not hang waiting for chars
+            // that will never arrive.
+            final byte[] bodyBytes = new byte[contentLength];
+            int read = 0;
+            while (read < contentLength) {
+                final int n = in.read(bodyBytes, read, contentLength - read);
+                if (n < 0) {
                     break;
                 }
-                body.append((char) ch);
+                read += n;
             }
+            final String body = new String(bodyBytes, 0, read,
+                    StandardCharsets.UTF_8);
             if (!codeAccepted(code)) {
                 respond(out, 403, "{\"error\":\"pairing code required\"}");
                 return;
@@ -400,7 +412,7 @@ public final class McpControl {
             } else if ("GET".equals(method) && path.startsWith("/events")) {
                 respond(out, 200, eventsJson());
             } else if ("POST".equals(method) && path.startsWith("/command")) {
-                final JSONObject request = new JSONObject(body.toString());
+                final JSONObject request = new JSONObject(body);
                 final String action = request.optString("action", "");
                 final String query = request.optString("query", "");
                 respond(out, 200, runCommand(action, query));
@@ -420,18 +432,32 @@ public final class McpControl {
             return "{\"error\":\"FlipPipe main screen is not open\"}";
         }
         final String[] result = {"queued"};
+        final boolean[] done = {false};
         final Object lock = new Object();
         new Handler(Looper.getMainLooper()).post(() -> {
+            final String outcome = handler.onMcpCommand(action, query);
             synchronized (lock) {
-                result[0] = handler.onMcpCommand(action, query);
+                result[0] = outcome;
+                done[0] = true;
                 lock.notifyAll();
             }
         });
         synchronized (lock) {
-            try {
-                lock.wait(5000);
-            } catch (final InterruptedException ignored) {
-                Thread.currentThread().interrupt();
+            // The handler may finish before this wait starts; only
+            // wait while it genuinely has not run yet, so a fast
+            // command does not stall the full timeout.
+            final long deadline = System.currentTimeMillis() + 5000;
+            while (!done[0]) {
+                final long remaining = deadline - System.currentTimeMillis();
+                if (remaining <= 0) {
+                    break;
+                }
+                try {
+                    lock.wait(remaining);
+                } catch (final InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
         }
         try {
@@ -467,10 +493,43 @@ public final class McpControl {
         return new JSONObject().put("events", array).toString();
     }
 
+    private static String readLine(final InputStream in) throws Exception {
+        final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        int ch = in.read();
+        if (ch < 0) {
+            return null;
+        }
+        while (ch >= 0 && ch != '\n') {
+            if (ch != '\r') {
+                buffer.write(ch);
+            }
+            ch = in.read();
+        }
+        return buffer.toString(StandardCharsets.UTF_8.name());
+    }
+
     private static void respond(final OutputStream out, final int status,
                                 final String json) throws Exception {
         final byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-        final String head = "HTTP/1.1 " + status + " OK\r\n"
+        final String reason;
+        switch (status) {
+            case 400:
+                reason = "Bad Request";
+                break;
+            case 403:
+                reason = "Forbidden";
+                break;
+            case 404:
+                reason = "Not Found";
+                break;
+            case 413:
+                reason = "Payload Too Large";
+                break;
+            default:
+                reason = "OK";
+                break;
+        }
+        final String head = "HTTP/1.1 " + status + " " + reason + "\r\n"
                 + "Content-Type: application/json\r\n"
                 + "Content-Length: " + bytes.length + "\r\n"
                 + "Connection: close\r\n\r\n";
