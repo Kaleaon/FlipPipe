@@ -274,8 +274,11 @@ class UpdateActivity : AppCompatActivity() {
         // the progress/cancel controls with it.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         statusView.text = getString(
-            R.string.update_downloading, versionName, 0,
-            formatSize(0), formatSize(apkSize)
+            R.string.update_downloading,
+            versionName,
+            0,
+            formatSize(0),
+            formatSize(apkSize)
         )
         progressBar.progress = 0
         progressBar.visibility = View.VISIBLE
