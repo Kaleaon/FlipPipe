@@ -727,6 +727,7 @@
     <string name="update_cancel_download">Cancel download</string>
     <string name="update_download_cancelled">Download cancelled. The part already downloaded is kept, so downloading again picks up where it left off.</string>
     <string name="update_download_failed">Update failed: %s</string>
+    <string name="update_not_enough_space">Not enough free space for the update: it needs %1$s more, but only %2$s is free. Delete some files or downloads, then try again.</string>
     <string name="update_check_failed">Could not check for updates: %s</string>
     <string name="update_ready_to_install">Version %s is downloaded and verified.</string>
     <string name="update_install">Install %s</string>

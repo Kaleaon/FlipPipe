@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.StatFs
 import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
@@ -267,6 +268,36 @@ class UpdateActivity : AppCompatActivity() {
     private fun download() {
         val url = apkUrl ?: return
         val versionName = latestVersionName ?: return
+        // FlipPipe: check free space before starting, so a nearly
+        // full phone gets a clear message up front instead of a
+        // download that dies part-way. A kept partial download
+        // already holds part of the file, so only the rest needs
+        // room.
+        if (apkSize > 0) {
+            val target = apkFile(versionName)
+            val partial = File(target.parentFile, target.name + ".part")
+            val alreadyHave = if (partial.isFile) {
+                minOf(partial.length(), apkSize)
+            } else {
+                0L
+            }
+            val needed = apkSize - alreadyHave
+            val free = try {
+                target.parentFile?.mkdirs()
+                StatFs(target.parentFile?.path).availableBytes
+            } catch (e: Exception) {
+                -1L
+            }
+            if (free in 0 until needed) {
+                statusView.text = getString(
+                    R.string.update_not_enough_space,
+                    formatSize(needed),
+                    formatSize(free)
+                )
+                showPrimary(getString(R.string.update_retry)) { download() }
+                return
+            }
+        }
         cancelRequested = false
         downloading = true
         // FlipPipe: keep the screen awake for the download; a flip
