@@ -156,6 +156,12 @@
     <string name="settings_category_history_title">History and cache</string>
     <string name="settings_category_appearance_title">Appearance</string>
     <string name="settings_category_debug_title">Debug</string>
+    <string name="settings_category_mcp_title">MCP controls</string>
+    <string name="mcp_controls_enabled_title">Allow MCP control</string>
+    <string name="mcp_controls_enabled_summary">Lets Pyn check FlipPipe and drive search/playback on this phone. Off means nothing listens. Only FlipPipe itself can be controlled, and every request needs the pairing code shown below.</string>
+    <string name="mcp_controls_status_title">Status</string>
+    <string name="mcp_controls_events_title">Recent events</string>
+    <string name="mcp_controls_clear_title">Clear event log</string>
     <string name="settings_category_updates_title">Updates</string>
     <string name="settings_category_player_notification_title">Player notification</string>
     <string name="settings_category_player_notification_summary">Configure current playing stream notification</string>

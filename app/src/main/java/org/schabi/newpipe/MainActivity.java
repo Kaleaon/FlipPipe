@@ -89,6 +89,7 @@ import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.Localization;
+import org.schabi.newpipe.util.McpControl;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PeertubeHelper;
 import org.schabi.newpipe.util.PermissionHelper;
@@ -106,7 +107,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity
+        implements McpControl.CommandHandler {
     private static final String TAG = "MainActivity";
     @SuppressWarnings("ConstantConditions")
     public static final boolean DEBUG = !BuildConfig.BUILD_TYPE.equals("release");
@@ -534,6 +536,15 @@ public class MainActivity extends AppCompatActivity {
         Localization.initPrettyTime(Localization.resolvePrettyTime());
         super.onResume();
 
+        // FlipPipe: MCP controls drive this activity only, and only
+        // while Joe has the toggle on in settings.
+        McpControl.init(this);
+        McpControl.setCommandHandler(this);
+        final Fragment currentFragment = getSupportFragmentManager()
+                .findFragmentById(R.id.fragment_holder);
+        McpControl.setCurrentScreen(currentFragment == null
+                ? "none" : currentFragment.getClass().getSimpleName());
+
         // Close drawer on return, and don't show animation,
         // so it looks like the drawer isn't open when the user returns to MainActivity
         mainBinding.getRoot().closeDrawer(GravityCompat.START, false);
@@ -573,6 +584,47 @@ public class MainActivity extends AppCompatActivity {
                 getString(R.string.enable_watch_history_key), true);
         drawerLayoutBinding.navigation.getMenu().findItem(ITEM_ID_HISTORY)
                 .setVisible(isHistoryEnabled);
+    }
+
+    @Override
+    protected void onPause() {
+        McpControl.setCommandHandler(null);
+        super.onPause();
+    }
+
+    /**
+     * FlipPipe MCP remote actions. Deliberately FlipPipe-internal
+     * only: open search, run a search, Back, play/pause. Runs on
+     * the main thread; McpControl only calls this while Joe has
+     * the settings toggle on and the pairing code matched.
+     *
+     * @param action the requested action
+     * @param query  search text for the search action
+     * @return short result for the caller
+     */
+    @Override
+    public String onMcpCommand(final String action, final String query) {
+        switch (action) {
+            case "open_search":
+                NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                        ServiceHelper.getSelectedServiceId(this), "");
+                return "search opened";
+            case "search":
+                NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                        ServiceHelper.getSelectedServiceId(this), query);
+                return "searching \"" + query + "\"";
+            case "back":
+                onBackPressed();
+                return "back pressed";
+            case "play_pause":
+                final boolean handled = KeyHelper.dispatchTransportKey(this,
+                        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                        new KeyEvent(KeyEvent.ACTION_DOWN,
+                                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+                return handled ? "play/pause toggled" : "no player open";
+            default:
+                return "unknown action: " + action;
+        }
     }
 
     @Override

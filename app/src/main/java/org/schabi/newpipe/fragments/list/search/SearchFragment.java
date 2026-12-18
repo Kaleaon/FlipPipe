@@ -81,6 +81,7 @@ import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.McpControl;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 
@@ -270,6 +271,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
         showSearchOnStart();
         initSearchListeners();
+        McpControl.setCurrentScreen("SearchFragment");
+        McpControl.log("search", "opened, query=\""
+                + String.valueOf(searchString) + "\"");
     }
 
     private void updateService() {
@@ -293,6 +297,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     public void onPause() {
         super.onPause();
+        McpControl.log("search", "paused, query=\""
+                + String.valueOf(searchString) + "\"");
 
         wasSearchFocused = searchEditText.hasFocus();
 
@@ -560,6 +566,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             Log.w(TAG, "onCreateOptionsMenu() called with null service");
             updateService();
         }
+        if (service == null) {
+            // FlipPipe: a null service here used to crash the search
+            // screen outright, which looks like a flash back to the
+            // previous page after the crash restart. Skip the filter
+            // menu instead and record it for MCP diagnostics.
+            McpControl.log("error", "search menu with null service");
+            return;
+        }
 
         for (final String filter : service.getSearchQHFactory().getAvailableContentFilter()) {
             if (filter.equals(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS)) {
@@ -733,7 +747,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 Log.d(TAG, "onClick() called with: v = [" + v + "]");
             }
             if (isSearchEditBlank()) {
-                NavigationHelper.gotoMainFragment(getFM());
+                // FlipPipe: upstream closes search here. On the
+                // keypad, Center on the clear button is easily a
+                // mistaken submit press, and jumping to the main
+                // page reads as "flash, back to the previous page".
+                // Stay in search and put focus back in the field;
+                // Back is the way out.
+                McpControl.log("search", "clear pressed on blank field, staying");
+                showKeyboardSearch();
                 return;
             }
 
@@ -1018,14 +1039,23 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public boolean onBackPressed() {
-        if (suggestionsPanelVisible
-                && !infoListAdapter.getItemsList().isEmpty()
-                && !isLoading.get()) {
+        if (suggestionsPanelVisible) {
+            // FlipPipe: upstream only swallowed Back once results
+            // existed, so during typing one Back press (the Schok's
+            // right softkey, easily hit meaning delete or dismiss
+            // the keyboard) popped the whole search screen back to
+            // the previous page. First Back now just dismisses the
+            // suggestions/keyboard and stays in search; a second
+            // Back leaves, as expected.
             hideSuggestionsPanel();
             hideKeyboardSearch();
-            searchEditText.setText(lastSearchedString);
+            if (!infoListAdapter.getItemsList().isEmpty() && !isLoading.get()) {
+                searchEditText.setText(lastSearchedString);
+            }
+            McpControl.log("search", "back dismissed suggestions, staying");
             return true;
         }
+        McpControl.log("search", "back leaving search");
         return false;
     }
 
@@ -1173,6 +1203,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 ));
 
         // load search results
+        McpControl.log("search", "submitted \"" + theSearchString + "\"");
         suggestionPublisher.onNext(theSearchString);
         startLoading(false);
     }
@@ -1229,6 +1260,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     private void onItemError(final Throwable exception) {
+        McpControl.log("error", "search failed: "
+                + exception.getClass().getSimpleName()
+                + ": " + String.valueOf(exception.getMessage()));
         if (exception instanceof SearchExtractor.NothingFoundException) {
             infoListAdapter.clearStreamItemList();
             showEmptyState();

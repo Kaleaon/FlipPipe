@@ -1,0 +1,428 @@
+package org.schabi.newpipe.util;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.preference.PreferenceManager;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.schabi.newpipe.BuildConfig;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
+import java.util.Date;
+import java.util.Enumeration;
+import java.util.Locale;
+import java.util.Random;
+
+/*
+ * McpControl.java is part of FlipPipe, a fork of NewPipe.
+ *
+ * FlipPipe is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
+ * FlipPipe MCP controls (Joe's Dec 18, 2026 request): an opt-in
+ * diagnostics and remote-control bridge so Pyn can check what the
+ * app is doing on Joe's phone instead of guessing.
+ *
+ * Safety shape, deliberately narrow:
+ * - Off by default. Nothing runs until Joe turns it on in
+ *   Settings -> MCP controls, and the settings screen always shows
+ *   whether it is on, the address, and the pairing code.
+ * - The event log records app-internal state only (screen changes,
+ *   search lifecycle, key handling in search, errors, crashes).
+ *   No credentials, no session data, no message content.
+ * - The local HTTP server only listens while the toggle is on,
+ *   requires the pairing code shown on Joe's screen for every
+ *   request, and only accepts FlipPipe-internal actions
+ *   (open search, run a search, Back, play/pause). It cannot
+ *   control the device outside FlipPipe.
+ */
+public final class McpControl {
+    public static final String PREF_ENABLED = "mcp_controls_enabled";
+    public static final int PORT = 18784;
+    private static final String PREF_EVENTS = "mcp_control_events";
+    private static final int MAX_EVENTS = 200;
+    private static final ArrayDeque<String> EVENTS = new ArrayDeque<>();
+
+    private static Context appContext;
+    private static CommandHandler commandHandler;
+    private static ServerSocket serverSocket;
+    private static Thread serverThread;
+    private static String pairingCode = "";
+    private static String currentScreen = "unknown";
+    private static String lastError = "";
+
+    private McpControl() {
+    }
+
+    /**
+     * Receives remote actions on the main thread. Implemented by
+     * MainActivity, the only surface commands may drive.
+     */
+    public interface CommandHandler {
+        /**
+         * Runs one command.
+         *
+         * @param action open_search, search, back or play_pause
+         * @param query  search text for the search action, else empty
+         * @return short human-readable result
+         */
+        String onMcpCommand(String action, String query);
+    }
+
+    /**
+     * Wires the bridge up. Safe to call repeatedly.
+     *
+     * @param context any context; the application context is kept
+     */
+    public static synchronized void init(final Context context) {
+        if (appContext == null) {
+            appContext = context.getApplicationContext();
+            loadEvents();
+            installCrashRecorder();
+        }
+        if (isEnabled()) {
+            startServer();
+        }
+    }
+
+    /**
+     * @return true when Joe has turned MCP controls on in settings
+     */
+    public static boolean isEnabled() {
+        return appContext != null && PreferenceManager
+                .getDefaultSharedPreferences(appContext)
+                .getBoolean(PREF_ENABLED, false);
+    }
+
+    /**
+     * Turns the bridge on or off, starting or stopping the server.
+     * A fresh pairing code is minted on every enable, so an old
+     * code stops working as soon as the toggle cycles.
+     *
+     * @param enabled the new toggle state
+     */
+    public static synchronized void setEnabled(final boolean enabled) {
+        if (appContext == null) {
+            return;
+        }
+        PreferenceManager.getDefaultSharedPreferences(appContext)
+                .edit().putBoolean(PREF_ENABLED, enabled).apply();
+        if (enabled) {
+            pairingCode = String.format(Locale.US, "%06d",
+                    new Random().nextInt(1000000));
+            startServer();
+            log("mcp", "controls enabled, pairing code issued");
+        } else {
+            stopServer();
+            pairingCode = "";
+            log("mcp", "controls disabled");
+        }
+    }
+
+    /**
+     * @return the current pairing code, empty while disabled
+     */
+    public static String getPairingCode() {
+        return pairingCode;
+    }
+
+    /**
+     * Registers the activity that executes remote actions.
+     *
+     * @param handler the handler, or null when it goes away
+     */
+    public static synchronized void setCommandHandler(final CommandHandler handler) {
+        commandHandler = handler;
+    }
+
+    /**
+     * Records the visible screen for status readouts.
+     *
+     * @param screen short screen name, e.g. the fragment class
+     */
+    public static void setCurrentScreen(final String screen) {
+        if (!screen.equals(currentScreen)) {
+            currentScreen = screen;
+            log("screen", screen);
+        }
+    }
+
+    /**
+     * Records one diagnostics event. Kept in memory and persisted
+     * (capped) so the log survives the crash-restart cycle it is
+     * meant to diagnose.
+     *
+     * @param area short area tag, e.g. search, screen, crash
+     * @param detail what happened, no user content beyond queries
+     *               Joe himself typed into FlipPipe search
+     */
+    public static synchronized void log(final String area, final String detail) {
+        final String stamp = new SimpleDateFormat("HH:mm:ss", Locale.US)
+                .format(new Date());
+        EVENTS.addLast(stamp + " " + area + ": " + detail);
+        while (EVENTS.size() > MAX_EVENTS) {
+            EVENTS.removeFirst();
+        }
+        if ("error".equals(area) || "crash".equals(area)) {
+            lastError = stamp + " " + detail;
+        }
+        persistEvents();
+    }
+
+    /**
+     * @return the recorded events, oldest first, one per line
+     */
+    public static synchronized String eventsText() {
+        return String.join("\n", EVENTS);
+    }
+
+    /**
+     * Clears the recorded events.
+     */
+    public static synchronized void clearEvents() {
+        EVENTS.clear();
+        lastError = "";
+        persistEvents();
+    }
+
+    /**
+     * @return one-line status for the settings screen
+     */
+    public static String statusLine() {
+        if (!isEnabled()) {
+            return "Off. FlipPipe records diagnostics locally; "
+                    + "nothing listens and nothing is sent anywhere.";
+        }
+        return "On. Address http://" + localAddress() + ":" + PORT
+                + "  Pairing code " + pairingCode
+                + "  Screen " + currentScreen
+                + "  Version " + BuildConfig.VERSION_NAME;
+    }
+
+    private static void loadEvents() {
+        final String saved = PreferenceManager
+                .getDefaultSharedPreferences(appContext)
+                .getString(PREF_EVENTS, "");
+        if (saved != null && !saved.isEmpty()) {
+            for (final String line : saved.split("\n")) {
+                EVENTS.addLast(line);
+            }
+        }
+    }
+
+    private static void persistEvents() {
+        if (appContext == null) {
+            return;
+        }
+        final SharedPreferences prefs = PreferenceManager
+                .getDefaultSharedPreferences(appContext);
+        prefs.edit().putString(PREF_EVENTS, String.join("\n", EVENTS)).apply();
+    }
+
+    private static void installCrashRecorder() {
+        final Thread.UncaughtExceptionHandler previous =
+                Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            log("crash", error.getClass().getSimpleName()
+                    + ": " + String.valueOf(error.getMessage()));
+            if (previous != null) {
+                previous.uncaughtException(thread, error);
+            }
+        });
+    }
+
+    private static String localAddress() {
+        try {
+            final Enumeration<NetworkInterface> interfaces =
+                    NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                final Enumeration<InetAddress> addresses =
+                        interfaces.nextElement().getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    final InetAddress address = addresses.nextElement();
+                    if (address instanceof Inet4Address
+                            && !address.isLoopbackAddress()) {
+                        return address.getHostAddress();
+                    }
+                }
+            }
+        } catch (final Exception ignored) {
+            // fall through to the placeholder below
+        }
+        return "<phone-ip>";
+    }
+
+    private static synchronized void startServer() {
+        if (serverThread != null && serverThread.isAlive()) {
+            return;
+        }
+        if (pairingCode.isEmpty()) {
+            pairingCode = String.format(Locale.US, "%06d",
+                    new Random().nextInt(1000000));
+        }
+        serverThread = new Thread(() -> {
+            try {
+                serverSocket = new ServerSocket(PORT);
+                while (!serverSocket.isClosed()) {
+                    final Socket client = serverSocket.accept();
+                    new Thread(() -> handleClient(client)).start();
+                }
+            } catch (final Exception e) {
+                log("mcp", "server stopped: " + e.getMessage());
+            }
+        }, "flippipe-mcp");
+        serverThread.setDaemon(true);
+        serverThread.start();
+    }
+
+    private static synchronized void stopServer() {
+        try {
+            if (serverSocket != null) {
+                serverSocket.close();
+            }
+        } catch (final Exception ignored) {
+            // already closed
+        }
+        serverSocket = null;
+        serverThread = null;
+    }
+
+    private static void handleClient(final Socket client) {
+        try (Socket socket = client;
+             BufferedReader reader = new BufferedReader(
+                     new InputStreamReader(socket.getInputStream(),
+                             StandardCharsets.UTF_8));
+             OutputStream out = socket.getOutputStream()) {
+            final String requestLine = reader.readLine();
+            if (requestLine == null) {
+                return;
+            }
+            final String[] parts = requestLine.split(" ");
+            final String method = parts.length > 0 ? parts[0] : "";
+            final String path = parts.length > 1 ? parts[1] : "/";
+            int contentLength = 0;
+            String code = "";
+            String line = reader.readLine();
+            while (line != null && !line.isEmpty()) {
+                final String lower = line.toLowerCase(Locale.US);
+                if (lower.startsWith("content-length:")) {
+                    contentLength = Integer.parseInt(
+                            line.substring("content-length:".length()).trim());
+                } else if (lower.startsWith("x-pairing-code:")) {
+                    code = line.substring("x-pairing-code:".length()).trim();
+                }
+                line = reader.readLine();
+            }
+            final StringBuilder body = new StringBuilder();
+            for (int i = 0; i < contentLength; i++) {
+                final int ch = reader.read();
+                if (ch < 0) {
+                    break;
+                }
+                body.append((char) ch);
+            }
+            if (!isEnabled() || pairingCode.isEmpty()
+                    || !pairingCode.equals(code)) {
+                respond(out, 403, "{\"error\":\"pairing code required\"}");
+                return;
+            }
+            if ("GET".equals(method) && path.startsWith("/status")) {
+                respond(out, 200, statusJson());
+            } else if ("GET".equals(method) && path.startsWith("/events")) {
+                respond(out, 200, eventsJson());
+            } else if ("POST".equals(method) && path.startsWith("/command")) {
+                final JSONObject request = new JSONObject(body.toString());
+                final String action = request.optString("action", "");
+                final String query = request.optString("query", "");
+                respond(out, 200, runCommand(action, query));
+            } else {
+                respond(out, 404, "{\"error\":\"unknown path\"}");
+            }
+        } catch (final Exception e) {
+            log("mcp", "request failed: " + e.getMessage());
+        }
+    }
+
+    private static String runCommand(final String action, final String query) {
+        log("mcp", "command " + action
+                + (query.isEmpty() ? "" : " \"" + query + "\""));
+        final CommandHandler handler = commandHandler;
+        if (handler == null) {
+            return "{\"error\":\"FlipPipe main screen is not open\"}";
+        }
+        final String[] result = {"queued"};
+        final Object lock = new Object();
+        new Handler(Looper.getMainLooper()).post(() -> {
+            synchronized (lock) {
+                result[0] = handler.onMcpCommand(action, query);
+                lock.notifyAll();
+            }
+        });
+        synchronized (lock) {
+            try {
+                lock.wait(5000);
+            } catch (final InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        try {
+            return new JSONObject()
+                    .put("action", action)
+                    .put("result", result[0])
+                    .toString();
+        } catch (final Exception e) {
+            return "{\"result\":\"done\"}";
+        }
+    }
+
+    private static String statusJson() throws Exception {
+        return new JSONObject()
+                .put("app", "FlipPipe")
+                .put("version", BuildConfig.VERSION_NAME)
+                .put("versionCode", BuildConfig.VERSION_CODE)
+                .put("screen", currentScreen)
+                .put("lastError", lastError)
+                .put("events", EVENTS.size())
+                .toString();
+    }
+
+    private static String eventsJson() throws Exception {
+        final JSONArray array = new JSONArray();
+        synchronized (McpControl.class) {
+            for (final String event : EVENTS) {
+                array.put(event);
+            }
+        }
+        return new JSONObject().put("events", array).toString();
+    }
+
+    private static void respond(final OutputStream out, final int status,
+                                final String json) throws Exception {
+        final byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        final String head = "HTTP/1.1 " + status + " OK\r\n"
+                + "Content-Type: application/json\r\n"
+                + "Content-Length: " + bytes.length + "\r\n"
+                + "Connection: close\r\n\r\n";
+        out.write(head.getBytes(StandardCharsets.UTF_8));
+        out.write(bytes);
+        out.flush();
+    }
+}

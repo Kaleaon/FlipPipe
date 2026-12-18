@@ -238,6 +238,12 @@
 
     <string name="reset_settings">reset_settings</string>
 
+    <!-- MCP CONTROLS -->
+    <string name="mcp_controls_enabled_key">mcp_controls_enabled</string>
+    <string name="mcp_controls_status_key">mcp_controls_status</string>
+    <string name="mcp_controls_events_key">mcp_controls_events</string>
+    <string name="mcp_controls_clear_key">mcp_controls_clear</string>
+
     <!-- DEBUG ONLY -->
     <string name="debug_pref_screen_key">debug_pref_screen_key</string>
     <string name="allow_heap_dumping_key">allow_heap_dumping_key</string>

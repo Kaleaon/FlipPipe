@@ -36,6 +36,7 @@ import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.BridgeStateSaverInitializer
 import org.schabi.newpipe.util.KeyHelper
+import org.schabi.newpipe.util.McpControl
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.StateSaver
@@ -110,6 +111,11 @@ open class App :
         TransportKeyHook.handler = { activity, keyCode, event ->
             KeyHelper.dispatchTransportKey(activity, keyCode, event)
         }
+
+        // FlipPipe: MCP diagnostics/control bridge (opt-in in
+        // settings; init only records locally while it is off).
+        McpControl.init(this)
+        McpControl.log("app", "started " + BuildConfig.VERSION_NAME)
 
         BridgeStateSaverInitializer.init(this)
         StateSaver.init(this)
