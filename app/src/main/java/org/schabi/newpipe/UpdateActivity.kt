@@ -249,9 +249,12 @@ class UpdateActivity : AppCompatActivity() {
         // APK is dead weight too.
         pruneStaleApks(versionName, keepLatest = latestVersionCode > BuildConfig.VERSION_CODE)
         if (latestVersionCode <= BuildConfig.VERSION_CODE) {
-            statusView.text = getString(R.string.app_update_unavailable_toast)
-            primaryButton.visibility = View.GONE
-            secondaryButton.post { secondaryButton.requestFocus() }
+            // FlipPipe: name the latest version the check actually
+            // found, and offer Check again here; before, this state
+            // only had Close, so rechecking meant leaving the
+            // screen and coming back.
+            statusView.text = getString(R.string.update_up_to_date_detail, versionName)
+            showPrimary(getString(R.string.update_check_again)) { checkForUpdate() }
             return
         }
 

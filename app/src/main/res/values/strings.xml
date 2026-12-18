@@ -740,6 +740,8 @@
     <string name="update_open_settings">Open settings</string>
     <string name="update_retry">Try again</string>
     <string name="update_close">Close</string>
+    <string name="update_up_to_date_detail">You are up to date: version %s is the latest FlipPipe release.</string>
+    <string name="update_check_again">Check again</string>
     <string name="missions_header_finished">Finished</string>
     <string name="missions_header_pending">Pending</string>
     <string name="paused">paused</string>
