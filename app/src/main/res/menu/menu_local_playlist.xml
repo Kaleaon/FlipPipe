@@ -46,6 +46,14 @@
         android:title="@string/playlist_play_shortest"
         app:showAsAction="ifRoom" />
 
+    <!-- FlipPipe: that same shortest set, shuffled. -->
+    <item
+        android:id="@id/menu_item_playlist_shuffle_shortest"
+        android:icon="@drawable/ic_shuffle"
+        android:orderInCategory="5"
+        android:title="@string/playlist_shuffle_shortest"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_share_playlist"
         android:icon="@drawable/ic_share"
