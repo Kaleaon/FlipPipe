@@ -122,6 +122,8 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 view -> playRelated(RelatedAction.SHUFFLE_LONGEST));
         headerBinding.enqueueRelatedLongest.setOnClickListener(
                 view -> playRelated(RelatedAction.ENQUEUE_LONGEST));
+        headerBinding.enqueueRelatedLongestNext.setOnClickListener(
+                view -> playRelated(RelatedAction.ENQUEUE_LONGEST_NEXT));
 
         return headerBinding::getRoot;
     }
@@ -129,7 +131,7 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
     private enum RelatedAction {
         PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE, PLAY_SHORTEST, SHUFFLE_SHORTEST,
         ENQUEUE_SHORTEST, ENQUEUE_SHORTEST_NEXT, PLAY_LONGEST, SHUFFLE_LONGEST,
-        ENQUEUE_LONGEST
+        ENQUEUE_LONGEST, ENQUEUE_LONGEST_NEXT
     }
 
     private void playRelated(final RelatedAction action) {
@@ -146,7 +148,8 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 || action == RelatedAction.ENQUEUE_SHORTEST_NEXT
                 || action == RelatedAction.PLAY_LONGEST
                 || action == RelatedAction.SHUFFLE_LONGEST
-                || action == RelatedAction.ENQUEUE_LONGEST) {
+                || action == RelatedAction.ENQUEUE_LONGEST
+                || action == RelatedAction.ENQUEUE_LONGEST_NEXT) {
             // FlipPipe: twenty-five shortest related streams with a
             // known duration, shortest first; live/unknown left out.
             // Longest actions take the twenty-five longest instead,
@@ -155,7 +158,8 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                     Comparator.comparingLong(StreamInfoItem::getDuration);
             if (action == RelatedAction.PLAY_LONGEST
                     || action == RelatedAction.SHUFFLE_LONGEST
-                    || action == RelatedAction.ENQUEUE_LONGEST) {
+                    || action == RelatedAction.ENQUEUE_LONGEST
+                    || action == RelatedAction.ENQUEUE_LONGEST_NEXT) {
                 byDuration = byDuration.reversed();
             }
             streams = streams.stream()
@@ -178,6 +182,7 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 break;
             case ENQUEUE_NEXT:
             case ENQUEUE_SHORTEST_NEXT:
+            case ENQUEUE_LONGEST_NEXT:
                 NavigationHelper.enqueueNextOnPlayer(requireContext(),
                         new SinglePlayQueue(streams, 0));
                 break;
