@@ -51,6 +51,7 @@ import org.schabi.newpipe.views.FocusOverlayView
 class UpdateActivity : AppCompatActivity() {
 
     private lateinit var statusView: TextView
+    private lateinit var notesView: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var primaryButton: Button
     private lateinit var secondaryButton: Button
@@ -134,6 +135,11 @@ class UpdateActivity : AppCompatActivity() {
             textSize = 18f
             setPadding(0, 0, 0, dp(16))
         }
+        notesView = TextView(this).apply {
+            textSize = 15f
+            setPadding(0, 0, 0, dp(16))
+            visibility = View.GONE
+        }
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             visibility = View.GONE
@@ -170,6 +176,7 @@ class UpdateActivity : AppCompatActivity() {
                 }
             )
             addView(statusView)
+            addView(notesView)
             addView(progressBar)
             addView(primaryButton)
             addView(secondaryButton)
@@ -187,6 +194,7 @@ class UpdateActivity : AppCompatActivity() {
 
     private fun checkForUpdate() {
         statusView.text = getString(R.string.checking_updates_toast)
+        notesView.visibility = View.GONE
         primaryButton.visibility = View.GONE
         progressBar.visibility = View.GONE
         Thread {
@@ -246,6 +254,18 @@ class UpdateActivity : AppCompatActivity() {
             return
         }
 
+        // FlipPipe: show what the update actually changes before
+        // asking for an ~18 MB download; the release notes carry a
+        // "What's new" section, and without it the choice here was
+        // download blind or skip blind.
+        val whatsNew = extractWhatsNew(release.getString("body"))
+        if (whatsNew != null) {
+            notesView.text = getString(R.string.update_whats_new, versionName, whatsNew)
+            notesView.visibility = View.VISIBLE
+        } else {
+            notesView.visibility = View.GONE
+        }
+
         val existing = apkFile(versionName)
         if (existing.isFile && apkSize > 0 && existing.length() == apkSize &&
             verifyApk(existing)
@@ -300,6 +320,9 @@ class UpdateActivity : AppCompatActivity() {
         }
         cancelRequested = false
         downloading = true
+        // The notes have done their job once the download starts;
+        // hiding them keeps progress and Cancel on one screen.
+        notesView.visibility = View.GONE
         // FlipPipe: keep the screen awake for the download; a flip
         // phone left alone mid-update would otherwise sleep, and
         // the progress/cancel controls with it.
@@ -601,6 +624,43 @@ class UpdateActivity : AppCompatActivity() {
         )
         showPrimary(getString(R.string.update_install, latestVersionName ?: "")) { install() }
         startActivity(intent)
+    }
+
+    /**
+     * The "What's new" section of the release notes, between its
+     * heading line and the "Honest caveats" section that follows
+     * it, or null when the notes have no such section. Capped so
+     * a long changelog cannot push the download button screens
+     * away on a 480x800 display.
+     */
+    private fun extractWhatsNew(body: String?): String? {
+        if (body.isNullOrBlank()) {
+            return null
+        }
+        val lines = body.lines()
+        val start = lines.indexOfFirst { it.startsWith("What's new") }
+        if (start < 0) {
+            return null
+        }
+        val section = lines.drop(start + 1)
+            .takeWhile { !it.startsWith("Honest caveats") }
+            .map { line ->
+                if (line.startsWith("- ")) {
+                    "• " + line.removePrefix("- ")
+                } else {
+                    line
+                }
+            }
+            .joinToString("\n")
+            .trim()
+        if (section.isEmpty()) {
+            return null
+        }
+        return if (section.length > 800) {
+            section.take(800).trimEnd() + "…"
+        } else {
+            section
+        }
     }
 
     /**

@@ -722,6 +722,7 @@
     <string name="update_screen_title">FlipPipe update</string>
     <string name="update_current_version">Installed version: %s</string>
     <string name="update_available_detail">Version %1$s is available (%2$s). Download it here and install it without leaving FlipPipe.</string>
+    <string name="update_whats_new">What\'s new in %1$s:\n%2$s</string>
     <string name="update_download_install">Download and install %s</string>
     <string name="update_downloading">Downloading version %1$s… %2$d%% (%3$s of %4$s)%5$s</string>
     <string name="update_cancel_download">Cancel download</string>
