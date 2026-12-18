@@ -54,6 +54,14 @@
         android:title="@string/playlist_shuffle_shortest"
         app:showAsAction="ifRoom" />
 
+    <!-- FlipPipe: that same shortest set, appended to the queue. -->
+    <item
+        android:id="@id/menu_item_playlist_enqueue_shortest"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="6"
+        android:title="@string/playlist_enqueue_shortest"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_share_playlist"
         android:icon="@drawable/ic_share"

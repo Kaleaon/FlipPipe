@@ -392,16 +392,20 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 || item.getItemId() == R.id.menu_item_playlist_enqueue_next
                 || item.getItemId() == R.id.menu_item_playlist_shuffle_background
                 || item.getItemId() == R.id.menu_item_playlist_play_shortest
-                || item.getItemId() == R.id.menu_item_playlist_shuffle_shortest) {
+                || item.getItemId() == R.id.menu_item_playlist_shuffle_shortest
+                || item.getItemId() == R.id.menu_item_playlist_enqueue_shortest) {
             // FlipPipe: whole playlist from the menu, in list order;
             // enqueue appends instead of replacing the queue. Play
             // shortest takes the twenty-five shortest known
             // durations, shortest first, live/unknown left out;
-            // shuffle shortest plays that same set shuffled.
+            // shuffle shortest plays that same set shuffled and
+            // enqueue shortest appends it to the current queue.
             final PlayQueue queue;
             if (item.getItemId() == R.id.menu_item_playlist_play_shortest
                     || item.getItemId()
-                    == R.id.menu_item_playlist_shuffle_shortest) {
+                    == R.id.menu_item_playlist_shuffle_shortest
+                    || item.getItemId()
+                    == R.id.menu_item_playlist_enqueue_shortest) {
                 final List<StreamInfoItem> shortest = new ArrayList<>();
                 if (itemListAdapter != null) {
                     for (final LocalItem localItem : itemListAdapter.getItemsList()) {
@@ -426,7 +430,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 queue = getPlayQueue();
             }
             if (queue.size() > 0) {
-                if (item.getItemId() == R.id.menu_item_playlist_enqueue_all) {
+                if (item.getItemId() == R.id.menu_item_playlist_enqueue_all
+                        || item.getItemId()
+                        == R.id.menu_item_playlist_enqueue_shortest) {
                     NavigationHelper.enqueueOnPlayer(requireContext(), queue);
                 } else if (item.getItemId()
                         == R.id.menu_item_playlist_enqueue_next) {
