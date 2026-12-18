@@ -595,7 +595,14 @@ class UpdateActivity : AppCompatActivity() {
                     // at a glance instead of only implied by a long
                     // estimate.
                     val rate = formatRate((fetched / elapsedSeconds).toLong())
-                    if (secondsLeft >= 60) {
+                    // FlipPipe: a very slow link can put the wait
+                    // past an hour; "~125m left" makes the reader
+                    // do the division, so name hours once there
+                    // are any.
+                    if (secondsLeft >= 3600) {
+                        " · $rate · ~${secondsLeft / 3600}h " +
+                            "${(secondsLeft % 3600) / 60}m left"
+                    } else if (secondsLeft >= 60) {
                         " · $rate · ~${secondsLeft / 60}m " +
                             "${secondsLeft % 60}s left"
                     } else {
@@ -881,12 +888,17 @@ class UpdateActivity : AppCompatActivity() {
     }
 
     // FlipPipe: download speed in KB/s on slow links, where a
-    // one-decimal MB format would round everything to 0.0 MB/s.
+    // one-decimal MB format would round everything to 0.0 MB/s,
+    // and in B/s on a link so slow that KB/s would read 0 while
+    // bytes are still arriving.
     private fun formatRate(bytesPerSecond: Long): String {
-        return if (bytesPerSecond < 100 * 1024) {
-            "${bytesPerSecond / 1024} KB/s"
-        } else {
-            formatSize(bytesPerSecond) + "/s"
+        return when {
+            bytesPerSecond < 1024 -> "$bytesPerSecond B/s"
+
+            bytesPerSecond < 100 * 1024 ->
+                "${bytesPerSecond / 1024} KB/s"
+
+            else -> formatSize(bytesPerSecond) + "/s"
         }
     }
 
