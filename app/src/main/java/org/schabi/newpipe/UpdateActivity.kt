@@ -36,6 +36,8 @@ import java.net.URL
 import java.security.MessageDigest
 import java.text.DateFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import org.schabi.newpipe.util.KeyHelper
@@ -255,9 +257,19 @@ class UpdateActivity : AppCompatActivity() {
         // FlipPipe: name when the latest release came out, so how
         // fresh it is is visible before choosing to download it
         // (or before deciding an up-to-date result is stale).
-        val releasedOn = formatReleaseDate(release.getString("published_at"))
-        val releasedSuffix = if (releasedOn != null) {
-            " " + getString(R.string.update_released_on, releasedOn)
+        val releaseDate = parseReleaseDate(release.getString("published_at"))
+        val releasedSuffix = if (releaseDate != null) {
+            val releasedOn =
+                DateFormat.getDateInstance(DateFormat.MEDIUM).format(releaseDate)
+            // FlipPipe: the plain date still leaves the age to
+            // mental arithmetic; name it (today, yesterday, or
+            // days ago) so freshness reads at a glance.
+            val age = releaseAge(releaseDate)
+            if (age != null) {
+                " " + getString(R.string.update_released_on_age, releasedOn, age)
+            } else {
+                " " + getString(R.string.update_released_on, releasedOn)
+            }
         } else {
             ""
         }
@@ -815,17 +827,42 @@ class UpdateActivity : AppCompatActivity() {
     // FlipPipe: GitHub's published_at is an ISO-8601 UTC stamp;
     // show it as a plain local date, or nothing when it is missing
     // or unparsable rather than failing the whole update check.
-    private fun formatReleaseDate(publishedAt: String?): String? {
+    private fun parseReleaseDate(publishedAt: String?): Date? {
         if (publishedAt.isNullOrBlank()) {
             return null
         }
         return try {
             val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
             parser.timeZone = TimeZone.getTimeZone("UTC")
-            val date = parser.parse(publishedAt) ?: return null
-            DateFormat.getDateInstance(DateFormat.MEDIUM).format(date)
+            parser.parse(publishedAt)
         } catch (e: Exception) {
             null
+        }
+    }
+
+    // FlipPipe: whole local calendar days between the release
+    // date and today, in words; a future date (clock skew) gets
+    // no age rather than a nonsensical negative one.
+    private fun releaseAge(releaseDate: Date): String? {
+        fun startOfDay(date: Date): Long {
+            val calendar = Calendar.getInstance()
+            calendar.time = date
+            calendar.set(Calendar.HOUR_OF_DAY, 0)
+            calendar.set(Calendar.MINUTE, 0)
+            calendar.set(Calendar.SECOND, 0)
+            calendar.set(Calendar.MILLISECOND, 0)
+            return calendar.timeInMillis
+        }
+        val days = ((startOfDay(Date()) - startOfDay(releaseDate)) /
+            (24L * 60L * 60L * 1000L)).toInt()
+        return when {
+            days < 0 -> null
+
+            days == 0 -> getString(R.string.update_released_today)
+
+            days == 1 -> getString(R.string.update_released_yesterday)
+
+            else -> getString(R.string.update_released_days_ago, days)
         }
     }
 
