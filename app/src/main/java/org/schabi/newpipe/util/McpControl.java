@@ -20,12 +20,13 @@ import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.Locale;
-import java.util.Random;
 
 /*
  * McpControl.java is part of FlipPipe, a fork of NewPipe.
@@ -59,6 +60,10 @@ public final class McpControl {
     public static final int PORT = 18784;
     private static final String PREF_EVENTS = "mcp_control_events";
     private static final int MAX_EVENTS = 200;
+    private static final int MAX_FAILED_CODES = 5;
+    private static final long LOCKOUT_MS = 60_000;
+    private static final int MAX_BODY_CHARS = 65_536;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final ArrayDeque<String> EVENTS = new ArrayDeque<>();
 
     private static Context appContext;
@@ -68,6 +73,8 @@ public final class McpControl {
     private static String pairingCode = "";
     private static String currentScreen = "unknown";
     private static String lastError = "";
+    private static int failedCodes;
+    private static long lockedUntilMs;
 
     private McpControl() {
     }
@@ -126,8 +133,9 @@ public final class McpControl {
         PreferenceManager.getDefaultSharedPreferences(appContext)
                 .edit().putBoolean(PREF_ENABLED, enabled).apply();
         if (enabled) {
-            pairingCode = String.format(Locale.US, "%06d",
-                    new Random().nextInt(1000000));
+            pairingCode = newPairingCode();
+            failedCodes = 0;
+            lockedUntilMs = 0;
             startServer();
             log("mcp", "controls enabled, pairing code issued");
         } else {
@@ -275,8 +283,7 @@ public final class McpControl {
             return;
         }
         if (pairingCode.isEmpty()) {
-            pairingCode = String.format(Locale.US, "%06d",
-                    new Random().nextInt(1000000));
+            pairingCode = newPairingCode();
         }
         serverThread = new Thread(() -> {
             try {
@@ -305,12 +312,53 @@ public final class McpControl {
         serverThread = null;
     }
 
+    private static String newPairingCode() {
+        return String.format(Locale.US, "%06d",
+                SECURE_RANDOM.nextInt(1000000));
+    }
+
+    /**
+     * Checks a presented pairing code in constant time. Repeated
+     * wrong codes lock the bridge out for a minute, so the 6-digit
+     * code cannot be brute-forced over the LAN at request speed;
+     * a correct code (or cycling the toggle) clears the count.
+     *
+     * @param code the code from the request header
+     * @return true when the request may proceed
+     */
+    private static synchronized boolean codeAccepted(final String code) {
+        if (!isEnabled() || pairingCode.isEmpty()) {
+            return false;
+        }
+        if (System.currentTimeMillis() < lockedUntilMs) {
+            return false;
+        }
+        final boolean matches = MessageDigest.isEqual(
+                pairingCode.getBytes(StandardCharsets.UTF_8),
+                code.getBytes(StandardCharsets.UTF_8));
+        if (matches) {
+            failedCodes = 0;
+            return true;
+        }
+        failedCodes++;
+        log("mcp", "rejected request with wrong pairing code ("
+                + failedCodes + "/" + MAX_FAILED_CODES + ")");
+        if (failedCodes >= MAX_FAILED_CODES) {
+            lockedUntilMs = System.currentTimeMillis() + LOCKOUT_MS;
+            failedCodes = 0;
+            log("mcp", "pairing locked for 60s after repeated "
+                    + "wrong codes");
+        }
+        return false;
+    }
+
     private static void handleClient(final Socket client) {
         try (Socket socket = client;
              BufferedReader reader = new BufferedReader(
                      new InputStreamReader(socket.getInputStream(),
                              StandardCharsets.UTF_8));
              OutputStream out = socket.getOutputStream()) {
+            socket.setSoTimeout(10_000);
             final String requestLine = reader.readLine();
             if (requestLine == null) {
                 return;
@@ -331,6 +379,10 @@ public final class McpControl {
                 }
                 line = reader.readLine();
             }
+            if (contentLength < 0 || contentLength > MAX_BODY_CHARS) {
+                respond(out, 413, "{\"error\":\"request too large\"}");
+                return;
+            }
             final StringBuilder body = new StringBuilder();
             for (int i = 0; i < contentLength; i++) {
                 final int ch = reader.read();
@@ -339,8 +391,7 @@ public final class McpControl {
                 }
                 body.append((char) ch);
             }
-            if (!isEnabled() || pairingCode.isEmpty()
-                    || !pairingCode.equals(code)) {
+            if (!codeAccepted(code)) {
                 respond(out, 403, "{\"error\":\"pairing code required\"}");
                 return;
             }
@@ -401,6 +452,8 @@ public final class McpControl {
                 .put("screen", currentScreen)
                 .put("lastError", lastError)
                 .put("events", EVENTS.size())
+                .put("pairingLocked",
+                        System.currentTimeMillis() < lockedUntilMs)
                 .toString();
     }
 
