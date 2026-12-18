@@ -278,7 +278,8 @@ class UpdateActivity : AppCompatActivity() {
             versionName,
             0,
             formatSize(0),
-            formatSize(apkSize)
+            formatSize(apkSize),
+            ""
         )
         progressBar.progress = 0
         progressBar.visibility = View.VISIBLE
@@ -395,6 +396,12 @@ class UpdateActivity : AppCompatActivity() {
             // already on disk, so show that progress at once
             // instead of sitting at 0% until new bytes arrive.
             var lastPercent = -1
+            // FlipPipe: estimate time left from bytes fetched in
+            // this attempt (a resumed part does not count), so a
+            // slow connection shows whether to wait or cancel and
+            // resume later. Shown only once the rate is meaningful.
+            val startNanos = System.nanoTime()
+            val startDownloaded = downloaded
             fun reportProgress() {
                 if (total <= 0) {
                     return
@@ -405,6 +412,23 @@ class UpdateActivity : AppCompatActivity() {
                 }
                 lastPercent = percent
                 val done = downloaded
+                val elapsedSeconds =
+                    (System.nanoTime() - startNanos) / 1_000_000_000.0
+                val fetched = done - startDownloaded
+                val eta = if (elapsedSeconds >= 2.0 && fetched > 0 &&
+                    done < total
+                ) {
+                    val secondsLeft =
+                        ((total - done) * elapsedSeconds / fetched)
+                            .toLong() + 1
+                    if (secondsLeft >= 60) {
+                        " · ~${secondsLeft / 60}m ${secondsLeft % 60}s left"
+                    } else {
+                        " · ~${secondsLeft}s left"
+                    }
+                } else {
+                    ""
+                }
                 runOnUiThread {
                     progressBar.progress = percent
                     statusView.text = getString(
@@ -412,7 +436,8 @@ class UpdateActivity : AppCompatActivity() {
                         versionName,
                         percent,
                         formatSize(done),
-                        formatSize(total)
+                        formatSize(total),
+                        eta
                     )
                 }
             }
