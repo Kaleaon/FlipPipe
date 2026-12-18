@@ -7,6 +7,7 @@ package org.schabi.newpipe
 
 import android.content.ClipData
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -65,8 +66,14 @@ class UpdateActivity : AppCompatActivity() {
     private var downloadedApk: File? = null
     private var pendingInstall = false
 
+    @Volatile
+    private var downloading = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // FlipPipe: volume keys adjust music volume here too, like
+        // every other screen, instead of the ringer stream.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         title = getString(R.string.update_screen_title)
         buildUi()
         checkForUpdate()
@@ -80,6 +87,21 @@ class UpdateActivity : AppCompatActivity() {
             pendingInstall = false
             launchInstaller()
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // FlipPipe: Back during a download cancels the download and
+        // stays on this screen (the completion handler then offers
+        // Download again); leaving outright would cancel silently
+        // with no way back to the retry.
+        if (downloading) {
+            cancelRequested = true
+            activeConnection?.disconnect()
+            return
+        }
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
     }
 
     override fun onDestroy() {
@@ -227,6 +249,7 @@ class UpdateActivity : AppCompatActivity() {
         val url = apkUrl ?: return
         val versionName = latestVersionName ?: return
         cancelRequested = false
+        downloading = true
         // FlipPipe: keep the screen awake for the download; a flip
         // phone left alone mid-update would otherwise sleep, and
         // the progress/cancel controls with it.
@@ -251,6 +274,7 @@ class UpdateActivity : AppCompatActivity() {
                 failure = e.message ?: e.javaClass.simpleName
             }
             runOnUiThread {
+                downloading = false
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 progressBar.visibility = View.GONE
                 secondaryButton.text = getString(R.string.update_close)
