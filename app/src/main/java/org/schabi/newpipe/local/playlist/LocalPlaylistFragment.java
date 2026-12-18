@@ -69,7 +69,9 @@ import org.schabi.newpipe.util.external_communication.ShareUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
@@ -388,10 +390,37 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (item.getItemId() == R.id.menu_item_playlist_play_all_background
                 || item.getItemId() == R.id.menu_item_playlist_enqueue_all
                 || item.getItemId() == R.id.menu_item_playlist_enqueue_next
-                || item.getItemId() == R.id.menu_item_playlist_shuffle_background) {
+                || item.getItemId() == R.id.menu_item_playlist_shuffle_background
+                || item.getItemId() == R.id.menu_item_playlist_play_shortest) {
             // FlipPipe: whole playlist from the menu, in list order;
-            // enqueue appends instead of replacing the queue.
-            final PlayQueue queue = getPlayQueue();
+            // enqueue appends instead of replacing the queue. Play
+            // shortest takes the twenty-five shortest known
+            // durations, shortest first, live/unknown left out.
+            final PlayQueue queue;
+            if (item.getItemId() == R.id.menu_item_playlist_play_shortest) {
+                final List<StreamInfoItem> shortest = new ArrayList<>();
+                if (itemListAdapter != null) {
+                    for (final LocalItem localItem : itemListAdapter.getItemsList()) {
+                        if (localItem instanceof PlaylistStreamEntry) {
+                            final StreamInfoItem stream =
+                                    ((PlaylistStreamEntry) localItem).toStreamInfoItem();
+                            if (stream.getDuration() > 0) {
+                                shortest.add(stream);
+                            }
+                        }
+                    }
+                }
+                shortest.sort(Comparator
+                        .comparingLong(StreamInfoItem::getDuration)
+                        .thenComparing(stream -> stream.getName()
+                                .toLowerCase(Locale.ROOT)));
+                queue = new SinglePlayQueue(
+                        shortest.size() > 25
+                                ? new ArrayList<>(shortest.subList(0, 25))
+                                : shortest, 0);
+            } else {
+                queue = getPlayQueue();
+            }
             if (queue.size() > 0) {
                 if (item.getItemId() == R.id.menu_item_playlist_enqueue_all) {
                     NavigationHelper.enqueueOnPlayer(requireContext(), queue);
