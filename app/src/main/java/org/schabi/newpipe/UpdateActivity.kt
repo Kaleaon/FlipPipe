@@ -35,6 +35,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import org.schabi.newpipe.util.KeyHelper
+import org.schabi.newpipe.util.ListHelper
 import org.schabi.newpipe.views.FocusOverlayView
 
 /**
@@ -295,6 +296,15 @@ class UpdateActivity : AppCompatActivity() {
                     versionName,
                     formatSize(apkSize)
                 )
+            }
+            // FlipPipe: warn before an ~18 MB download on a metered
+            // connection (mobile data), naming what is still left
+            // to fetch; on Wi-Fi nothing extra is shown. The choice
+            // stays with the user - downloading still works.
+            if (apkSize > 0 && ListHelper.isMeteredNetwork(this)) {
+                val remaining = apkSize - minOf(alreadyHave, apkSize)
+                statusView.text = statusView.text.toString() + "\n\n" +
+                    getString(R.string.update_metered_warning, formatSize(remaining))
             }
             showPrimary(getString(R.string.update_download_install, versionName)) {
                 download()
