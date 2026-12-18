@@ -273,7 +273,10 @@ class UpdateActivity : AppCompatActivity() {
         // phone left alone mid-update would otherwise sleep, and
         // the progress/cancel controls with it.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        statusView.text = getString(R.string.update_downloading, versionName, 0)
+        statusView.text = getString(
+            R.string.update_downloading, versionName, 0,
+            formatSize(0), formatSize(apkSize)
+        )
         progressBar.progress = 0
         progressBar.visibility = View.VISIBLE
         primaryButton.isEnabled = false
@@ -385,6 +388,32 @@ class UpdateActivity : AppCompatActivity() {
                     }
                 }
             }
+            // FlipPipe: a resumed download starts from the part
+            // already on disk, so show that progress at once
+            // instead of sitting at 0% until new bytes arrive.
+            var lastPercent = -1
+            fun reportProgress() {
+                if (total <= 0) {
+                    return
+                }
+                val percent = (downloaded * 100 / total).toInt()
+                if (percent == lastPercent) {
+                    return
+                }
+                lastPercent = percent
+                val done = downloaded
+                runOnUiThread {
+                    progressBar.progress = percent
+                    statusView.text = getString(
+                        R.string.update_downloading,
+                        versionName,
+                        percent,
+                        formatSize(done),
+                        formatSize(total)
+                    )
+                }
+            }
+            reportProgress()
             connection.inputStream.use { input ->
                 FileOutputStream(partial, resuming).use { output ->
                     val buffer = ByteArray(64 * 1024)
@@ -399,17 +428,9 @@ class UpdateActivity : AppCompatActivity() {
                         output.write(buffer, 0, read)
                         digest.update(buffer, 0, read)
                         downloaded += read
-                        if (total > 0) {
-                            val percent = (downloaded * 100 / total).toInt()
-                            runOnUiThread {
-                                progressBar.progress = percent
-                                statusView.text = getString(
-                                    R.string.update_downloading,
-                                    versionName,
-                                    percent
-                                )
-                            }
-                        }
+                        // FlipPipe: only repaint when the percent
+                        // actually changes, not on every 64 KB chunk.
+                        reportProgress()
                     }
                 }
             }
@@ -564,7 +585,7 @@ class UpdateActivity : AppCompatActivity() {
     }
 
     private fun formatSize(bytes: Long): String {
-        if (bytes <= 0) {
+        if (bytes < 0) {
             return "?"
         }
         return "%.1f MB".format(java.util.Locale.US, bytes / 1024.0 / 1024.0)
