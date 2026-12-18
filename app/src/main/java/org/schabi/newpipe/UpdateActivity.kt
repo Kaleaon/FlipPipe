@@ -859,7 +859,10 @@ class UpdateActivity : AppCompatActivity() {
 
     // FlipPipe: whole local calendar days between the release
     // date and today, in words; a future date (clock skew) gets
-    // no age rather than a nonsensical negative one.
+    // no age rather than a nonsensical negative one. Older
+    // releases step up to weeks, months, then years, so a phone
+    // that has not updated in a long stretch does not read a
+    // three-digit day count and do the division itself.
     private fun releaseAge(releaseDate: Date): String? {
         fun startOfDay(date: Date): Long {
             val calendar = Calendar.getInstance()
@@ -876,7 +879,13 @@ class UpdateActivity : AppCompatActivity() {
             days < 0 -> null
             days == 0 -> getString(R.string.update_released_today)
             days == 1 -> getString(R.string.update_released_yesterday)
-            else -> getString(R.string.update_released_days_ago, days)
+            days < 7 -> getString(R.string.update_released_days_ago, days)
+            days < 14 -> getString(R.string.update_released_week_ago)
+            days < 30 -> getString(R.string.update_released_weeks_ago, days / 7)
+            days < 60 -> getString(R.string.update_released_month_ago)
+            days < 365 -> getString(R.string.update_released_months_ago, days / 30)
+            days < 730 -> getString(R.string.update_released_year_ago)
+            else -> getString(R.string.update_released_years_ago, days / 365)
         }
     }
 

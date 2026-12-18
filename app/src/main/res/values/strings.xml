@@ -749,6 +749,12 @@
     <string name="update_released_today">today</string>
     <string name="update_released_yesterday">yesterday</string>
     <string name="update_released_days_ago">%d days ago</string>
+    <string name="update_released_week_ago">1 week ago</string>
+    <string name="update_released_weeks_ago">%d weeks ago</string>
+    <string name="update_released_month_ago">1 month ago</string>
+    <string name="update_released_months_ago">%d months ago</string>
+    <string name="update_released_year_ago">1 year ago</string>
+    <string name="update_released_years_ago">%d years ago</string>
     <string name="update_one_release_newer">That is the next release after yours.</string>
     <string name="update_releases_newer">That is %d releases newer than yours.</string>
     <string name="missions_header_finished">Finished</string>
