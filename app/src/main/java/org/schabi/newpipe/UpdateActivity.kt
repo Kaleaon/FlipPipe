@@ -1,0 +1,444 @@
+/*
+ * SPDX-FileCopyrightText: 2026 FlipPipe contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package org.schabi.newpipe
+
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import com.grack.nanojson.JsonObject
+import com.grack.nanojson.JsonParser
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import org.schabi.newpipe.util.KeyHelper
+
+/**
+ * FlipPipe: in-app updater. The update check (see [NewVersionWorker]) only
+ * ever posted a notification that opened the APK link in a browser, which
+ * left flip-phone users with no working way to update. This screen does
+ * the whole job inside the app: look up the latest FlipPipe GitHub
+ * release, download its APK with progress and cancel, verify size and
+ * SHA-256 (when GitHub provides a digest) plus package name and version
+ * code, then hand the file to the system installer. Everything is
+ * D-pad operable: one primary button, one secondary button, focus lands
+ * on the primary action.
+ */
+class UpdateActivity : AppCompatActivity() {
+
+    private lateinit var statusView: TextView
+    private lateinit var progressBar: ProgressBar
+    private lateinit var primaryButton: Button
+    private lateinit var secondaryButton: Button
+
+    @Volatile
+    private var cancelRequested = false
+
+    @Volatile
+    private var activeConnection: HttpURLConnection? = null
+
+    private var latestVersionName: String? = null
+    private var latestVersionCode = 0
+    private var apkUrl: String? = null
+    private var apkSize = -1L
+    private var apkSha256: String? = null
+    private var downloadedApk: File? = null
+    private var pendingInstall = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        title = getString(R.string.update_screen_title)
+        buildUi()
+        checkForUpdate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Returning from the "install unknown apps" settings screen: if
+        // the permission was granted and an APK is ready, install it.
+        if (pendingInstall && downloadedApk != null && canInstallPackages()) {
+            pendingInstall = false
+            launchInstaller()
+        }
+    }
+
+    override fun onDestroy() {
+        cancelRequested = true
+        activeConnection?.disconnect()
+        super.onDestroy()
+    }
+
+    private fun buildUi() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int): Int = (value * density).toInt()
+
+        statusView = TextView(this).apply {
+            textSize = 18f
+            setPadding(0, 0, 0, dp(16))
+        }
+        progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            visibility = View.GONE
+        }
+        primaryButton = Button(this).apply {
+            textSize = 18f
+            minHeight = dp(56)
+        }
+        secondaryButton = Button(this).apply {
+            textSize = 18f
+            minHeight = dp(56)
+            text = getString(R.string.update_close)
+            setOnClickListener { finish() }
+        }
+
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.TOP
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            addView(
+                TextView(this@UpdateActivity).apply {
+                    text = getString(
+                        R.string.update_current_version,
+                        BuildConfig.VERSION_NAME
+                    )
+                    textSize = 16f
+                    setPadding(0, 0, 0, dp(12))
+                }
+            )
+            addView(statusView)
+            addView(progressBar)
+            addView(primaryButton)
+            addView(secondaryButton)
+        }
+        setContentView(ScrollView(this).apply { addView(column) })
+    }
+
+    private fun showPrimary(label: String, action: () -> Unit) {
+        primaryButton.text = label
+        primaryButton.isEnabled = true
+        primaryButton.visibility = View.VISIBLE
+        primaryButton.setOnClickListener { action() }
+        primaryButton.post { primaryButton.requestFocus() }
+    }
+
+    private fun checkForUpdate() {
+        statusView.text = getString(R.string.checking_updates_toast)
+        primaryButton.visibility = View.GONE
+        progressBar.visibility = View.GONE
+        Thread {
+            try {
+                val release = fetchLatestRelease()
+                runOnUiThread { onReleaseInfo(release) }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    statusView.text = getString(
+                        R.string.update_check_failed,
+                        e.message ?: e.javaClass.simpleName
+                    )
+                    showPrimary(getString(R.string.update_retry)) { checkForUpdate() }
+                }
+            }
+        }.start()
+    }
+
+    private fun fetchLatestRelease(): JsonObject {
+        val connection = openConnection(RELEASES_API_URL)
+        try {
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            return JsonParser.`object`().from(body)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun onReleaseInfo(release: JsonObject) {
+        val versionName = release.getString("tag_name")?.removePrefix("v")
+        val asset = release.getArray("assets")
+            ?.filterIsInstance<JsonObject>()
+            ?.firstOrNull { it.getString("name")?.endsWith(".apk") == true }
+        if (versionName == null || asset == null) {
+            statusView.text = getString(R.string.update_check_failed, "no APK in latest release")
+            showPrimary(getString(R.string.update_retry)) { checkForUpdate() }
+            return
+        }
+        val parts = versionName.split(".").map { it.toIntOrNull() ?: 0 }
+        latestVersionName = versionName
+        latestVersionCode = (parts.getOrElse(0) { 0 } * 10000) +
+            (parts.getOrElse(1) { 0 } * 100) + parts.getOrElse(2) { 0 }
+        apkUrl = asset.getString("browser_download_url")
+        apkSize = asset.getLong("size", -1L)
+        apkSha256 = asset.getString("digest")
+            ?.removePrefix("sha256:")
+            ?.takeIf { it.length == 64 }
+
+        if (latestVersionCode <= BuildConfig.VERSION_CODE) {
+            statusView.text = getString(R.string.app_update_unavailable_toast)
+            primaryButton.visibility = View.GONE
+            secondaryButton.post { secondaryButton.requestFocus() }
+            return
+        }
+
+        val existing = apkFile(versionName)
+        if (existing.isFile && apkSize > 0 && existing.length() == apkSize &&
+            verifyApk(existing)
+        ) {
+            downloadedApk = existing
+            statusView.text = getString(R.string.update_ready_to_install, versionName)
+            showPrimary(getString(R.string.update_install, versionName)) { install() }
+        } else {
+            statusView.text = getString(
+                R.string.update_available_detail,
+                versionName,
+                formatSize(apkSize)
+            )
+            showPrimary(getString(R.string.update_download_install, versionName)) {
+                download()
+            }
+        }
+    }
+
+    private fun download() {
+        val url = apkUrl ?: return
+        val versionName = latestVersionName ?: return
+        cancelRequested = false
+        statusView.text = getString(R.string.update_downloading, versionName, 0)
+        progressBar.progress = 0
+        progressBar.visibility = View.VISIBLE
+        primaryButton.isEnabled = false
+        secondaryButton.text = getString(R.string.update_cancel_download)
+        secondaryButton.setOnClickListener {
+            cancelRequested = true
+            activeConnection?.disconnect()
+        }
+        secondaryButton.post { secondaryButton.requestFocus() }
+
+        Thread {
+            var failure: String? = null
+            var result: File? = null
+            try {
+                result = downloadApk(url, versionName)
+            } catch (e: Exception) {
+                failure = e.message ?: e.javaClass.simpleName
+            }
+            runOnUiThread {
+                progressBar.visibility = View.GONE
+                secondaryButton.text = getString(R.string.update_close)
+                secondaryButton.setOnClickListener { finish() }
+                when {
+                    cancelRequested -> {
+                        statusView.text = getString(R.string.update_download_cancelled)
+                        showPrimary(getString(R.string.update_download_install, versionName)) {
+                            download()
+                        }
+                    }
+                    result != null -> {
+                        downloadedApk = result
+                        statusView.text = getString(
+                            R.string.update_ready_to_install,
+                            versionName
+                        )
+                        install()
+                    }
+                    else -> {
+                        statusView.text = getString(
+                            R.string.update_download_failed,
+                            failure ?: "unknown error"
+                        )
+                        showPrimary(getString(R.string.update_retry)) { download() }
+                    }
+                }
+            }
+        }.start()
+    }
+
+    @Throws(IOException::class)
+    private fun downloadApk(url: String, versionName: String): File {
+        val target = apkFile(versionName)
+        target.parentFile?.mkdirs()
+        val partial = File(target.parentFile, target.name + ".part")
+        val connection = openConnection(url)
+        activeConnection = connection
+        try {
+            val total = if (apkSize > 0) apkSize else connection.contentLengthLong
+            val digest = MessageDigest.getInstance("SHA-256")
+            var downloaded = 0L
+            connection.inputStream.use { input ->
+                FileOutputStream(partial).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        if (cancelRequested) {
+                            throw IOException("cancelled")
+                        }
+                        val read = input.read(buffer)
+                        if (read < 0) {
+                            break
+                        }
+                        output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
+                        downloaded += read
+                        if (total > 0) {
+                            val percent = (downloaded * 100 / total).toInt()
+                            runOnUiThread {
+                                progressBar.progress = percent
+                                statusView.text = getString(
+                                    R.string.update_downloading,
+                                    versionName,
+                                    percent
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (apkSize > 0 && downloaded != apkSize) {
+                throw IOException("size mismatch: got $downloaded of $apkSize bytes")
+            }
+            val expectedSha = apkSha256
+            if (expectedSha != null) {
+                val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
+                if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+                    throw IOException("SHA-256 mismatch, download is corrupted")
+                }
+            }
+            if (target.exists()) {
+                target.delete()
+            }
+            if (!partial.renameTo(target)) {
+                throw IOException("could not move downloaded APK into place")
+            }
+            if (!verifyApk(target)) {
+                target.delete()
+                throw IOException("downloaded file is not a newer FlipPipe APK")
+            }
+            return target
+        } catch (e: Exception) {
+            partial.delete()
+            throw e
+        } finally {
+            activeConnection = null
+            connection.disconnect()
+        }
+    }
+
+    /**
+     * The downloaded file must really be a newer FlipPipe build before we
+     * offer it to the installer: same package, higher version code.
+     */
+    private fun verifyApk(file: File): Boolean {
+        val info = packageManager.getPackageArchiveInfo(file.absolutePath, 0) ?: return false
+        if (info.packageName != packageName) {
+            return false
+        }
+        val archiveVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+        return archiveVersionCode > BuildConfig.VERSION_CODE
+    }
+
+    private fun canInstallPackages(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            packageManager.canRequestPackageInstalls()
+    }
+
+    private fun install() {
+        val apk = downloadedApk ?: return
+        if (!apk.isFile) {
+            statusView.text = getString(R.string.update_download_failed, "APK file missing")
+            showPrimary(getString(R.string.update_retry)) { checkForUpdate() }
+            return
+        }
+        if (!canInstallPackages()) {
+            // Android 8.1+: installing APKs needs the per-app
+            // "install unknown apps" permission. Explain, then send the
+            // user to the exact settings screen; onResume continues.
+            pendingInstall = true
+            val dialog = AlertDialog.Builder(this)
+                .setTitle(R.string.update_install_permission_title)
+                .setMessage(R.string.update_install_permission_message)
+                .setPositiveButton(R.string.update_open_settings) { _, _ ->
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                }
+                .setNegativeButton(R.string.update_close) { _, _ ->
+                    pendingInstall = false
+                    showPrimary(
+                        getString(R.string.update_install, latestVersionName ?: "")
+                    ) { install() }
+                }
+                .show()
+            KeyHelper.focusDialogButton(dialog, AlertDialog.BUTTON_POSITIVE)
+            return
+        }
+        launchInstaller()
+    }
+
+    private fun launchInstaller() {
+        val apk = downloadedApk ?: return
+        val uri = FileProvider.getUriForFile(this, "$packageName.updateprovider", apk)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, APK_MIME_TYPE)
+            clipData = ClipData.newRawUri("", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        statusView.text = getString(
+            R.string.update_installer_opened,
+            latestVersionName ?: ""
+        )
+        showPrimary(getString(R.string.update_install, latestVersionName ?: "")) { install() }
+        startActivity(intent)
+    }
+
+    private fun apkFile(versionName: String): File {
+        val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: File(filesDir, "updates")
+        return File(dir, "FlipPipe-$versionName.apk")
+    }
+
+    private fun openConnection(url: String): HttpURLConnection {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = true
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 60_000
+        connection.setRequestProperty("User-Agent", "FlipPipe/${BuildConfig.VERSION_NAME}")
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        return connection
+    }
+
+    private fun formatSize(bytes: Long): String {
+        if (bytes <= 0) {
+            return "?"
+        }
+        return "%.1f MB".format(java.util.Locale.US, bytes / 1024.0 / 1024.0)
+    }
+
+    companion object {
+        private const val RELEASES_API_URL =
+            "https://api.github.com/repos/Kaleaon/FlipPipe/releases/latest"
+        private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
+    }
+}

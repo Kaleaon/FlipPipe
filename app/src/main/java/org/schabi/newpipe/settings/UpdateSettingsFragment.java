@@ -1,8 +1,8 @@
 package org.schabi.newpipe.settings;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
@@ -10,6 +10,7 @@ import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.NewVersionWorker;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.UpdateActivity;
 import org.schabi.newpipe.util.KeyHelper;
 
 public class UpdateSettingsFragment extends BasePreferenceFragment {
@@ -26,8 +27,9 @@ public class UpdateSettingsFragment extends BasePreferenceFragment {
     };
 
     private final Preference.OnPreferenceClickListener manualUpdateClick = preference -> {
-        Toast.makeText(getContext(), R.string.checking_updates_toast, Toast.LENGTH_SHORT).show();
-        NewVersionWorker.enqueueNewVersionCheckingWork(requireContext(), true);
+        // FlipPipe: open the in-app updater (check, download, install)
+        // instead of only posting a notification with a browser link.
+        startActivity(new Intent(requireContext(), UpdateActivity.class));
         return true;
     };
 
