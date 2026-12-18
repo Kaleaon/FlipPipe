@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -33,6 +34,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import org.schabi.newpipe.util.KeyHelper
+import org.schabi.newpipe.views.FocusOverlayView
 
 /**
  * FlipPipe: in-app updater. The update check (see [NewVersionWorker]) only
@@ -76,6 +78,9 @@ class UpdateActivity : AppCompatActivity() {
         volumeControlStream = AudioManager.STREAM_MUSIC
         title = getString(R.string.update_screen_title)
         buildUi()
+        // FlipPipe: same red D-pad focus overlay as every other
+        // standalone screen; this one was built after that audit.
+        FocusOverlayView.setupFocusObserver(this)
         checkForUpdate()
     }
 
@@ -87,6 +92,16 @@ class UpdateActivity : AppCompatActivity() {
             pendingInstall = false
             launchInstaller()
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        // FlipPipe: keypad transport keeps controlling playback
+        // while an update checks or downloads, like the error and
+        // file-picker screens; no text field here needs digits.
+        if (KeyHelper.dispatchTransportKey(this, keyCode, event)) {
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     @Deprecated("Deprecated in Java")
