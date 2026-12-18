@@ -241,6 +241,7 @@
     <!-- MCP CONTROLS -->
     <string name="mcp_controls_enabled_key">mcp_controls_enabled</string>
     <string name="mcp_controls_status_key">mcp_controls_status</string>
+    <string name="mcp_controls_block_key">mcp_controls_block</string>
     <string name="mcp_controls_events_key">mcp_controls_events</string>
     <string name="mcp_controls_clear_key">mcp_controls_clear</string>
 

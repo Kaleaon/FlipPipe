@@ -7,6 +7,12 @@ import android.os.Looper;
 
 import androidx.preference.PreferenceManager;
 
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.schabi.newpipe.BuildConfig;
@@ -28,6 +34,7 @@ import java.util.ArrayDeque;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 /*
  * McpControl.java is part of FlipPipe, a fork of NewPipe.
@@ -55,6 +62,12 @@ import java.util.Locale;
  *   request, and only accepts FlipPipe-internal actions
  *   (open search, run a search, Back, play/pause). It cannot
  *   control the device outside FlipPipe.
+ * - Internet relay (Joe, Dec 18, 2026: phone-only, reachable from
+ *   anywhere, no PC): while the toggle is on, FlipPipe dials OUT
+ *   over wss to the relay room minted for this enable. One press
+ *   on the connection-block setting copies the block (relay
+ *   address + token) Joe pastes to any agent. Fresh room and
+ *   tokens per enable; toggling off revokes the block.
  */
 public final class McpControl {
     public static final String PREF_ENABLED = "mcp_controls_enabled";
@@ -65,6 +78,9 @@ public final class McpControl {
     private static final long LOCKOUT_MS = 60_000;
     private static final int MAX_BODY_CHARS = 65_536;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final String RELAY_BASE =
+            "wss://linkpoint-mcp-relay.kalaeon.workers.dev/relay/";
+    private static final long RELAY_RECONNECT_MS = 15_000;
     private static final ArrayDeque<String> EVENTS = new ArrayDeque<>();
 
     private static Context appContext;
@@ -76,6 +92,13 @@ public final class McpControl {
     private static String lastError = "";
     private static int failedCodes;
     private static long lockedUntilMs;
+    private static String relayRoom = "";
+    private static String relayAppToken = "";
+    private static String relayClientToken = "";
+    private static WebSocket relaySocket;
+    private static boolean relayConnected;
+    private static final Handler MAIN_HANDLER =
+            new Handler(Looper.getMainLooper());
 
     private McpControl() {
     }
@@ -107,7 +130,13 @@ public final class McpControl {
             installCrashRecorder();
         }
         if (isEnabled()) {
+            if (relayRoom.isEmpty()) {
+                relayRoom = newToken(18);
+                relayAppToken = newToken(32);
+                relayClientToken = newToken(32);
+            }
             startServer();
+            startRelay();
         }
     }
 
@@ -137,12 +166,20 @@ public final class McpControl {
             pairingCode = newPairingCode();
             failedCodes = 0;
             lockedUntilMs = 0;
+            relayRoom = newToken(18);
+            relayAppToken = newToken(32);
+            relayClientToken = newToken(32);
             startServer();
+            startRelay();
             log("mcp", "controls enabled, pairing code issued");
         } else {
+            stopRelay();
             stopServer();
             pairingCode = "";
-            log("mcp", "controls disabled");
+            relayRoom = "";
+            relayAppToken = "";
+            relayClientToken = "";
+            log("mcp", "controls disabled, connection block revoked");
         }
     }
 
@@ -151,6 +188,27 @@ public final class McpControl {
      */
     public static String getPairingCode() {
         return pairingCode;
+    }
+
+    /**
+     * The one copyable block Joe pastes to any agent. Carries the
+     * internet relay address and the token for this enable only;
+     * toggling MCP controls off revokes it.
+     *
+     * @return the block, or an explanation while disabled
+     */
+    public static String connectionBlock() {
+        if (!isEnabled() || relayRoom.isEmpty()) {
+            return "MCP controls are off. Turn them on above, then "
+                    + "press here to copy the connection block.";
+        }
+        return "MCP connection \u2014 FlipPipe " + BuildConfig.VERSION_NAME
+                + "\nRelay: " + RELAY_BASE + relayRoom
+                + "\nToken: " + relayClientToken
+                + "\nProtocol: MCP JSON-RPC 2.0 over WebSocket. Connect "
+                + "with ?role=client and Authorization: Bearer <Token>. "
+                + "Valid only while MCP controls are switched on in "
+                + "FlipPipe on Joe's phone; switching off revokes it.";
     }
 
     /**
@@ -220,10 +278,217 @@ public final class McpControl {
             return "Off. FlipPipe records diagnostics locally; "
                     + "nothing listens and nothing is sent anywhere.";
         }
-        return "On. Address http://" + localAddress() + ":" + PORT
-                + "  Pairing code " + pairingCode
+        return "On. Internet relay "
+                + (relayConnected ? "connected" : "connecting\u2026")
                 + "  Screen " + currentScreen
-                + "  Version " + BuildConfig.VERSION_NAME;
+                + "  Version " + BuildConfig.VERSION_NAME
+                + "  (Local fallback http://" + localAddress() + ":" + PORT
+                + " pairing code " + pairingCode + ")";
+    }
+
+
+    private static String newToken(final int bytes) {
+        final byte[] raw = new byte[bytes];
+        SECURE_RANDOM.nextBytes(raw);
+        return android.util.Base64.encodeToString(raw,
+                android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP
+                        | android.util.Base64.NO_PADDING);
+    }
+
+    private static String sha256Hex(final String text) {
+        try {
+            final byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8));
+            final StringBuilder hex = new StringBuilder();
+            for (final byte b : digest) {
+                hex.append(String.format(Locale.US, "%02x", b));
+            }
+            return hex.toString();
+        } catch (final Exception e) {
+            return "";
+        }
+    }
+
+    private static synchronized void startRelay() {
+        if (!isEnabled() || relayRoom.isEmpty() || relaySocket != null) {
+            return;
+        }
+        final OkHttpClient client = new OkHttpClient.Builder()
+                .pingInterval(25, TimeUnit.SECONDS)
+                .build();
+        final Request request = new Request.Builder()
+                .url(RELAY_BASE + relayRoom + "?role=app")
+                .header("Authorization", "Bearer " + relayAppToken)
+                .header("X-MCP-Client-Token-Hash",
+                        sha256Hex(relayClientToken))
+                .build();
+        relaySocket = client.newWebSocket(request, new WebSocketListener() {
+            @Override
+            public void onOpen(final WebSocket webSocket,
+                               final Response response) {
+                relayConnected = true;
+                log("mcp", "internet relay connected");
+            }
+
+            @Override
+            public void onMessage(final WebSocket webSocket,
+                                  final String text) {
+                handleRelayFrame(webSocket, text);
+            }
+
+            @Override
+            public void onClosed(final WebSocket webSocket, final int code,
+                                 final String reason) {
+                relayGone(webSocket, "closed " + code);
+            }
+
+            @Override
+            public void onFailure(final WebSocket webSocket,
+                                  final Throwable error,
+                                  final Response response) {
+                relayGone(webSocket, "failed: " + error.getMessage());
+            }
+        });
+    }
+
+    private static synchronized void relayGone(final WebSocket webSocket,
+                                               final String why) {
+        if (relaySocket != webSocket) {
+            return;
+        }
+        relaySocket = null;
+        relayConnected = false;
+        if (isEnabled()) {
+            log("mcp", "internet relay " + why + ", retrying");
+            MAIN_HANDLER.postDelayed(McpControl::startRelay,
+                    RELAY_RECONNECT_MS);
+        }
+    }
+
+    private static synchronized void stopRelay() {
+        if (relaySocket != null) {
+            try {
+                relaySocket.send("{\"type\":\"mcp_revoke\"}");
+            } catch (final Exception ignored) {
+                // socket already gone; fresh room next enable anyway
+            }
+            relaySocket.close(1000, "mcp controls off");
+            relaySocket = null;
+        }
+        relayConnected = false;
+    }
+
+    private static void handleRelayFrame(final WebSocket webSocket,
+                                         final String text) {
+        try {
+            final JSONObject frame = new JSONObject(text);
+            if (!"2.0".equals(frame.optString("jsonrpc"))) {
+                return;
+            }
+            final Object id = frame.opt("id");
+            if (id == null) {
+                return;
+            }
+            final String method = frame.optString("method", "");
+            final JSONObject params = frame.optJSONObject("params");
+            final JSONObject reply = new JSONObject()
+                    .put("jsonrpc", "2.0").put("id", id);
+            try {
+                reply.put("result", relayResult(method, params));
+            } catch (final Exception e) {
+                reply.put("error", new JSONObject()
+                        .put("code", -32602)
+                        .put("message", String.valueOf(e.getMessage())));
+            }
+            webSocket.send(reply.toString());
+        } catch (final Exception e) {
+            log("mcp", "relay frame failed: " + e.getMessage());
+        }
+    }
+
+    private static JSONObject relayResult(final String method,
+                                          final JSONObject params)
+            throws Exception {
+        switch (method) {
+            case "initialize":
+                return new JSONObject()
+                        .put("protocolVersion", "2024-11-05")
+                        .put("capabilities", new JSONObject()
+                                .put("tools", new JSONObject()))
+                        .put("serverInfo", new JSONObject()
+                                .put("name", "FlipPipe")
+                                .put("version", BuildConfig.VERSION_NAME));
+            case "ping":
+                return new JSONObject();
+            case "tools/list":
+                return new JSONObject().put("tools", relayTools());
+            case "tools/call":
+                return relayToolCall(params);
+            default:
+                throw new IllegalArgumentException(
+                        "unknown method " + method);
+        }
+    }
+
+    private static JSONArray relayTools() throws Exception {
+        final JSONArray tools = new JSONArray();
+        tools.put(tool("flippipe_status",
+                "FlipPipe version, current screen, last error, "
+                        + "event count", new JSONObject()));
+        tools.put(tool("flippipe_events",
+                "Recent FlipPipe diagnostics events (screen, search, "
+                        + "error, crash)", new JSONObject()));
+        final JSONObject commandProps = new JSONObject()
+                .put("action", new JSONObject().put("type", "string")
+                        .put("enum", new JSONArray()
+                                .put("open_search").put("search")
+                                .put("back").put("play_pause")))
+                .put("query", new JSONObject().put("type", "string"));
+        tools.put(tool("flippipe_command",
+                "Drive FlipPipe itself: open_search, search (with "
+                        + "query), back, or play_pause",
+                new JSONObject().put("type", "object")
+                        .put("properties", commandProps)
+                        .put("required", new JSONArray().put("action"))));
+        return tools;
+    }
+
+    private static JSONObject tool(final String name,
+                                   final String description,
+                                   final JSONObject schema)
+            throws Exception {
+        return new JSONObject().put("name", name)
+                .put("description", description)
+                .put("inputSchema", schema.length() == 0
+                        ? new JSONObject().put("type", "object")
+                                .put("properties", new JSONObject())
+                        : schema);
+    }
+
+    private static JSONObject relayToolCall(final JSONObject params)
+            throws Exception {
+        final String name = params == null ? "" : params.optString("name");
+        final JSONObject args = params == null
+                ? null : params.optJSONObject("arguments");
+        final String text;
+        switch (name) {
+            case "flippipe_status":
+                text = statusJson();
+                break;
+            case "flippipe_events":
+                text = eventsJson();
+                break;
+            case "flippipe_command":
+                text = runCommand(
+                        args == null ? "" : args.optString("action"),
+                        args == null ? "" : args.optString("query"));
+                break;
+            default:
+                throw new IllegalArgumentException("unknown tool " + name);
+        }
+        return new JSONObject().put("content", new JSONArray()
+                .put(new JSONObject().put("type", "text")
+                        .put("text", text)));
     }
 
     private static void loadEvents() {

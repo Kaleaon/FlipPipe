@@ -158,8 +158,9 @@
     <string name="settings_category_debug_title">Debug</string>
     <string name="settings_category_mcp_title">MCP controls</string>
     <string name="mcp_controls_enabled_title">Allow MCP control</string>
-    <string name="mcp_controls_enabled_summary">Lets Pyn check FlipPipe and drive search/playback on this phone. Off means nothing listens. Only FlipPipe itself can be controlled, and every request needs the pairing code shown below.</string>
+    <string name="mcp_controls_enabled_summary">Lets Pyn check FlipPipe and drive search/playback on this phone. Off means nothing listens. Only FlipPipe itself can be controlled, and Press Copy connection block below and paste it to your agent; it works over the internet, no PC needed. Switching this off revokes the block.</string>
     <string name="mcp_controls_status_title">Status</string>
+    <string name="mcp_controls_block_title">Copy connection block</string>
     <string name="mcp_controls_events_title">Recent events</string>
     <string name="mcp_controls_clear_title">Clear event log</string>
     <string name="settings_category_updates_title">Updates</string>

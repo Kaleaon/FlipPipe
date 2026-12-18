@@ -1,6 +1,10 @@
 package org.schabi.newpipe.settings;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Bundle;
+import android.widget.Toast;
 
 import androidx.preference.Preference;
 import androidx.preference.SwitchPreferenceCompat;
@@ -19,12 +23,13 @@ import org.schabi.newpipe.util.McpControl;
 
 /**
  * Settings screen for FlipPipe MCP controls: the on/off toggle,
- * the live status (address, pairing code, current screen), the
+ * the live status, the tap-to-copy internet connection block, the
  * recorded diagnostics events, and a clear-log action. Everything
  * here is D-pad operable like the rest of settings.
  */
 public class McpSettingsFragment extends BasePreferenceFragment {
     private Preference statusPreference;
+    private Preference blockPreference;
     private Preference eventsPreference;
 
     @Override
@@ -42,6 +47,26 @@ public class McpSettingsFragment extends BasePreferenceFragment {
         });
 
         statusPreference = requirePreference(R.string.mcp_controls_status_key);
+        blockPreference = requirePreference(R.string.mcp_controls_block_key);
+        blockPreference.setOnPreferenceClickListener(preference -> {
+            final ClipboardManager clipboard = (ClipboardManager)
+                    requireContext().getSystemService(
+                            Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText(
+                        "FlipPipe MCP connection",
+                        McpControl.connectionBlock()));
+                Toast.makeText(requireContext(),
+                        McpControl.isEnabled()
+                                ? "Connection block copied \u2014 paste it "
+                                        + "to your agent"
+                                : "MCP controls are off \u2014 turn them "
+                                        + "on first",
+                        Toast.LENGTH_LONG).show();
+            }
+            refreshSummaries();
+            return true;
+        });
         eventsPreference = requirePreference(R.string.mcp_controls_events_key);
 
         final Preference clearPreference =
@@ -65,6 +90,9 @@ public class McpSettingsFragment extends BasePreferenceFragment {
     private void refreshSummaries() {
         if (statusPreference != null) {
             statusPreference.setSummary(McpControl.statusLine());
+        }
+        if (blockPreference != null) {
+            blockPreference.setSummary(McpControl.connectionBlock());
         }
         if (eventsPreference != null) {
             final String events = McpControl.eventsText();

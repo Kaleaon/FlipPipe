@@ -19,6 +19,12 @@
         app:iconSpaceReserved="false" />
 
     <Preference
+        android:key="@string/mcp_controls_block_key"
+        android:title="@string/mcp_controls_block_title"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <Preference
         android:key="@string/mcp_controls_events_key"
         android:title="@string/mcp_controls_events_title"
         app:singleLineTitle="false"
