@@ -274,11 +274,28 @@ class UpdateActivity : AppCompatActivity() {
             statusView.text = getString(R.string.update_ready_to_install, versionName)
             showPrimary(getString(R.string.update_install, versionName)) { install() }
         } else {
-            statusView.text = getString(
-                R.string.update_available_detail,
-                versionName,
-                formatSize(apkSize)
-            )
+            // FlipPipe: a kept partial download resumes instead of
+            // starting over; say how much is already on disk so
+            // the wait (and the data) left is no surprise.
+            val partial = File(existing.parentFile, existing.name + ".part")
+            val alreadyHave = if (partial.isFile) partial.length() else 0L
+            statusView.text = if (alreadyHave > 0 && apkSize > 0 &&
+                alreadyHave < apkSize
+            ) {
+                getString(
+                    R.string.update_available_resume,
+                    versionName,
+                    formatSize(apkSize),
+                    formatSize(alreadyHave),
+                    (alreadyHave * 100 / apkSize).toInt()
+                )
+            } else {
+                getString(
+                    R.string.update_available_detail,
+                    versionName,
+                    formatSize(apkSize)
+                )
+            }
             showPrimary(getString(R.string.update_download_install, versionName)) {
                 download()
             }
