@@ -14,6 +14,7 @@ import android.os.Environment
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -109,6 +110,12 @@ class UpdateActivity : AppCompatActivity() {
             text = getString(R.string.update_close)
             setOnClickListener { finish() }
         }
+        // FlipPipe: same visible D-pad focus foreground as the rest
+        // of the app; while the check runs, Close is the only
+        // action, so it starts focused instead of focus nowhere.
+        KeyHelper.applyFocusForeground(primaryButton)
+        KeyHelper.applyFocusForeground(secondaryButton)
+        secondaryButton.post { secondaryButton.requestFocus() }
 
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -220,6 +227,10 @@ class UpdateActivity : AppCompatActivity() {
         val url = apkUrl ?: return
         val versionName = latestVersionName ?: return
         cancelRequested = false
+        // FlipPipe: keep the screen awake for the download; a flip
+        // phone left alone mid-update would otherwise sleep, and
+        // the progress/cancel controls with it.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         statusView.text = getString(R.string.update_downloading, versionName, 0)
         progressBar.progress = 0
         progressBar.visibility = View.VISIBLE
@@ -240,6 +251,7 @@ class UpdateActivity : AppCompatActivity() {
                 failure = e.message ?: e.javaClass.simpleName
             }
             runOnUiThread {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 progressBar.visibility = View.GONE
                 secondaryButton.text = getString(R.string.update_close)
                 secondaryButton.setOnClickListener { finish() }
