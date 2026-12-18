@@ -896,6 +896,27 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
      * @return true if the key was consumed as multi-tap input
      */
     private boolean onSearchKey(final int keyCode, final KeyEvent event) {
+        // FlipPipe: Center (or Enter, where a keypad has one) runs the
+        // search. Without this there is no keypad submit path at all
+        // when the IME never activates: the editor action only fires
+        // from an active IME, the Schok has no Enter key, Center only
+        // re-summoned the keyboard, and remote suggestions - the other
+        // submit route - are off by default, so a typed query could
+        // never be searched (Joe's Dec 18 report). A blank field keeps
+        // the old behaviour: the click summons the keyboard.
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_ENTER
+                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            multiTapKey = -1;
+            if (isSearchEditBlank()) {
+                return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                searchEditText.setText(getSearchEditString().trim());
+                search(getSearchEditString(), new String[0], "");
+            }
+            return true;
+        }
         final int digit;
         if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
             digit = keyCode - KeyEvent.KEYCODE_0;
