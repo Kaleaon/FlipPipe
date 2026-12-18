@@ -863,14 +863,24 @@ class UpdateActivity : AppCompatActivity() {
         }
     }
 
+    // FlipPipe: small amounts (a nearly finished download's last
+    // stretch, a small kept partial) read as 0.0 MB in the
+    // one-decimal MB format, which looks like nothing; show
+    // bytes or KB below 1 MB so the amount stays truthful.
     private fun formatSize(bytes: Long): String {
         if (bytes < 0) {
             return "?"
         }
+        if (bytes < 1024) {
+            return "$bytes B"
+        }
+        if (bytes < 1024 * 1024) {
+            return "${bytes / 1024} KB"
+        }
         return "%.1f MB".format(java.util.Locale.US, bytes / 1024.0 / 1024.0)
     }
 
-    // FlipPipe: download speed in KB/s on slow links, where the
+    // FlipPipe: download speed in KB/s on slow links, where a
     // one-decimal MB format would round everything to 0.0 MB/s.
     private fun formatRate(bytesPerSecond: Long): String {
         return if (bytesPerSecond < 100 * 1024) {
