@@ -879,6 +879,7 @@
     <string name="related_enqueue_shortest_next">Enqueue 25 shortest related next</string>
     <string name="related_play_longest">Play 25 longest related in background</string>
     <string name="related_shuffle_longest">Shuffle 25 longest related in background</string>
+    <string name="related_enqueue_longest">Enqueue 25 longest related</string>
     <string name="channel_play_all_background">Play channel in background</string>
     <string name="feed_enqueue_all">Enqueue feed</string>
     <string name="search_enqueue_all">Enqueue results</string>
