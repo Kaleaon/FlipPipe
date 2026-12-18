@@ -608,8 +608,12 @@ class UpdateActivity : AppCompatActivity() {
                     // FlipPipe: a very slow link can put the wait
                     // past an hour; "~125m left" makes the reader
                     // do the division, so name hours once there
-                    // are any.
-                    if (secondsLeft >= 3600) {
+                    // are any, and days once the wait passes a
+                    // whole day instead of reading "~31h left".
+                    if (secondsLeft >= 86400) {
+                        " · $rate · ~${secondsLeft / 86400}d " +
+                            "${(secondsLeft % 86400) / 3600}h left"
+                    } else if (secondsLeft >= 3600) {
                         " · $rate · ~${secondsLeft / 3600}h " +
                             "${(secondsLeft % 3600) / 60}m left"
                     } else if (secondsLeft >= 60) {
