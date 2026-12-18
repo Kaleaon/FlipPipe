@@ -204,6 +204,10 @@ class UpdateActivity : AppCompatActivity() {
         notesView.visibility = View.GONE
         primaryButton.visibility = View.GONE
         progressBar.visibility = View.GONE
+        // FlipPipe: hiding the focused primary button (Check again
+        // or Try again) would strand D-pad focus nowhere while the
+        // check runs; Close is the only action, so it takes focus.
+        secondaryButton.post { secondaryButton.requestFocus() }
         Thread {
             try {
                 val release = fetchLatestRelease()
@@ -368,10 +372,11 @@ class UpdateActivity : AppCompatActivity() {
         // download that dies part-way. A kept partial download
         // already holds part of the file, so only the rest needs
         // room.
+        var alreadyHave = 0L
         if (apkSize > 0) {
             val target = apkFile(versionName)
             val partial = File(target.parentFile, target.name + ".part")
-            val alreadyHave = if (partial.isFile) {
+            alreadyHave = if (partial.isFile) {
                 minOf(partial.length(), apkSize)
             } else {
                 0L
@@ -402,15 +407,24 @@ class UpdateActivity : AppCompatActivity() {
         // phone left alone mid-update would otherwise sleep, and
         // the progress/cancel controls with it.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // FlipPipe: a resumed download starts from the part kept
+        // on disk, so its first progress paint shows that percent
+        // and size instead of flashing 0% until the connection
+        // answers and the first report lands.
+        val startPercent = if (apkSize > 0) {
+            (alreadyHave * 100 / apkSize).toInt()
+        } else {
+            0
+        }
         statusView.text = getString(
             R.string.update_downloading,
             versionName,
-            0,
-            formatSize(0),
+            startPercent,
+            formatSize(alreadyHave),
             formatSize(apkSize),
             ""
         )
-        progressBar.progress = 0
+        progressBar.progress = startPercent
         progressBar.visibility = View.VISIBLE
         primaryButton.isEnabled = false
         secondaryButton.text = getString(R.string.update_cancel_download)
