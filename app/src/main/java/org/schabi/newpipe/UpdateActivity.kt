@@ -545,10 +545,16 @@ class UpdateActivity : AppCompatActivity() {
                     val secondsLeft =
                         ((total - done) * elapsedSeconds / fetched)
                             .toLong() + 1
+                    // FlipPipe: show the transfer speed beside the
+                    // time left, so a crawling connection is obvious
+                    // at a glance instead of only implied by a long
+                    // estimate.
+                    val rate = formatRate((fetched / elapsedSeconds).toLong())
                     if (secondsLeft >= 60) {
-                        " · ~${secondsLeft / 60}m ${secondsLeft % 60}s left"
+                        " · $rate · ~${secondsLeft / 60}m " +
+                            "${secondsLeft % 60}s left"
                     } else {
-                        " · ~${secondsLeft}s left"
+                        " · $rate · ~${secondsLeft}s left"
                     }
                 } else {
                     ""
@@ -778,6 +784,16 @@ class UpdateActivity : AppCompatActivity() {
             return "?"
         }
         return "%.1f MB".format(java.util.Locale.US, bytes / 1024.0 / 1024.0)
+    }
+
+    // FlipPipe: download speed in KB/s on slow links, where the
+    // one-decimal MB format would round everything to 0.0 MB/s.
+    private fun formatRate(bytesPerSecond: Long): String {
+        return if (bytesPerSecond < 100 * 1024) {
+            "${bytesPerSecond / 1024} KB/s"
+        } else {
+            formatSize(bytesPerSecond) + "/s"
+        }
     }
 
     companion object {
