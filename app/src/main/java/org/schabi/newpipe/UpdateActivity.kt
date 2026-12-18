@@ -391,7 +391,25 @@ class UpdateActivity : AppCompatActivity() {
                 secondaryButton.setOnClickListener { finish() }
                 when {
                     cancelRequested -> {
-                        statusView.text = getString(R.string.update_download_cancelled)
+                        // FlipPipe: say how much of the cancelled
+                        // download is kept and how much is still
+                        // left to fetch, so resuming is an informed
+                        // choice on a metered connection.
+                        val target = apkFile(versionName)
+                        val partial = File(target.parentFile, target.name + ".part")
+                        val kept = if (partial.isFile) partial.length() else 0L
+                        statusView.text = if (kept > 0 && apkSize > 0 &&
+                            kept < apkSize
+                        ) {
+                            getString(
+                                R.string.update_download_cancelled_resume,
+                                formatSize(kept),
+                                (kept * 100 / apkSize).toInt(),
+                                formatSize(apkSize - kept)
+                            )
+                        } else {
+                            getString(R.string.update_download_cancelled)
+                        }
                         showPrimary(getString(R.string.update_download_install, versionName)) {
                             download()
                         }
