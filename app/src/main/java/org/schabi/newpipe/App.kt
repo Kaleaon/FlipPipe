@@ -36,8 +36,8 @@ import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.BridgeStateSaverInitializer
 import org.schabi.newpipe.util.KeyHelper
-import org.schabi.newpipe.util.McpControl
 import org.schabi.newpipe.util.Localization
+import org.schabi.newpipe.util.McpControl
 import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.StateSaver
 import org.schabi.newpipe.util.image.ImageStrategy
