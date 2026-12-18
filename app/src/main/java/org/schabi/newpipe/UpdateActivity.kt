@@ -332,14 +332,61 @@ class UpdateActivity : AppCompatActivity() {
         val target = apkFile(versionName)
         target.parentFile?.mkdirs()
         val partial = File(target.parentFile, target.name + ".part")
+        // FlipPipe: a cancelled or failed download keeps its partial
+        // file and the next attempt resumes from it with a Range
+        // request, instead of fetching all ~18 MB again on what may
+        // be a slow, flaky connection. If the server ignores the
+        // range and answers 200, the download simply restarts.
+        var resumeFrom = if (partial.isFile) partial.length() else 0L
+        if (apkSize > 0 && resumeFrom >= apkSize) {
+            partial.delete()
+            resumeFrom = 0L
+        }
         val connection = openConnection(url)
+        if (resumeFrom > 0) {
+            connection.setRequestProperty("Range", "bytes=$resumeFrom-")
+        }
         activeConnection = connection
+        var discardPartial = false
         try {
-            val total = if (apkSize > 0) apkSize else connection.contentLengthLong
+            val responseCode = connection.responseCode
+            val resuming = resumeFrom > 0 &&
+                responseCode == HttpURLConnection.HTTP_PARTIAL
+            if (responseCode != HttpURLConnection.HTTP_OK && !resuming) {
+                if (responseCode == 416) {
+                    // Range not satisfiable: the partial no longer
+                    // matches the file on the server, start clean.
+                    discardPartial = true
+                }
+                throw IOException("HTTP $responseCode downloading update")
+            }
+            val total = when {
+                apkSize > 0 -> apkSize
+
+                connection.contentLengthLong > 0 ->
+                    (if (resuming) resumeFrom else 0L) + connection.contentLengthLong
+
+                else -> -1L
+            }
             val digest = MessageDigest.getInstance("SHA-256")
             var downloaded = 0L
+            if (resuming) {
+                // The SHA-256 check covers the whole file, so the
+                // part already on disk is hashed before appending.
+                partial.inputStream().use { existing ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = existing.read(buffer)
+                        if (read < 0) {
+                            break
+                        }
+                        digest.update(buffer, 0, read)
+                        downloaded += read
+                    }
+                }
+            }
             connection.inputStream.use { input ->
-                FileOutputStream(partial).use { output ->
+                FileOutputStream(partial, resuming).use { output ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
                         if (cancelRequested) {
@@ -367,12 +414,16 @@ class UpdateActivity : AppCompatActivity() {
                 }
             }
             if (apkSize > 0 && downloaded != apkSize) {
+                // A wrong-sized or corrupt file must not be resumed;
+                // only an interrupted transfer keeps its partial.
+                discardPartial = true
                 throw IOException("size mismatch: got $downloaded of $apkSize bytes")
             }
             val expectedSha = apkSha256
             if (expectedSha != null) {
                 val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
                 if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+                    discardPartial = true
                     throw IOException("SHA-256 mismatch, download is corrupted")
                 }
             }
@@ -388,7 +439,9 @@ class UpdateActivity : AppCompatActivity() {
             }
             return target
         } catch (e: Exception) {
-            partial.delete()
+            if (discardPartial) {
+                partial.delete()
+            }
             throw e
         } finally {
             activeConnection = null
@@ -477,14 +530,18 @@ class UpdateActivity : AppCompatActivity() {
      * known, older update APKs (and leftover partial downloads)
      * are dead weight: the installer only ever needs the newest.
      * The latest version's own file is kept, so an already
-     * downloaded update can still install without re-downloading.
+     * downloaded update can still install without re-downloading,
+     * and its partial file is kept so an interrupted download of
+     * the latest version can resume instead of starting over.
      */
     private fun pruneStaleApks(latestVersionName: String, keepLatest: Boolean) {
         val keepName = apkFile(latestVersionName).name
         apkFile(latestVersionName).parentFile?.listFiles()?.forEach { file ->
             val isUpdateApk = file.name.startsWith("FlipPipe-") &&
                 (file.name.endsWith(".apk") || file.name.endsWith(".apk.part"))
-            if (isUpdateApk && !(keepLatest && file.name == keepName)) {
+            val isKept = keepLatest &&
+                (file.name == keepName || file.name == "$keepName.part")
+            if (isUpdateApk && !isKept) {
                 file.delete()
             }
         }
