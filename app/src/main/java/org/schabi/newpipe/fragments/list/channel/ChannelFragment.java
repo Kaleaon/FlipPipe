@@ -625,6 +625,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         }
         // FlipPipe: channel tabs must show D-pad focus.
         ThemeHelper.applyTabKeyFocus(binding.tabLayout);
+        // FlipPipe: Down from a tab enters the tab's list, Up from a
+        // tab reaches Subscribe, Down from Subscribe lands on the
+        // selected tab. Focus search alone cycled between the
+        // Playlists tab and the header and never reached a video.
+        KeyHelper.installTabListKeys(binding.tabLayout, binding.viewPager,
+                true, binding.channelSubscribeButton);
 
         // Restore previously selected tab
         final TabLayout.Tab ltab = binding.tabLayout.getTabAt(lastTab);

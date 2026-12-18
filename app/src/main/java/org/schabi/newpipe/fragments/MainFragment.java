@@ -42,6 +42,7 @@ import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
 import org.schabi.newpipe.settings.tabs.Tab;
 import org.schabi.newpipe.settings.tabs.TabsManager;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
@@ -214,6 +215,12 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         }
         // FlipPipe: main tabs must show D-pad focus (see ThemeHelper).
         ThemeHelper.applyTabKeyFocus(binding.mainTabLayout);
+        // FlipPipe: the key toward the page list (Down, or Up when
+        // tabs sit at the bottom) enters that list's first item;
+        // focus search alone trapped on the pager container and
+        // cycled the tab row without reaching a video.
+        KeyHelper.installTabListKeys(binding.mainTabLayout, binding.pager,
+                !mainTabsPositionBottom, null);
     }
 
     private void updateTitleForTab(final int tabPosition) {
@@ -256,6 +263,9 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         tabLayout.setTabRippleColor(ColorStateList.valueOf(iconColor).withAlpha(32));
         tabLayout.setTabIconTint(ColorStateList.valueOf(iconColor));
         tabLayout.setSelectedTabIndicatorColor(iconColor);
+
+        // FlipPipe: tab-to-list key direction follows tab position.
+        KeyHelper.installTabListKeys(tabLayout, viewPager, !bottom, null);
     }
 
     @Override

@@ -235,6 +235,15 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         super.initViews(rootView, savedInstanceState);
 
         itemsList = rootView.findViewById(R.id.items_list);
+        // FlipPipe: the list container itself must never take D-pad
+        // focus - it is invisible, swallows presses as scrolling,
+        // and traps focus cycling between the tab row and header
+        // without ever reaching an item. Items stay focusable.
+        // NewPipeRecyclerView handles unhandled moves itself, so it
+        // keeps its focusability.
+        if (!(itemsList instanceof org.schabi.newpipe.views.NewPipeRecyclerView)) {
+            itemsList.setFocusable(false);
+        }
         refreshItemViewMode();
 
         final Supplier<View> listHeaderSupplier = getListHeaderSupplier();

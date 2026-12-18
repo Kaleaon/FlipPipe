@@ -132,6 +132,11 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
         itemListAdapter = new LocalItemListAdapter(activity);
 
         itemsList = rootView.findViewById(R.id.items_list);
+        // FlipPipe: the list container itself must never take D-pad
+        // focus - it is invisible, swallows presses as scrolling,
+        // and traps focus cycling between the tab row and header
+        // without ever reaching an item. Items stay focusable.
+        itemsList.setFocusable(false);
         refreshItemViewMode();
 
         final Supplier<View> listHeaderSupplier = getListHeaderSupplier();

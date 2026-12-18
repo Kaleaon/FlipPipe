@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.media.AudioManager;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.KeyEvent;
@@ -21,8 +22,10 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager.widget.ViewPager;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.tabs.TabLayout;
 
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
@@ -383,6 +386,120 @@ public final class KeyHelper {
                 focusItem(recyclerView, position);
             }
         });
+    }
+
+    /**
+     * Wire D-pad movement between a tab row and the list under (or
+     * over) it. Focus search alone traps on these screens: Down
+     * from a tab lands on the ViewPager/RecyclerView container
+     * itself, which is invisible, swallows further D-pad presses
+     * as scrolling, and never lets Center select a video - focus
+     * just cycles between the tab row and the header. So the key
+     * toward the list explicitly focuses the current page's first
+     * item, and the key away from it goes to the given view above
+     * the tabs (the channel subscribe button) when there is one.
+     * Call after the tabs exist; safe to call again when they are
+     * rebuilt, since it replaces each tab view's key listener.
+     *
+     * @param tabLayout     the tab row
+     * @param pager         the pager holding one list per tab
+     * @param listBelowTabs true when the list sits below the tabs,
+     *                      false for bottom-positioned main tabs
+     * @param aboveTabs     view the away-from-list key should focus,
+     *                      or null to leave that key to focus search
+     */
+    public static void installTabListKeys(final TabLayout tabLayout,
+                                          final ViewPager pager,
+                                          final boolean listBelowTabs,
+                                          final View aboveTabs) {
+        // The pager container itself must never take D-pad focus;
+        // only its pages' items may.
+        pager.setFocusable(false);
+        final int toListKey = listBelowTabs
+                ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP;
+        final int awayKey = listBelowTabs
+                ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN;
+        for (int i = 0; i < tabLayout.getTabCount(); i++) {
+            final TabLayout.Tab tab = tabLayout.getTabAt(i);
+            if (tab == null || tab.view == null) {
+                continue;
+            }
+            tab.view.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) {
+                    return false;
+                }
+                if (keyCode == toListKey) {
+                    return focusCurrentPageFirstItem(pager);
+                }
+                if (keyCode == awayKey && aboveTabs != null
+                        && aboveTabs.getVisibility() == View.VISIBLE) {
+                    return aboveTabs.requestFocus();
+                }
+                return false;
+            });
+        }
+        if (aboveTabs != null && listBelowTabs) {
+            // Symmetric: Down from above the tabs (subscribe) lands
+            // on the selected tab, not whichever tab happens to sit
+            // under it geometrically (Playlists, on a channel).
+            aboveTabs.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN
+                        && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    final TabLayout.Tab selected = tabLayout.getTabAt(
+                            tabLayout.getSelectedTabPosition());
+                    if (selected != null && selected.view != null) {
+                        return selected.view.requestFocus();
+                    }
+                }
+                return false;
+            });
+        }
+    }
+
+    /**
+     * Focus the first item of the pager's current page list. The
+     * pager keeps neighbouring pages attached and visible but
+     * translated off-screen, so the current page is the one whose
+     * list actually intersects the pager's own bounds.
+     *
+     * @param pager the pager holding one list per tab
+     * @return true if a list with items took the key
+     */
+    private static boolean focusCurrentPageFirstItem(final ViewPager pager) {
+        final Rect pagerRect = new Rect();
+        if (!pager.getGlobalVisibleRect(pagerRect)) {
+            return false;
+        }
+        final RecyclerView list = findCurrentPageList(pager, pagerRect);
+        if (list == null || list.getAdapter() == null
+                || list.getAdapter().getItemCount() == 0) {
+            return false;
+        }
+        focusFirstItem(list);
+        return true;
+    }
+
+    private static RecyclerView findCurrentPageList(final View view,
+                                                    final Rect pagerRect) {
+        if (view instanceof RecyclerView && view.getId() == R.id.items_list
+                && view.isShown()) {
+            final Rect listRect = new Rect();
+            if (view.getGlobalVisibleRect(listRect)
+                    && Rect.intersects(listRect, pagerRect)) {
+                return (RecyclerView) view;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                final RecyclerView found =
+                        findCurrentPageList(group.getChildAt(i), pagerRect);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /**
