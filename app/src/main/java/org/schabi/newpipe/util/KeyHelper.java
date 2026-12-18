@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.media.AudioManager;
 import android.graphics.Rect;
+import android.os.SystemClock;
+import android.text.Editable;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.KeyEvent;
@@ -245,6 +247,7 @@ public final class KeyHelper {
      * @param field the text field to focus and type into
      */
     public static void showKeyboardForced(final View field) {
+        installMultiTap(field);
         field.post(() -> {
             field.requestFocus();
             final InputMethodManager imm = (InputMethodManager)
@@ -263,7 +266,67 @@ public final class KeyHelper {
      * @param field the text field to wire
      */
     public static void installKeyboardOnClick(final View field) {
+        installMultiTap(field);
         field.setOnClickListener(v -> showKeyboardForced(field));
+    }
+
+    private static final String[] MULTI_TAP = {
+        " 0", ".,?!1", "abc2", "def3", "ghi4",
+        "jkl5", "mno6", "pqrs7", "tuv8", "wxyz9"
+    };
+
+    /**
+     * Give a text field the multi-tap typing fallback the search field
+     * already has: repeated presses of a digit key cycle its letters
+     * (2 = a/b/c/2, 0 = space/0, 1 = punctuation/1); a pause or a
+     * different key commits the character. When the keypad IME never
+     * activates, digit keys reach the field raw and only numbers type,
+     * so playlist names, download filenames, instance hosts and the
+     * like could not be entered at all. When the IME is active it
+     * consumes the keys first and this never fires.
+     *
+     * @param field the text field to wire; non-EditText views are ignored
+     */
+    public static void installMultiTap(final View field) {
+        if (!(field instanceof EditText)) {
+            return;
+        }
+        final EditText editText = (EditText) field;
+        // key, index within its cycle, and time of the last press
+        final int[] state = {-1, 0};
+        final long[] lastPress = {0};
+        editText.setOnKeyListener((v, keyCode, event) -> {
+            final int digit;
+            if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+                digit = keyCode - KeyEvent.KEYCODE_0;
+            } else if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0
+                    && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
+                digit = keyCode - KeyEvent.KEYCODE_NUMPAD_0;
+            } else {
+                state[0] = -1;
+                return false;
+            }
+            if (event.getAction() != KeyEvent.ACTION_DOWN) {
+                return true;
+            }
+            final Editable text = editText.getText();
+            final int end = text.length();
+            final long now = SystemClock.uptimeMillis();
+            final String cycle = MULTI_TAP[digit];
+            if (digit == state[0] && now - lastPress[0] < 1000
+                    && editText.getSelectionStart() == end && end > 0) {
+                state[1] = (state[1] + 1) % cycle.length();
+                text.replace(end - 1, end, String.valueOf(cycle.charAt(state[1])));
+            } else {
+                state[1] = 0;
+                text.insert(editText.getSelectionStart(),
+                        String.valueOf(cycle.charAt(0)));
+            }
+            state[0] = digit;
+            lastPress[0] = now;
+            editText.setSelection(text.length());
+            return true;
+        });
     }
 
     /**
