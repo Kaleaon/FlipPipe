@@ -250,6 +250,7 @@ class UpdateActivity : AppCompatActivity() {
                             download()
                         }
                     }
+
                     result != null -> {
                         downloadedApk = result
                         statusView.text = getString(
@@ -258,6 +259,7 @@ class UpdateActivity : AppCompatActivity() {
                         )
                         install()
                     }
+
                     else -> {
                         statusView.text = getString(
                             R.string.update_download_failed,
