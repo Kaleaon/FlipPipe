@@ -565,6 +565,7 @@ class UpdateActivity : AppCompatActivity() {
             // already on disk, so show that progress at once
             // instead of sitting at 0% until new bytes arrive.
             var lastPercent = -1
+            var lastReportNanos = 0L
             // FlipPipe: estimate time left from bytes fetched in
             // this attempt (a resumed part does not count), so a
             // slow connection shows whether to wait or cancel and
@@ -576,13 +577,22 @@ class UpdateActivity : AppCompatActivity() {
                     return
                 }
                 val percent = (downloaded * 100 / total).toInt()
-                if (percent == lastPercent) {
+                val nowNanos = System.nanoTime()
+                // FlipPipe: on a slow link one percent can take
+                // minutes, and repainting only on a percent change
+                // would freeze the speed and time-left text for
+                // that whole stretch; refresh at least every five
+                // seconds so the estimate stays live.
+                if (percent == lastPercent &&
+                    nowNanos - lastReportNanos < 5_000_000_000L
+                ) {
                     return
                 }
                 lastPercent = percent
+                lastReportNanos = nowNanos
                 val done = downloaded
                 val elapsedSeconds =
-                    (System.nanoTime() - startNanos) / 1_000_000_000.0
+                    (nowNanos - startNanos) / 1_000_000_000.0
                 val fetched = done - startDownloaded
                 val eta = if (elapsedSeconds >= 2.0 && fetched > 0 &&
                     done < total
@@ -638,8 +648,8 @@ class UpdateActivity : AppCompatActivity() {
                         output.write(buffer, 0, read)
                         digest.update(buffer, 0, read)
                         downloaded += read
-                        // FlipPipe: only repaint when the percent
-                        // actually changes, not on every 64 KB chunk.
+                        // FlipPipe: repaint on a percent change or
+                        // every few seconds, not on every 64 KB chunk.
                         reportProgress()
                     }
                 }
