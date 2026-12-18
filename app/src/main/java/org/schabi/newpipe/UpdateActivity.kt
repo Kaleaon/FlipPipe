@@ -234,6 +234,10 @@ class UpdateActivity : AppCompatActivity() {
             ?.removePrefix("sha256:")
             ?.takeIf { it.length == 64 }
 
+        // Keep the latest file only while it is still an update to
+        // install; once it is the running version (or older), its
+        // APK is dead weight too.
+        pruneStaleApks(versionName, keepLatest = latestVersionCode > BuildConfig.VERSION_CODE)
         if (latestVersionCode <= BuildConfig.VERSION_CODE) {
             statusView.text = getString(R.string.app_update_unavailable_toast)
             primaryButton.visibility = View.GONE
@@ -464,6 +468,26 @@ class UpdateActivity : AppCompatActivity() {
         )
         showPrimary(getString(R.string.update_install, latestVersionName ?: "")) { install() }
         startActivity(intent)
+    }
+
+    /**
+     * FlipPipe: every downloaded update used to stay in the app's
+     * Downloads folder forever, about 18 MB a version, on a phone
+     * with little storage to spare. Once the latest release is
+     * known, older update APKs (and leftover partial downloads)
+     * are dead weight: the installer only ever needs the newest.
+     * The latest version's own file is kept, so an already
+     * downloaded update can still install without re-downloading.
+     */
+    private fun pruneStaleApks(latestVersionName: String, keepLatest: Boolean) {
+        val keepName = apkFile(latestVersionName).name
+        apkFile(latestVersionName).parentFile?.listFiles()?.forEach { file ->
+            val isUpdateApk = file.name.startsWith("FlipPipe-") &&
+                (file.name.endsWith(".apk") || file.name.endsWith(".apk.part"))
+            if (isUpdateApk && !(keepLatest && file.name == keepName)) {
+                file.delete()
+            }
+        }
     }
 
     private fun apkFile(versionName: String): File {
