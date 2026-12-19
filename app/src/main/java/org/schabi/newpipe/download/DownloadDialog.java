@@ -445,6 +445,7 @@ public class DownloadDialog extends DialogFragment
             return;
         }
 
+        dialogBinding.qualitySpinner.setContentDescription(getString(R.string.audio));
         dialogBinding.qualitySpinner.setVisibility(View.GONE);
         setRadioButtonsState(true);
         dialogBinding.audioStreamSpinner.setAdapter(audioStreamsAdapter);
@@ -460,6 +461,7 @@ public class DownloadDialog extends DialogFragment
             return;
         }
 
+        dialogBinding.qualitySpinner.setContentDescription(getString(R.string.video));
         dialogBinding.qualitySpinner.setAdapter(videoStreamsAdapter);
         dialogBinding.qualitySpinner.setSelection(selectedVideoIndex);
         dialogBinding.qualitySpinner.setVisibility(View.VISIBLE);
@@ -482,6 +484,8 @@ public class DownloadDialog extends DialogFragment
             return;
         }
 
+        dialogBinding.qualitySpinner.setContentDescription(
+                getString(R.string.caption_setting_title));
         dialogBinding.qualitySpinner.setAdapter(subtitleStreamsAdapter);
         dialogBinding.qualitySpinner.setSelection(selectedSubtitleIndex);
         dialogBinding.qualitySpinner.setVisibility(View.VISIBLE);

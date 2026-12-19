@@ -116,8 +116,8 @@ configure<ApplicationExtension> {
 
     lint {
         lintConfig = file("lint.xml")
-        // Continue the debug build even when errors are found
-        abortOnError = false
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
     }
 
     compileOptions {
@@ -212,7 +212,17 @@ tasks.register<CheckDependenciesOrder>("checkDependenciesOrder") {
     tomlFile = layout.projectDirectory.file("../gradle/libs.versions.toml")
 }
 
+tasks.register<CheckTodoContentDescriptions>("checkTodoContentDescriptions") {
+    resDir = layout.projectDirectory.dir("src/main/res")
+}
+
 afterEvaluate {
+    tasks.named("preBuild").configure {
+        dependsOn("checkTodoContentDescriptions")
+    }
+    tasks.named("check").configure {
+        dependsOn("checkTodoContentDescriptions")
+    }
     tasks.named("preDebugBuild").configure {
         if (!System.getProperties().containsKey("skipFormatKtlint")) {
             dependsOn("formatKtlint")
