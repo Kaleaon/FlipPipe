@@ -20,6 +20,7 @@ import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
@@ -363,6 +364,68 @@ public final class KeyHelper {
         focusItem(recyclerView, 0);
     }
 
+    private static final int MAX_PENDING_LAYOUT_RETRIES = 2;
+
+    /**
+     * Clamp a 0-based item index after an edit (such as deleting or
+     * moving a row) to {@code [0, itemCount - 1]}, or
+     * {@link RecyclerView#NO_POSITION} when no items remain.
+     *
+     * @param targetPosition the desired 0-based item index
+     * @param itemCount      the number of items remaining in the list
+     * @return the clamped index, or {@link RecyclerView#NO_POSITION}
+     */
+    public static int clampPosition(final int targetPosition, final int itemCount) {
+        if (itemCount <= 0) {
+            return RecyclerView.NO_POSITION;
+        }
+        return Math.max(0, Math.min(targetPosition, itemCount - 1));
+    }
+
+    /**
+     * Clamp a 0-based item index and convert it to a RecyclerView
+     * adapter position by adding any leading header offset.
+     *
+     * @param targetIndex  the desired 0-based item index
+     * @param itemCount    the number of items remaining in the list
+     * @param headerOffset number of leading header items (0 or 1)
+     * @return the clamped adapter position, or
+     *         {@link RecyclerView#NO_POSITION} when no items remain
+     */
+    public static int clampAdapterPosition(final int targetIndex,
+                                           final int itemCount,
+                                           final int headerOffset) {
+        final int clamped = clampPosition(targetIndex, itemCount);
+        if (clamped == RecyclerView.NO_POSITION) {
+            return RecyclerView.NO_POSITION;
+        }
+        return clamped + Math.max(0, headerOffset);
+    }
+
+    /**
+     * Whether D-pad focus currently sits inside {@code recyclerView} or
+     * is unanchored (null or on a container). Returns {@code false}
+     * when a leaf control outside the list (toolbar button, player
+     * control, dialog view) holds focus so background updates do not
+     * steal it.
+     *
+     * @param activity     the hosting activity, for its current focus
+     * @param recyclerView the list being updated
+     * @return true if restoring focus into the list is safe
+     */
+    public static boolean isFocusInOrUnanchored(@Nullable final Activity activity,
+                                                @Nullable final RecyclerView recyclerView) {
+        if (recyclerView != null
+                && (recyclerView.getFocusedChild() != null || recyclerView.hasFocus())) {
+            return true;
+        }
+        if (activity == null) {
+            return false;
+        }
+        final View focused = activity.getCurrentFocus();
+        return focused == null || focused instanceof ViewGroup;
+    }
+
     /**
      * Put D-pad focus on a given item of a list, scrolling it into
      * view first when it has no holder yet (the play queue's current
@@ -372,33 +435,127 @@ public final class KeyHelper {
      * @param recyclerView the list whose item should take focus
      * @param position     the adapter position to focus
      */
-    public static void focusItem(final RecyclerView recyclerView, final int position) {
+    public static void focusItem(@Nullable final RecyclerView recyclerView,
+                                 final int position) {
+        focusItem(recyclerView, position, null);
+    }
+
+    /**
+     * Put D-pad focus on a given adapter position of a list after
+     * layout settles, scrolling it into view when off-screen and
+     * falling back to {@code fallback} when the list is empty or the
+     * target position is invalid.
+     *
+     * @param recyclerView the list whose item should take focus
+     * @param position     the adapter position to focus
+     * @param fallback     view to focus if the list is empty or the
+     *                     position cannot be focused, or null
+     */
+    public static void focusItem(@Nullable final RecyclerView recyclerView,
+                                 final int position,
+                                 @Nullable final View fallback) {
         if (recyclerView == null || position < 0) {
+            focusView(fallback);
             return;
         }
-        recyclerView.post(() -> {
-            final RecyclerView.ViewHolder holder =
-                    recyclerView.findViewHolderForAdapterPosition(position);
-            if (holder != null && holder.itemView.isFocusable()) {
-                holder.itemView.requestFocus();
-            } else if (holder != null && recyclerView.getAdapter() != null
-                    && position + 1 < recyclerView.getAdapter().getItemCount()) {
-                // A non-focusable row (e.g. the downloads section
-                // header at position 0): start on the next item.
-                focusItem(recyclerView, position + 1);
-            } else if (recyclerView.getVisibility() == View.VISIBLE
-                    && recyclerView.getAdapter() != null
-                    && position < recyclerView.getAdapter().getItemCount()) {
-                recyclerView.scrollToPosition(position);
-                recyclerView.post(() -> {
-                    final RecyclerView.ViewHolder retry =
-                            recyclerView.findViewHolderForAdapterPosition(position);
-                    if (retry != null && retry.itemView.isFocusable()) {
-                        retry.itemView.requestFocus();
-                    } else if (retry != null) {
-                        focusItem(recyclerView, position + 1);
-                    }
-                });
+        recyclerView.post(() -> focusItemInternal(
+                recyclerView, position, fallback, MAX_PENDING_LAYOUT_RETRIES));
+    }
+
+    /**
+     * Clamp a target item index after a list edit and put D-pad focus
+     * on the surviving or moved row, or on {@code fallback} when no
+     * items remain.
+     *
+     * @param recyclerView the list whose item should take focus
+     * @param targetIndex  the desired 0-based item index
+     * @param itemCount    the number of data items remaining
+     * @param fallback     view to focus when no items remain, or null
+     */
+    public static void focusClampedItem(@Nullable final RecyclerView recyclerView,
+                                        final int targetIndex,
+                                        final int itemCount,
+                                        @Nullable final View fallback) {
+        focusClampedItem(recyclerView, targetIndex, itemCount, 0, fallback);
+    }
+
+    /**
+     * Clamp a target item index after a list edit, offset by any
+     * leading header rows, and put D-pad focus on the surviving or
+     * moved row, or on {@code fallback} when no items remain.
+     *
+     * @param recyclerView the list whose item should take focus
+     * @param targetIndex  the desired 0-based item index
+     * @param itemCount    the number of data items remaining
+     * @param headerOffset number of leading header items (0 or 1)
+     * @param fallback     view to focus when no items remain, or null
+     */
+    public static void focusClampedItem(@Nullable final RecyclerView recyclerView,
+                                        final int targetIndex,
+                                        final int itemCount,
+                                        final int headerOffset,
+                                        @Nullable final View fallback) {
+        final int adapterPosition = clampAdapterPosition(
+                targetIndex, itemCount, headerOffset);
+        if (adapterPosition == RecyclerView.NO_POSITION) {
+            focusView(fallback);
+            return;
+        }
+        focusItem(recyclerView, adapterPosition, fallback);
+    }
+
+    private static void focusItemInternal(final RecyclerView recyclerView,
+                                          final int position,
+                                          @Nullable final View fallback,
+                                          final int retriesRemaining) {
+        if (retriesRemaining > 0 && recyclerView.hasPendingAdapterUpdates()) {
+            recyclerView.postOnAnimation(() -> focusItemInternal(
+                    recyclerView, position, fallback, retriesRemaining - 1));
+            return;
+        }
+        final RecyclerView.Adapter<?> adapter = recyclerView.getAdapter();
+        if (adapter == null || position < 0 || position >= adapter.getItemCount()) {
+            focusView(fallback);
+            return;
+        }
+        final RecyclerView.ViewHolder holder =
+                recyclerView.findViewHolderForAdapterPosition(position);
+        if (holder != null && holder.itemView.isFocusable()) {
+            holder.itemView.requestFocus();
+        } else if (holder != null && position + 1 < adapter.getItemCount()) {
+            // A non-focusable row (e.g. the downloads section
+            // header at position 0): start on the next item.
+            focusItem(recyclerView, position + 1, fallback);
+        } else if (recyclerView.getVisibility() == View.VISIBLE) {
+            recyclerView.scrollToPosition(position);
+            recyclerView.post(() -> {
+                final RecyclerView.Adapter<?> retryAdapter = recyclerView.getAdapter();
+                if (retryAdapter == null || position >= retryAdapter.getItemCount()) {
+                    focusView(fallback);
+                    return;
+                }
+                final RecyclerView.ViewHolder retry =
+                        recyclerView.findViewHolderForAdapterPosition(position);
+                if (retry != null && retry.itemView.isFocusable()) {
+                    retry.itemView.requestFocus();
+                } else if (retry != null && position + 1 < retryAdapter.getItemCount()) {
+                    focusItem(recyclerView, position + 1, fallback);
+                } else {
+                    focusView(fallback);
+                }
+            });
+        } else {
+            focusView(fallback);
+        }
+    }
+
+    private static void focusView(@Nullable final View view) {
+        if (view == null) {
+            return;
+        }
+        view.post(() -> {
+            if (view.isShown() && view.isFocusable()) {
+                view.requestFocus();
             }
         });
     }

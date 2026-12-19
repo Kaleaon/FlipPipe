@@ -1101,7 +1101,9 @@ public final class PlayQueueActivity extends AppCompatActivity
             public void held(final PlayQueueItem item, final View view) {
                 if (player != null && player.getPlayQueue().indexOf(item) != -1) {
                     openPopupMenu(player.getPlayQueue(), item, view, false,
-                            getSupportFragmentManager(), PlayQueueActivity.this);
+                            getSupportFragmentManager(), PlayQueueActivity.this,
+                            queueControlBinding.playQueue,
+                            queueControlBinding.controlPlayPause);
                 }
             }
 
@@ -1111,6 +1113,9 @@ public final class PlayQueueActivity extends AppCompatActivity
                     final int index = player.getPlayQueue().indexOf(item);
                     if (index != -1) {
                         player.getPlayQueue().remove(index);
+                        KeyHelper.focusClampedItem(queueControlBinding.playQueue,
+                                index, player.getPlayQueue().size(),
+                                queueControlBinding.controlPlayPause);
                     }
                 }
             }
