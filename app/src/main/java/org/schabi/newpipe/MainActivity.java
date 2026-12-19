@@ -79,9 +79,13 @@ import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker;
 import org.schabi.newpipe.player.Player;
+import org.schabi.newpipe.player.PlayerIntentType;
+import org.schabi.newpipe.player.PlayerService;
+import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
 import org.schabi.newpipe.settings.UpdateSettingsFragment;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.Constants;
@@ -104,6 +108,12 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
+import io.reactivex.rxjava3.disposables.Disposable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public class MainActivity extends AppCompatActivity
         implements McpControl.CommandHandler {
@@ -121,6 +131,9 @@ public class MainActivity extends AppCompatActivity
     private boolean servicesShown = false;
 
     private BroadcastReceiver broadcastReceiver;
+    @Nullable
+    private Disposable snapshotRestoreDisposable;
+    private static boolean coldStartSnapshotRestoreAttempted = false;
 
     private static final int ITEM_ID_SUBSCRIPTIONS = -1;
     private static final int ITEM_ID_FEED = -2;
@@ -511,6 +524,10 @@ public class MainActivity extends AppCompatActivity
         }
         if (broadcastReceiver != null) {
             unregisterReceiver(broadcastReceiver);
+        }
+        if (snapshotRestoreDisposable != null) {
+            snapshotRestoreDisposable.dispose();
+            snapshotRestoreDisposable = null;
         }
     }
 
@@ -1042,7 +1059,46 @@ public class MainActivity extends AppCompatActivity
             // If the PlayerHolder is not bound yet, but the service is running, try to bind to it.
             // Once the connection is established, the ACTION_PLAYER_STARTED will be sent.
             PlayerHolder.getInstance().tryBindIfNeeded(this);
+
+            restorePlayQueueSnapshotIfNeeded();
         }
+    }
+
+    private void restorePlayQueueSnapshotIfNeeded() {
+        if (coldStartSnapshotRestoreAttempted || PlayerHolder.getInstance().isPlayerOpen()) {
+            return;
+        }
+        coldStartSnapshotRestoreAttempted = true;
+        final Context appContext = getApplicationContext();
+        snapshotRestoreDisposable = Single.fromCallable(() -> Optional.ofNullable(
+                        PlayQueueSnapshotStore.getInstance(appContext).loadSync()))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(optionalSnapshot -> {
+                    if (isFinishing() || isDestroyed()
+                            || PlayerHolder.getInstance().isPlayerOpen()) {
+                        return;
+                    }
+                    final PlayQueueSnapshotStore.RestoredPlayQueue restored =
+                            optionalSnapshot.orElse(null);
+                    if (restored == null || restored.getPlayQueue().isEmpty()) {
+                        return;
+                    }
+                    PlayerType targetType = restored.getPlayerType();
+                    if (targetType == PlayerType.POPUP) {
+                        targetType = PlayerType.AUDIO;
+                    }
+                    final Intent playerIntent = NavigationHelper.getPlayerIntent(
+                                    this,
+                                    PlayerService.class,
+                                    restored.getPlayQueue(),
+                                    PlayerIntentType.AllOthers)
+                            .putExtra(Player.PLAYER_TYPE, targetType)
+                            .putExtra(Player.PLAY_WHEN_READY, false)
+                            .putExtra(Player.RESUME_PLAYBACK, false);
+                    ContextCompat.startForegroundService(this, playerIntent);
+                    PlayerHolder.getInstance().tryBindIfNeeded(this);
+                }, error -> Log.w(TAG, "Failed to restore play queue snapshot", error));
     }
 
     private void openDetailFragmentFromCommentReplies(

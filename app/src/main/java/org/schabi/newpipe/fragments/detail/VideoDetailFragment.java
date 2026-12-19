@@ -2355,7 +2355,7 @@ public final class VideoDetailFragment
         if (currentWorker != null) {
             currentWorker.dispose();
         }
-        playerHolder.stopService();
+        playerHolder.stopServiceAndClearSnapshot();
         setInitialData(0, null, "", null);
         currentInfo = null;
         updateOverlayData(null, null, List.of());
