@@ -1148,15 +1148,27 @@ public final class McpControl {
                     }
                     expectContinue = true;
                 } else if (lower.startsWith("host:")) {
-                    if (seenHost
-                            || line.substring("host:".length())
-                                    .trim().isEmpty()) {
+                    final String host = line
+                            .substring("host:".length()).trim();
+                    final boolean badHost = host.chars().anyMatch(c -> !(
+                            (c >= 'a' && c <= 'z')
+                                    || (c >= 'A' && c <= 'Z')
+                                    || (c >= '0' && c <= '9')
+                                    || "-._:[]%".indexOf(c) >= 0));
+                    if (seenHost || host.isEmpty() || badHost) {
                         // HTTP/1.1 names its target in Host, and
                         // exactly once: two Host lines (or an empty
                         // one) disagree about which server the
                         // caller thinks it reached, and ignoring
                         // both would let a request aimed elsewhere
-                        // spend a pairing attempt here.
+                        // spend a pairing attempt here. The value
+                        // itself is an authority (host, optional
+                        // port, bracketed IPv6), so whitespace or
+                        // a path/userinfo/fragment character in
+                        // it - "Host: phone /command",
+                        // "Host: user@phone" - is not a target
+                        // this server can be, only a malformed
+                        // line two parsers could read differently.
                         respond(out, 400,
                                 "{\"error\":\"bad host header\"}");
                         return;
