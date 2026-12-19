@@ -1026,6 +1026,7 @@ public final class McpControl {
             boolean expectContinue = false;
             boolean seenCode = false;
             boolean seenHost = false;
+            boolean seenContentType = false;
             String code = "";
             String line = readLine(socket, in, readDeadlineMs);
             int headerLines = 0;
@@ -1143,6 +1144,34 @@ public final class McpControl {
                         return;
                     }
                     seenHost = true;
+                } else if (lower.startsWith("content-type:")) {
+                    // The body is parsed as JSON and decoded as
+                    // UTF-8, but the declared type was never
+                    // looked at: a form-encoded or text body -
+                    // the shape a web page can send without a
+                    // preflight - was parsed as a command anyway,
+                    // and "charset=utf-16" was silently read as
+                    // UTF-8. A sender that declares a type must
+                    // declare the one actually served; declaring
+                    // none stays allowed, since simple clients
+                    // omit it. 415 names the mismatch before the
+                    // pairing check, so it spends no attempt.
+                    final String type = line
+                            .substring("content-type:".length())
+                            .trim().toLowerCase(Locale.US)
+                            .replace(" ", "").replace("\t", "");
+                    final boolean json = type.equals("application/json")
+                            || type.startsWith("application/json;");
+                    final boolean badCharset = type.contains("charset=")
+                            && !type.matches(
+                                    ".*charset=\"?utf-?8\"?(;.*)?");
+                    if (seenContentType || !json || badCharset) {
+                        respond(out, 415,
+                                "{\"error\":\"content-type must be"
+                                        + " application/json\"}");
+                        return;
+                    }
+                    seenContentType = true;
                 } else if (lower.startsWith("x-pairing-code:")) {
                     if (seenCode) {
                         // Same rule for the credential: a request
@@ -1557,6 +1586,9 @@ public final class McpControl {
                 break;
             case 413:
                 reason = "Payload Too Large";
+                break;
+            case 415:
+                reason = "Unsupported Media Type";
                 break;
             case 417:
                 reason = "Expectation Failed";
