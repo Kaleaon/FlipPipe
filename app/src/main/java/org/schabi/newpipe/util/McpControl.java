@@ -293,14 +293,21 @@ public final class McpControl {
     public static synchronized void log(final String area, final String detail) {
         final String stamp = new SimpleDateFormat("HH:mm:ss", Locale.US)
                 .format(new Date());
-        EVENTS.addLast(stamp + " " + area + ": " + detail);
+        // Events persist one per line; a newline inside a detail
+        // (an error message, a typed query) would reload as extra
+        // phantom events and push real ones out of the cap.
+        final String clean = detail.replace('\n', ' ').replace('\r', ' ');
+        EVENTS.addLast(stamp + " " + area + ": " + clean);
         while (EVENTS.size() > MAX_EVENTS) {
             EVENTS.removeFirst();
         }
         if ("error".equals(area) || "crash".equals(area)) {
-            lastError = stamp + " " + detail;
+            lastError = stamp + " " + clean;
         }
-        persistEvents();
+        // A crash event must reach disk before the process dies:
+        // apply() writes asynchronously and the entry this log
+        // exists to keep is the one most likely to be lost.
+        persistEvents("crash".equals(area));
     }
 
     /**
@@ -316,7 +323,7 @@ public final class McpControl {
     public static synchronized void clearEvents() {
         EVENTS.clear();
         lastError = "";
-        persistEvents();
+        persistEvents(false);
     }
 
     /**
@@ -588,13 +595,18 @@ public final class McpControl {
         }
     }
 
-    private static void persistEvents() {
+    private static void persistEvents(final boolean sync) {
         if (appContext == null) {
             return;
         }
-        final SharedPreferences prefs = PreferenceManager
-                .getDefaultSharedPreferences(appContext);
-        prefs.edit().putString(PREF_EVENTS, String.join("\n", EVENTS)).apply();
+        final SharedPreferences.Editor editor = PreferenceManager
+                .getDefaultSharedPreferences(appContext)
+                .edit().putString(PREF_EVENTS, String.join("\n", EVENTS));
+        if (sync) {
+            editor.commit();
+        } else {
+            editor.apply();
+        }
     }
 
     private static void installCrashRecorder() {
