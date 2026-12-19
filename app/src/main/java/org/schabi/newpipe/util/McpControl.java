@@ -993,6 +993,16 @@ public final class McpControl {
                 }
                 line = readLine(socket, in, readDeadlineMs);
             }
+            if (line == null) {
+                // The sender vanished before the blank line that
+                // ends the headers. readLine returns a partial
+                // final line at EOF, so without this a truncated
+                // request would still reach the pairing check -
+                // and a wrong code in it would count toward the
+                // lockout - as if it had arrived whole.
+                respond(out, 400, "{\"error\":\"incomplete request\"}");
+                return;
+            }
             if (contentLength < 0 || contentLength > MAX_BODY_CHARS) {
                 respond(out, 413, "{\"error\":\"request too large\"}");
                 return;
@@ -1010,6 +1020,14 @@ public final class McpControl {
                     break;
                 }
                 read += n;
+            }
+            if (read < contentLength) {
+                // EOF before the promised body arrived: a partial
+                // command must not be parsed or acted on, and a
+                // truncated request must not consume a pairing
+                // attempt either.
+                respond(out, 400, "{\"error\":\"incomplete request\"}");
+                return;
             }
             final String body = new String(bodyBytes, 0, read,
                     StandardCharsets.UTF_8);
