@@ -81,6 +81,7 @@ import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
+import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountStreams
 import org.schabi.newpipe.util.ThemeHelper.getItemViewMode
 import org.schabi.newpipe.util.ThemeHelper.resolveDrawable
@@ -213,6 +214,13 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         feedBinding.newItemsLoadedButton.setOnClickListener {
             hideNewItemsLoaded(true)
             feedBinding.itemsList.scrollToPosition(0)
+        }
+        feedBinding.emptyStateView.emptyStateSearchButton.setOnClickListener {
+            NavigationHelper.openSearchFragment(
+                fm,
+                ServiceHelper.getSelectedServiceId(requireContext()),
+                ""
+            )
         }
     }
 
@@ -461,6 +469,13 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         feedBinding.refreshRootView.animate(true, 200)
         feedBinding.loadingProgressText.animate(false, 0)
         feedBinding.swipeRefreshLayout.isRefreshing = false
+        if (isResumed && activity?.currentFocus == null) {
+            feedBinding.emptyStateView.emptyStateSearchButton.post {
+                if (_feedBinding != null && isResumed && activity?.currentFocus == null) {
+                    feedBinding.emptyStateView.emptyStateSearchButton.requestFocus()
+                }
+            }
+        }
     }
 
     override fun handleResult(result: FeedState) {

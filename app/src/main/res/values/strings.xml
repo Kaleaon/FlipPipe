@@ -1227,4 +1227,21 @@
     <string name="api23_requirement_dialog_title">NewPipe is dropping support for Android 5</string>
     <string name="api23_requirement_dialog_message">Unfortunately NewPipe depends on a few libraries that dropped support for Android 5.0 and 5.1. The next NewPipe release will therefore only work on devices with Android 6 or higher, sadly. Read more in the blogpost.</string>
     <string name="api23_requirement_dialog_blogpost">Blogpost</string>
+    <string name="keypad_guide_title">Keypad guide</string>
+    <string name="first_run_guide_title">Quick start</string>
+    <string name="first_run_guide_key_search">#</string>
+    <string name="first_run_guide_desc_search">Search</string>
+    <string name="first_run_guide_key_menu">Menu</string>
+    <string name="first_run_guide_desc_menu">Drawer &amp; options</string>
+    <string name="first_run_guide_key_soft">Soft L / R</string>
+    <string name="first_run_guide_desc_soft">Enqueue / Play next</string>
+    <string name="first_run_guide_key_playback">1–9</string>
+    <string name="first_run_guide_desc_playback">Playback controls</string>
+    <string name="first_run_guide_footer">Full list in Menu → Keypad guide.</string>
+    <string name="first_run_guide_search_button">Search (#)</string>
+    <string name="first_run_guide_dismiss_button">Dismiss</string>
+    <string name="feed_empty_title">Your Feed is empty</string>
+    <string name="feed_empty_description">Videos and tracks from channels you subscribe to appear here.</string>
+    <string name="feed_empty_hints">Press # to search, or Menu for the drawer and Keypad guide.</string>
+    <string name="feed_empty_search_button">Search (#)</string>
 </resources>

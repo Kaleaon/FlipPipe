@@ -86,6 +86,7 @@ import org.schabi.newpipe.settings.UpdateSettingsFragment;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.FirstRunGuideHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.Localization;
@@ -132,6 +133,7 @@ public class MainActivity extends AppCompatActivity
     private static final int ITEM_ID_SETTINGS = 0;
     private static final int ITEM_ID_DONATION = 1;
     private static final int ITEM_ID_ABOUT = 2;
+    private static final int ITEM_ID_KEYPAD_GUIDE = 3;
 
     private static final int ORDER = 0;
     public static final String KEY_IS_IN_BACKGROUND = "is_in_background";
@@ -202,20 +204,28 @@ public class MainActivity extends AppCompatActivity
             // if this is enabled by the user.
             NotificationWorker.initialize(this);
         }
-        if (!UpdateSettingsFragment.wasUserAskedForConsent(this)
-                && !App.getInstance().isFirstRun()
-                && ReleaseVersionUtil.INSTANCE.isReleaseApk()) {
-            UpdateSettingsFragment.askForConsentToUpdateChecks(this);
-        }
+        final boolean shownFirstRunGuide = FirstRunGuideHelper.consumePending(
+                sharedPreferences, getString(R.string.first_run_guide_pending_key));
+        if (shownFirstRunGuide) {
+            FirstRunGuideHelper.showQuickStartDialog(this, () ->
+                    NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                            ServiceHelper.getSelectedServiceId(this), ""));
+        } else {
+            if (!UpdateSettingsFragment.wasUserAskedForConsent(this)
+                    && !App.getInstance().isFirstRun()
+                    && ReleaseVersionUtil.INSTANCE.isReleaseApk()) {
+                UpdateSettingsFragment.askForConsentToUpdateChecks(this);
+            }
 
-        // ReleaseVersionUtil.INSTANCE.isReleaseApk() will be true only for main official build
-        // We want every release build (nightly, nightly-refactor) to show the popup
-        if (!DEBUG) {
-            showKeepAndroidDialog();
-            showApi23RequirementDialog();
-        }
+            // ReleaseVersionUtil.INSTANCE.isReleaseApk() will be true only for main official build
+            // We want every release build (nightly, nightly-refactor) to show the popup
+            if (!DEBUG) {
+                showKeepAndroidDialog();
+                showApi23RequirementDialog();
+            }
 
-        MigrationManager.showUserInfoIfPresent(this);
+            MigrationManager.showUserInfoIfPresent(this);
+        }
     }
 
     @Override
@@ -324,6 +334,10 @@ public class MainActivity extends AppCompatActivity
                 .add(R.id.menu_options_about_group, ITEM_ID_SETTINGS, ORDER, R.string.settings)
                 .setIcon(R.drawable.ic_settings);
         drawerLayoutBinding.navigation.getMenu()
+                .add(R.id.menu_options_about_group, ITEM_ID_KEYPAD_GUIDE, ORDER,
+                        R.string.keypad_guide_title)
+                .setIcon(R.drawable.ic_help);
+        drawerLayoutBinding.navigation.getMenu()
                 .add(R.id.menu_options_about_group, ITEM_ID_DONATION, ORDER,
                         R.string.donation_title)
                 .setIcon(R.drawable.volunteer_activism_ic);
@@ -401,6 +415,9 @@ public class MainActivity extends AppCompatActivity
         switch (item.getItemId()) {
             case ITEM_ID_SETTINGS:
                 NavigationHelper.openSettings(this);
+                break;
+            case ITEM_ID_KEYPAD_GUIDE:
+                NavigationHelper.openKeypadGuide(this);
                 break;
             case ITEM_ID_DONATION:
                 ShareUtils.openUrlInBrowser(this, getString(R.string.donation_url));

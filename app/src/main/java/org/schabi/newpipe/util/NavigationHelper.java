@@ -687,6 +687,10 @@ public final class NavigationHelper {
         ContextKt.navigateTo(context, Destination.About.INSTANCE);
     }
 
+    public static void openKeypadGuide(final Context context) {
+        ContextKt.navigateTo(context, Destination.KeypadGuide.INSTANCE);
+    }
+
     public static void openSettings(final Context context) {
         // TODO: Replace with "ContextKt.navigateTo(context, Destination.Settings.INSTANCE);" later
         final Intent intent = new Intent(context, SettingsActivity.class);

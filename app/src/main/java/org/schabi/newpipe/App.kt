@@ -35,6 +35,7 @@ import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExt
 import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.BridgeStateSaverInitializer
+import org.schabi.newpipe.util.FirstRunGuideHelper
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.McpControl
@@ -90,11 +91,15 @@ open class App :
 
         // check if the last used preference version is set
         // to determine whether this is the first app run
+        val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val lastUsedPrefVersion =
-            PreferenceManager
-                .getDefaultSharedPreferences(this)
-                .getInt(getString(R.string.last_used_preferences_version), -1)
+            defaultPrefs.getInt(getString(R.string.last_used_preferences_version), -1)
         isFirstRun = lastUsedPrefVersion == -1
+        FirstRunGuideHelper.seedIfFirstRun(
+            defaultPrefs,
+            getString(R.string.first_run_guide_pending_key),
+            isFirstRun
+        )
 
         // Initialize settings first because other initializations can use its values
         NewPipeSettings.initSettings(this)
