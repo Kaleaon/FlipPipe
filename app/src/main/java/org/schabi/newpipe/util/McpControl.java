@@ -201,9 +201,14 @@ public final class McpControl {
         if (appContext == null) {
             return;
         }
-        PreferenceManager.getDefaultSharedPreferences(appContext)
-                .edit().putBoolean(PREF_ENABLED, enabled).apply();
+        // Commit, never apply: these writes decide whether a
+        // copied connection block is live. An async write lost to
+        // a crash could resurrect a revoked block on restart
+        // (toggle-off) or strand a copied block whose room/tokens
+        // never reached disk (toggle-on, via mintRelayTokens).
         if (enabled) {
+            PreferenceManager.getDefaultSharedPreferences(appContext)
+                    .edit().putBoolean(PREF_ENABLED, true).commit();
             // Stop any socket from a previous enable first, so the
             // fresh room below is the one actually connected.
             stopRelay();
@@ -216,18 +221,22 @@ public final class McpControl {
             startRelay();
             log("mcp", "controls enabled, pairing code issued");
         } else {
+            // Revoke on disk first, in one commit, before stopping
+            // anything: a crash mid-teardown must not leave the
+            // toggle on with the old tokens saved for restart.
+            PreferenceManager.getDefaultSharedPreferences(appContext)
+                    .edit()
+                    .putBoolean(PREF_ENABLED, false)
+                    .remove(PREF_RELAY_ROOM)
+                    .remove(PREF_RELAY_APP_TOKEN)
+                    .remove(PREF_RELAY_CLIENT_TOKEN)
+                    .commit();
             stopRelay();
             stopServer();
             pairingCode = "";
             relayRoom = "";
             relayAppToken = "";
             relayClientToken = "";
-            PreferenceManager.getDefaultSharedPreferences(appContext)
-                    .edit()
-                    .remove(PREF_RELAY_ROOM)
-                    .remove(PREF_RELAY_APP_TOKEN)
-                    .remove(PREF_RELAY_CLIENT_TOKEN)
-                    .apply();
             log("mcp", "controls disabled, connection block revoked");
         }
     }
@@ -347,12 +356,15 @@ public final class McpControl {
         relayRoom = newToken(18);
         relayAppToken = newToken(32);
         relayClientToken = newToken(32);
+        // Synchronous for the same reason as setEnabled: the
+        // block Joe copies must be the block that survives a
+        // restart, even one seconds after enabling.
         PreferenceManager.getDefaultSharedPreferences(appContext)
                 .edit()
                 .putString(PREF_RELAY_ROOM, relayRoom)
                 .putString(PREF_RELAY_APP_TOKEN, relayAppToken)
                 .putString(PREF_RELAY_CLIENT_TOKEN, relayClientToken)
-                .apply();
+                .commit();
     }
 
     private static String newToken(final int bytes) {
