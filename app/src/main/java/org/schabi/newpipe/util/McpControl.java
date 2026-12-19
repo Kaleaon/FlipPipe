@@ -1155,7 +1155,8 @@ public final class McpControl {
                                     || (c >= 'A' && c <= 'Z')
                                     || (c >= '0' && c <= '9')
                                     || "-._:[]%".indexOf(c) >= 0))
-                            || !isAuthority(host);
+                            || !isAuthority(host)
+                            || hasBadPercentEncoding(host);
                     if (seenHost || host.isEmpty() || badHost) {
                         // HTTP/1.1 names its target in Host, and
                         // exactly once: two Host lines (or an empty
@@ -1180,6 +1181,12 @@ public final class McpControl {
                         // a TCP endpoint can have ("phone:0",
                         // "phone:99999"): it names a target no
                         // caller could have dialed to reach here.
+                        // A percent sign is only there as
+                        // pct-encoding (or the %25 zone separator
+                        // in a bracketed IPv6 literal), so one
+                        // not followed by two hex digits
+                        // ("ph%zzone", a trailing "phone%")
+                        // encodes nothing and names no host.
                         respond(out, 400,
                                 "{\"error\":\"bad host header\"}");
                         return;
@@ -1639,6 +1646,22 @@ public final class McpControl {
                 && Integer.parseInt(significant) <= 65535;
     }
 
+
+    // Every percent sign in a Host value introduces
+    // pct-encoding, which is exactly two hex digits; anything
+    // else after it (or the end of the value) is not an
+    // encoding a second parser could decode the same way.
+    private static boolean hasBadPercentEncoding(final String host) {
+        for (int i = 0; i < host.length(); i++) {
+            if (host.charAt(i) == '%'
+                    && (i + 2 >= host.length()
+                            || Character.digit(host.charAt(i + 1), 16) < 0
+                            || Character.digit(host.charAt(i + 2), 16) < 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     // Control characters have no place in a request line or a
     // header line (HTAB is the one exception, as header
