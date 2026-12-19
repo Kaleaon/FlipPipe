@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.webkit.CookieManager;
@@ -14,6 +15,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
@@ -26,6 +28,7 @@ import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ActivityRecaptchaBinding;
 import org.schabi.newpipe.extractor.utils.Utils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.FocusOverlayView;
 
@@ -76,6 +79,7 @@ public class ReCaptchaActivity extends AppCompatActivity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         recaptchaBinding = ActivityRecaptchaBinding.inflate(getLayoutInflater());
+        ThemeHelper.restoreNightModeAfterWebViewInit(this);
         setContentView(recaptchaBinding.getRoot());
 
         // FlipPipe: visible D-pad focus for the toolbar/WebView;
@@ -117,6 +121,13 @@ public class ReCaptchaActivity extends AppCompatActivity {
         CookieManager.getInstance().removeAllCookies(null);
 
         recaptchaBinding.reCaptchaWebView.loadUrl(url);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                saveCookiesAndFinish();
+            }
+        });
     }
 
     @Override
@@ -134,18 +145,21 @@ public class ReCaptchaActivity extends AppCompatActivity {
     }
 
     @Override
-    @SuppressLint("MissingSuperCall") // saveCookiesAndFinish method handles back navigation
-    public void onBackPressed() {
-        saveCookiesAndFinish();
-    }
-
-    @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
         if (item.getItemId() == R.id.menu_item_done) {
             saveCookiesAndFinish();
             return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: keypad transport keeps controlling playback here.
+        if (KeyHelper.dispatchTransportKey(this, keyCode, event)) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     private void saveCookiesAndFinish() {

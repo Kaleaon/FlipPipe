@@ -1,5 +1,6 @@
 package org.schabi.newpipe.player.playqueue;
 
+import androidx.annotation.NonNull;
 
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo;
@@ -29,6 +30,17 @@ public final class ChannelTabPlayQueue extends AbstractInfoPlayQueue<ChannelTabI
     public ChannelTabPlayQueue(final int serviceId,
                                final ListLinkHandler linkHandler) {
         this(serviceId, linkHandler, null, Collections.emptyList(), 0);
+    }
+
+    private ChannelTabPlayQueue(@NonNull final ChannelTabPlayQueue source) {
+        super(source);
+        this.linkHandler = source.linkHandler;
+    }
+
+    @NonNull
+    @Override
+    public ChannelTabPlayQueue snapshotCopy() {
+        return new ChannelTabPlayQueue(this);
     }
 
     @Override

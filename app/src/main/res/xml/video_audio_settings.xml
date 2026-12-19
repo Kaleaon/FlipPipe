@@ -106,14 +106,6 @@
             app:singleLineTitle="false"
             app:iconSpaceReserved="false" />
 
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/show_play_with_kodi_key"
-            android:summary="@string/show_play_with_kodi_summary"
-            android:title="@string/show_play_with_kodi_title"
-            app:singleLineTitle="false"
-            app:iconSpaceReserved="false" />
-
         <ListPreference
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -188,34 +180,6 @@
             app:singleLineTitle="false"
             app:iconSpaceReserved="false" />
 
-        <ListPreference
-            android:defaultValue="@string/default_left_gesture_control_value"
-            android:entries="@array/left_gesture_control_description"
-            android:entryValues="@array/left_gesture_control_values"
-            android:key="@string/left_gesture_control_key"
-            android:summary="@string/left_gesture_control_summary"
-            android:title="@string/left_gesture_control_title"
-            app:singleLineTitle="false"
-            app:iconSpaceReserved="false" />
-
-        <ListPreference
-            android:defaultValue="@string/default_right_gesture_control_value"
-            android:entries="@array/right_gesture_control_description"
-            android:entryValues="@array/right_gesture_control_values"
-            android:key="@string/right_gesture_control_key"
-            android:summary="@string/right_gesture_control_summary"
-            android:title="@string/right_gesture_control_title"
-            app:singleLineTitle="false"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="@string/popup_remember_size_pos_key"
-            android:summary="@string/popup_remember_size_pos_summary"
-            android:title="@string/popup_remember_size_pos_title"
-            app:singleLineTitle="false"
-            app:iconSpaceReserved="false" />
-
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="@string/use_inexact_seek_key"
@@ -230,6 +194,16 @@
             android:entryValues="@array/seek_duration_value"
             android:key="@string/seek_duration_key"
             android:title="@string/seek_duration_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            android:defaultValue="@string/controls_hide_timeout_default_value"
+            android:entries="@array/controls_hide_timeout_description"
+            android:entryValues="@array/controls_hide_timeout_value"
+            android:key="@string/controls_hide_timeout_key"
+            android:title="@string/controls_hide_timeout_title"
             app:singleLineTitle="false"
             app:iconSpaceReserved="false"
             app:useSimpleSummaryProvider="true" />
