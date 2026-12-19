@@ -975,16 +975,27 @@ public final class McpControl {
                 return;
             }
             final String[] parts = requestLine.split(" ");
-            if (parts.length != 3 || parts[0].isEmpty()
+            final boolean badMethod = parts.length == 3 && parts[0]
+                    .chars().anyMatch(c -> !(
+                            (c >= 'a' && c <= 'z')
+                                    || (c >= 'A' && c <= 'Z')
+                                    || (c >= '0' && c <= '9')
+                                    || "!#$%&'*+-.^_`|~"
+                                            .indexOf(c) >= 0));
+            if (parts.length != 3 || parts[0].isEmpty() || badMethod
                     || !parts[1].startsWith("/")
                     || !parts[2].startsWith("HTTP/")) {
                 // Not an HTTP request line at all (a port scan's
                 // probe, a stray TLS ClientHello, a doubled space
-                // shifting every field): previously this still
-                // read headers, reached the pairing check - a
-                // wrong code in it spent a lockout attempt - and
-                // finally answered 404 for a path nobody asked
-                // for. Reject it as malformed before any of that.
+                // shifting every field, or a method that is not
+                // an HTTP token - "G@T /status"): previously this
+                // still read headers, reached the pairing check -
+                // a wrong code in it spent a lockout attempt -
+                // and finally answered 404 or 405 for a verb no
+                // route could ever serve. Reject it as malformed
+                // before any of that. A token method this server
+                // does not serve ("get", "DELETE") still reaches
+                // routing and gets its 405 with Allow.
                 respond(out, 400,
                         "{\"error\":\"bad request line\"}");
                 return;
