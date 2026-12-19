@@ -983,12 +983,15 @@ public final class McpControl {
                                     || "!#$%&'*+-.^_`|~"
                                             .indexOf(c) >= 0));
             if (parts.length != 3 || parts[0].isEmpty() || badMethod
+                    || hasControlChars(requestLine, false)
                     || !parts[1].startsWith("/")
                     || !parts[2].startsWith("HTTP/")) {
                 // Not an HTTP request line at all (a port scan's
                 // probe, a stray TLS ClientHello, a doubled space
-                // shifting every field, or a method that is not
-                // an HTTP token - "G@T /status"): previously this
+                // shifting every field, a method that is not
+                // an HTTP token - "G@T /status" - or a control
+                // character such as a NUL or a bare CR inside
+                // the line): previously this
                 // still read headers, reached the pairing check -
                 // a wrong code in it spent a lockout attempt -
                 // and finally answered 404 or 405 for a verb no
@@ -1039,20 +1042,25 @@ public final class McpControl {
                                         || (c >= '0' && c <= '9')
                                         || "!#$%&'*+-.^_`|~"
                                                 .indexOf(c) >= 0));
-                if (colon <= 0 || badName) {
-                    // Not a header line at all (no colon, or a
+                if (colon <= 0 || badName
+                        || hasControlChars(line, true)) {
+                    // Not a header line at all (no colon, a
                     // field name that is not an HTTP token -
                     // whitespace, a folded continuation, or a
-                    // separator such as "@"): previously such a
-                    // line was silently ignored, so
+                    // separator such as "@" - or a control
+                    // character in the value, such as a NUL or
+                    // a bare CR): previously a bad-name line
+                    // was silently ignored, so
                     // "X-Pairing-Code 123456",
                     // "Content-Length 5", or
                     // "Content-Length@: 5" vanished and the
                     // request proceeded as if the sender never
                     // sent it, ending in a misleading 403 or an
-                    // empty-body 400. Reject it as malformed
-                    // before the pairing check, like a bad
-                    // request line.
+                    // empty-body 400, while a control character
+                    // was carried into the value (a bare CR
+                    // even stripped, joining the halves).
+                    // Reject it as malformed before the pairing
+                    // check, like a bad request line.
                     respond(out, 400,
                             "{\"error\":\"bad header line\"}");
                     return;
@@ -1443,6 +1451,20 @@ public final class McpControl {
         socket.setSoTimeout((int) Math.min(remainingMs, 10_000));
     }
 
+    // Control characters have no place in a request line or a
+    // header line (HTAB is the one exception, as header
+    // whitespace): a NUL or DEL is a probe or a smuggling
+    // attempt, and a bare CR inside a line - which readLine
+    // used to strip wherever it appeared, silently joining
+    // what the sender split, so "X-Pairing-Code: 123<CR>456"
+    // was checked as the code "123456" - must reach the caller
+    // as malformed, not be repaired into a different request.
+    private static boolean hasControlChars(final String line,
+                                           final boolean allowTab) {
+        return line.chars().anyMatch(c -> c == 0x7f
+                || (c < 0x20 && !(allowTab && c == '\t')));
+    }
+
     private static String readLine(final Socket socket,
                                    final InputStream in,
                                    final long deadlineMs) throws Exception {
@@ -1453,19 +1475,22 @@ public final class McpControl {
             return null;
         }
         while (ch >= 0 && ch != '\n') {
-            if (ch != '\r') {
-                buffer.write(ch);
-                if (buffer.size() > MAX_LINE_CHARS) {
-                    // Header lines are read before the pairing code
-                    // is checked; cap them so an unauthenticated
-                    // sender cannot balloon memory on Go hardware.
-                    throw new IllegalStateException("header line too long");
-                }
+            buffer.write(ch);
+            if (buffer.size() > MAX_LINE_CHARS) {
+                // Header lines are read before the pairing code
+                // is checked; cap them so an unauthenticated
+                // sender cannot balloon memory on Go hardware.
+                throw new IllegalStateException("header line too long");
             }
             armReadTimeout(socket, deadlineMs);
             ch = in.read();
         }
-        return buffer.toString(StandardCharsets.UTF_8.name());
+        final String line = buffer.toString(StandardCharsets.UTF_8.name());
+        // Only the CR of the closing CRLF is stripped; a CR
+        // anywhere else stays in the line, where the control
+        // check above rejects it.
+        return line.endsWith("\r")
+                ? line.substring(0, line.length() - 1) : line;
     }
 
     private static void respond(final OutputStream out, final int status,
