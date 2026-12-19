@@ -991,9 +991,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.screenRotationButton.setVisibility(globalScreenOrientationLocked(context)
                 || isVerticalVideo || DeviceUtils.isTablet(context)
                 ? View.VISIBLE : View.GONE);
-        binding.screenRotationButton.setImageDrawable(AppCompatResources.getDrawable(context,
-                isFullscreen ? R.drawable.ic_fullscreen_exit
-                        : R.drawable.ic_fullscreen));
+        PlaybackControlAccessibilityHelper.updateFullscreenButton(
+                binding.screenRotationButton, isFullscreen);
     }
 
     @Override

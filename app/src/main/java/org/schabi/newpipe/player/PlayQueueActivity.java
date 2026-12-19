@@ -18,7 +18,6 @@ import android.view.MenuItem;
 import android.view.SubMenu;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -48,6 +47,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.player.ui.PlaybackControlAccessibilityHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -1050,6 +1050,12 @@ public final class PlayQueueActivity extends AppCompatActivity
         queueControlBinding.controlFastForward.setOnClickListener(this);
         queueControlBinding.controlForward.setOnClickListener(this);
         queueControlBinding.controlShuffle.setOnClickListener(this);
+
+        PlaybackControlAccessibilityHelper.updateRepeatButton(
+                queueControlBinding.controlRepeat,
+                com.google.android.exoplayer2.Player.REPEAT_MODE_OFF);
+        PlaybackControlAccessibilityHelper.updateShuffleButton(
+                queueControlBinding.controlShuffle, false);
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -1480,23 +1486,8 @@ public final class PlayQueueActivity extends AppCompatActivity
     ////////////////////////////////////////////////////////////////////////////
 
     private void onStateChanged(final int state) {
-        final ImageButton playPauseButton = queueControlBinding.controlPlayPause;
-        switch (state) {
-            case Player.STATE_PAUSED:
-                playPauseButton.setImageResource(R.drawable.ic_play_arrow);
-                playPauseButton.setContentDescription(getString(R.string.play));
-                break;
-            case Player.STATE_PLAYING:
-                playPauseButton.setImageResource(R.drawable.ic_pause);
-                playPauseButton.setContentDescription(getString(R.string.pause));
-                break;
-            case Player.STATE_COMPLETED:
-                playPauseButton.setImageResource(R.drawable.ic_replay);
-                playPauseButton.setContentDescription(getString(R.string.replay));
-                break;
-            default:
-                break;
-        }
+        PlaybackControlAccessibilityHelper.updatePlayPauseButtonForPlayerState(
+                queueControlBinding.controlPlayPause, state);
 
         switch (state) {
             case Player.STATE_PAUSED:
@@ -1515,23 +1506,10 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     private void onPlayModeChanged(final int repeatMode, final boolean shuffled) {
-        switch (repeatMode) {
-            case com.google.android.exoplayer2.Player.REPEAT_MODE_OFF:
-                queueControlBinding.controlRepeat.setImageResource(
-                        com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_off);
-                break;
-            case com.google.android.exoplayer2.Player.REPEAT_MODE_ONE:
-                queueControlBinding.controlRepeat.setImageResource(
-                        com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_one);
-                break;
-            case com.google.android.exoplayer2.Player.REPEAT_MODE_ALL:
-                queueControlBinding.controlRepeat.setImageResource(
-                        com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_all);
-                break;
-        }
-
-        final int shuffleAlpha = shuffled ? 255 : 77;
-        queueControlBinding.controlShuffle.setImageAlpha(shuffleAlpha);
+        PlaybackControlAccessibilityHelper.updateRepeatButton(
+                queueControlBinding.controlRepeat, repeatMode);
+        PlaybackControlAccessibilityHelper.updateShuffleButton(
+                queueControlBinding.controlShuffle, shuffled);
     }
 
     private void onPlaybackParameterChanged(@Nullable final PlaybackParameters parameters) {

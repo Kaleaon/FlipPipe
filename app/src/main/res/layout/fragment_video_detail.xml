@@ -623,12 +623,12 @@
             android:layout_height="60dp"
             android:layout_alignParentStart="true"
             android:background="@color/transparent_background_color"
+            android:contentDescription="@string/expand_player"
             android:foreground="?attr/focused_selector"
             android:gravity="center_vertical"
             android:paddingLeft="@dimen/video_item_search_padding"
             android:paddingRight="@dimen/video_item_search_padding"
-            android:scaleType="fitCenter"
-            tools:ignore="ContentDescription" />
+            android:scaleType="fitCenter" />
 
         <LinearLayout
             android:id="@+id/overlay_metadata_layout"
@@ -699,7 +699,7 @@
                 android:layout_height="match_parent"
                 android:background="?attr/selectableItemBackground"
                 android:foreground="?attr/focused_selector"
-                android:contentDescription="@string/pause"
+                android:contentDescription="@string/play"
                 android:focusable="true"
                 android:focusedByDefault="true"
                 android:scaleType="center"

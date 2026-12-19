@@ -1,7 +1,5 @@
 package org.schabi.newpipe.player.ui;
 
-import static com.google.android.exoplayer2.Player.REPEAT_MODE_ALL;
-import static com.google.android.exoplayer2.Player.REPEAT_MODE_ONE;
 import static org.schabi.newpipe.MainActivity.DEBUG;
 import static org.schabi.newpipe.ktx.ViewUtils.animate;
 import static org.schabi.newpipe.ktx.ViewUtils.animateRotation;
@@ -39,9 +37,7 @@ import android.widget.SeekBar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.view.ContextThemeWrapper;
-import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.graphics.BitmapCompat;
 import androidx.core.graphics.Insets;
@@ -831,21 +827,13 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      * @param action the action that is performed when the play/pause button is clicked
      */
     private void updatePlayPauseButton(final PlayButtonAction action) {
-        final AppCompatImageButton button = binding.playPauseButton;
-        switch (action) {
-            case PLAY:
-                button.setContentDescription(context.getString(R.string.play));
-                button.setImageResource(R.drawable.ic_play_arrow);
-                break;
-            case PAUSE:
-                button.setContentDescription(context.getString(R.string.pause));
-                button.setImageResource(R.drawable.ic_pause);
-                break;
-            case REPLAY:
-                button.setContentDescription(context.getString(R.string.replay));
-                button.setImageResource(R.drawable.ic_replay);
-                break;
-        }
+        final PlaybackControlAccessibilityHelper.PlayPauseAction helperAction = switch (action) {
+            case PLAY -> PlaybackControlAccessibilityHelper.PlayPauseAction.PLAY;
+            case PAUSE -> PlaybackControlAccessibilityHelper.PlayPauseAction.PAUSE;
+            case REPLAY -> PlaybackControlAccessibilityHelper.PlayPauseAction.REPLAY;
+        };
+        PlaybackControlAccessibilityHelper.updatePlayPauseButton(
+                binding.playPauseButton, helperAction);
     }
     //endregion
 
@@ -1015,17 +1003,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     @Override
     public void onRepeatModeChanged(@RepeatMode final int repeatMode) {
         super.onRepeatModeChanged(repeatMode);
-
-        if (repeatMode == REPEAT_MODE_ALL) {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_all);
-        } else if (repeatMode == REPEAT_MODE_ONE) {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_one);
-        } else /* repeatMode == REPEAT_MODE_OFF */ {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_off);
-        }
+        setRepeatButton(repeatMode);
     }
 
     @Override
@@ -1041,23 +1019,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
 
     private void setMuteButton(final boolean isMuted) {
-        binding.switchMute.setImageDrawable(AppCompatResources.getDrawable(context, isMuted
-                ? R.drawable.ic_volume_off : R.drawable.ic_volume_up));
+        PlaybackControlAccessibilityHelper.updateMuteButton(binding.switchMute, isMuted);
     }
 
     private void setShuffleButton(final boolean shuffled) {
-        binding.shuffleButton.setImageAlpha(shuffled ? 255 : 77);
+        PlaybackControlAccessibilityHelper.updateShuffleButton(binding.shuffleButton, shuffled);
     }
 
     private void setRepeatButton(final int repeatMode) {
-        final int resId = switch (repeatMode) {
-            case REPEAT_MODE_ALL
-                    -> com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_all;
-            case REPEAT_MODE_ONE
-                    -> com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_one;
-            default -> com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_off;
-        };
-        binding.repeatButton.setImageResource(resId);
+        PlaybackControlAccessibilityHelper.updateRepeatButton(binding.repeatButton, repeatMode);
     }
 
     //endregion

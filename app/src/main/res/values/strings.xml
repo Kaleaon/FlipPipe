@@ -1178,6 +1178,8 @@
     <string name="show_channel_tabs_summary">What tabs are shown on the channel pages</string>
     <string name="open_play_queue">Open play queue</string>
     <string name="toggle_fullscreen">Toggle fullscreen</string>
+    <string name="enter_fullscreen">Enter fullscreen</string>
+    <string name="exit_fullscreen">Exit fullscreen</string>
     <string name="toggle_screen_orientation">Toggle screen orientation</string>
     <string name="previous_stream">Previous stream</string>
     <string name="next_stream">Next stream</string>
@@ -1187,6 +1189,13 @@
     <string name="duration">Duration</string>
     <string name="rewind">Rewind</string>
     <string name="forward">Forward</string>
+    <string name="playback_seek_bar">Playback position</string>
+    <string name="expand_player">Expand player</string>
+    <string name="repeat_mode_off">Repeat off</string>
+    <string name="repeat_mode_one">Repeat one</string>
+    <string name="repeat_mode_all">Repeat all</string>
+    <string name="shuffle_mode_on">Shuffle on</string>
+    <string name="shuffle_mode_off">Shuffle off</string>
     <string name="image_quality_title">Image quality</string>
     <string name="image_quality_summary">Choose the quality of images and whether to load images at all, to reduce data and memory usage. Changes clear both in-memory and on-disk image cache — %s</string>
     <string name="image_quality_none">Do not load images</string>

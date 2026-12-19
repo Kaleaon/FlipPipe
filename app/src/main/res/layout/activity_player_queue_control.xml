@@ -149,6 +149,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:contentDescription="@string/playback_seek_bar"
             android:paddingStart="12dp"
             android:paddingTop="6dp"
             android:paddingEnd="12dp"
@@ -203,11 +204,11 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/notification_action_repeat"
             android:focusable="true"
             android:scaleType="fitXY"
             android:src="@drawable/ic_repeat"
-            app:tint="?attr/colorAccent"
-            tools:ignore="ContentDescription" />
+            app:tint="?attr/colorAccent" />
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/control_backward"
@@ -219,11 +220,11 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/previous_stream"
             android:focusable="true"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_previous"
-            android:tint="?attr/colorAccent"
-            tools:ignore="ContentDescription" />
+            android:tint="?attr/colorAccent" />
 
         <ImageButton
             android:id="@+id/control_fast_rewind"
@@ -235,6 +236,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/rewind"
             android:focusable="true"
             android:scaleType="fitCenter"
             android:src="@drawable/exo_controls_rewind"
@@ -251,11 +253,11 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/pause"
             android:focusable="true"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_pause"
-            app:tint="?attr/colorAccent"
-            tools:ignore="ContentDescription" />
+            app:tint="?attr/colorAccent" />
 
         <ProgressBar
             android:id="@+id/control_progress_bar"
@@ -287,6 +289,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/forward"
             android:focusable="true"
             android:scaleType="fitCenter"
             android:src="@drawable/exo_controls_fastforward"
@@ -302,11 +305,11 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/next_stream"
             android:focusable="true"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_next"
-            android:tint="?attr/colorAccent"
-            tools:ignore="ContentDescription" />
+            android:tint="?attr/colorAccent" />
 
         <ImageButton
             android:id="@+id/control_shuffle"
@@ -319,11 +322,11 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/notification_action_shuffle"
             android:focusable="true"
             android:scaleType="fitXY"
             android:src="@drawable/ic_shuffle"
-            app:tint="?attr/colorAccent"
-            tools:ignore="ContentDescription" />
+            app:tint="?attr/colorAccent" />
 
     </RelativeLayout>
 </RelativeLayout>
