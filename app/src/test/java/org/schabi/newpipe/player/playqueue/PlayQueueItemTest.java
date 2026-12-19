@@ -54,11 +54,16 @@ public class PlayQueueItemTest {
         final PlayQueueItem original = PlayQueueItem.createLocal(
                 "SAF Song", safUri, 180, null);
         final PlayQueueItem copy = original.copy();
+        final PlayQueueItem snapshot = original.snapshotCopy();
 
         assertTrue(copy.isLocal());
         assertNotEquals(original, copy);
         assertTrue(original.isSameItem(copy));
         assertEquals("", copy.getUploader());
+
+        assertTrue(snapshot.isLocal());
+        assertNotEquals(original, snapshot);
+        assertTrue(original.isSameItem(snapshot));
 
         final PlayQueueItem remote = PlayQueueTest.makeItemWithUrl(safUri);
         assertFalse(remote.isLocal());

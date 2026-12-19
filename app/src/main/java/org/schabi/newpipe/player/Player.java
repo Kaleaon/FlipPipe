@@ -55,6 +55,10 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -105,6 +109,7 @@ import org.schabi.newpipe.player.event.PlayerServiceEventListener;
 import org.schabi.newpipe.player.helper.AudioReactor;
 import org.schabi.newpipe.player.helper.CustomRenderersFactory;
 import org.schabi.newpipe.player.helper.LoadController;
+import org.schabi.newpipe.player.helper.PlaybackRetryController;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
@@ -128,6 +133,7 @@ import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InfoCache;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.SerializedCache;
@@ -290,6 +296,13 @@ public final class Player implements PlaybackListener, Listener {
     // Created in the constructor: the lambda reads the blank-final
     // context field, which javac will not accept from an initializer.
     private final Runnable sleepTimerRunnable;
+
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
+    private final PlaybackRetryController retryController = new PlaybackRetryController();
+    @Nullable
+    private Runnable pendingNetworkRetryRunnable;
+    @Nullable
+    private ConnectivityManager.NetworkCallback networkCallback;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Constructor
@@ -690,6 +703,7 @@ public final class Player implements PlaybackListener, Listener {
         audioReactor = new AudioReactor(context, simpleExoPlayer);
 
         registerBroadcastReceiver();
+        registerNetworkCallback();
 
         // Setup UIs
         UIs.call(PlayerUi::initPlayer);
@@ -714,6 +728,11 @@ public final class Player implements PlaybackListener, Listener {
         if (DEBUG) {
             Log.d(TAG, "destroyPlayer() called");
         }
+        cancelScheduledNetworkRetry();
+        retryHandler.removeCallbacksAndMessages(null);
+        unregisterNetworkCallback();
+        retryController.resetRetries();
+
         UIs.call(PlayerUi::destroyPlayer);
 
         if (!exoPlayerIsNull()) {
@@ -800,6 +819,7 @@ public final class Player implements PlaybackListener, Listener {
     }
 
     public void smoothStopForImmediateReusing() {
+        cancelScheduledNetworkRetry();
         // Pausing would make transition from one stream to a new stream not smooth, so only stop
         simpleExoPlayer.stop();
         setRecovery();
@@ -1310,6 +1330,8 @@ public final class Player implements PlaybackListener, Listener {
         if (DEBUG) {
             Log.d(TAG, "onPlaying() called");
         }
+        cancelScheduledNetworkRetry();
+        retryController.onPlaying();
         if (!isProgressLoopRunning()) {
             startProgressLoop();
         }
@@ -1506,7 +1528,7 @@ public final class Player implements PlaybackListener, Listener {
                             .flatMap(MediaItemTag::getMaybeAudioTrack).orElse(null);
             currentMetadata = tag;
 
-            if (!currentMetadata.getErrors().isEmpty()) {
+            if (!currentMetadata.getErrors().isEmpty() && !retryController.isRetryActive()) {
                 // new errors might have been added even if previousInfo == tag.getMaybeStreamInfo()
                 final ErrorInfo errorInfo = new ErrorInfo(
                         currentMetadata.getErrors(),
@@ -1515,7 +1537,7 @@ public final class Player implements PlaybackListener, Listener {
                                 + "]: " + currentMetadata.getStreamUrl(),
                         currentMetadata.getServiceId(),
                         currentMetadata.getStreamUrl());
-                ErrorUtil.createNotification(context, errorInfo);
+                maybeCreatePlaybackErrorNotification(errorInfo);
             }
 
             currentMetadata.getMaybeStreamInfo().ifPresent(info -> {
@@ -1594,6 +1616,7 @@ public final class Player implements PlaybackListener, Listener {
                 if (getCurrentState() != STATE_BLOCKED && newIndex != playQueue.getIndex()) {
                     saveStreamProgressStateCompleted(); // current stream has ended
                     playQueue.setIndex(newIndex);
+                    onQueueItemSwitched();
                 }
                 break;
             case DISCONTINUITY_REASON_SKIP:
@@ -1681,6 +1704,7 @@ public final class Player implements PlaybackListener, Listener {
             if (!exoPlayerIsNull() && playQueue != null) {
                 if (playQueue.getIndex() + 1 < playQueue.size()) {
                     playQueue.error();
+                    onQueueItemSwitched();
                 } else {
                     onPlaybackShutdown();
                 }
@@ -1700,8 +1724,28 @@ public final class Player implements PlaybackListener, Listener {
                 // switching to the buffering state
                 onBuffering();
                 break;
-            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
             case ERROR_CODE_IO_BAD_HTTP_STATUS:
+                final PlayQueueItem failed403Item = playQueue != null ? playQueue.getItem() : null;
+                if (!exoPlayerIsNull()
+                        && failed403Item != null
+                        && PlaybackRetryController.isHttp403Error(error)
+                        && retryController.recordHttp403Failure(failed403Item)) {
+                    isCatchableException = true;
+                    preserveOrSetRecovery();
+                    InfoCache.getInstance().removeInfo(
+                            failed403Item.getServiceId(),
+                            failed403Item.getUrl(),
+                            InfoCache.Type.STREAM);
+                    cancelScheduledNetworkRetry();
+                    reloadPlayQueueManager();
+                    break;
+                }
+                if (!exoPlayerIsNull() && playQueue != null) {
+                    playQueue.error();
+                    onQueueItemSwitched();
+                }
+                break;
+            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
             case ERROR_CODE_IO_FILE_NOT_FOUND:
             case ERROR_CODE_IO_NO_PERMISSION:
             case ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED:
@@ -1713,6 +1757,7 @@ public final class Player implements PlaybackListener, Listener {
                 // Source errors, signal on playQueue and move on:
                 if (!exoPlayerIsNull() && playQueue != null) {
                     playQueue.error();
+                    onQueueItemSwitched();
                 }
                 break;
             case ERROR_CODE_TIMEOUT:
@@ -1720,9 +1765,25 @@ public final class Player implements PlaybackListener, Listener {
             case ERROR_CODE_IO_NETWORK_CONNECTION_FAILED:
             case ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT:
             case ERROR_CODE_UNSPECIFIED:
-                // Reload playback on unexpected errors:
-                setRecovery();
-                reloadPlayQueueManager();
+                // Gate network/transient reloads with capped exponential backoff & offline pause:
+                preserveOrSetRecovery();
+                final PlayQueueItem failedNetItem = playQueue != null ? playQueue.getItem() : null;
+                final PlaybackRetryController.NetworkRetryDecision decision =
+                        retryController.recordNetworkFailure(failedNetItem, isNetworkAvailable());
+                switch (decision.getAction()) {
+                    case SCHEDULE_RETRY:
+                        isCatchableException = true;
+                        scheduleNetworkRetry(decision.getDelayMillis());
+                        break;
+                    case PAUSE_OFFLINE:
+                        isCatchableException = true;
+                        cancelScheduledNetworkRetry();
+                        break;
+                    case EXHAUSTED:
+                    default:
+                        cancelScheduledNetworkRetry();
+                        break;
+                }
                 break;
             default:
                 // API, remote and renderer errors belong here:
@@ -1739,6 +1800,134 @@ public final class Player implements PlaybackListener, Listener {
         }
     }
 
+    private void preserveOrSetRecovery() {
+        if (playQueue == null) {
+            return;
+        }
+        final PlayQueueItem item = playQueue.getItem();
+        final boolean hasPendingRecovery =
+                item != null && item.getRecoveryPosition() != PlayQueueItem.RECOVERY_UNSET;
+        final boolean hasTimeline =
+                !exoPlayerIsNull() && !simpleExoPlayer.getCurrentTimeline().isEmpty();
+        if (hasTimeline || !hasPendingRecovery) {
+            setRecovery();
+        }
+    }
+
+    private void scheduleNetworkRetry(final long delayMillis) {
+        cancelScheduledNetworkRetry();
+        pendingNetworkRetryRunnable = () -> {
+            pendingNetworkRetryRunnable = null;
+            if (exoPlayerIsNull() || playQueue == null) {
+                return;
+            }
+            if (retryController.onScheduledRetryFired(isNetworkAvailable())) {
+                reloadPlayQueueManager();
+            }
+        };
+        retryHandler.postDelayed(pendingNetworkRetryRunnable, delayMillis);
+    }
+
+    private void cancelScheduledNetworkRetry() {
+        if (pendingNetworkRetryRunnable != null) {
+            retryHandler.removeCallbacks(pendingNetworkRetryRunnable);
+            pendingNetworkRetryRunnable = null;
+        }
+    }
+
+    private boolean isNetworkAvailable() {
+        final ConnectivityManager connectivityManager =
+                ContextCompat.getSystemService(context, ConnectivityManager.class);
+        if (connectivityManager == null) {
+            return true;
+        }
+        final Network activeNetwork = connectivityManager.getActiveNetwork();
+        if (activeNetwork == null) {
+            return false;
+        }
+        final NetworkCapabilities capabilities =
+                connectivityManager.getNetworkCapabilities(activeNetwork);
+        return capabilities != null
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    private void registerNetworkCallback() {
+        unregisterNetworkCallback();
+        final ConnectivityManager connectivityManager =
+                ContextCompat.getSystemService(context, ConnectivityManager.class);
+        if (connectivityManager == null) {
+            return;
+        }
+        final NetworkRequest request = new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build();
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(@NonNull final Network network) {
+                retryHandler.post(() -> handleNetworkAvailable());
+            }
+
+            @Override
+            public void onLost(@NonNull final Network network) {
+                retryHandler.post(() -> handleNetworkLost());
+            }
+        };
+        try {
+            connectivityManager.registerNetworkCallback(request, networkCallback);
+        } catch (final RuntimeException e) {
+            Log.w(TAG, "Failed to register network callback: " + e.getMessage());
+            networkCallback = null;
+        }
+    }
+
+    private void unregisterNetworkCallback() {
+        if (networkCallback == null) {
+            return;
+        }
+        final ConnectivityManager connectivityManager =
+                ContextCompat.getSystemService(context, ConnectivityManager.class);
+        if (connectivityManager != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(networkCallback);
+            } catch (final RuntimeException e) {
+                Log.w(TAG, "Failed to unregister network callback: " + e.getMessage());
+            }
+        }
+        networkCallback = null;
+    }
+
+    private void handleNetworkAvailable() {
+        if (exoPlayerIsNull() || playQueue == null) {
+            return;
+        }
+        if (retryController.onNetworkAvailable()) {
+            cancelScheduledNetworkRetry();
+            reloadPlayQueueManager();
+        }
+    }
+
+    private void handleNetworkLost() {
+        if (exoPlayerIsNull() || playQueue == null) {
+            return;
+        }
+        if (retryController.onNetworkLost(isNetworkAvailable())) {
+            cancelScheduledNetworkRetry();
+        }
+    }
+
+    private void onQueueItemSwitched() {
+        final PlayQueueItem newItem = playQueue != null ? playQueue.getItem() : null;
+        if (retryController.onQueueItemChanged(newItem)) {
+            cancelScheduledNetworkRetry();
+        }
+    }
+
+    private void maybeCreatePlaybackErrorNotification(@NonNull final ErrorInfo errorInfo) {
+        if (retryController.shouldPostErrorNotification()) {
+            ErrorUtil.createNotification(context, errorInfo);
+        }
+    }
+
     private void createErrorNotification(@NonNull final PlaybackException error) {
         final ErrorInfo errorInfo;
         if (currentMetadata == null) {
@@ -1751,7 +1940,7 @@ public final class Player implements PlaybackListener, Listener {
                             + "] occurred while playing " + currentMetadata.getStreamUrl(),
                     currentMetadata.getServiceId(), currentMetadata.getStreamUrl());
         }
-        ErrorUtil.createNotification(context, errorInfo);
+        maybeCreatePlaybackErrorNotification(errorInfo);
     }
     //endregion
 
@@ -1816,6 +2005,9 @@ public final class Player implements PlaybackListener, Listener {
                 || !currentItem.getUrl().equals(item.getUrl());
 
         currentItem = item;
+        if (retryController.onQueueItemChanged(item)) {
+            cancelScheduledNetworkRetry();
+        }
 
         if (playQueueIndex != playQueue.getIndex()) {
             // wrong window (this should be impossible, as this method is called with
@@ -1903,6 +2095,9 @@ public final class Player implements PlaybackListener, Listener {
         if (isStopped()) {
             // Some phones suspend a paused player after 10 minutes. This causes the player to
             // enter STATE_IDLE, causing playback to fail. So we try to recover from that here.
+            // Also allows manual retry after network retries were exhausted or paused offline.
+            cancelScheduledNetworkRetry();
+            retryController.resetRetries();
             reloadPlayQueueManager();
         }
 
@@ -1954,6 +2149,7 @@ public final class Player implements PlaybackListener, Listener {
         } else {
             saveStreamProgressState();
             playQueue.offsetIndex(-1);
+            onQueueItemSwitched();
         }
         triggerProgressUpdate();
     }
@@ -1968,6 +2164,7 @@ public final class Player implements PlaybackListener, Listener {
 
         saveStreamProgressState();
         playQueue.offsetIndex(+1);
+        onQueueItemSwitched();
         triggerProgressUpdate();
     }
 
@@ -2151,6 +2348,7 @@ public final class Player implements PlaybackListener, Listener {
             saveStreamProgressState();
         }
         playQueue.setIndex(index);
+        onQueueItemSwitched();
     }
 
     @Override

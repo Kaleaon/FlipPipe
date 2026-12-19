@@ -53,14 +53,14 @@
     <color name="queue_background_color">@color/dark_queue_background_color</color>
     <color name="drawer_header_font_color">#F2FFFFFF</color>
     <color name="duration_background_color">#aa000000</color>
-    <color name="live_duration_background_color">#c8E53935</color>
+    <color name="live_duration_background_color">#E6B71C1C</color>
     <color name="playlist_stream_count_background_color">#e6000000</color>
     <color name="duration_text_color">#EEFFFFFF</color>
     <color name="video_overlay_color">#64000000</color>
 
     <color name="subscribe_text_color">#fff</color>
     <color name="subscribed_background_color">#d6d6d6</color>
-    <color name="subscribed_text_color">#717171</color>
+    <color name="subscribed_text_color">#4A4A4A</color>
 
     <color name="transparent_background_color">#00000000</color>
     <color name="selected_background_color">#96717171</color>
@@ -69,12 +69,12 @@
     <color name="bluegray">#607D8B</color>
 
     <!-- GigaGet download Theme colors -->
-    <color name="audio_left_to_load_color">#555555</color>
+    <color name="audio_left_to_load_color">#757575</color>
     <color name="audio_already_load_color">#000000</color>
-    <color name="video_left_to_load_color">#CD5656</color>
-    <color name="video_already_load_color">#BC211D</color>
-    <color name="subtitle_left_to_load_color">#008ea4</color>
-    <color name="subtitle_already_load_color">#005a71</color>
+    <color name="video_left_to_load_color">#C74444</color>
+    <color name="video_already_load_color">#4D0909</color>
+    <color name="subtitle_left_to_load_color">#008094</color>
+    <color name="subtitle_already_load_color">#002731</color>
 
     <!-- GigaGet Component colors -->
     <color name="white">#FFFFFF</color>
