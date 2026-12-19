@@ -103,6 +103,11 @@ public final class McpControl {
     private static CommandHandler commandHandler;
     private static ServerSocket serverSocket;
     private static Thread serverThread;
+    // Bumped on every server stop. The bind happens on the server
+    // thread, so a quick off (or off/on) can land before that
+    // thread runs; the generation tells a stale thread its socket
+    // must never go live.
+    private static int serverGeneration;
     private static String pairingCode = "";
     private static volatile String currentScreen = "unknown";
     private static volatile String lastError = "";
@@ -632,6 +637,7 @@ public final class McpControl {
         if (pairingCode.isEmpty()) {
             pairingCode = newPairingCode();
         }
+        final int generation = serverGeneration;
         serverThread = new Thread(() -> {
             try {
                 // Reuse-address plus a local reference: toggling off
@@ -641,7 +647,18 @@ public final class McpControl {
                 final ServerSocket socket = new ServerSocket();
                 socket.setReuseAddress(true);
                 socket.bind(new InetSocketAddress(PORT));
-                serverSocket = socket;
+                synchronized (McpControl.class) {
+                    if (generation != serverGeneration || !isEnabled()) {
+                        // Turned off (or cycled) before this thread
+                        // got to bind: close instead of listening
+                        // while the toggle says off, and never
+                        // claim the shared field from a newer
+                        // server.
+                        socket.close();
+                        return;
+                    }
+                    serverSocket = socket;
+                }
                 while (!socket.isClosed()) {
                     final Socket client = socket.accept();
                     // Clients are unauthenticated until the pairing
@@ -667,7 +684,14 @@ public final class McpControl {
                     clientThread.start();
                 }
             } catch (final Exception e) {
-                log("mcp", "server stopped: " + e.getMessage());
+                // An intentional stop closes the socket under
+                // accept(); that is the toggle working, not a
+                // failure worth an event-log entry.
+                synchronized (McpControl.class) {
+                    if (generation == serverGeneration && isEnabled()) {
+                        log("mcp", "server stopped: " + e.getMessage());
+                    }
+                }
             }
         }, "flippipe-mcp");
         serverThread.setDaemon(true);
@@ -675,6 +699,7 @@ public final class McpControl {
     }
 
     private static synchronized void stopServer() {
+        serverGeneration++;
         try {
             if (serverSocket != null) {
                 serverSocket.close();
