@@ -1117,6 +1117,15 @@ public final class McpControl {
                     status = 200;
                     reply = runCommand(action, query, acceptedCode, null);
                 }
+            } else if ("/status".equals(route) || "/events".equals(route)
+                    || "/command".equals(route)) {
+                // The path is a real route but the method is not
+                // the one it serves (GET /command, POST /status):
+                // answering "unknown path" sends the caller
+                // hunting for a typo in a path that is correct.
+                // 405 says the route exists and the verb is wrong.
+                status = 405;
+                reply = "{\"error\":\"method not allowed\"}";
             } else {
                 status = 404;
                 reply = "{\"error\":\"unknown path\"}";
@@ -1349,6 +1358,9 @@ public final class McpControl {
                 break;
             case 404:
                 reason = "Not Found";
+                break;
+            case 405:
+                reason = "Method Not Allowed";
                 break;
             case 413:
                 reason = "Payload Too Large";
