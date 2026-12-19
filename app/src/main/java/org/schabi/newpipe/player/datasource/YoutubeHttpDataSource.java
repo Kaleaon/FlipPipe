@@ -28,14 +28,10 @@ import com.google.android.exoplayer2.upstream.BaseDataSource;
 import com.google.android.exoplayer2.upstream.DataSource;
 import com.google.android.exoplayer2.upstream.DataSourceException;
 import com.google.android.exoplayer2.upstream.DataSpec;
-import com.google.android.exoplayer2.upstream.DataSpec.HttpMethod;
-import com.google.android.exoplayer2.upstream.DefaultHttpDataSource;
 import com.google.android.exoplayer2.upstream.HttpDataSource;
 import com.google.android.exoplayer2.upstream.HttpUtil;
-import com.google.android.exoplayer2.upstream.TransferListener;
 import com.google.android.exoplayer2.util.Log;
 import com.google.android.exoplayer2.util.Util;
-import com.google.common.base.Predicate;
 import com.google.common.collect.ForwardingMap;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Sets;
@@ -49,8 +45,6 @@ import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
-import java.net.MalformedURLException;
-import java.net.NoRouteToHostException;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.List;
@@ -69,9 +63,11 @@ import java.util.zip.GZIPInputStream;
  * the {@code Range} header by the corresponding parameter ({@code range}), if enabled.
  * </p>
  *
- * There are many unused methods in this class because everything was copied from {@link
- * com.google.android.exoplayer2.upstream.DefaultHttpDataSource} with as little changes as possible.
- * SonarQube warnings were also suppressed for the same reason.
+ * <p>
+ * Originally copied from {@link com.google.android.exoplayer2.upstream.DefaultHttpDataSource}
+ * with unused factory setters and redirect handling removed. SonarQube warnings remain suppressed
+ * for the retained ExoPlayer code.
+ * </p>
  */
 @SuppressWarnings({"squid:S3011", "squid:S4738"})
 public final class YoutubeHttpDataSource extends BaseDataSource implements HttpDataSource {
@@ -83,15 +79,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
         private final RequestProperties defaultRequestProperties;
 
-        @Nullable
-        private TransferListener transferListener;
-        @Nullable
-        private Predicate<String> contentTypePredicate;
-        private int connectTimeoutMs;
-        private int readTimeoutMs;
-        private boolean allowCrossProtocolRedirects;
-        private boolean keepPostFor302Redirects;
-
         private boolean rangeParameterEnabled;
         private boolean rnParameterEnabled;
 
@@ -100,8 +87,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
          */
         public Factory() {
             defaultRequestProperties = new RequestProperties();
-            connectTimeoutMs = DEFAULT_CONNECT_TIMEOUT_MILLIS;
-            readTimeoutMs = DEFAULT_READ_TIMEOUT_MILLIS;
         }
 
         @NonNull
@@ -109,48 +94,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
         public Factory setDefaultRequestProperties(
                 @NonNull final Map<String, String> defaultRequestPropertiesMap) {
             defaultRequestProperties.clearAndSet(defaultRequestPropertiesMap);
-            return this;
-        }
-
-        /**
-         * Sets the connect timeout, in milliseconds.
-         *
-         * <p>
-         * The default is {@link DefaultHttpDataSource#DEFAULT_CONNECT_TIMEOUT_MILLIS}.
-         * </p>
-         *
-         * @param connectTimeoutMsValue The connect timeout, in milliseconds, that will be used.
-         * @return This factory.
-         */
-        public Factory setConnectTimeoutMs(final int connectTimeoutMsValue) {
-            connectTimeoutMs = connectTimeoutMsValue;
-            return this;
-        }
-
-        /**
-         * Sets the read timeout, in milliseconds.
-         *
-         * <p>The default is {@link DefaultHttpDataSource#DEFAULT_READ_TIMEOUT_MILLIS}.
-         *
-         * @param readTimeoutMsValue The connect timeout, in milliseconds, that will be used.
-         * @return This factory.
-         */
-        public Factory setReadTimeoutMs(final int readTimeoutMsValue) {
-            readTimeoutMs = readTimeoutMsValue;
-            return this;
-        }
-
-        /**
-         * Sets whether to allow cross protocol redirects.
-         *
-         * <p>The default is {@code false}.
-         *
-         * @param allowCrossProtocolRedirectsValue Whether to allow cross protocol redirects.
-         * @return This factory.
-         */
-        public Factory setAllowCrossProtocolRedirects(
-                final boolean allowCrossProtocolRedirectsValue) {
-            allowCrossProtocolRedirects = allowCrossProtocolRedirectsValue;
             return this;
         }
 
@@ -192,96 +135,30 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
             return this;
         }
 
-        /**
-         * Sets a content type {@link Predicate}. If a content type is rejected by the predicate
-         * then a {@link HttpDataSource.InvalidContentTypeException} is thrown from
-         * {@link YoutubeHttpDataSource#open(DataSpec)}.
-         *
-         * <p>
-         * The default is {@code null}.
-         * </p>
-         *
-         * @param contentTypePredicateToSet The content type {@link Predicate}, or {@code null} to
-         *                                  clear a predicate that was previously set.
-         * @return This factory.
-         */
-        public Factory setContentTypePredicate(
-                @Nullable final Predicate<String> contentTypePredicateToSet) {
-            this.contentTypePredicate = contentTypePredicateToSet;
-            return this;
-        }
-
-        /**
-         * Sets the {@link TransferListener} that will be used.
-         *
-         * <p>The default is {@code null}.
-         *
-         * <p>See {@link DataSource#addTransferListener(TransferListener)}.
-         *
-         * @param transferListenerToUse The listener that will be used.
-         * @return This factory.
-         */
-        public Factory setTransferListener(
-                @Nullable final TransferListener transferListenerToUse) {
-            this.transferListener = transferListenerToUse;
-            return this;
-        }
-
-        /**
-         * Sets whether we should keep the POST method and body when we have HTTP 302 redirects for
-         * a POST request.
-         *
-         * @param keepPostFor302RedirectsValue Whether we should keep the POST method and body when
-         *                                     we have HTTP 302 redirects for a POST request.
-         * @return This factory.
-         */
-        public Factory setKeepPostFor302Redirects(final boolean keepPostFor302RedirectsValue) {
-            this.keepPostFor302Redirects = keepPostFor302RedirectsValue;
-            return this;
-        }
-
         @NonNull
         @Override
         public YoutubeHttpDataSource createDataSource() {
-            final YoutubeHttpDataSource dataSource = new YoutubeHttpDataSource(
-                    connectTimeoutMs,
-                    readTimeoutMs,
-                    allowCrossProtocolRedirects,
+            return new YoutubeHttpDataSource(
                     rangeParameterEnabled,
                     rnParameterEnabled,
-                    defaultRequestProperties,
-                    contentTypePredicate,
-                    keepPostFor302Redirects);
-            if (transferListener != null) {
-                dataSource.addTransferListener(transferListener);
-            }
-            return dataSource;
+                    defaultRequestProperties);
         }
     }
 
     private static final String TAG = YoutubeHttpDataSource.class.getSimpleName();
-    private static final int MAX_REDIRECTS = 20; // Same limit as okhttp.
-    private static final int HTTP_STATUS_TEMPORARY_REDIRECT = 307;
-    private static final int HTTP_STATUS_PERMANENT_REDIRECT = 308;
     private static final long MAX_BYTES_TO_DRAIN = 2048;
 
     private static final String RN_PARAMETER = "&rn=";
     private static final String YOUTUBE_BASE_URL = "https://www.youtube.com";
     private static final byte[] POST_BODY = new byte[] {0x78, 0};
 
-    private final boolean allowCrossProtocolRedirects;
     private final boolean rangeParameterEnabled;
     private final boolean rnParameterEnabled;
 
-    private final int connectTimeoutMillis;
-    private final int readTimeoutMillis;
     @Nullable
     private final RequestProperties defaultRequestProperties;
     private final RequestProperties requestProperties;
-    private final boolean keepPostFor302Redirects;
 
-    @Nullable
-    private final Predicate<String> contentTypePredicate;
     @Nullable
     private DataSpec dataSpec;
     @Nullable
@@ -295,25 +172,14 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
     private long requestNumber;
 
-    @SuppressWarnings("checkstyle:ParameterNumber")
-    private YoutubeHttpDataSource(final int connectTimeoutMillis,
-                                  final int readTimeoutMillis,
-                                  final boolean allowCrossProtocolRedirects,
-                                  final boolean rangeParameterEnabled,
+    private YoutubeHttpDataSource(final boolean rangeParameterEnabled,
                                   final boolean rnParameterEnabled,
-                                  @Nullable final RequestProperties defaultRequestProperties,
-                                  @Nullable final Predicate<String> contentTypePredicate,
-                                  final boolean keepPostFor302Redirects) {
+                                  @Nullable final RequestProperties defaultRequestProperties) {
         super(true);
-        this.connectTimeoutMillis = connectTimeoutMillis;
-        this.readTimeoutMillis = readTimeoutMillis;
-        this.allowCrossProtocolRedirects = allowCrossProtocolRedirects;
         this.rangeParameterEnabled = rangeParameterEnabled;
         this.rnParameterEnabled = rnParameterEnabled;
         this.defaultRequestProperties = defaultRequestProperties;
-        this.contentTypePredicate = contentTypePredicate;
         this.requestProperties = new RequestProperties();
-        this.keepPostFor302Redirects = keepPostFor302Redirects;
         this.requestNumber = 0;
     }
 
@@ -421,13 +287,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
                     dataSpec, errorResponseBody);
         }
 
-        // Check for a valid content type.
-        final String contentType = httpURLConnection.getContentType();
-        if (contentTypePredicate != null && !contentTypePredicate.apply(contentType)) {
-            closeConnectionQuietly();
-            throw new InvalidContentTypeException(contentType, dataSpecParameter);
-        }
-
         final long bytesToSkip;
         if (!rangeParameterEnabled) {
             // If we requested a range starting from a non-zero position and received a 200 rather
@@ -530,92 +389,21 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
         }
     }
 
-    @NonNull
-    private HttpURLConnection makeConnection(@NonNull final DataSpec dataSpecToUse)
-            throws IOException {
-        URL url = new URL(dataSpecToUse.uri.toString());
-        @HttpMethod int httpMethod = dataSpecToUse.httpMethod;
-        @Nullable byte[] httpBody = dataSpecToUse.httpBody;
-        final long position = dataSpecToUse.position;
-        final long length = dataSpecToUse.length;
-        final boolean allowGzip = dataSpecToUse.isFlagSet(DataSpec.FLAG_ALLOW_GZIP);
-
-        if (!allowCrossProtocolRedirects && !keepPostFor302Redirects) {
-            // HttpURLConnection disallows cross-protocol redirects, but otherwise performs
-            // redirection automatically. This is the behavior we want, so use it.
-            return makeConnection(url, httpMethod, httpBody, position, length, allowGzip, true,
-                    dataSpecToUse.httpRequestHeaders);
-        }
-
-        // We need to handle redirects ourselves to allow cross-protocol redirects or to keep the
-        // POST request method for 302.
-        int redirectCount = 0;
-        while (redirectCount++ <= MAX_REDIRECTS) {
-            final HttpURLConnection httpURLConnection = makeConnection(url, httpMethod, httpBody,
-                    position, length, allowGzip, false, dataSpecToUse.httpRequestHeaders);
-            final int httpURLConnectionResponseCode = httpURLConnection.getResponseCode();
-            final String location = httpURLConnection.getHeaderField("Location");
-            if ((httpMethod == DataSpec.HTTP_METHOD_GET || httpMethod == DataSpec.HTTP_METHOD_HEAD)
-                    && (httpURLConnectionResponseCode == HttpURLConnection.HTTP_MULT_CHOICE
-                    || httpURLConnectionResponseCode == HttpURLConnection.HTTP_MOVED_PERM
-                    || httpURLConnectionResponseCode == HttpURLConnection.HTTP_MOVED_TEMP
-                    || httpURLConnectionResponseCode == HttpURLConnection.HTTP_SEE_OTHER
-                    || httpURLConnectionResponseCode == HTTP_STATUS_TEMPORARY_REDIRECT
-                    || httpURLConnectionResponseCode == HTTP_STATUS_PERMANENT_REDIRECT)) {
-                httpURLConnection.disconnect();
-                url = handleRedirect(url, location, dataSpecToUse);
-            } else if (httpMethod == DataSpec.HTTP_METHOD_POST
-                    && (httpURLConnectionResponseCode == HttpURLConnection.HTTP_MULT_CHOICE
-                    || httpURLConnectionResponseCode == HttpURLConnection.HTTP_MOVED_PERM
-                    || httpURLConnectionResponseCode == HttpURLConnection.HTTP_MOVED_TEMP
-                    || httpURLConnectionResponseCode == HttpURLConnection.HTTP_SEE_OTHER)) {
-                httpURLConnection.disconnect();
-                final boolean shouldKeepPost = keepPostFor302Redirects
-                        && responseCode == HttpURLConnection.HTTP_MOVED_TEMP;
-                if (!shouldKeepPost) {
-                    // POST request follows the redirect and is transformed into a GET request.
-                    httpMethod = DataSpec.HTTP_METHOD_GET;
-                    httpBody = null;
-                }
-                url = handleRedirect(url, location, dataSpecToUse);
-            } else {
-                return httpURLConnection;
-            }
-        }
-
-        // If we get here we've been redirected more times than are permitted.
-        throw new HttpDataSourceException(
-                new NoRouteToHostException("Too many redirects: " + redirectCount),
-                dataSpecToUse,
-                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                HttpDataSourceException.TYPE_OPEN);
-    }
-
     /**
      * Configures a connection and opens it.
      *
-     * @param url               The url to connect to.
-     * @param httpMethod        The http method.
-     * @param httpBody          The body data, or {@code null} if not required.
-     * @param position          The byte offset of the requested data.
-     * @param length            The length of the requested data, or {@link C#LENGTH_UNSET}.
-     * @param allowGzip         Whether to allow the use of gzip.
-     * @param followRedirects   Whether to follow redirects.
-     * @param requestParameters parameters (HTTP headers) to include in request.
+     * @param dataSpecToUse The {@link DataSpec} describing the request.
      * @return the connection opened
      */
-    @SuppressWarnings("checkstyle:ParameterNumber")
     @NonNull
-    private HttpURLConnection makeConnection(
-            @NonNull final URL url,
-            @HttpMethod final int httpMethod,
-            @Nullable final byte[] httpBody,
-            final long position,
-            final long length,
-            final boolean allowGzip,
-            final boolean followRedirects,
-            final Map<String, String> requestParameters) throws IOException {
+    private HttpURLConnection makeConnection(@NonNull final DataSpec dataSpecToUse)
+            throws IOException {
         // This is the method that contains breaking changes with respect to DefaultHttpDataSource!
+
+        final URL url = new URL(dataSpecToUse.uri.toString());
+        final long position = dataSpecToUse.position;
+        final long length = dataSpecToUse.length;
+        final boolean allowGzip = dataSpecToUse.isFlagSet(DataSpec.FLAG_ALLOW_GZIP);
 
         String requestUrl = url.toString();
 
@@ -635,15 +423,15 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
         }
 
         final HttpURLConnection httpURLConnection = openConnection(new URL(requestUrl));
-        httpURLConnection.setConnectTimeout(connectTimeoutMillis);
-        httpURLConnection.setReadTimeout(readTimeoutMillis);
+        httpURLConnection.setConnectTimeout(DEFAULT_CONNECT_TIMEOUT_MILLIS);
+        httpURLConnection.setReadTimeout(DEFAULT_READ_TIMEOUT_MILLIS);
 
         final Map<String, String> requestHeaders = new HashMap<>();
         if (defaultRequestProperties != null) {
             requestHeaders.putAll(defaultRequestProperties.getSnapshot());
         }
         requestHeaders.putAll(requestProperties.getSnapshot());
-        requestHeaders.putAll(requestParameters);
+        requestHeaders.putAll(dataSpecToUse.httpRequestHeaders);
 
         for (final Map.Entry<String, String> property : requestHeaders.entrySet()) {
             httpURLConnection.setRequestProperty(property.getKey(), property.getValue());
@@ -676,7 +464,9 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
         httpURLConnection.setRequestProperty(HttpHeaders.ACCEPT_ENCODING,
                 allowGzip ? "gzip" : "identity");
-        httpURLConnection.setInstanceFollowRedirects(followRedirects);
+        // HttpURLConnection disallows cross-protocol redirects, but otherwise performs
+        // redirection automatically. This is the behavior we want, so use it.
+        httpURLConnection.setInstanceFollowRedirects(true);
         // Most clients use POST requests to fetch contents
         httpURLConnection.setRequestMethod("POST");
         httpURLConnection.setDoOutput(true);
@@ -698,60 +488,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
      */
     private HttpURLConnection openConnection(@NonNull final URL url) throws IOException {
         return (HttpURLConnection) url.openConnection();
-    }
-
-    /**
-     * Handles a redirect.
-     *
-     * @param originalUrl              The original URL.
-     * @param location                 The Location header in the response. May be {@code null}.
-     * @param dataSpecToHandleRedirect The {@link DataSpec}.
-     * @return The next URL.
-     * @throws HttpDataSourceException If redirection isn't possible.
-     */
-    @NonNull
-    private URL handleRedirect(final URL originalUrl,
-                               @Nullable final String location,
-                               final DataSpec dataSpecToHandleRedirect)
-            throws HttpDataSourceException {
-        if (location == null) {
-            throw new HttpDataSourceException("Null location redirect", dataSpecToHandleRedirect,
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                    HttpDataSourceException.TYPE_OPEN);
-        }
-
-        // Form the new url.
-        final URL url;
-        try {
-            url = new URL(originalUrl, location);
-        } catch (final MalformedURLException e) {
-            throw new HttpDataSourceException(e, dataSpecToHandleRedirect,
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                    HttpDataSourceException.TYPE_OPEN);
-        }
-
-        // Check that the protocol of the new url is supported.
-        final String protocol = url.getProtocol();
-        if (!"https".equals(protocol) && !"http".equals(protocol)) {
-            throw new HttpDataSourceException("Unsupported protocol redirect: " + protocol,
-                    dataSpecToHandleRedirect,
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                    HttpDataSourceException.TYPE_OPEN);
-        }
-
-        if (!allowCrossProtocolRedirects && !protocol.equals(originalUrl.getProtocol())) {
-            throw new HttpDataSourceException(
-                    "Disallowed cross-protocol redirect ("
-                            + originalUrl.getProtocol()
-                            + " to "
-                            + protocol
-                            + ")",
-                    dataSpecToHandleRedirect,
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                    HttpDataSourceException.TYPE_OPEN);
-        }
-
-        return url;
     }
 
     /**
