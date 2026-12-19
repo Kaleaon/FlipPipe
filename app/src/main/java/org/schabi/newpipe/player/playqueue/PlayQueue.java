@@ -29,6 +29,8 @@ import java.util.PriorityQueue;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.BackpressureStrategy;
@@ -477,21 +479,10 @@ public abstract class PlayQueue implements Serializable {
      * @return how many short items were removed
      */
     public synchronized int removeShortTracks() {
-        if (size() <= 1) {
-            return 0;
-        }
-        final int currentIndex = getIndex();
-        final boolean[] removeFlags = new boolean[size()];
-        for (int i = 0; i < size(); i++) {
-            if (i == currentIndex) {
-                continue;
-            }
-            final long duration = streams.get(i).getDuration();
-            if (duration > 0 && duration < 60) {
-                removeFlags[i] = true;
-            }
-        }
-        return removeBulk(removeFlags, false);
+        return removeMatchingExceptCurrent(item -> {
+            final long duration = item.getDuration();
+            return duration > 0 && duration < 60;
+        });
     }
 
     /**
@@ -506,21 +497,7 @@ public abstract class PlayQueue implements Serializable {
      * @return how many long items were removed
      */
     public synchronized int removeLongTracks() {
-        if (size() <= 1) {
-            return 0;
-        }
-        final int currentIndex = getIndex();
-        final boolean[] removeFlags = new boolean[size()];
-        for (int i = 0; i < size(); i++) {
-            if (i == currentIndex) {
-                continue;
-            }
-            final long duration = streams.get(i).getDuration();
-            if (duration > 600) {
-                removeFlags[i] = true;
-            }
-        }
-        return removeBulk(removeFlags, false);
+        return removeMatchingExceptCurrent(item -> item.getDuration() > 600);
     }
 
     /**
@@ -534,20 +511,7 @@ public abstract class PlayQueue implements Serializable {
      * @return how many live items were removed
      */
     public synchronized int removeLiveTracks() {
-        if (size() <= 1) {
-            return 0;
-        }
-        final int currentIndex = getIndex();
-        final boolean[] removeFlags = new boolean[size()];
-        for (int i = 0; i < size(); i++) {
-            if (i == currentIndex) {
-                continue;
-            }
-            if (streams.get(i).getDuration() <= 0) {
-                removeFlags[i] = true;
-            }
-        }
-        return removeBulk(removeFlags, false);
+        return removeMatchingExceptCurrent(item -> item.getDuration() <= 0);
     }
 
     /**
@@ -563,36 +527,12 @@ public abstract class PlayQueue implements Serializable {
      * @return how many items by other artists were removed
      */
     public synchronized int keepOnlyCurrentArtist() {
-        if (size() <= 1 || getItem() == null) {
-            return 0;
-        }
         final PlayQueueItem current = getItem();
-        final String currentUrl = current.getUploaderUrl();
-        final boolean hasUrl = currentUrl != null && !currentUrl.isEmpty();
-        final String currentName = current.getUploader();
-        if (!hasUrl && currentName.isEmpty()) {
+        if (size() <= 1 || !hasKnownArtist(current)) {
             return 0;
         }
-        final int currentIndex = getIndex();
-        final boolean[] removeFlags = new boolean[size()];
-        for (int i = 0; i < size(); i++) {
-            if (i == currentIndex) {
-                continue;
-            }
-            final PlayQueueItem item = streams.get(i);
-            final String itemUrl = item.getUploaderUrl();
-            final boolean sameArtist;
-            if (hasUrl && itemUrl != null && !itemUrl.isEmpty()) {
-                sameArtist = currentUrl.equals(itemUrl);
-            } else {
-                sameArtist = !currentName.isEmpty()
-                        && currentName.equalsIgnoreCase(item.getUploader());
-            }
-            if (!sameArtist) {
-                removeFlags[i] = true;
-            }
-        }
-        return removeBulk(removeFlags, false);
+        return removeMatchingExceptCurrent(
+                item -> !isSameArtist(current, item));
     }
 
     /**
@@ -608,36 +548,12 @@ public abstract class PlayQueue implements Serializable {
      * @return how many items by the current artist were removed
      */
     public synchronized int removeCurrentArtist() {
-        if (size() <= 1 || getItem() == null) {
-            return 0;
-        }
         final PlayQueueItem current = getItem();
-        final String currentUrl = current.getUploaderUrl();
-        final boolean hasUrl = currentUrl != null && !currentUrl.isEmpty();
-        final String currentName = current.getUploader();
-        if (!hasUrl && currentName.isEmpty()) {
+        if (size() <= 1 || !hasKnownArtist(current)) {
             return 0;
         }
-        final int currentIndex = getIndex();
-        final boolean[] removeFlags = new boolean[size()];
-        for (int i = 0; i < size(); i++) {
-            if (i == currentIndex) {
-                continue;
-            }
-            final PlayQueueItem item = streams.get(i);
-            final String itemUrl = item.getUploaderUrl();
-            final boolean same;
-            if (hasUrl && itemUrl != null && !itemUrl.isEmpty()) {
-                same = currentUrl.equals(itemUrl);
-            } else {
-                same = !currentName.isEmpty()
-                        && currentName.equalsIgnoreCase(item.getUploader());
-            }
-            if (same) {
-                removeFlags[i] = true;
-            }
-        }
-        return removeBulk(removeFlags, false);
+        return removeMatchingExceptCurrent(
+                item -> isSameArtist(current, item));
     }
 
     /**
@@ -695,29 +611,15 @@ public abstract class PlayQueue implements Serializable {
      */
     private synchronized int moveCurrentArtist(final boolean next) {
         final int start = getIndex() + 1;
-        if (size() - start <= 1 || getItem() == null) {
-            return 0;
-        }
         final PlayQueueItem current = getItem();
-        final String currentUrl = current.getUploaderUrl();
-        final boolean hasUrl = currentUrl != null && !currentUrl.isEmpty();
-        final String currentName = current.getUploader();
-        if (!hasUrl && currentName.isEmpty()) {
+        if (size() - start <= 1 || !hasKnownArtist(current)) {
             return 0;
         }
         final List<PlayQueueItem> wanted = new ArrayList<>();
         final List<PlayQueueItem> others = new ArrayList<>();
         for (int i = start; i < size(); i++) {
             final PlayQueueItem item = streams.get(i);
-            final String itemUrl = item.getUploaderUrl();
-            final boolean same;
-            if (hasUrl && itemUrl != null && !itemUrl.isEmpty()) {
-                same = currentUrl.equals(itemUrl);
-            } else {
-                same = !currentName.isEmpty()
-                        && currentName.equalsIgnoreCase(item.getUploader());
-            }
-            (same ? wanted : others).add(item);
+            (isSameArtist(current, item) ? wanted : others).add(item);
         }
         if (wanted.isEmpty() || others.isEmpty()) {
             return 0;
@@ -725,11 +627,7 @@ public abstract class PlayQueue implements Serializable {
         final List<PlayQueueItem> ordered =
                 new ArrayList<>(next ? wanted : others);
         ordered.addAll(next ? others : wanted);
-        if (isUpcomingOrderUnchanged(start, ordered)) {
-            return 0;
-        }
-        replaceUpcoming(start, ordered);
-        return wanted.size();
+        return applyUpcomingOrder(start, ordered) ? wanted.size() : 0;
     }
 
     /**
@@ -888,11 +786,7 @@ public abstract class PlayQueue implements Serializable {
         final List<PlayQueueItem> sorted =
                 new ArrayList<>(streams.subList(start, size()));
         sorted.sort(comparator);
-        if (isUpcomingOrderUnchanged(start, sorted)) {
-            return 0;
-        }
-        replaceUpcoming(start, sorted);
-        return upcoming;
+        return applyUpcomingOrder(start, sorted) ? upcoming : 0;
     }
 
     /**
@@ -926,9 +820,7 @@ public abstract class PlayQueue implements Serializable {
         final List<PlayQueueItem> shuffled =
                 new ArrayList<>(streams.subList(start, size()));
         Collections.shuffle(shuffled, random);
-        if (!isUpcomingOrderUnchanged(start, shuffled)) {
-            replaceUpcoming(start, shuffled);
-        }
+        applyUpcomingOrder(start, shuffled);
         return upcoming;
     }
 
@@ -1009,11 +901,7 @@ public abstract class PlayQueue implements Serializable {
                 spread.add(streams.get(start + deferred.pollFirst()));
             }
         }
-        if (isUpcomingOrderUnchanged(start, spread)) {
-            return 0;
-        }
-        replaceUpcoming(start, spread);
-        return upcoming;
+        return applyUpcomingOrder(start, spread) ? upcoming : 0;
     }
 
     /**
@@ -1031,23 +919,7 @@ public abstract class PlayQueue implements Serializable {
      * @return how many upcoming items were removed
      */
     public synchronized int keepOneTrackPerArtist() {
-        final int start = getIndex() + 1;
-        if (size() - start <= 0 || getItem() == null) {
-            return 0;
-        }
-        final Set<String> seen = new HashSet<>();
-        final String currentArtist = artistKey(getItem());
-        if (currentArtist != null) {
-            seen.add(currentArtist);
-        }
-        final boolean[] removeFlags = new boolean[size()];
-        for (int i = start; i < size(); i++) {
-            final String artist = artistKey(streams.get(i));
-            if (artist != null && !seen.add(artist)) {
-                removeFlags[i] = true;
-            }
-        }
-        return removeBulk(removeFlags, false);
+        return removeUpcomingDuplicatesByKey(PlayQueue::artistKey);
     }
 
     /**
@@ -1063,23 +935,57 @@ public abstract class PlayQueue implements Serializable {
      * @return how many upcoming items were removed
      */
     public synchronized int removeDuplicateTitles() {
-        final int start = getIndex() + 1;
-        if (size() - start <= 0 || getItem() == null) {
+        return removeUpcomingDuplicatesByKey(PlayQueue::titleKey);
+    }
+
+    private int removeMatchingExceptCurrent(
+            @NonNull final Predicate<PlayQueueItem> shouldRemove) {
+        if (size() <= 1) {
             return 0;
         }
-        final Set<String> seen = new HashSet<>();
-        final String currentTitle = titleKey(getItem());
-        if (currentTitle != null) {
-            seen.add(currentTitle);
-        }
+        final int currentIndex = getIndex();
         final boolean[] removeFlags = new boolean[size()];
-        for (int i = start; i < size(); i++) {
-            final String title = titleKey(streams.get(i));
-            if (title != null && !seen.add(title)) {
+        for (int i = 0; i < size(); i++) {
+            if (i == currentIndex) {
+                continue;
+            }
+            if (shouldRemove.test(streams.get(i))) {
                 removeFlags[i] = true;
             }
         }
         return removeBulk(removeFlags, false);
+    }
+
+    private int removeUpcomingDuplicatesByKey(
+            @NonNull final Function<PlayQueueItem, String> keyExtractor) {
+        final int start = getIndex() + 1;
+        final PlayQueueItem current = getItem();
+        if (size() - start <= 0 || current == null) {
+            return 0;
+        }
+        final Set<String> seen = new HashSet<>();
+        final String currentKey = keyExtractor.apply(current);
+        if (currentKey != null) {
+            seen.add(currentKey);
+        }
+        final boolean[] removeFlags = new boolean[size()];
+        for (int i = start; i < size(); i++) {
+            final String key = keyExtractor.apply(streams.get(i));
+            if (key != null && !seen.add(key)) {
+                removeFlags[i] = true;
+            }
+        }
+        return removeBulk(removeFlags, false);
+    }
+
+    private boolean applyUpcomingOrder(
+            final int start,
+            @NonNull final List<PlayQueueItem> ordered) {
+        if (isUpcomingOrderUnchanged(start, ordered)) {
+            return false;
+        }
+        replaceUpcoming(start, ordered);
+        return true;
     }
 
     private boolean isUpcomingOrderUnchanged(final int start,
@@ -1175,6 +1081,27 @@ public abstract class PlayQueue implements Serializable {
 
         broadcast(new BulkChangeEvent(oldIndex, newIndex, streams.size()));
         return removedCount;
+    }
+
+    private static boolean hasKnownArtist(@Nullable final PlayQueueItem item) {
+        if (item == null) {
+            return false;
+        }
+        final String url = item.getUploaderUrl();
+        return (url != null && !url.isEmpty()) || !item.getUploader().isEmpty();
+    }
+
+    private static boolean isSameArtist(@NonNull final PlayQueueItem current,
+                                        @NonNull final PlayQueueItem other) {
+        final String currentUrl = current.getUploaderUrl();
+        final String otherUrl = other.getUploaderUrl();
+        if (currentUrl != null && !currentUrl.isEmpty()
+                && otherUrl != null && !otherUrl.isEmpty()) {
+            return currentUrl.equals(otherUrl);
+        }
+        final String currentName = current.getUploader();
+        return !currentName.isEmpty()
+                && currentName.equalsIgnoreCase(other.getUploader());
     }
 
     @Nullable
