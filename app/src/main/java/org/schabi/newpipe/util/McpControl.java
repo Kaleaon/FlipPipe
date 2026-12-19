@@ -1027,6 +1027,7 @@ public final class McpControl {
             boolean seenCode = false;
             boolean seenHost = false;
             boolean seenContentType = false;
+            boolean seenContentEncoding = false;
             String code = "";
             String line = readLine(socket, in, readDeadlineMs);
             int headerLines = 0;
@@ -1172,6 +1173,28 @@ public final class McpControl {
                         return;
                     }
                     seenContentType = true;
+                } else if (lower.startsWith("content-encoding:")) {
+                    // The body is read as plain JSON bytes; no
+                    // content coding is ever decoded here, and
+                    // none is advertised. A body declared gzip
+                    // (or anything but identity) was fed to the
+                    // JSON parser still compressed, failing only
+                    // after the pairing check had spent an
+                    // attempt on a command that could never run.
+                    // 415 names the mismatch before that, the
+                    // same as a wrong Content-Type; declaring no
+                    // encoding stays allowed.
+                    final String encoding = line
+                            .substring("content-encoding:".length())
+                            .trim().toLowerCase(Locale.US);
+                    if (seenContentEncoding
+                            || !"identity".equals(encoding)) {
+                        respond(out, 415,
+                                "{\"error\":\"content-encoding must"
+                                        + " be identity\"}");
+                        return;
+                    }
+                    seenContentEncoding = true;
                 } else if (lower.startsWith("x-pairing-code:")) {
                     if (seenCode) {
                         // Same rule for the credential: a request
