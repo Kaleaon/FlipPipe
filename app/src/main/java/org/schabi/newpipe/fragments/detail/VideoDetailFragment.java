@@ -63,7 +63,7 @@ import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
@@ -231,6 +231,7 @@ public final class VideoDetailFragment
     private FragmentVideoDetailBinding binding;
 
     private TabAdapter pageAdapter;
+    private TabLayoutMediator tabLayoutMediator;
 
     private ContentObserver settingsContentObserver;
     @Nullable
@@ -440,7 +441,14 @@ public final class VideoDetailFragment
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        binding = null;
+        if (tabLayoutMediator != null) {
+            tabLayoutMediator.detach();
+            tabLayoutMediator = null;
+        }
+        if (binding != null) {
+            binding.viewPager.setAdapter(null);
+            binding = null;
+        }
     }
 
     @Override
@@ -637,9 +645,17 @@ public final class VideoDetailFragment
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
 
-        pageAdapter = new TabAdapter(getChildFragmentManager());
+        pageAdapter = new TabAdapter(getChildFragmentManager(),
+                getViewLifecycleOwner().getLifecycle());
         binding.viewPager.setAdapter(pageAdapter);
-        binding.tabLayout.setupWithViewPager(binding.viewPager);
+        tabLayoutMediator = new TabLayoutMediator(binding.tabLayout, binding.viewPager,
+                (tab, position) -> {
+                    if (position < tabIcons.size()) {
+                        tab.setIcon(tabIcons.get(position));
+                        tab.setContentDescription(tabContentDescriptions.get(position));
+                    }
+                });
+        tabLayoutMediator.attach();
 
         binding.detailThumbnailRootLayout.requestFocus();
 
@@ -959,7 +975,7 @@ public final class VideoDetailFragment
     //////////////////////////////////////////////////////////////////////////*/
 
     private void initTabs() {
-        if (pageAdapter.getCount() != 0) {
+        if (pageAdapter.getItemCount() != 0) {
             selectedTabTag = pageAdapter.getItemTitle(binding.viewPager.getCurrentItem());
         }
         pageAdapter.clearAllItems();
@@ -987,38 +1003,21 @@ public final class VideoDetailFragment
             tabContentDescriptions.add(R.string.description_tab_description);
         }
 
-        if (pageAdapter.getCount() == 0) {
+        if (pageAdapter.getItemCount() == 0) {
             pageAdapter.addFragment(EmptyFragment.newInstance(true), EMPTY_TAB_TAG);
         }
         pageAdapter.notifyDataSetUpdate();
 
-        if (pageAdapter.getCount() >= 2) {
+        if (pageAdapter.getItemCount() >= 2) {
             final int position = pageAdapter.getItemPositionByTitle(selectedTabTag);
             if (position != -1) {
                 binding.viewPager.setCurrentItem(position);
             }
-            updateTabIconsAndContentDescriptions();
+            // FlipPipe: video-detail tabs must show D-pad focus.
+            ThemeHelper.applyTabKeyFocus(binding.tabLayout);
         }
         // the page adapter now contains tabs: show the tab layout
         updateTabLayoutVisibility();
-    }
-
-    /**
-     * To be called whenever {@link #pageAdapter} is modified, since that triggers a refresh in
-     * {@link FragmentVideoDetailBinding#tabLayout} resetting all tab's icons and content
-     * descriptions. This reads icons from {@link #tabIcons} and content descriptions from
-     * {@link #tabContentDescriptions}, which are all set in {@link #initTabs()}.
-     */
-    private void updateTabIconsAndContentDescriptions() {
-        for (int i = 0; i < tabIcons.size(); ++i) {
-            final TabLayout.Tab tab = binding.tabLayout.getTabAt(i);
-            if (tab != null) {
-                tab.setIcon(tabIcons.get(i));
-                tab.setContentDescription(tabContentDescriptions.get(i));
-            }
-        }
-        // FlipPipe: video-detail tabs must show D-pad focus.
-        ThemeHelper.applyTabKeyFocus(binding.tabLayout);
     }
 
     private void updateTabs(@NonNull final StreamInfo info) {
@@ -1041,7 +1040,8 @@ public final class VideoDetailFragment
         // make sure the tab layout is visible
         updateTabLayoutVisibility();
         pageAdapter.notifyDataSetUpdate();
-        updateTabIconsAndContentDescriptions();
+        // FlipPipe: video-detail tabs must show D-pad focus.
+        ThemeHelper.applyTabKeyFocus(binding.tabLayout);
     }
 
     private boolean shouldShowComments() {
@@ -1062,7 +1062,7 @@ public final class VideoDetailFragment
             return;
         }
 
-        if (pageAdapter.getCount() < 2 || binding.viewPager.getVisibility() != View.VISIBLE) {
+        if (pageAdapter.getItemCount() < 2 || binding.viewPager.getVisibility() != View.VISIBLE) {
             // hide tab layout if there is only one tab or if the view pager is also hidden
             binding.tabLayout.setVisibility(View.GONE);
         } else {
@@ -1070,7 +1070,7 @@ public final class VideoDetailFragment
             // is up to date and not being currently recomputed
             binding.tabLayout.post(() -> {
                 final var activity = getActivity();
-                if (activity != null) {
+                if (activity != null && binding != null) {
                     final Rect pagerHitRect = new Rect();
                     binding.viewPager.getHitRect(pagerHitRect);
 

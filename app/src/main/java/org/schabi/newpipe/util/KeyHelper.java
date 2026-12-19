@@ -24,7 +24,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.viewpager.widget.ViewPager;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
@@ -626,12 +626,15 @@ public final class KeyHelper {
      *                      or null to leave that key to focus search
      */
     public static void installTabListKeys(final TabLayout tabLayout,
-                                          final ViewPager pager,
+                                          final ViewPager2 pager,
                                           final boolean listBelowTabs,
                                           final View aboveTabs) {
         // The pager container itself must never take D-pad focus;
         // only its pages' items may.
         pager.setFocusable(false);
+        if (pager.getChildCount() > 0 && pager.getChildAt(0) instanceof RecyclerView) {
+            pager.getChildAt(0).setFocusable(false);
+        }
         final int toListKey = listBelowTabs
                 ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP;
         final int awayKey = listBelowTabs
@@ -682,7 +685,7 @@ public final class KeyHelper {
      * @param pager the pager holding one list per tab
      * @return true if a list with items took the key
      */
-    private static boolean focusCurrentPageFirstItem(final ViewPager pager) {
+    private static boolean focusCurrentPageFirstItem(final ViewPager2 pager) {
         final Rect pagerRect = new Rect();
         if (!pager.getGlobalVisibleRect(pagerRect)) {
             return false;
