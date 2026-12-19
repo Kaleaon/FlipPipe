@@ -927,6 +927,16 @@ public final class McpControl {
         if (System.currentTimeMillis() < lockedUntilMs) {
             return null;
         }
+        if (code.isEmpty()) {
+            // No code presented at all is not a wrong guess: a
+            // port scan or a browser wandering onto this port
+            // sends headerless requests, and counting those
+            // toward the lockout would let any LAN device lock
+            // the real caller out for a minute, over and over,
+            // without ever guessing. Only a presented code
+            // that fails the check spends an attempt.
+            return null;
+        }
         final boolean matches = MessageDigest.isEqual(
                 pairingCode.getBytes(StandardCharsets.UTF_8),
                 code.getBytes(StandardCharsets.UTF_8));
