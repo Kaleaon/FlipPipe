@@ -1176,6 +1176,10 @@ public final class McpControl {
                         // outside brackets ("a:b:c"), or brackets
                         // that do not wrap an address ("[::1",
                         // "]phone[") name no authority either.
+                        // Nor does a digit port outside the range
+                        // a TCP endpoint can have ("phone:0",
+                        // "phone:99999"): it names a target no
+                        // caller could have dialed to reach here.
                         respond(out, 400,
                                 "{\"error\":\"bad host header\"}");
                         return;
@@ -1579,14 +1583,15 @@ public final class McpControl {
     }
 
     // The shape of an authority, beyond its characters: an
-    // optional port is digits and non-empty when its colon is
-    // present, brackets wrap an IPv6 literal (with an optional
-    // port after the closing bracket) and appear nowhere else,
-    // and an unbracketed host carries at most the one colon
-    // that introduces its port. The address inside brackets
-    // must contain a colon, as every IPv6 literal does; its
-    // groups are not parsed further, since the value is only
-    // checked for shape, never dialed or compared.
+    // optional port is digits, non-empty, and inside the TCP
+    // range 1-65535 when its colon is present, brackets wrap
+    // an IPv6 literal (with an optional port after the closing
+    // bracket) and appear nowhere else, and an unbracketed
+    // host carries at most the one colon that introduces its
+    // port. The address inside brackets must contain a colon,
+    // as every IPv6 literal does; its groups are not parsed
+    // further, since the value is only checked for shape,
+    // never dialed or compared.
     private static boolean isAuthority(final String host) {
         final String port;
         if (host.startsWith("[")) {
@@ -1619,8 +1624,19 @@ public final class McpControl {
                 return false;
             }
         }
-        return !port.isEmpty()
-                && port.chars().allMatch(c -> c >= '0' && c <= '9');
+        if (port.isEmpty()
+                || !port.chars().allMatch(c -> c >= '0' && c <= '9')) {
+            return false;
+        }
+        // Leading zeros do not change the port named, but a
+        // digit string too long for the range must not reach
+        // parseInt: strip them first, then bound by length
+        // before value, so "phone:99999999999" is a bad host
+        // header rather than an overflow out of the handler.
+        final String significant = port.replaceFirst("^0+(?!$)", "");
+        return significant.length() <= 5
+                && Integer.parseInt(significant) >= 1
+                && Integer.parseInt(significant) <= 65535;
     }
 
 
