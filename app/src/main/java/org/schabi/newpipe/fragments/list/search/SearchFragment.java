@@ -78,6 +78,7 @@ import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.settings.NewPipeSettings;
+import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.KeyHelper;
@@ -121,20 +122,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
      */
     private static final int SUGGESTIONS_DEBOUNCE = 120; //ms
 
-    // FlipPipe: menu id for playing all search results; the content
-    // filter items below use small sequential ids starting at 0.
-    private static final int MENU_PLAY_RESULTS_BACKGROUND = 1000;
-    private static final int MENU_ENQUEUE_RESULTS = 1001;
-    private static final int MENU_SHUFFLE_RESULTS = 1002;
-    private static final int MENU_ENQUEUE_NEXT_RESULTS = 1003;
-    private static final int MENU_PLAY_SHORTEST_RESULTS = 1004;
-    private static final int MENU_SHUFFLE_SHORTEST_RESULTS = 1005;
-    private static final int MENU_ENQUEUE_SHORTEST_RESULTS = 1006;
-    private static final int MENU_ENQUEUE_NEXT_SHORTEST_RESULTS = 1007;
-    private static final int MENU_PLAY_LONGEST_RESULTS = 1008;
-    private static final int MENU_SHUFFLE_LONGEST_RESULTS = 1009;
-    private static final int MENU_ENQUEUE_LONGEST_RESULTS = 1010;
-    private static final int MENU_ENQUEUE_NEXT_LONGEST_RESULTS = 1011;
+    // FlipPipe: menu id for opening the search play/queue picker; the
+    // content filter items below use small sequential ids starting at 0.
+    private static final int MENU_PLAY_QUEUE_RESULTS = 1000;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     @State
@@ -486,76 +476,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             supportActionBar.setDisplayHomeAsUpEnabled(true);
         }
 
-        // FlipPipe: play every loaded search result as a background
-        // queue, like Play All on a playlist; results could only be
-        // opened one at a time before.
-        menu.add(0, MENU_PLAY_RESULTS_BACKGROUND, 0,
-                        R.string.search_play_all_background)
+        // FlipPipe: open a two-step keypad-indexed picker for all,
+        // shortest 25, or longest 25 loaded search results by mode,
+        // placed directly ahead of the content filter group.
+        menu.add(0, MENU_PLAY_QUEUE_RESULTS, 0,
+                        R.string.action_picker_play_queue)
                 .setIcon(R.drawable.ic_playlist_play)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or append every loaded result to the current
-        // queue instead of replacing it.
-        menu.add(0, MENU_ENQUEUE_RESULTS, 1,
-                        R.string.search_enqueue_all)
-                .setIcon(R.drawable.ic_playlist_add)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or insert every loaded result right after the
-        // current track.
-        menu.add(0, MENU_ENQUEUE_NEXT_RESULTS, 2,
-                        R.string.search_enqueue_next)
-                .setIcon(R.drawable.ic_playlist_add)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or shuffle-play every loaded result, like 9 on a
-        // play button.
-        menu.add(0, MENU_SHUFFLE_RESULTS, 3,
-                        R.string.search_shuffle_background)
-                .setIcon(R.drawable.ic_shuffle)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or play the twenty-five shortest results,
-        // shortest first, for a quick listen; live/unknown
-        // durations are left out.
-        menu.add(0, MENU_PLAY_SHORTEST_RESULTS, 4,
-                        R.string.search_play_shortest)
-                .setIcon(R.drawable.ic_playlist_play)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or shuffle-play that same shortest set.
-        menu.add(0, MENU_SHUFFLE_SHORTEST_RESULTS, 5,
-                        R.string.search_shuffle_shortest)
-                .setIcon(R.drawable.ic_shuffle)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or append that same shortest set to the queue.
-        menu.add(0, MENU_ENQUEUE_SHORTEST_RESULTS, 6,
-                        R.string.search_enqueue_shortest)
-                .setIcon(R.drawable.ic_playlist_add)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or insert that same shortest set right after
-        // the current track.
-        menu.add(0, MENU_ENQUEUE_NEXT_SHORTEST_RESULTS, 7,
-                        R.string.search_enqueue_next_shortest)
-                .setIcon(R.drawable.ic_playlist_add)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or play the twenty-five longest results,
-        // longest first, for settling in; live/unknown durations
-        // are left out.
-        menu.add(0, MENU_PLAY_LONGEST_RESULTS, 8,
-                        R.string.search_play_longest)
-                .setIcon(R.drawable.ic_playlist_play)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or shuffle-play that same longest set.
-        menu.add(0, MENU_SHUFFLE_LONGEST_RESULTS, 9,
-                        R.string.search_shuffle_longest)
-                .setIcon(R.drawable.ic_shuffle)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or append that same longest set to the queue.
-        menu.add(0, MENU_ENQUEUE_LONGEST_RESULTS, 10,
-                        R.string.search_enqueue_longest)
-                .setIcon(R.drawable.ic_playlist_add)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        // FlipPipe: or insert that same longest set right after
-        // the current track.
-        menu.add(0, MENU_ENQUEUE_NEXT_LONGEST_RESULTS, 11,
-                        R.string.search_enqueue_next_longest)
-                .setIcon(R.drawable.ic_playlist_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
         int itemId = 0;
@@ -621,80 +547,79 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND
-                || item.getItemId() == MENU_ENQUEUE_RESULTS
-                || item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS
-                || item.getItemId() == MENU_SHUFFLE_RESULTS
-                || item.getItemId() == MENU_PLAY_SHORTEST_RESULTS
-                || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS
-                || item.getItemId() == MENU_ENQUEUE_SHORTEST_RESULTS
-                || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST_RESULTS
-                || item.getItemId() == MENU_PLAY_LONGEST_RESULTS
-                || item.getItemId() == MENU_SHUFFLE_LONGEST_RESULTS
-                || item.getItemId() == MENU_ENQUEUE_LONGEST_RESULTS
-                || item.getItemId() == MENU_ENQUEUE_NEXT_LONGEST_RESULTS) {
-            List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
-                    .filter(StreamInfoItem.class::isInstance)
-                    .map(StreamInfoItem.class::cast)
-                    .collect(Collectors.toList());
-            if (item.getItemId() == MENU_PLAY_SHORTEST_RESULTS
-                    || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS
-                    || item.getItemId() == MENU_ENQUEUE_SHORTEST_RESULTS
-                    || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST_RESULTS) {
-                // FlipPipe: the twenty-five shortest known durations,
-                // shortest first, title tiebreak; live/unknown out.
-                streams = streams.stream()
-                        .filter(stream -> stream.getDuration() > 0)
-                        .sorted(Comparator
-                                .comparingLong(StreamInfoItem::getDuration)
-                                .thenComparing(stream ->
-                                        stream.getName()
-                                                .toLowerCase(Locale.ROOT)))
-                        .limit(25)
-                        .collect(Collectors.toList());
-            } else if (item.getItemId() == MENU_PLAY_LONGEST_RESULTS
-                    || item.getItemId() == MENU_SHUFFLE_LONGEST_RESULTS
-                    || item.getItemId() == MENU_ENQUEUE_LONGEST_RESULTS
-                    || item.getItemId() == MENU_ENQUEUE_NEXT_LONGEST_RESULTS) {
-                // FlipPipe: the twenty-five longest known durations,
-                // longest first, title tiebreak; live/unknown out.
-                streams = streams.stream()
-                        .filter(stream -> stream.getDuration() > 0)
-                        .sorted(Comparator
-                                .comparingLong(StreamInfoItem::getDuration)
-                                .reversed()
-                                .thenComparing(stream ->
-                                        stream.getName()
-                                                .toLowerCase(Locale.ROOT)))
-                        .limit(25)
-                        .collect(Collectors.toList());
-            }
-            if (!streams.isEmpty()) {
-                if (item.getItemId() == MENU_ENQUEUE_RESULTS
-                        || item.getItemId() == MENU_ENQUEUE_SHORTEST_RESULTS
-                        || item.getItemId() == MENU_ENQUEUE_LONGEST_RESULTS) {
-                    NavigationHelper.enqueueOnPlayer(requireContext(),
-                            new SinglePlayQueue(streams, 0));
-                } else if (item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS
-                        || item.getItemId() == MENU_ENQUEUE_NEXT_SHORTEST_RESULTS
-                        || item.getItemId() == MENU_ENQUEUE_NEXT_LONGEST_RESULTS) {
-                    NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                            new SinglePlayQueue(streams, 0));
-                } else if (item.getItemId() == MENU_SHUFFLE_RESULTS
-                        || item.getItemId() == MENU_SHUFFLE_SHORTEST_RESULTS
-                        || item.getItemId() == MENU_SHUFFLE_LONGEST_RESULTS) {
-                    KeyHelper.shufflePlayInBackground(requireContext(),
-                            new SinglePlayQueue(streams, 0));
-                } else {
-                    NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                            new SinglePlayQueue(streams, 0), false);
-                }
-            }
+        if (item.getItemId() == MENU_PLAY_QUEUE_RESULTS) {
+            showSearchPlayQueuePicker();
             return true;
         }
         final var filter = Collections.singletonList(menuItemToFilterName.get(item.getItemId()));
         changeContentFilter(item, filter);
         return true;
+    }
+
+    private void showSearchPlayQueuePicker() {
+        final Context context = requireContext();
+        ActionPickerDialog.showPlayQueuePicker(
+                context,
+                R.string.action_picker_play_queue,
+                Arrays.asList(
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.all,
+                                mode -> dispatchSearchPlayback(0, mode)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_shortest_25,
+                                mode -> dispatchSearchPlayback(1, mode)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_longest_25,
+                                mode -> dispatchSearchPlayback(2, mode))
+                )
+        );
+    }
+
+    private void dispatchSearchPlayback(final int sliceType,
+                                        final ActionPickerDialog.PlayMode mode) {
+        List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+                .filter(StreamInfoItem.class::isInstance)
+                .map(StreamInfoItem.class::cast)
+                .collect(Collectors.toList());
+        if (sliceType == 1) {
+            streams = streams.stream()
+                    .filter(stream -> stream.getDuration() > 0)
+                    .sorted(Comparator
+                            .comparingLong(StreamInfoItem::getDuration)
+                            .thenComparing(stream ->
+                                    stream.getName().toLowerCase(Locale.ROOT)))
+                    .limit(25)
+                    .collect(Collectors.toList());
+        } else if (sliceType == 2) {
+            streams = streams.stream()
+                    .filter(stream -> stream.getDuration() > 0)
+                    .sorted(Comparator
+                            .comparingLong(StreamInfoItem::getDuration)
+                            .reversed()
+                            .thenComparing(stream ->
+                                    stream.getName().toLowerCase(Locale.ROOT)))
+                    .limit(25)
+                    .collect(Collectors.toList());
+        }
+        if (streams.isEmpty()) {
+            return;
+        }
+        final SinglePlayQueue queue = new SinglePlayQueue(streams, 0);
+        switch (mode) {
+            case ENQUEUE:
+                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                break;
+            case ENQUEUE_NEXT:
+                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
+                break;
+            case SHUFFLE:
+                KeyHelper.shufflePlayInBackground(requireContext(), queue);
+                break;
+            case PLAY:
+            default:
+                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
+                break;
+        }
     }
 
     private void restoreFilterChecked(final Menu menu, final int itemId) {

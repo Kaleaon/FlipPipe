@@ -1227,4 +1227,21 @@
     <string name="api23_requirement_dialog_title">NewPipe is dropping support for Android 5</string>
     <string name="api23_requirement_dialog_message">Unfortunately NewPipe depends on a few libraries that dropped support for Android 5.0 and 5.1. The next NewPipe release will therefore only work on devices with Android 6 or higher, sadly. Read more in the blogpost.</string>
     <string name="api23_requirement_dialog_blogpost">Blogpost</string>
+    <string name="action_picker_play_queue">Play / Queue…</string>
+    <string name="action_picker_play_related">Play / Queue related…</string>
+    <string name="action_picker_quick_play">Quick play…</string>
+    <string name="action_picker_sort_order">Sort &amp; order…</string>
+    <string name="action_picker_sort">Sort…</string>
+    <string name="action_picker_clean_up">Clean up…</string>
+    <string name="action_picker_artist_actions">Artist actions…</string>
+    <string name="action_picker_player_settings">Player &amp; settings…</string>
+    <string name="action_picker_slice_all_related">All related</string>
+    <string name="action_picker_slice_newest_25">Newest 25</string>
+    <string name="action_picker_slice_shortest_25">Shortest 25</string>
+    <string name="action_picker_slice_longest_25">Longest 25</string>
+    <string name="action_picker_slice_most_played_25">Most played 25</string>
+    <string name="action_picker_slice_most_recent_25">Most recent 25</string>
+    <string name="action_picker_slice_least_recent_25">Least recent 25</string>
+    <string name="action_picker_slice_least_played_25">Least played 25</string>
+    <string name="action_picker_slice_top_artist_25">Top artist 25</string>
 </resources>

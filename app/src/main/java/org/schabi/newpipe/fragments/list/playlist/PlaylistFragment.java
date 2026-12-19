@@ -48,6 +48,7 @@ import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
+import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
@@ -58,6 +59,7 @@ import org.schabi.newpipe.util.image.CoilHelper;
 import org.schabi.newpipe.util.text.TextEllipsizer;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -232,91 +234,80 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return ExtractorHelper.getPlaylistInfo(serviceId, url, forceLoad);
     }
 
+    private void showPlaylistPlayQueuePicker() {
+        final Context context = requireContext();
+        ActionPickerDialog.showPlayQueuePicker(
+                context,
+                R.string.action_picker_play_queue,
+                Arrays.asList(
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.all,
+                                mode -> dispatchPlaylistPlayback(0, mode)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_shortest_25,
+                                mode -> dispatchPlaylistPlayback(1, mode)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_longest_25,
+                                mode -> dispatchPlaylistPlayback(2, mode))
+                )
+        );
+    }
+
+    private void dispatchPlaylistPlayback(final int sliceType,
+                                          final ActionPickerDialog.PlayMode mode) {
+        if (currentInfo == null) {
+            return;
+        }
+        final PlayQueue queue;
+        if (sliceType == 1 || sliceType == 2) {
+            final List<StreamInfoItem> filtered = new ArrayList<>();
+            for (final InfoItem i : infoListAdapter.getItemsList()) {
+                if (i instanceof StreamInfoItem && ((StreamInfoItem) i).getDuration() > 0) {
+                    filtered.add((StreamInfoItem) i);
+                }
+            }
+            if (sliceType == 2) {
+                filtered.sort(Comparator
+                        .comparingLong(StreamInfoItem::getDuration)
+                        .reversed()
+                        .thenComparing(stream -> stream.getName().toLowerCase(Locale.ROOT)));
+            } else {
+                filtered.sort(Comparator
+                        .comparingLong(StreamInfoItem::getDuration)
+                        .thenComparing(stream -> stream.getName().toLowerCase(Locale.ROOT)));
+            }
+            queue = new SinglePlayQueue(
+                    filtered.size() > 25
+                            ? new ArrayList<>(filtered.subList(0, 25))
+                            : filtered, 0);
+        } else {
+            queue = getPlayQueue();
+        }
+        if (queue.size() == 0) {
+            return;
+        }
+        switch (mode) {
+            case ENQUEUE:
+                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                break;
+            case ENQUEUE_NEXT:
+                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
+                break;
+            case SHUFFLE:
+                KeyHelper.shufflePlayInBackground(requireContext(), queue);
+                break;
+            case PLAY:
+            default:
+                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
+                break;
+        }
+    }
+
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
         final int itemId = item.getItemId();
-        if (itemId == R.id.menu_item_playlist_play_all_background
-                || itemId == R.id.menu_item_playlist_enqueue_all
-                || itemId == R.id.menu_item_playlist_enqueue_next
-                || itemId == R.id.menu_item_playlist_shuffle_background
-                || itemId == R.id.menu_item_playlist_play_shortest
-                || itemId == R.id.menu_item_playlist_shuffle_shortest
-                || itemId == R.id.menu_item_playlist_enqueue_shortest
-                || itemId == R.id.menu_item_playlist_enqueue_shortest_next
-                || itemId == R.id.menu_item_playlist_play_longest
-                || itemId == R.id.menu_item_playlist_shuffle_longest
-                || itemId == R.id.menu_item_playlist_enqueue_longest
-                || itemId == R.id.menu_item_playlist_enqueue_longest_next) {
-            // FlipPipe: whole playlist from the menu, in list order;
-            // enqueue appends instead of replacing the queue. Play
-            // shortest takes the twenty-five shortest loaded known
-            // durations, shortest first, live/unknown left out;
-            // shuffle shortest plays that same set shuffled;
-            // enqueue shortest appends it to the current queue;
-            // enqueue shortest next inserts it after the current
-            // track. Play longest takes the twenty-five longest
-            // loaded known durations, longest first; shuffle longest
-            // plays that same set shuffled; enqueue longest appends
-            // it to the current queue; enqueue longest next inserts
-            // it after the current track.
-            if (currentInfo != null) {
-                final PlayQueue queue;
-                if (itemId == R.id.menu_item_playlist_play_shortest
-                        || itemId == R.id.menu_item_playlist_shuffle_shortest
-                        || itemId == R.id.menu_item_playlist_enqueue_shortest
-                        || itemId == R.id.menu_item_playlist_enqueue_shortest_next
-                        || itemId == R.id.menu_item_playlist_play_longest
-                        || itemId == R.id.menu_item_playlist_shuffle_longest
-                        || itemId == R.id.menu_item_playlist_enqueue_longest
-                        || itemId == R.id.menu_item_playlist_enqueue_longest_next) {
-                    final List<StreamInfoItem> shortest = new ArrayList<>();
-                    for (final InfoItem i : infoListAdapter.getItemsList()) {
-                        if (i instanceof StreamInfoItem
-                                && ((StreamInfoItem) i).getDuration() > 0) {
-                            shortest.add((StreamInfoItem) i);
-                        }
-                    }
-                    if (itemId == R.id.menu_item_playlist_play_longest
-                            || itemId == R.id.menu_item_playlist_shuffle_longest
-                            || itemId == R.id.menu_item_playlist_enqueue_longest
-                            || itemId == R.id.menu_item_playlist_enqueue_longest_next) {
-                        shortest.sort(Comparator
-                                .comparingLong(StreamInfoItem::getDuration)
-                                .reversed()
-                                .thenComparing(stream -> stream.getName()
-                                        .toLowerCase(Locale.ROOT)));
-                    } else {
-                        shortest.sort(Comparator
-                                .comparingLong(StreamInfoItem::getDuration)
-                                .thenComparing(stream -> stream.getName()
-                                        .toLowerCase(Locale.ROOT)));
-                    }
-                    queue = new SinglePlayQueue(
-                            shortest.size() > 25
-                                    ? new ArrayList<>(shortest.subList(0, 25))
-                                    : shortest, 0);
-                } else {
-                    queue = getPlayQueue();
-                }
-                if (queue.size() > 0) {
-                    if (itemId == R.id.menu_item_playlist_enqueue_all
-                            || itemId == R.id.menu_item_playlist_enqueue_shortest
-                            || itemId == R.id.menu_item_playlist_enqueue_longest) {
-                        NavigationHelper.enqueueOnPlayer(requireContext(), queue);
-                    } else if (itemId == R.id.menu_item_playlist_enqueue_next
-                            || itemId == R.id.menu_item_playlist_enqueue_shortest_next
-                            || itemId == R.id.menu_item_playlist_enqueue_longest_next) {
-                        NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
-                    } else if (itemId == R.id.menu_item_playlist_shuffle_background
-                            || itemId == R.id.menu_item_playlist_shuffle_shortest
-                            || itemId == R.id.menu_item_playlist_shuffle_longest) {
-                        KeyHelper.shufflePlayInBackground(requireContext(), queue);
-                    } else {
-                        NavigationHelper.playOnBackgroundPlayer(
-                                requireContext(), queue, false);
-                    }
-                }
-            }
+        if (itemId == R.id.menu_item_playlist_play_queue) {
+            showPlaylistPlayQueuePicker();
         } else if (itemId == R.id.action_settings) {
             NavigationHelper.openSettings(requireContext());
         } else if (itemId == R.id.menu_item_openInBrowser) {

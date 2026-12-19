@@ -2,40 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <!-- FlipPipe: alphabetical order makes a long bookmarks list a
-         predictable D-pad walk; reordering one Move at a time is not. -->
+    <!-- FlipPipe: open a keypad-indexed picker for all 6 bookmark
+         sort orders instead of listing each variant flat. -->
     <item
-        android:id="@+id/menu_item_sort_bookmarks_title"
-        android:title="@string/sort_bookmarks_by_title"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_title_desc"
-        android:title="@string/sort_bookmarks_by_title_desc"
-        app:showAsAction="never" />
-
-    <!-- FlipPipe: group bookmarked playlists by uploader, so one
-         channel's lists sit together in the D-pad walk. -->
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_uploader"
-        android:title="@string/sort_bookmarks_by_uploader"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_uploader_desc"
-        android:title="@string/sort_bookmarks_by_uploader_desc"
-        app:showAsAction="never" />
-
-    <!-- FlipPipe: order by track count, so short (or big) lists
-         are the first D-pad stops. -->
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_size"
-        android:title="@string/sort_bookmarks_by_size"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_size_desc"
-        android:title="@string/sort_bookmarks_by_size_desc"
+        android:id="@+id/menu_item_sort_bookmarks"
+        android:title="@string/action_picker_sort"
         app:showAsAction="never" />
 
     <!-- FlipPipe: flip the whole order in one go; reversing again

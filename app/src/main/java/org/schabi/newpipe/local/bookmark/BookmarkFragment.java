@@ -42,6 +42,7 @@ import org.schabi.newpipe.local.holder.LocalBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.holder.RemoteBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
+import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
@@ -49,6 +50,7 @@ import org.schabi.newpipe.util.debounce.DebounceSavable;
 import org.schabi.newpipe.util.debounce.DebounceSaver;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -134,34 +136,41 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_sort_bookmarks_title) {
-            openSortBookmarksDialog(false);
-            return true;
-        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_title_desc) {
-            openSortBookmarksDialog(true);
+        if (item.getItemId() == R.id.menu_item_sort_bookmarks) {
+            openSortBookmarksPicker();
             return true;
         } else if (item.getItemId() == R.id.menu_item_reverse_bookmarks) {
             // FlipPipe: reversing again restores the order exactly,
             // so no confirmation dialog.
             reverseBookmarks();
             return true;
-        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_uploader) {
-            openSortBookmarksByUploaderDialog(false);
-            return true;
-        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_uploader_desc) {
-            openSortBookmarksByUploaderDialog(true);
-            return true;
-        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_size) {
-            openSortBookmarksBySizeDialog(false);
-            return true;
-        } else if (item.getItemId() == R.id.menu_item_sort_bookmarks_size_desc) {
-            openSortBookmarksBySizeDialog(true);
-            return true;
         } else if (item.getItemId() == R.id.menu_item_shuffle_bookmarks) {
             openShuffleBookmarksDialog();
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void openSortBookmarksPicker() {
+        ActionPickerDialog.show(
+                activity,
+                R.string.action_picker_sort,
+                Arrays.asList(
+                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_title,
+                                () -> openSortBookmarksDialog(false)),
+                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_title_desc,
+                                () -> openSortBookmarksDialog(true)),
+                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_uploader,
+                                () -> openSortBookmarksByUploaderDialog(false)),
+                        ActionPickerDialog.Entry.of(activity,
+                                R.string.sort_bookmarks_by_uploader_desc,
+                                () -> openSortBookmarksByUploaderDialog(true)),
+                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_size,
+                                () -> openSortBookmarksBySizeDialog(false)),
+                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_size_desc,
+                                () -> openSortBookmarksBySizeDialog(true))
+                )
+        );
     }
 
     private void openSortBookmarksDialog(final boolean descending) {

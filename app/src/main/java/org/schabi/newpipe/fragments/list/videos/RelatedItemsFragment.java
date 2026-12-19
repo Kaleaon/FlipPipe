@@ -25,11 +25,13 @@ import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.ktx.ViewUtils;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
+import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -94,38 +96,66 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
                         .putBoolean(getString(R.string.auto_queue_key), b).apply());
 
-        // FlipPipe: play every related stream as a background queue,
-        // like Play All on a playlist; related items could only be
-        // opened one at a time before. Enqueue appends them to the
-        // current queue instead of replacing it, and Shuffle starts
-        // at a random related stream with shuffle mode on, like the
-        // Shuffle item on the other whole-list menus.
-        headerBinding.playRelatedBackground.setOnClickListener(
-                view -> playRelated(RelatedAction.PLAY));
-        headerBinding.enqueueRelated.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE));
-        headerBinding.enqueueRelatedNext.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_NEXT));
-        headerBinding.shuffleRelated.setOnClickListener(
-                view -> playRelated(RelatedAction.SHUFFLE));
-        headerBinding.playRelatedShortest.setOnClickListener(
-                view -> playRelated(RelatedAction.PLAY_SHORTEST));
-        headerBinding.shuffleRelatedShortest.setOnClickListener(
-                view -> playRelated(RelatedAction.SHUFFLE_SHORTEST));
-        headerBinding.enqueueRelatedShortest.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_SHORTEST));
-        headerBinding.enqueueRelatedShortestNext.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_SHORTEST_NEXT));
-        headerBinding.playRelatedLongest.setOnClickListener(
-                view -> playRelated(RelatedAction.PLAY_LONGEST));
-        headerBinding.shuffleRelatedLongest.setOnClickListener(
-                view -> playRelated(RelatedAction.SHUFFLE_LONGEST));
-        headerBinding.enqueueRelatedLongest.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_LONGEST));
-        headerBinding.enqueueRelatedLongestNext.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_LONGEST_NEXT));
+        // FlipPipe: open a two-step keypad-indexed picker for all,
+        // shortest 25, or longest 25 related streams by playback mode.
+        headerBinding.playRelatedActions.setOnClickListener(view -> showRelatedPlayPicker());
 
         return headerBinding::getRoot;
+    }
+
+    private void showRelatedPlayPicker() {
+        final android.content.Context context = requireContext();
+        ActionPickerDialog.showPlayQueuePicker(
+                context,
+                R.string.action_picker_play_related,
+                Arrays.asList(
+                        ActionPickerDialog.PlaySlice.of(
+                                context,
+                                R.string.action_picker_slice_all_related,
+                                mode -> playRelated(relatedActionForMode(mode,
+                                        RelatedAction.PLAY,
+                                        RelatedAction.ENQUEUE,
+                                        RelatedAction.ENQUEUE_NEXT,
+                                        RelatedAction.SHUFFLE))
+                        ),
+                        ActionPickerDialog.PlaySlice.of(
+                                context,
+                                R.string.action_picker_slice_shortest_25,
+                                mode -> playRelated(relatedActionForMode(mode,
+                                        RelatedAction.PLAY_SHORTEST,
+                                        RelatedAction.ENQUEUE_SHORTEST,
+                                        RelatedAction.ENQUEUE_SHORTEST_NEXT,
+                                        RelatedAction.SHUFFLE_SHORTEST))
+                        ),
+                        ActionPickerDialog.PlaySlice.of(
+                                context,
+                                R.string.action_picker_slice_longest_25,
+                                mode -> playRelated(relatedActionForMode(mode,
+                                        RelatedAction.PLAY_LONGEST,
+                                        RelatedAction.ENQUEUE_LONGEST,
+                                        RelatedAction.ENQUEUE_LONGEST_NEXT,
+                                        RelatedAction.SHUFFLE_LONGEST))
+                        )
+                )
+        );
+    }
+
+    private static RelatedAction relatedActionForMode(final ActionPickerDialog.PlayMode mode,
+                                                      final RelatedAction play,
+                                                      final RelatedAction enqueue,
+                                                      final RelatedAction enqueueNext,
+                                                      final RelatedAction shuffle) {
+        switch (mode) {
+            case ENQUEUE:
+                return enqueue;
+            case ENQUEUE_NEXT:
+                return enqueueNext;
+            case SHUFFLE:
+                return shuffle;
+            case PLAY:
+            default:
+                return play;
+        }
     }
 
     private enum RelatedAction {

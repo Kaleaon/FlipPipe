@@ -37,12 +37,14 @@ import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.settings.HistorySettingsFragment;
+import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.PlayButtonHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -246,108 +248,10 @@ public class StatisticsPlaylistFragment
                     NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
                 }
             }
-        } else if (item.getItemId() == R.id.menu_item_history_remove_short_tracks) {
-            openRemoveTracksDialog(REMOVE_SHORT);
-        } else if (item.getItemId() == R.id.menu_item_history_remove_long_tracks) {
-            openRemoveTracksDialog(REMOVE_LONG);
-        } else if (item.getItemId() == R.id.menu_item_history_remove_live_tracks) {
-            openRemoveTracksDialog(REMOVE_LIVE);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_remove_played_once_tracks) {
-            openRemoveTracksDialog(REMOVE_PLAYED_ONCE);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_remove_stale_tracks) {
-            openRemoveTracksDialog(REMOVE_STALE);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_remove_recent_tracks) {
-            openRemoveTracksDialog(REMOVE_RECENT);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_remove_duplicate_titles) {
-            openRemoveTracksDialog(REMOVE_DUPLICATE_TITLES);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_top_played) {
-            playTopPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_top_played) {
-            enqueueTopPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_top_played) {
-            enqueueNextTopPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_top_played) {
-            shuffleTopPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_recent) {
-            playRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_recent) {
-            enqueueRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_recent) {
-            enqueueNextRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_recent) {
-            shuffleRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_least_recent) {
-            playLeastRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_least_recent) {
-            enqueueLeastRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_least_recent) {
-            enqueueNextLeastRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_least_recent) {
-            shuffleLeastRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_least_played) {
-            playLeastPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_least_played) {
-            enqueueLeastPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_least_played) {
-            enqueueNextLeastPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_least_played) {
-            shuffleLeastPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_shortest) {
-            playShortest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_shortest) {
-            enqueueShortest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_shortest) {
-            enqueueNextShortest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_shortest) {
-            shuffleShortest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_longest) {
-            playLongest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_longest) {
-            enqueueLongest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_longest) {
-            enqueueNextLongest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_longest) {
-            shuffleLongest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_top_artist) {
-            playTopArtist();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_top_artist) {
-            shuffleTopArtist();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_top_artist) {
-            enqueueTopArtist();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_top_artist) {
-            enqueueNextTopArtist();
+        } else if (item.getItemId() == R.id.menu_item_history_quick_play) {
+            showHistoryQuickPlayPicker();
+        } else if (item.getItemId() == R.id.menu_item_history_clean_up) {
+            showHistoryCleanUpPicker();
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -355,6 +259,113 @@ public class StatisticsPlaylistFragment
             return super.onOptionsItemSelected(item);
         }
         return true;
+    }
+
+    private void showHistoryQuickPlayPicker() {
+        final Context context = requireContext();
+        ActionPickerDialog.showPlayQueuePicker(
+                context,
+                R.string.action_picker_quick_play,
+                Arrays.asList(
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_most_played_25,
+                                mode -> dispatchHistoryQuickPlay(mode,
+                                        this::playTopPlayed,
+                                        this::enqueueTopPlayed,
+                                        this::enqueueNextTopPlayed,
+                                        this::shuffleTopPlayed)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_most_recent_25,
+                                mode -> dispatchHistoryQuickPlay(mode,
+                                        this::playRecentPlayed,
+                                        this::enqueueRecentPlayed,
+                                        this::enqueueNextRecentPlayed,
+                                        this::shuffleRecentPlayed)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_least_recent_25,
+                                mode -> dispatchHistoryQuickPlay(mode,
+                                        this::playLeastRecentPlayed,
+                                        this::enqueueLeastRecentPlayed,
+                                        this::enqueueNextLeastRecentPlayed,
+                                        this::shuffleLeastRecentPlayed)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_least_played_25,
+                                mode -> dispatchHistoryQuickPlay(mode,
+                                        this::playLeastPlayed,
+                                        this::enqueueLeastPlayed,
+                                        this::enqueueNextLeastPlayed,
+                                        this::shuffleLeastPlayed)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_shortest_25,
+                                mode -> dispatchHistoryQuickPlay(mode,
+                                        this::playShortest,
+                                        this::enqueueShortest,
+                                        this::enqueueNextShortest,
+                                        this::shuffleShortest)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_longest_25,
+                                mode -> dispatchHistoryQuickPlay(mode,
+                                        this::playLongest,
+                                        this::enqueueLongest,
+                                        this::enqueueNextLongest,
+                                        this::shuffleLongest)),
+                        ActionPickerDialog.PlaySlice.of(
+                                context, R.string.action_picker_slice_top_artist_25,
+                                mode -> dispatchHistoryQuickPlay(mode,
+                                        this::playTopArtist,
+                                        this::enqueueTopArtist,
+                                        this::enqueueNextTopArtist,
+                                        this::shuffleTopArtist))
+                )
+        );
+    }
+
+    private static void dispatchHistoryQuickPlay(final ActionPickerDialog.PlayMode mode,
+                                                 final Runnable play,
+                                                 final Runnable enqueue,
+                                                 final Runnable enqueueNext,
+                                                 final Runnable shuffle) {
+        switch (mode) {
+            case ENQUEUE:
+                enqueue.run();
+                break;
+            case ENQUEUE_NEXT:
+                enqueueNext.run();
+                break;
+            case SHUFFLE:
+                shuffle.run();
+                break;
+            case PLAY:
+            default:
+                play.run();
+                break;
+        }
+    }
+
+    private void showHistoryCleanUpPicker() {
+        final Context context = requireContext();
+        ActionPickerDialog.show(
+                context,
+                R.string.action_picker_clean_up,
+                Arrays.asList(
+                        ActionPickerDialog.Entry.of(context, R.string.remove_short_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_SHORT)),
+                        ActionPickerDialog.Entry.of(context, R.string.remove_long_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_LONG)),
+                        ActionPickerDialog.Entry.of(context, R.string.remove_live_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_LIVE)),
+                        ActionPickerDialog.Entry.of(context,
+                                R.string.remove_played_once_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_PLAYED_ONCE)),
+                        ActionPickerDialog.Entry.of(context, R.string.remove_stale_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_STALE)),
+                        ActionPickerDialog.Entry.of(context, R.string.remove_recent_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_RECENT)),
+                        ActionPickerDialog.Entry.of(context,
+                                R.string.remove_duplicate_titles_history,
+                                () -> openRemoveTracksDialog(REMOVE_DUPLICATE_TITLES))
+                )
+        );
     }
 
     ///////////////////////////////////////////////////////////////////////////
