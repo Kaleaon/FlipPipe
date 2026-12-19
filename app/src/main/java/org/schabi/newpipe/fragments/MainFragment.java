@@ -51,7 +51,8 @@ import org.schabi.newpipe.views.ScrollableTabLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainFragment extends BaseFragment implements TabLayout.OnTabSelectedListener {
+public class MainFragment extends BaseFragment
+        implements TabLayout.OnTabSelectedListener, BackPressable {
     private FragmentMainBinding binding;
     private SelectedTabsPagerAdapter pagerAdapter;
 
@@ -285,6 +286,17 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             Log.d(TAG, "onTabReselected() called with: tab = [" + tab + "]");
         }
         updateTitleForTab(tab.getPosition());
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        for (final Fragment child : getChildFragmentManager().getFragments()) {
+            if (child.isResumed() && child instanceof BackPressable
+                    && ((BackPressable) child).onBackPressed()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static final class SelectedTabsPagerAdapter

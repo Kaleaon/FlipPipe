@@ -452,11 +452,13 @@ public class StatisticsPlaylistFragment
         itemListAdapter.clearStreamItemList();
 
         if (result.isEmpty()) {
+            updateEmptyFilterState();
             showEmptyState();
             return;
         }
 
         itemListAdapter.addItems(processResult(result));
+        updateEmptyFilterState();
         if (itemsListState != null && itemsList.getLayoutManager() != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;

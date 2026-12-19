@@ -30,6 +30,7 @@ import org.schabi.newpipe.local.holder.RemotePlaylistCardItemHolder;
 import org.schabi.newpipe.local.holder.RemotePlaylistGridItemHolder;
 import org.schabi.newpipe.local.holder.RemotePlaylistItemHolder;
 import org.schabi.newpipe.util.FallbackViewHolder;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.OnClickGesture;
 
@@ -85,9 +86,11 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
 
     private final LocalItemBuilder localItemBuilder;
     private final ArrayList<LocalItem> localItems;
+    private final ArrayList<LocalItem> displayedItems;
     private final HistoryRecordManager recordManager;
     private final DateTimeFormatter dateTimeFormatter;
 
+    private String filterQuery = "";
     private boolean showFooter = false;
     private Supplier<View> headerSupplier = null;
     private View footer = null;
@@ -98,6 +101,7 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         recordManager = new HistoryRecordManager(context);
         localItemBuilder = new LocalItemBuilder(context);
         localItems = new ArrayList<>();
+        displayedItems = new ArrayList<>();
 
         dateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
                 .withLocale(Localization.getAppLocale());
@@ -123,30 +127,52 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         final int offsetStart = sizeConsideringHeader();
         localItems.addAll(data);
 
+        final int addedDisplayCount;
+        if (isFilterActive()) {
+            int count = 0;
+            for (final LocalItem item : data) {
+                if (ListFilterHelper.matchesLocalItem(item, filterQuery)) {
+                    displayedItems.add(item);
+                    count++;
+                }
+            }
+            addedDisplayCount = count;
+        } else {
+            displayedItems.addAll(data);
+            addedDisplayCount = data.size();
+        }
+
         if (DEBUG) {
             Log.d(TAG, "addItems() after > offsetStart = " + offsetStart + ", "
                     + "localItems.size() = " + localItems.size() + ", "
+                    + "displayedItems.size() = " + displayedItems.size() + ", "
                     + "header = " + hasHeader() + ", footer = " + footer + ", "
                     + "showFooter = " + showFooter);
         }
-        notifyItemRangeInserted(offsetStart, data.size());
+        if (addedDisplayCount > 0) {
+            notifyItemRangeInserted(offsetStart, addedDisplayCount);
 
-        if (footer != null && showFooter) {
-            final int footerNow = sizeConsideringHeader();
-            notifyItemMoved(offsetStart, footerNow);
+            if (footer != null && showFooter) {
+                final int footerNow = sizeConsideringHeader();
+                notifyItemMoved(offsetStart, footerNow);
 
-            if (DEBUG) {
-                Log.d(TAG, "addItems() footer from " + offsetStart
-                        + " to " + footerNow);
+                if (DEBUG) {
+                    Log.d(TAG, "addItems() footer from " + offsetStart
+                            + " to " + footerNow);
+                }
             }
         }
     }
 
     public void removeItem(final LocalItem data) {
-        final int index = localItems.indexOf(data);
-        if (index != -1) {
-            localItems.remove(index);
-            notifyItemRemoved(index + (hasHeader() ? 1 : 0));
+        final int backingIndex = localItems.indexOf(data);
+        if (backingIndex != -1) {
+            localItems.remove(backingIndex);
+        }
+        final int displayIndex = displayedItems.indexOf(data);
+        if (displayIndex != -1) {
+            displayedItems.remove(displayIndex);
+            notifyItemRemoved(displayIndex + (hasHeader() ? 1 : 0));
         } else {
             // this happens when
             // 1) removeItem is called on infoItemDuplicate as in showStreamItemDialog of
@@ -160,6 +186,9 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
     }
 
     public boolean swapItems(final int fromAdapterPosition, final int toAdapterPosition) {
+        if (isFilterActive()) {
+            return false;
+        }
         final int actualFrom = adapterOffsetWithoutHeader(fromAdapterPosition);
         final int actualTo = adapterOffsetWithoutHeader(toAdapterPosition);
 
@@ -171,6 +200,7 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         }
 
         localItems.add(actualTo, localItems.remove(actualFrom));
+        displayedItems.add(actualTo, displayedItems.remove(actualFrom));
         notifyItemMoved(fromAdapterPosition, toAdapterPosition);
         return true;
     }
@@ -186,16 +216,67 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
      * @return true if the item was moved
      */
     public boolean moveItem(final int fromListIndex, final int toListIndex) {
+        if (isFilterActive()) {
+            return false;
+        }
         final int headerOffset = hasHeader() ? 1 : 0;
         return swapItems(fromListIndex + headerOffset, toListIndex + headerOffset);
     }
 
     public void clearStreamItemList() {
-        if (localItems.isEmpty()) {
+        if (localItems.isEmpty() && displayedItems.isEmpty()) {
             return;
         }
         localItems.clear();
+        displayedItems.clear();
         notifyDataSetChanged();
+    }
+
+    /**
+     * FlipPipe: update the active filter query without mutating the full
+     * unfiltered backing list {@link #getItemsList()}.
+     *
+     * @param query raw or normalized query string
+     * @return true if the normalized query changed
+     */
+    public boolean setFilterQuery(@Nullable final String query) {
+        final String normalized = ListFilterHelper.normalizeQuery(query);
+        if (normalized.equals(filterQuery)) {
+            return false;
+        }
+        filterQuery = normalized;
+        refreshFilter();
+        return true;
+    }
+
+    /**
+     * FlipPipe: rebuild {@code displayedItems} from {@code localItems} using
+     * the current {@code filterQuery} and refresh the RecyclerView.
+     */
+    public void refreshFilter() {
+        displayedItems.clear();
+        if (filterQuery.isEmpty()) {
+            displayedItems.addAll(localItems);
+        } else {
+            for (final LocalItem item : localItems) {
+                if (ListFilterHelper.matchesLocalItem(item, filterQuery)) {
+                    displayedItems.add(item);
+                }
+            }
+        }
+        notifyDataSetChanged();
+    }
+
+    public boolean isFilterActive() {
+        return !filterQuery.isEmpty();
+    }
+
+    public int getDisplayedItemCount() {
+        return displayedItems.size();
+    }
+
+    public int getFirstItemAdapterPosition() {
+        return hasHeader() ? 1 : 0;
     }
 
     public void setItemViewMode(final ItemViewMode itemViewMode) {
@@ -247,7 +328,7 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
     }
 
     private int sizeConsideringHeader() {
-        return localItems.size() + (hasHeader() ? 1 : 0);
+        return displayedItems.size() + (hasHeader() ? 1 : 0);
     }
 
     public ArrayList<LocalItem> getItemsList() {
@@ -256,7 +337,7 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
 
     @Override
     public int getItemCount() {
-        int count = localItems.size();
+        int count = displayedItems.size();
         if (hasHeader()) {
             count++;
         }
@@ -266,7 +347,7 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
 
         if (DEBUG) {
             Log.d(TAG, "getItemCount() called, count = " + count + ", "
-                    + "localItems.size() = " + localItems.size() + ", "
+                    + "displayedItems.size() = " + displayedItems.size() + ", "
                     + "header = " + hasHeader() + ", footer = " + footer + ", "
                     + "showFooter = " + showFooter);
         }
@@ -285,10 +366,10 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         } else if (hasHeader()) {
             position--;
         }
-        if (footer != null && position == localItems.size() && showFooter) {
+        if (footer != null && position == displayedItems.size() && showFooter) {
             return FOOTER_TYPE;
         }
-        final LocalItem item = localItems.get(position);
+        final LocalItem item = displayedItems.get(position);
         switch (item.getLocalItemType()) {
             case PLAYLIST_LOCAL_ITEM:
                 if (useItemHandle) {
@@ -396,7 +477,7 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
             }
 
             ((LocalItemHolder) holder)
-                    .updateFromItem(localItems.get(position), recordManager, dateTimeFormatter);
+                    .updateFromItem(displayedItems.get(position), recordManager, dateTimeFormatter);
         } else if (holder instanceof HeaderFooterHolder && position == 0 && hasHeader()) {
             ((HeaderFooterHolder) holder).view = headerSupplier.get();
         } else if (holder instanceof HeaderFooterHolder && position == sizeConsideringHeader()
@@ -411,10 +492,10 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         if (!payloads.isEmpty() && holder instanceof LocalItemHolder) {
             for (final Object payload : payloads) {
                 if (payload instanceof StreamStateEntity) {
-                    ((LocalItemHolder) holder).updateState(localItems
+                    ((LocalItemHolder) holder).updateState(displayedItems
                             .get(hasHeader() ? position - 1 : position), recordManager);
                 } else if (payload instanceof Boolean) {
-                    ((LocalItemHolder) holder).updateState(localItems
+                    ((LocalItemHolder) holder).updateState(displayedItems
                             .get(hasHeader() ? position - 1 : position), recordManager);
                 }
             }

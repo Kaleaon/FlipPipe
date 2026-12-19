@@ -195,7 +195,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 String.CASE_INSENSITIVE_ORDER);
         Collections.sort(itemListAdapter.getItemsList(),
                 descending ? byTitle.reversed() : byTitle);
-        itemListAdapter.notifyDataSetChanged();
+        itemListAdapter.refreshFilter();
         debounceSaver.setHasChangesToSave();
     }
 
@@ -241,7 +241,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return descending ? -result : result;
         };
         Collections.sort(itemListAdapter.getItemsList(), byUploader);
-        itemListAdapter.notifyDataSetChanged();
+        itemListAdapter.refreshFilter();
         debounceSaver.setHasChangesToSave();
     }
 
@@ -272,7 +272,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return;
         }
         Collections.reverse(itemListAdapter.getItemsList());
-        itemListAdapter.notifyDataSetChanged();
+        itemListAdapter.refreshFilter();
         debounceSaver.setHasChangesToSave();
     }
 
@@ -317,7 +317,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return descending ? -result : result;
         };
         Collections.sort(itemListAdapter.getItemsList(), bySize);
-        itemListAdapter.notifyDataSetChanged();
+        itemListAdapter.refreshFilter();
         debounceSaver.setHasChangesToSave();
     }
 
@@ -354,7 +354,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return;
         }
         Collections.shuffle(itemListAdapter.getItemsList());
-        itemListAdapter.notifyDataSetChanged();
+        itemListAdapter.refreshFilter();
         debounceSaver.setHasChangesToSave();
     }
 
@@ -408,7 +408,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             @Override
             public void drag(final LocalItem selectedItem,
                              final RecyclerView.ViewHolder viewHolder) {
-                if (itemTouchHelper != null) {
+                if (itemTouchHelper != null && !isFilterActive()) {
                     itemTouchHelper.startDrag(viewHolder);
                 }
             }
@@ -543,11 +543,13 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         itemListAdapter.clearStreamItemList();
 
         if (result.isEmpty()) {
+            updateEmptyFilterState();
             showEmptyState();
             return;
         }
 
         itemListAdapter.addItems(result);
+        updateEmptyFilterState();
         if (itemsListState != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;
@@ -595,6 +597,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return;
         }
         itemListAdapter.removeItem(item);
+        updateEmptyFilterState();
 
         if (item instanceof PlaylistMetadataEntry) {
             deletedItems.add(new Pair<>(item.getUid(),
@@ -697,7 +700,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                                   @NonNull final RecyclerView.ViewHolder target) {
 
                 // Allow swap LocalBookmarkPlaylistItemHolder and RemoteBookmarkPlaylistItemHolder.
-                if (itemListAdapter == null
+                if (itemListAdapter == null || isFilterActive()
                         || source.getItemViewType() != target.getItemViewType()
                         && !(
                         (
@@ -771,7 +774,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     private void addMoveItems(final ArrayList<String> items, final LocalItem item,
                               final String moveUp, final String moveDown) {
-        if (itemListAdapter == null) {
+        if (itemListAdapter == null || isFilterActive()) {
             return;
         }
         final int index = itemListAdapter.getItemsList().indexOf(item);
@@ -791,7 +794,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
      * @param delta -1 to move up, 1 to move down
      */
     private void moveItemBy(final LocalItem item, final int delta) {
-        if (itemListAdapter == null) {
+        if (itemListAdapter == null || isFilterActive()) {
             return;
         }
         final int index = itemListAdapter.getItemsList().indexOf(item);

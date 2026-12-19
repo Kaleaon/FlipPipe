@@ -4,13 +4,28 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <include
+        layout="@layout/inline_filter_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/items_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_below="@id/filter_bar"
         android:scrollbars="vertical"
         android:visibility="gone"
         tools:listitem="@layout/list_channel_item" />
+
+    <include
+        layout="@layout/inline_filter_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/filter_bar"
+        android:layout_centerInParent="true"
+        android:layout_marginTop="48dp" />
 
     <!--ERROR PANEL-->
     <include

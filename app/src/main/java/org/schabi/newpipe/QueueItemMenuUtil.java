@@ -31,6 +31,16 @@ public final class QueueItemMenuUtil {
                                      final boolean hideDetails,
                                      final FragmentManager fragmentManager,
                                      final Context context) {
+        openPopupMenu(playQueue, item, view, hideDetails, fragmentManager, context, true);
+    }
+
+    public static void openPopupMenu(final PlayQueue playQueue,
+                                     final PlayQueueItem item,
+                                     final View view,
+                                     final boolean hideDetails,
+                                     final FragmentManager fragmentManager,
+                                     final Context context,
+                                     final boolean allowReorder) {
         final ContextThemeWrapper themeWrapper =
                 new ContextThemeWrapper(context, R.style.DarkPopupMenu);
 
@@ -60,9 +70,9 @@ public final class QueueItemMenuUtil {
                         && queueIndex != playQueue.getIndex()
                         && queueIndex != playQueue.size() - 1);
         popupMenu.getMenu().findItem(R.id.menu_item_move_up)
-                .setVisible(queueIndex > 0);
+                .setVisible(allowReorder && queueIndex > 0);
         popupMenu.getMenu().findItem(R.id.menu_item_move_down)
-                .setVisible(queueIndex >= 0 && queueIndex < playQueue.size() - 1);
+                .setVisible(allowReorder && queueIndex >= 0 && queueIndex < playQueue.size() - 1);
 
         popupMenu.setOnMenuItemClickListener(menuItem -> {
             final int itemId = menuItem.getItemId();

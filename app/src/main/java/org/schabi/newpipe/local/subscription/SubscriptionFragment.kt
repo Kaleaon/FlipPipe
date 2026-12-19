@@ -32,6 +32,7 @@ import org.schabi.newpipe.error.ErrorInfo
 import org.schabi.newpipe.error.UserAction
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.fragments.BackPressable
 import org.schabi.newpipe.fragments.BaseStateFragment
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.local.subscription.SubscriptionViewModel.SubscriptionState
@@ -46,14 +47,16 @@ import org.schabi.newpipe.local.subscription.item.FeedGroupCarouselItem
 import org.schabi.newpipe.local.subscription.item.GroupsHeader
 import org.schabi.newpipe.local.subscription.item.Header
 import org.schabi.newpipe.local.subscription.item.ImportSubscriptionsHintPlaceholderItem
+import org.schabi.newpipe.util.InlineFilterBarController
 import org.schabi.newpipe.util.KeyHelper
+import org.schabi.newpipe.util.ListFilterHelper
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.OnClickGesture
 import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountChannels
 import org.schabi.newpipe.util.external_communication.ShareUtils
 
-class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
+class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressable {
     private var _binding: FragmentSubscriptionBinding? = null
     private val binding get() = _binding!!
 
@@ -66,7 +69,12 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     private lateinit var carouselAdapter: GroupAdapter<GroupieViewHolder<FeedItemCarouselBinding>>
     private lateinit var feedGroupsCarousel: FeedGroupCarouselItem
     private lateinit var feedGroupsSortMenuItem: GroupsHeader
+    private var feedGroupsTopSection: Section? = null
+    private var isFeedGroupsSectionAdded = false
     private val subscriptionsSection = Section()
+    private var allSubscriptions: List<Group> = emptyList()
+    private var filteredSubscriptions: List<Group> = emptyList()
+    private var filterBarController: InlineFilterBarController? = null
 
     @State
     @JvmField
@@ -102,6 +110,9 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        filterBarController = null
+        feedGroupsTopSection = null
+        isFeedGroupsSectionAdded = false
         _binding = null
     }
 
@@ -120,7 +131,20 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         activity.supportActionBar?.setDisplayShowTitleEnabled(true)
         activity.supportActionBar?.setTitle(R.string.tab_subscriptions)
 
+        inflater.inflate(R.menu.menu_list_filter, menu)
         buildImportExportMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == R.id.action_filter) {
+            filterBarController?.open()
+            return true
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
+    override fun onBackPressed(): Boolean {
+        return filterBarController?.handleBackPressed() == true
     }
 
     private fun buildImportExportMenu(menu: Menu) {
@@ -209,10 +233,17 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         }
 
         setupInitialLayout()
+
+        filterBarController = InlineFilterBarController(
+            rootView,
+            binding.itemsList,
+            { applySubscriptionFilter() },
+            { getFirstMatchingChannelPosition() }
+        )
     }
 
     private fun setupInitialLayout() {
-        Section().apply {
+        val topSection = Section().apply {
             carouselAdapter = GroupAdapter<GroupieViewHolder<FeedItemCarouselBinding>>()
 
             carouselAdapter.setOnItemClickListener { item, _ ->
@@ -263,6 +294,8 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
             groupAdapter.clear()
             groupAdapter.add(this)
         }
+        feedGroupsTopSection = topSection
+        isFeedGroupsSectionAdded = true
 
         subscriptionsSection.setPlaceholder(ImportSubscriptionsHintPlaceholderItem())
         subscriptionsSection.setHideWhenEmpty(true)
@@ -373,8 +406,8 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
                     }
                 }
 
-                subscriptionsSection.update(result.subscriptions)
-                subscriptionsSection.setHideWhenEmpty(false)
+                allSubscriptions = result.subscriptions
+                applySubscriptionFilter()
 
                 if (itemsListState != null) {
                     binding.itemsList.layoutManager?.onRestoreInstanceState(itemsListState)
@@ -394,6 +427,48 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
                 }
             }
         }
+    }
+
+    private fun applySubscriptionFilter() {
+        val query = filterBarController?.currentQuery ?: ""
+        val filterActive = query.isNotEmpty()
+
+        feedGroupsTopSection?.let { section ->
+            if (filterActive && isFeedGroupsSectionAdded) {
+                groupAdapter.remove(section)
+                isFeedGroupsSectionAdded = false
+            } else if (!filterActive && !isFeedGroupsSectionAdded) {
+                groupAdapter.add(0, section)
+                isFeedGroupsSectionAdded = true
+            }
+        }
+
+        filteredSubscriptions = if (filterActive) {
+            allSubscriptions.filter { group ->
+                group is ChannelItem && ListFilterHelper.matchesChannelName(group.channelName, query)
+            }
+        } else {
+            allSubscriptions
+        }
+
+        val showEmptyFilter = filterActive &&
+            allSubscriptions.isNotEmpty() &&
+            filteredSubscriptions.isEmpty()
+
+        subscriptionsSection.setHideWhenEmpty(showEmptyFilter)
+        subscriptionsSection.update(filteredSubscriptions)
+        filterBarController?.updateEmptyState(showEmptyFilter)
+    }
+
+    private fun getFirstMatchingChannelPosition(): Int {
+        val firstChannel = filteredSubscriptions.firstOrNull { it is ChannelItem }
+        if (firstChannel != null) {
+            val pos = groupAdapter.getAdapterPosition(firstChannel)
+            if (pos >= 0) {
+                return pos
+            }
+        }
+        return 0
     }
 
     private fun handleFeedGroups(groups: List<Group>, listViewMode: Boolean) {

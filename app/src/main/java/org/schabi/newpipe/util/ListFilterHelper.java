@@ -1,0 +1,115 @@
+package org.schabi.newpipe.util;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import org.schabi.newpipe.database.LocalItem;
+import org.schabi.newpipe.database.playlist.PlaylistLocalItem;
+import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
+import org.schabi.newpipe.database.stream.StreamStatisticsEntry;
+import org.schabi.newpipe.database.stream.model.StreamEntity;
+import org.schabi.newpipe.player.playqueue.PlayQueueItem;
+
+import java.util.Locale;
+
+/**
+ * FlipPipe: shared case-insensitive substring matching helpers for the inline
+ * filter bar across local playlists, bookmarks, watch history, subscriptions,
+ * and the active play queue.
+ */
+public final class ListFilterHelper {
+    private ListFilterHelper() {
+    }
+
+    /**
+     * Normalize a raw filter query into a trimmed lowercase string.
+     *
+     * @param query raw user input, may be null
+     * @return trimmed lowercase query, or empty string if null/blank
+     */
+    @NonNull
+    public static String normalizeQuery(@Nullable final String query) {
+        if (query == null) {
+            return "";
+        }
+        return query.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Check whether {@code text} contains {@code normalizedQuery}
+     * case-insensitively.
+     *
+     * @param text            candidate text, may be null
+     * @param normalizedQuery already normalized query from
+     *                        {@link #normalizeQuery(String)}
+     * @return true if query is empty or text contains it
+     */
+    public static boolean matchesText(@Nullable final String text,
+                                      @NonNull final String normalizedQuery) {
+        if (normalizedQuery.isEmpty()) {
+            return true;
+        }
+        if (text == null || text.isEmpty()) {
+            return false;
+        }
+        return text.toLowerCase(Locale.ROOT).contains(normalizedQuery);
+    }
+
+    /**
+     * Check whether a {@link LocalItem} matches {@code normalizedQuery}.
+     * Tracks match title or uploader/artist; bookmarks match playlist name.
+     *
+     * @param item            local item to test
+     * @param normalizedQuery already normalized query
+     * @return true if the item should remain visible
+     */
+    public static boolean matchesLocalItem(@NonNull final LocalItem item,
+                                           @NonNull final String normalizedQuery) {
+        if (normalizedQuery.isEmpty()) {
+            return true;
+        }
+        if (item instanceof PlaylistStreamEntry) {
+            final StreamEntity stream = ((PlaylistStreamEntry) item).getStreamEntity();
+            return matchesText(stream.getTitle(), normalizedQuery)
+                    || matchesText(stream.getUploader(), normalizedQuery);
+        }
+        if (item instanceof StreamStatisticsEntry) {
+            final StreamEntity stream = ((StreamStatisticsEntry) item).getStreamEntity();
+            return matchesText(stream.getTitle(), normalizedQuery)
+                    || matchesText(stream.getUploader(), normalizedQuery);
+        }
+        if (item instanceof PlaylistLocalItem) {
+            return matchesText(((PlaylistLocalItem) item).getOrderingName(), normalizedQuery);
+        }
+        return true;
+    }
+
+    /**
+     * Check whether a {@link PlayQueueItem} matches {@code normalizedQuery}
+     * by title or uploader/artist.
+     *
+     * @param item            play queue item to test
+     * @param normalizedQuery already normalized query
+     * @return true if the item should remain visible
+     */
+    public static boolean matchesPlayQueueItem(@NonNull final PlayQueueItem item,
+                                               @NonNull final String normalizedQuery) {
+        if (normalizedQuery.isEmpty()) {
+            return true;
+        }
+        return matchesText(item.getTitle(), normalizedQuery)
+                || matchesText(item.getUploader(), normalizedQuery);
+    }
+
+    /**
+     * Check whether a subscribed channel name matches {@code normalizedQuery}.
+     *
+     * @param channelName     channel name, may be null
+     * @param normalizedQuery already normalized query
+     * @return true if the channel should remain visible
+     */
+    public static boolean matchesChannelName(@Nullable final String channelName,
+                                             @NonNull final String normalizedQuery) {
+        return matchesText(channelName, normalizedQuery);
+    }
+}
