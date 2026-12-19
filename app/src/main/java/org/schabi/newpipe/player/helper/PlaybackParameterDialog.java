@@ -24,9 +24,6 @@ import androidx.core.view.ViewCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.preference.PreferenceManager;
 
-import com.evernote.android.state.State;
-import com.livefront.bridge.Bridge;
-
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.DialogPlaybackParameterBinding;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
@@ -61,6 +58,13 @@ public class PlaybackParameterDialog extends DialogFragment {
     private static final double DEFAULT_STEP = STEP_25_PERCENT_VALUE;
     private static final boolean DEFAULT_SKIP_SILENCE = false;
 
+    private static final String KEY_INITIAL_TEMPO = "initial_tempo";
+    private static final String KEY_INITIAL_PITCH_PERCENT = "initial_pitch_percent";
+    private static final String KEY_INITIAL_SKIP_SILENCE = "initial_skip_silence";
+    private static final String KEY_TEMPO = "tempo";
+    private static final String KEY_PITCH_PERCENT = "pitch_percent";
+    private static final String KEY_SKIP_SILENCE = "skip_silence";
+
     private static final SliderStrategy QUADRATIC_STRATEGY = new SliderStrategy.Quadratic(
             MIN_PITCH_OR_SPEED,
             MAX_PITCH_OR_SPEED,
@@ -82,18 +86,12 @@ public class PlaybackParameterDialog extends DialogFragment {
     @Nullable
     private Callback callback;
 
-    @State
     double initialTempo = DEFAULT_TEMPO;
-    @State
     double initialPitchPercent = DEFAULT_PITCH_PERCENT;
-    @State
     boolean initialSkipSilence = DEFAULT_SKIP_SILENCE;
 
-    @State
     double tempo = DEFAULT_TEMPO;
-    @State
     double pitchPercent = DEFAULT_PITCH_PERCENT;
-    @State
     boolean skipSilence = DEFAULT_SKIP_SILENCE;
 
     private DialogPlaybackParameterBinding binding;
@@ -135,7 +133,12 @@ public class PlaybackParameterDialog extends DialogFragment {
     @Override
     public void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
-        Bridge.saveInstanceState(this, outState);
+        outState.putDouble(KEY_INITIAL_TEMPO, initialTempo);
+        outState.putDouble(KEY_INITIAL_PITCH_PERCENT, initialPitchPercent);
+        outState.putBoolean(KEY_INITIAL_SKIP_SILENCE, initialSkipSilence);
+        outState.putDouble(KEY_TEMPO, tempo);
+        outState.putDouble(KEY_PITCH_PERCENT, pitchPercent);
+        outState.putBoolean(KEY_SKIP_SILENCE, skipSilence);
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -145,7 +148,16 @@ public class PlaybackParameterDialog extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable final Bundle savedInstanceState) {
-        Bridge.restoreInstanceState(this, savedInstanceState);
+        if (savedInstanceState != null) {
+            initialTempo = savedInstanceState.getDouble(KEY_INITIAL_TEMPO, initialTempo);
+            initialPitchPercent = savedInstanceState.getDouble(
+                    KEY_INITIAL_PITCH_PERCENT, initialPitchPercent);
+            initialSkipSilence = savedInstanceState.getBoolean(
+                    KEY_INITIAL_SKIP_SILENCE, initialSkipSilence);
+            tempo = savedInstanceState.getDouble(KEY_TEMPO, tempo);
+            pitchPercent = savedInstanceState.getDouble(KEY_PITCH_PERCENT, pitchPercent);
+            skipSilence = savedInstanceState.getBoolean(KEY_SKIP_SILENCE, skipSilence);
+        }
 
         binding = DialogPlaybackParameterBinding.inflate(getLayoutInflater());
         initUI();

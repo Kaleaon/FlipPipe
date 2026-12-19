@@ -10,8 +10,6 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.evernote.android.state.State;
-
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
@@ -34,11 +32,12 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInfo<I>>
         extends BaseListFragment<L, ListExtractor.InfoItemsPage<I>> {
-    @State
+    private static final String KEY_SERVICE_ID = "service_id";
+    private static final String KEY_NAME = "name";
+    private static final String KEY_URL = "url";
+
     protected int serviceId = Constants.NO_SERVICE_ID;
-    @State
     protected String name;
-    @State
     protected String url;
 
     private final UserAction errorUserAction;
@@ -105,6 +104,22 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
         super.readFrom(savedObjects);
         currentInfo = (L) savedObjects.poll();
         currentNextPage = (Page) savedObjects.poll();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(KEY_SERVICE_ID, serviceId);
+        outState.putString(KEY_NAME, name);
+        outState.putString(KEY_URL, url);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        serviceId = savedInstanceState.getInt(KEY_SERVICE_ID, serviceId);
+        name = savedInstanceState.getString(KEY_NAME);
+        url = savedInstanceState.getString(KEY_URL);
     }
 
     /*//////////////////////////////////////////////////////////////////////////

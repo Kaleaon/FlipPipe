@@ -31,11 +31,11 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.os.BundleCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.evernote.android.state.State;
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
 import org.schabi.newpipe.NewPipeDatabase;
@@ -84,11 +84,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         implements PlaylistControlViewHolder, DebounceSavable {
 
     private static final int MINIMUM_INITIAL_DRAG_VELOCITY = 12;
-    @State
+    private static final String KEY_PLAYLIST_ID = "playlist_id";
+    private static final String KEY_NAME = "name";
+    private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
+
     protected Long playlistId;
-    @State
     protected String name;
-    @State
     Parcelable itemsListState;
 
     private LocalPlaylistHeaderBinding headerBinding;
@@ -146,6 +147,27 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         isLoadingComplete = new AtomicBoolean();
         debounceSaver = new DebounceSaver(this);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (playlistId != null) {
+            outState.putLong(KEY_PLAYLIST_ID, playlistId);
+        }
+        outState.putString(KEY_NAME, name);
+        outState.putParcelable(KEY_ITEMS_LIST_STATE, itemsListState);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        if (savedInstanceState.containsKey(KEY_PLAYLIST_ID)) {
+            playlistId = savedInstanceState.getLong(KEY_PLAYLIST_ID);
+        }
+        name = savedInstanceState.getString(KEY_NAME);
+        itemsListState = BundleCompat.getParcelable(
+                savedInstanceState, KEY_ITEMS_LIST_STATE, Parcelable.class);
     }
 
     @Override

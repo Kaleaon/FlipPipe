@@ -35,7 +35,6 @@ import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExt
 import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.player.sponsorblock.SponsorBlockCache
 import org.schabi.newpipe.settings.NewPipeSettings
-import org.schabi.newpipe.util.BridgeStateSaverInitializer
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.McpControl
@@ -121,7 +120,6 @@ open class App :
         McpControl.init(this)
         McpControl.log("app", "started " + BuildConfig.VERSION_NAME)
 
-        BridgeStateSaverInitializer.init(this)
         StateSaver.init(this)
         initNotificationChannels()
 
