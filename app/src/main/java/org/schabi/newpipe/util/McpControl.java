@@ -244,7 +244,7 @@ public final class McpControl {
     /**
      * @return the current pairing code, empty while disabled
      */
-    public static String getPairingCode() {
+    public static synchronized String getPairingCode() {
         return pairingCode;
     }
 
@@ -255,7 +255,11 @@ public final class McpControl {
      *
      * @return the block, or an explanation while disabled
      */
-    public static String connectionBlock() {
+    // Synchronized with setEnabled/mintRelayTokens: the room and
+    // token in one copied block must come from the same enable,
+    // never an old room paired with a fresh token (or the reverse)
+    // when Joe copies while the toggle is cycling.
+    public static synchronized String connectionBlock() {
         if (!isEnabled() || relayRoom.isEmpty()) {
             return "MCP controls are off. Turn them on above, then "
                     + "press here to copy the connection block.";
@@ -283,8 +287,8 @@ public final class McpControl {
      *
      * @param screen short screen name, e.g. the fragment class
      */
-    public static void setCurrentScreen(final String screen) {
-        if (!screen.equals(currentScreen)) {
+    public static synchronized void setCurrentScreen(final String screen) {
+        if (screen != null && !screen.equals(currentScreen)) {
             currentScreen = screen;
             log("screen", screen);
         }
@@ -338,7 +342,10 @@ public final class McpControl {
     /**
      * @return one-line status for the settings screen
      */
-    public static String statusLine() {
+    // Synchronized so the relay state, screen and pairing code in
+    // one status line are a single snapshot, not fields read
+    // either side of a toggle.
+    public static synchronized String statusLine() {
         if (!isEnabled()) {
             return "Off. FlipPipe records diagnostics locally; "
                     + "nothing listens and nothing is sent anywhere.";
@@ -913,8 +920,10 @@ public final class McpControl {
 
     private static String statusJson() throws Exception {
         final int eventCount;
+        final boolean pairingLocked;
         synchronized (McpControl.class) {
             eventCount = EVENTS.size();
+            pairingLocked = System.currentTimeMillis() < lockedUntilMs;
         }
         return new JSONObject()
                 .put("app", "FlipPipe")
@@ -923,8 +932,7 @@ public final class McpControl {
                 .put("screen", currentScreen)
                 .put("lastError", lastError)
                 .put("events", eventCount)
-                .put("pairingLocked",
-                        System.currentTimeMillis() < lockedUntilMs)
+                .put("pairingLocked", pairingLocked)
                 .toString();
     }
 
