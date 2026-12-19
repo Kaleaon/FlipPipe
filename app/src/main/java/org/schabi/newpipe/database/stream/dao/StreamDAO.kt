@@ -1,6 +1,5 @@
 package org.schabi.newpipe.database.stream.dao
 
-import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.Insert
@@ -10,11 +9,8 @@ import androidx.room3.Transaction
 import androidx.room3.rxjava3.RxDaoReturnTypeConverters
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
-import java.time.OffsetDateTime
 import org.schabi.newpipe.database.BasicDAO
 import org.schabi.newpipe.database.stream.model.StreamEntity
-import org.schabi.newpipe.database.stream.model.StreamEntity.Companion.STREAM_ID
-import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.util.StreamTypeUtil
 
 @Dao
@@ -44,13 +40,11 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
     @Query("SELECT COUNT(*) != 0 FROM streams WHERE url = :url AND service_id = :serviceId")
     internal abstract fun exists(serviceId: Int, url: String): Boolean
 
-    @Query(
-        """
-        SELECT uid, stream_type, textual_upload_date, upload_date, is_upload_date_approximation, duration 
-        FROM streams WHERE url = :url AND service_id = :serviceId
-        """
-    )
-    internal abstract fun getMinimalStreamForCompare(serviceId: Int, url: String): StreamCompareFeed?
+    @Query("SELECT * FROM streams WHERE service_id = :serviceId AND url IN (:urls)")
+    internal abstract fun getStreamsByServiceAndUrls(
+        serviceId: Int,
+        urls: List<String>
+    ): List<StreamEntity>
 
     @Transaction
     open fun upsert(newerStream: StreamEntity): Long {
@@ -61,53 +55,125 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
             return uid
         }
 
-        compareAndUpdateStream(newerStream)
+        val existingStream = getStreamsByServiceAndUrls(
+            newerStream.serviceId,
+            listOf(newerStream.url)
+        ).firstOrNull() ?: error("Stream cannot be null just after insertion.")
 
-        update(newerStream)
+        mergeWithExisting(newerStream, existingStream)
+
+        if (hasStreamChanged(newerStream, existingStream)) {
+            update(newerStream)
+        }
         return newerStream.uid
     }
 
     @Transaction
     open fun upsertAll(streams: List<StreamEntity>): List<Long> {
-        val insertUidList = silentInsertAllInternal(streams)
-
-        val streamIds = ArrayList<Long>(streams.size)
-        for ((index, uid) in insertUidList.withIndex()) {
-            val newerStream = streams[index]
-            if (uid != -1L) {
-                streamIds.add(uid)
-                newerStream.uid = uid
-                continue
-            }
-
-            compareAndUpdateStream(newerStream)
-            streamIds.add(newerStream.uid)
-        }
-
-        update(streams)
-        return streamIds
+        return upsertAllCore(streams).streamIds
     }
 
-    private fun compareAndUpdateStream(newerStream: StreamEntity) {
-        val existentMinimalStream = getMinimalStreamForCompare(newerStream.serviceId, newerStream.url)
-            ?: error("Stream cannot be null just after insertion.")
-        newerStream.uid = existentMinimalStream.uid
+    @Transaction
+    internal open fun upsertAllWithNewIndices(streams: List<StreamEntity>): UpsertAllResult {
+        return upsertAllCore(streams)
+    }
+
+    private fun upsertAllCore(streams: List<StreamEntity>): UpsertAllResult {
+        if (streams.isEmpty()) {
+            return UpsertAllResult(emptyList(), emptyList())
+        }
+
+        val insertUidList = silentInsertAllInternal(streams)
+        val streamIds = LongArray(streams.size)
+        val newlyInsertedIndices = ArrayList<Int>()
+        val collidedIndices = ArrayList<Int>()
+        val collidedUrlsByService = HashMap<Int, MutableSet<String>>()
+
+        for ((index, uid) in insertUidList.withIndex()) {
+            val stream = streams[index]
+            if (uid != -1L) {
+                stream.uid = uid
+                streamIds[index] = uid
+                newlyInsertedIndices.add(index)
+            } else {
+                collidedIndices.add(index)
+                collidedUrlsByService.getOrPut(stream.serviceId) { LinkedHashSet() }
+                    .add(stream.url)
+            }
+        }
+
+        if (collidedIndices.isNotEmpty()) {
+            val existingByKey = HashMap<Pair<Int, String>, StreamEntity>(collidedIndices.size)
+            for ((serviceId, urls) in collidedUrlsByService) {
+                for (urlChunk in urls.chunked(SQLITE_IN_CLAUSE_CHUNK_SIZE)) {
+                    for (existing in getStreamsByServiceAndUrls(serviceId, urlChunk)) {
+                        existingByKey[serviceId to existing.url] = existing
+                    }
+                }
+            }
+
+            val changedStreams = ArrayList<StreamEntity>()
+            for (index in collidedIndices) {
+                val newerStream = streams[index]
+                val key = newerStream.serviceId to newerStream.url
+                val existingStream = existingByKey[key]
+                    ?: error("Stream cannot be null just after insertion.")
+
+                mergeWithExisting(newerStream, existingStream)
+                streamIds[index] = newerStream.uid
+
+                if (hasStreamChanged(newerStream, existingStream)) {
+                    changedStreams.add(newerStream)
+                    existingByKey[key] = newerStream.copy()
+                }
+            }
+
+            if (changedStreams.isNotEmpty()) {
+                update(changedStreams)
+            }
+        }
+
+        return UpsertAllResult(streamIds.toList(), newlyInsertedIndices)
+    }
+
+    private fun mergeWithExisting(newerStream: StreamEntity, existingStream: StreamEntity) {
+        newerStream.uid = existingStream.uid
 
         if (!StreamTypeUtil.isLiveStream(newerStream.streamType)) {
             // Use the existent upload date if the newer stream does not have a better precision
             // (i.e. is an approximation). This is done to prevent unnecessary changes.
             val hasBetterPrecision =
                 newerStream.uploadDate != null && newerStream.isUploadDateApproximation != true
-            if (existentMinimalStream.uploadDate != null && !hasBetterPrecision) {
-                newerStream.uploadDate = existentMinimalStream.uploadDate
-                newerStream.textualUploadDate = existentMinimalStream.textualUploadDate
-                newerStream.isUploadDateApproximation = existentMinimalStream.isUploadDateApproximation
+            if (existingStream.uploadDate != null && !hasBetterPrecision) {
+                newerStream.uploadDate = existingStream.uploadDate
+                newerStream.textualUploadDate = existingStream.textualUploadDate
+                newerStream.isUploadDateApproximation = existingStream.isUploadDateApproximation
             }
 
-            if (existentMinimalStream.duration > 0 && newerStream.duration < 0) {
-                newerStream.duration = existentMinimalStream.duration
+            if (existingStream.duration > 0 && newerStream.duration < 0) {
+                newerStream.duration = existingStream.duration
             }
         }
+    }
+
+    private fun hasStreamChanged(merged: StreamEntity, existing: StreamEntity): Boolean {
+        if (merged == existing) {
+            return false
+        }
+        return merged.uid != existing.uid ||
+            merged.serviceId != existing.serviceId ||
+            merged.url != existing.url ||
+            merged.title != existing.title ||
+            merged.streamType != existing.streamType ||
+            merged.duration != existing.duration ||
+            merged.uploader != existing.uploader ||
+            merged.uploaderUrl != existing.uploaderUrl ||
+            merged.thumbnailUrl != existing.thumbnailUrl ||
+            merged.viewCount != existing.viewCount ||
+            merged.textualUploadDate != existing.textualUploadDate ||
+            merged.uploadDate?.toInstant()?.toEpochMilli() !=
+            existing.uploadDate?.toInstant()?.toEpochMilli() ||
+            merged.isUploadDateApproximation != existing.isUploadDateApproximation
     }
 
     @Query(
@@ -126,26 +192,12 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
     )
     abstract fun deleteOrphans(): Int
 
-    /**
-     * Minimal entry class used when comparing/updating an existent stream.
-     */
-    internal data class StreamCompareFeed(
-        @ColumnInfo(name = STREAM_ID)
-        var uid: Long = 0,
-
-        @ColumnInfo(name = StreamEntity.STREAM_TYPE)
-        var streamType: StreamType,
-
-        @ColumnInfo(name = StreamEntity.STREAM_TEXTUAL_UPLOAD_DATE)
-        var textualUploadDate: String? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_UPLOAD_DATE)
-        var uploadDate: OffsetDateTime? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_IS_UPLOAD_DATE_APPROXIMATION)
-        var isUploadDateApproximation: Boolean? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_DURATION)
-        var duration: Long
+    internal data class UpsertAllResult(
+        val streamIds: List<Long>,
+        val newlyInsertedIndices: List<Int>
     )
+
+    companion object {
+        internal const val SQLITE_IN_CLAUSE_CHUNK_SIZE = 900
+    }
 }

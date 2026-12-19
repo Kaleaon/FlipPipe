@@ -12,6 +12,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import org.schabi.newpipe.MainActivity.DEBUG
 import org.schabi.newpipe.NewPipeDatabase
+import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.feed.model.FeedEntity
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.feed.model.FeedLastUpdatedEntity
@@ -22,8 +23,9 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.local.subscription.FeedGroupIcon
 
-class FeedDatabaseManager(context: Context) {
-    private val database = NewPipeDatabase.getInstance(context)
+class FeedDatabaseManager internal constructor(private val database: AppDatabase) {
+    constructor(context: Context) : this(NewPipeDatabase.getInstance(context))
+
     private val feedTable = database.feedDAO()
     private val feedGroupTable = database.feedGroupDAO()
     private val streamTable = database.streamDAO()
@@ -83,8 +85,9 @@ class FeedDatabaseManager(context: Context) {
     fun upsertAll(
         subscriptionId: Long,
         items: List<StreamInfoItem>,
-        oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE
-    ) {
+        oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE,
+        returnNewStreams: Boolean = false
+    ): List<StreamInfoItem> {
         val itemsToInsert = items.mapNotNull { stream ->
             val uploadDate = stream.uploadDate
 
@@ -97,17 +100,32 @@ class FeedDatabaseManager(context: Context) {
 
         feedTable.unlinkOldLivestreams(subscriptionId)
 
+        var newStreams: List<StreamInfoItem> = emptyList()
         if (itemsToInsert.isNotEmpty()) {
             val streamEntities = itemsToInsert.map { StreamEntity(it) }
-            val streamIds = streamTable.upsertAll(streamEntities)
-            val feedEntities = streamIds.map { FeedEntity(it, subscriptionId) }
+            val upsertResult = streamTable.upsertAllWithNewIndices(streamEntities)
+            val feedEntities = upsertResult.streamIds.map { FeedEntity(it, subscriptionId) }
 
             feedTable.insertAll(feedEntities)
+
+            if (returnNewStreams && upsertResult.newlyInsertedIndices.isNotEmpty()) {
+                newStreams = upsertResult.newlyInsertedIndices.mapNotNull { index ->
+                    itemsToInsert[index].takeIf { item ->
+                        item.uploadDate != null &&
+                            // Streams older than this date are automatically removed from the feed.
+                            // Therefore, streams which are not in the database,
+                            // but older than this date, are considered old.
+                            item.uploadDate!!.offsetDateTime().isAfter(oldestAllowedDate)
+                    }
+                }
+            }
         }
 
         feedTable.setLastUpdatedForSubscription(
             FeedLastUpdatedEntity(subscriptionId, OffsetDateTime.now(ZoneOffset.UTC))
         )
+
+        return newStreams
     }
 
     fun removeOrphansOrOlderStreams(oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE) {
