@@ -1008,6 +1008,7 @@ public final class McpControl {
             boolean seenContentLength = false;
             boolean expectContinue = false;
             boolean seenCode = false;
+            boolean seenHost = false;
             String code = "";
             String line = readLine(socket, in, readDeadlineMs);
             int headerLines = 0;
@@ -1078,6 +1079,21 @@ public final class McpControl {
                         return;
                     }
                     expectContinue = true;
+                } else if (lower.startsWith("host:")) {
+                    if (seenHost
+                            || line.substring("host:".length())
+                                    .trim().isEmpty()) {
+                        // HTTP/1.1 names its target in Host, and
+                        // exactly once: two Host lines (or an empty
+                        // one) disagree about which server the
+                        // caller thinks it reached, and ignoring
+                        // both would let a request aimed elsewhere
+                        // spend a pairing attempt here.
+                        respond(out, 400,
+                                "{\"error\":\"bad host header\"}");
+                        return;
+                    }
+                    seenHost = true;
                 } else if (lower.startsWith("x-pairing-code:")) {
                     if (seenCode) {
                         // Same rule for the credential: a request
@@ -1101,6 +1117,16 @@ public final class McpControl {
                 // and a wrong code in it would count toward the
                 // lockout - as if it had arrived whole.
                 respond(out, 400, "{\"error\":\"incomplete request\"}");
+                return;
+            }
+            if ("HTTP/1.1".equals(parts[2]) && !seenHost) {
+                // Host is mandatory in HTTP/1.1, unlike 1.0: a
+                // 1.1 request without one is malformed, not a
+                // caller to check a pairing code for. Reject it
+                // before the body is invited or read, so it
+                // spends no pairing attempt.
+                respond(out, 400,
+                        "{\"error\":\"missing host header\"}");
                 return;
             }
             if (contentLength < 0 || contentLength > MAX_BODY_CHARS) {
