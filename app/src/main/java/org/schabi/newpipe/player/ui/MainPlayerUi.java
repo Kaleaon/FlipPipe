@@ -47,6 +47,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.exoplayer2.ui.SubtitleView;
 import com.google.android.exoplayer2.video.VideoSize;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlayerBinding;
@@ -71,6 +72,8 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -90,6 +93,7 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     private static final int DETAIL_ROOT_MINIMUM_HEIGHT = 85; // dp
     private static final int DETAIL_TITLE_TEXT_SIZE_TV = 16; // sp
     private static final int DETAIL_TITLE_TEXT_SIZE_TABLET = 15; // sp
+    private static final int SPONSORBLOCK_UNDO_DURATION_MS = 5000;
 
     private boolean isFullscreen = false;
     private boolean isVerticalVideo = false;
@@ -1088,6 +1092,25 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         // DisplayMetrics from activity context knows about MultiWindow feature
         // while DisplayMetrics from app context doesn't
         return DeviceUtils.isLandscape(getParentContext().orElse(player.getService()));
+    }
+
+    @Override
+    public boolean onSponsorBlockSegmentSkipped(@NonNull final SponsorBlockSegment segment) {
+        if (!SponsorBlockSettings.isShowSkipToastEnabled(context)) {
+            return true;
+        }
+        final View root = binding.getRoot();
+        if (!root.isAttachedToWindow() || root.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        final String categoryLabel = context.getString(segment.getCategory().getLabelResId());
+        final String message = context.getString(
+                R.string.sponsorblock_skipped_segment, categoryLabel);
+        final Snackbar snackbar = Snackbar.make(root, message, SPONSORBLOCK_UNDO_DURATION_MS)
+                .setAction(R.string.undo, view -> player.undoLastSkip());
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
+        return true;
     }
     //endregion
 }

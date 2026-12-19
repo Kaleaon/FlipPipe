@@ -236,6 +236,16 @@
     <string name="prefer_descriptive_audio_key">prefer_descriptive_audio</string>
     <string name="last_resize_mode">last_resize_mode</string>
 
+    <!-- SPONSORBLOCK -->
+    <string name="sponsorblock_enabled_key">sponsorblock_enabled</string>
+    <string name="sponsorblock_category_sponsor_key">sponsorblock_category_sponsor</string>
+    <string name="sponsorblock_category_music_offtopic_key">sponsorblock_category_music_offtopic</string>
+    <string name="sponsorblock_category_intro_key">sponsorblock_category_intro</string>
+    <string name="sponsorblock_category_outro_key">sponsorblock_category_outro</string>
+    <string name="sponsorblock_show_toast_key">sponsorblock_show_toast</string>
+    <string name="sponsorblock_api_url_key">sponsorblock_api_url</string>
+    <string name="sponsorblock_api_url_default">https://sponsor.ajay.app</string>
+
     <string name="reset_settings">reset_settings</string>
 
     <!-- MCP CONTROLS -->

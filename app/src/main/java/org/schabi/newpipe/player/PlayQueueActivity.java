@@ -23,6 +23,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -31,6 +32,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.exoplayer2.PlaybackParameters;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ActivityPlayerQueueControlBinding;
@@ -48,6 +50,8 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -68,6 +72,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final int SMOOTH_SCROLL_MAXIMUM_DISTANCE = 80;
 
     private static final int MENU_ID_AUDIO_TRACK = 71;
+    private static final int SPONSORBLOCK_UNDO_DURATION_MS = 5000;
 
     private Player player;
 
@@ -1467,6 +1472,28 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             scrollToSelected();
         }
+    }
+
+    @Override
+    public boolean onSponsorBlockSegmentSkipped(@NonNull final SponsorBlockSegment segment) {
+        if (!SponsorBlockSettings.isShowSkipToastEnabled(this)) {
+            return true;
+        }
+        if (player == null || isFinishing() || isDestroyed()) {
+            return false;
+        }
+        final String categoryLabel = getString(segment.getCategory().getLabelResId());
+        final String message = getString(R.string.sponsorblock_skipped_segment, categoryLabel);
+        final Snackbar snackbar = Snackbar.make(
+                queueControlBinding.getRoot(), message, SPONSORBLOCK_UNDO_DURATION_MS)
+                .setAction(R.string.undo, view -> {
+                    if (player != null) {
+                        player.undoLastSkip();
+                    }
+                });
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
+        return true;
     }
 
     @Override

@@ -75,6 +75,7 @@ import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player.PositionInfo;
+import com.google.android.exoplayer2.PlayerMessage;
 import com.google.android.exoplayer2.Timeline;
 import com.google.android.exoplayer2.Tracks;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
@@ -116,6 +117,11 @@ import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.player.resolver.AudioPlaybackResolver;
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver;
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver.SourceType;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockCategory;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockClient;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSkipController;
 import org.schabi.newpipe.player.ui.BackgroundPlayerUi;
 import org.schabi.newpipe.player.ui.MainPlayerUi;
 import org.schabi.newpipe.player.ui.PlayerUi;
@@ -130,9 +136,11 @@ import org.schabi.newpipe.util.SerializedCache;
 import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.image.CoilHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import coil3.target.Target;
@@ -262,6 +270,13 @@ public final class Player implements PlaybackListener, Listener {
     private final CompositeDisposable databaseUpdateDisposable = new CompositeDisposable();
     @NonNull
     private final CompositeDisposable streamItemDisposable = new CompositeDisposable();
+    @NonNull
+    private final SerialDisposable sponsorBlockDisposable = new SerialDisposable();
+    @NonNull
+    private final List<PlayerMessage> sponsorBlockMessages = new ArrayList<>();
+    @NonNull
+    private final SponsorBlockSkipController sponsorBlockController =
+            new SponsorBlockSkipController();
 
     /*//////////////////////////////////////////////////////////////////////////
     // Utils
@@ -711,6 +726,7 @@ public final class Player implements PlaybackListener, Listener {
         UIs.call(PlayerUi::destroyPlayer);
 
         if (!exoPlayerIsNull()) {
+            cancelSponsorBlockMessages();
             simpleExoPlayer.removeListener(this);
             simpleExoPlayer.stop();
             simpleExoPlayer.release();
@@ -746,6 +762,7 @@ public final class Player implements PlaybackListener, Listener {
         databaseUpdateDisposable.clear();
         progressUpdateDisposable.set(null);
         streamItemDisposable.clear();
+        clearSponsorBlockState();
 
         UIs.destroyAll(Object.class); // destroy every UI: obviously every UI extends Object
     }
@@ -1106,6 +1123,7 @@ public final class Player implements PlaybackListener, Listener {
                                   final int duration,
                                   final int bufferPercent) {
         if (isPrepared) {
+            checkSponsorBlockSegmentAt(currentProgress);
             UIs.call(ui -> ui.onUpdateProgress(currentProgress, duration, bufferPercent));
             notifyProgressUpdateToListeners(currentProgress, duration, bufferPercent);
         }
@@ -1850,6 +1868,144 @@ public final class Player implements PlaybackListener, Listener {
             simpleExoPlayer.seekToDefaultPosition();
         }
     }
+
+    public void undoLastSkip() {
+        final SponsorBlockSegment target = sponsorBlockController.consumeUndoTarget();
+        if (target == null || exoPlayerIsNull()) {
+            return;
+        }
+        seekTo(target.getStartMs());
+    }
+
+    private void clearSponsorBlockState() {
+        sponsorBlockDisposable.set(null);
+        cancelSponsorBlockMessages();
+        sponsorBlockController.reset(null);
+    }
+
+    private void cancelSponsorBlockMessages() {
+        for (final PlayerMessage message : sponsorBlockMessages) {
+            try {
+                message.cancel();
+            } catch (final RuntimeException ignored) {
+                // ExoPlayer may already be releasing.
+            }
+        }
+        sponsorBlockMessages.clear();
+    }
+
+    private void loadSponsorBlockSegments(@NonNull final StreamInfo info) {
+        sponsorBlockDisposable.set(null);
+        cancelSponsorBlockMessages();
+
+        final String videoId = info.getId();
+        if (!SponsorBlockSettings.isEnabled(context)
+                || info.getServiceId() != YouTube.getServiceId()
+                || StreamTypeUtil.isLiveStream(info.getStreamType())
+                || isNullOrEmpty(videoId)) {
+            sponsorBlockController.reset(null);
+            return;
+        }
+
+        final Set<SponsorBlockCategory> enabledCategories =
+                SponsorBlockSettings.getEnabledCategories(context);
+        if (enabledCategories.isEmpty()) {
+            sponsorBlockController.reset(null);
+            return;
+        }
+
+        sponsorBlockController.reset(videoId);
+        final String apiBaseUrl = SponsorBlockSettings.getApiBaseUrl(context);
+        sponsorBlockDisposable.set(
+                SponsorBlockClient.getInstance()
+                        .fetchSegmentsSingle(videoId, apiBaseUrl)
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(
+                                segments -> onSponsorBlockSegmentsLoaded(videoId, segments),
+                                error -> {
+                                    if (DEBUG) {
+                                        Log.d(TAG, "SponsorBlock fetch failed", error);
+                                    }
+                                }));
+    }
+
+    private void onSponsorBlockSegmentsLoaded(
+            @NonNull final String videoId,
+            @NonNull final List<SponsorBlockSegment> segments) {
+        if (exoPlayerIsNull() || !sponsorBlockController.setSegments(videoId, segments)) {
+            return;
+        }
+        scheduleSponsorBlockMessages();
+        checkSponsorBlockSegmentAt(simpleExoPlayer.getCurrentPosition());
+    }
+
+    private void scheduleSponsorBlockMessages() {
+        cancelSponsorBlockMessages();
+        if (exoPlayerIsNull() || !SponsorBlockSettings.isEnabled(context)) {
+            return;
+        }
+        final int mediaItemIndex = simpleExoPlayer.getCurrentMediaItemIndex();
+        final Timeline timeline = simpleExoPlayer.getCurrentTimeline();
+        if (mediaItemIndex < 0 || mediaItemIndex >= timeline.getWindowCount()) {
+            return;
+        }
+        final Set<SponsorBlockCategory> enabledCategories =
+                SponsorBlockSettings.getEnabledCategories(context);
+        final List<SponsorBlockSegment> schedulable =
+                sponsorBlockController.getSchedulableSegments(enabledCategories);
+        for (final SponsorBlockSegment segment : schedulable) {
+            final PlayerMessage message = simpleExoPlayer
+                    .createMessage((messageType, payload) -> skipSponsorBlockSegment(segment))
+                    .setLooper(Looper.getMainLooper())
+                    .setPosition(mediaItemIndex, segment.getStartMs())
+                    .setDeleteAfterDelivery(true)
+                    .send();
+            sponsorBlockMessages.add(message);
+        }
+    }
+
+    private void checkSponsorBlockSegmentAt(final long positionMs) {
+        if (exoPlayerIsNull() || isLive() || !SponsorBlockSettings.isEnabled(context)) {
+            return;
+        }
+        final Set<SponsorBlockCategory> enabledCategories =
+                SponsorBlockSettings.getEnabledCategories(context);
+        final SponsorBlockSegment activeSegment =
+                sponsorBlockController.findActiveSegment(positionMs, enabledCategories);
+        if (activeSegment != null) {
+            skipSponsorBlockSegment(activeSegment);
+        }
+    }
+
+    private void skipSponsorBlockSegment(@NonNull final SponsorBlockSegment segment) {
+        if (exoPlayerIsNull() || !SponsorBlockSettings.isEnabled(context)) {
+            return;
+        }
+        if (!sponsorBlockController.markSkipped(segment)) {
+            return;
+        }
+        seekTo(segment.getEndMs());
+
+        final boolean[] handledByUi = {false};
+        UIs.call(ui -> {
+            if (ui.onSponsorBlockSegmentSkipped(segment)) {
+                handledByUi[0] = true;
+            }
+        });
+        if (!handledByUi[0] && activityListener != null
+                && activityListener.onSponsorBlockSegmentSkipped(segment)) {
+            handledByUi[0] = true;
+        }
+        if (!handledByUi[0] && SponsorBlockSettings.isShowSkipToastEnabled(context)) {
+            final String categoryLabel = context.getString(segment.getCategory().getLabelResId());
+            Toast.makeText(
+                    context,
+                    context.getString(R.string.sponsorblock_skipped_segment, categoryLabel),
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
+    }
     //endregion
 
 
@@ -2034,6 +2190,7 @@ public final class Player implements PlaybackListener, Listener {
         }
 
         maybeAutoQueueNextStream(info);
+        loadSponsorBlockSegments(info);
 
         loadCurrentThumbnail(info.getThumbnails());
         registerStreamViewed();
