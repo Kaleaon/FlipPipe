@@ -975,8 +975,22 @@ public final class McpControl {
                 return;
             }
             final String[] parts = requestLine.split(" ");
-            final String method = parts.length > 0 ? parts[0] : "";
-            final String path = parts.length > 1 ? parts[1] : "/";
+            if (parts.length != 3 || parts[0].isEmpty()
+                    || !parts[1].startsWith("/")
+                    || !parts[2].startsWith("HTTP/")) {
+                // Not an HTTP request line at all (a port scan's
+                // probe, a stray TLS ClientHello, a doubled space
+                // shifting every field): previously this still
+                // read headers, reached the pairing check - a
+                // wrong code in it spent a lockout attempt - and
+                // finally answered 404 for a path nobody asked
+                // for. Reject it as malformed before any of that.
+                respond(out, 400,
+                        "{\"error\":\"bad request line\"}");
+                return;
+            }
+            final String method = parts[0];
+            final String path = parts[1];
             int contentLength = 0;
             boolean seenContentLength = false;
             boolean seenCode = false;
