@@ -15,6 +15,8 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.MenuProvider
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import com.evernote.android.state.State
@@ -76,10 +78,6 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     @JvmField
     var feedGroupsCarouselState: Parcelable? = null
 
-    init {
-        setHasOptionsMenu(true)
-    }
-
     // /////////////////////////////////////////////////////////////////////////
     // Fragment LifeCycle
     // /////////////////////////////////////////////////////////////////////////
@@ -92,6 +90,28 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         return inflater.inflate(R.layout.fragment_subscription, container, false)
+    }
+
+    override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(rootView, savedInstanceState)
+        requireActivity().addMenuProvider(
+            object : MenuProvider {
+                override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                    buildImportExportMenu(menu)
+                }
+
+                override fun onPrepareMenu(menu: Menu) {
+                    activity?.supportActionBar?.setDisplayShowTitleEnabled(true)
+                    activity?.supportActionBar?.setTitle(R.string.tab_subscriptions)
+                }
+
+                override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                    return false
+                }
+            },
+            viewLifecycleOwner,
+            Lifecycle.State.RESUMED
+        )
     }
 
     override fun onPause() {
@@ -113,15 +133,6 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     // ////////////////////////////////////////////////////////////////////////
     // Menu
     // ////////////////////////////////////////////////////////////////////////
-
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-
-        activity.supportActionBar?.setDisplayShowTitleEnabled(true)
-        activity.supportActionBar?.setTitle(R.string.tab_subscriptions)
-
-        buildImportExportMenu(menu)
-    }
 
     private fun buildImportExportMenu(menu: Menu) {
         // -- Import --

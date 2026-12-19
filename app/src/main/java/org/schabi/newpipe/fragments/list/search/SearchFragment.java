@@ -46,7 +46,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.collection.SparseArrayCompat;
 import androidx.core.text.HtmlCompat;
+import androidx.core.view.MenuProvider;
 import androidx.core.view.SoftwareKeyboardControllerCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
@@ -271,6 +273,23 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
         showSearchOnStart();
         initSearchListeners();
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                populateOptionsMenu(menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull final Menu menu) {
+                updateActionBar();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                return handleMenuItemSelected(item);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
         McpControl.setCurrentScreen("SearchFragment");
         McpControl.log("search", "opened, query=\""
                 + String.valueOf(searchString) + "\"");
@@ -476,16 +495,18 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-
+    protected void updateActionBar() {
+        if (activity == null) {
+            return;
+        }
         final ActionBar supportActionBar = activity.getSupportActionBar();
         if (supportActionBar != null) {
             supportActionBar.setDisplayShowTitleEnabled(false);
             supportActionBar.setDisplayHomeAsUpEnabled(true);
         }
+    }
 
+    private void populateOptionsMenu(@NonNull final Menu menu) {
         // FlipPipe: play every loaded search result as a background
         // queue, like Play All on a playlist; results could only be
         // opened one at a time before.
@@ -563,7 +584,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         final Context c = getContext();
 
         if (service == null) {
-            Log.w(TAG, "onCreateOptionsMenu() called with null service");
+            Log.w(TAG, "onCreateMenu() called with null service");
             updateService();
         }
         if (service == null) {
@@ -619,8 +640,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         return styledTitle;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+    private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND
                 || item.getItemId() == MENU_ENQUEUE_RESULTS
                 || item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS
@@ -692,7 +712,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             }
             return true;
         }
-        final var filter = Collections.singletonList(menuItemToFilterName.get(item.getItemId()));
+        final String filterName = menuItemToFilterName.get(item.getItemId());
+        if (filterName == null) {
+            return false;
+        }
+        final var filter = Collections.singletonList(filterName);
         changeContentFilter(item, filter);
         return true;
     }

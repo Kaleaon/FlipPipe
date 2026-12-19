@@ -4,8 +4,12 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
@@ -19,8 +23,6 @@ public class MainSettingsFragment extends BasePreferenceFragment {
     @Override
     public void onCreatePreferences(final Bundle savedInstanceState, final String rootKey) {
         addPreferencesFromResourceRegistry();
-
-        setHasOptionsMenu(true); // Otherwise onCreateOptionsMenu is not called
 
         // Check if the app is updatable
         if (!ReleaseVersionUtil.INSTANCE.isReleaseApk()) {
@@ -38,25 +40,36 @@ public class MainSettingsFragment extends BasePreferenceFragment {
     }
 
     @Override
-    public void onCreateOptionsMenu(
-            @NonNull final Menu menu,
-            @NonNull final MenuInflater inflater
-    ) {
-        super.onCreateOptionsMenu(menu, inflater);
+    public void onViewCreated(@NonNull final View view,
+                              @Nullable final Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                // -- Link settings activity and register menu --
+                settingsActivity = (SettingsActivity) getActivity();
+                if (settingsActivity == null) {
+                    return;
+                }
 
-        // -- Link settings activity and register menu --
-        settingsActivity = (SettingsActivity) getActivity();
+                inflater.inflate(R.menu.menu_settings_main_fragment, menu);
 
-        inflater.inflate(R.menu.menu_settings_main_fragment, menu);
+                final MenuItem menuSearchItem = menu.findItem(R.id.action_search);
+                if (menuSearchItem != null) {
+                    settingsActivity.setMenuSearchItem(menuSearchItem);
+                    menuSearchItem.setOnMenuItemClickListener(ev -> {
+                        settingsActivity.setSearchActive(true);
+                        return true;
+                    });
+                }
+            }
 
-        final MenuItem menuSearchItem = menu.getItem(0);
-
-        settingsActivity.setMenuSearchItem(menuSearchItem);
-
-        menuSearchItem.setOnMenuItemClickListener(ev -> {
-            settingsActivity.setSearchActive(true);
-            return true;
-        });
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem menuItem) {
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     @Override

@@ -15,6 +15,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 
 import com.evernote.android.state.State;
 import com.google.android.material.snackbar.Snackbar;
@@ -151,18 +153,33 @@ public class StatisticsPlaylistFragment
     }
 
     @Override
+    public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                inflater.inflate(R.menu.menu_history, menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull final Menu menu) {
+                updateActionBar();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                return handleMenuItemSelected(item);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         if (activity != null) {
             displaySortMode(sortMode);
         }
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.menu_history, menu);
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -224,8 +241,7 @@ public class StatisticsPlaylistFragment
         });
     }
 
-    @Override
-    public boolean onOptionsItemSelected(final MenuItem item) {
+    private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == R.id.menu_item_history_play_all_background
                 || item.getItemId() == R.id.menu_item_history_enqueue_all
                 || item.getItemId() == R.id.menu_item_history_enqueue_next
@@ -352,7 +368,7 @@ public class StatisticsPlaylistFragment
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
         } else {
-            return super.onOptionsItemSelected(item);
+            return false;
         }
         return true;
     }

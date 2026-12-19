@@ -15,7 +15,8 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 
 import com.evernote.android.state.State;
 
@@ -129,19 +130,33 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
         return inflater.inflate(R.layout.fragment_kiosk, container, false);
     }
 
+    @Override
+    public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                populateOptionsMenu(menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull final Menu menu) {
+                updateActionBar();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                return handleMenuItemSelected(item);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
     /*//////////////////////////////////////////////////////////////////////////
     // Menu
     //////////////////////////////////////////////////////////////////////////*/
 
-    @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        final ActionBar supportActionBar = activity.getSupportActionBar();
-        if (supportActionBar != null && useAsFrontPage) {
-            supportActionBar.setDisplayHomeAsUpEnabled(false);
-        }
-
+    private void populateOptionsMenu(@NonNull final Menu menu) {
         // FlipPipe: play the whole kiosk list as a background queue,
         // like Play All on a playlist; trending could only be opened
         // one stream at a time before.
@@ -215,8 +230,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+    private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == MENU_PLAY_ALL_BACKGROUND
                 || item.getItemId() == MENU_ENQUEUE_ALL
                 || item.getItemId() == MENU_ENQUEUE_NEXT_ALL
@@ -288,7 +302,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
             }
             return true;
         }
-        return super.onOptionsItemSelected(item);
+        return false;
     }
 
     /*//////////////////////////////////////////////////////////////////////////

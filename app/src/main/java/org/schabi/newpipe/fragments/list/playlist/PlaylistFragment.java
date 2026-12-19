@@ -18,6 +18,8 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 
 import com.google.android.material.shape.CornerFamily;
 import com.google.android.material.shape.ShapeAppearanceModel;
@@ -125,6 +127,36 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return inflater.inflate(R.layout.fragment_playlist, container, false);
     }
 
+    @Override
+    public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                if (DEBUG) {
+                    Log.d(TAG, "onCreateMenu() called with: "
+                            + "menu = [" + menu + "], inflater = [" + inflater + "]");
+                }
+                inflater.inflate(R.menu.menu_playlist, menu);
+
+                playlistBookmarkButton = menu.findItem(R.id.menu_item_bookmark);
+                updateBookmarkButtons();
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull final Menu menu) {
+                updateActionBar();
+                updateBookmarkButtons();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                return handleMenuItemSelected(item);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
     /*//////////////////////////////////////////////////////////////////////////
     // Init
     //////////////////////////////////////////////////////////////////////////*/
@@ -168,20 +200,6 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, item);
         }
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        if (DEBUG) {
-            Log.d(TAG, "onCreateOptionsMenu() called with: "
-                    + "menu = [" + menu + "], inflater = [" + inflater + "]");
-        }
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.menu_playlist, menu);
-
-        playlistBookmarkButton = menu.findItem(R.id.menu_item_bookmark);
-        updateBookmarkButtons();
     }
 
     @Override
@@ -232,8 +250,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return ExtractorHelper.getPlaylistInfo(serviceId, url, forceLoad);
     }
 
-    @Override
-    public boolean onOptionsItemSelected(final MenuItem item) {
+    private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         final int itemId = item.getItemId();
         if (itemId == R.id.menu_item_playlist_play_all_background
                 || itemId == R.id.menu_item_playlist_enqueue_all
@@ -339,7 +356,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                 ));
             }
         } else {
-            return super.onOptionsItemSelected(item);
+            return false;
         }
         return true;
     }
