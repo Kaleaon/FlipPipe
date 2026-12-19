@@ -1118,6 +1118,7 @@ public final class McpControl {
                     ? path.substring(0, queryStart) : path;
             final int status;
             final String reply;
+            String allow = null;
             if ("GET".equals(method) && "/status".equals(route)) {
                 status = 200;
                 reply = statusJson();
@@ -1154,8 +1155,11 @@ public final class McpControl {
                 // the one it serves (GET /command, POST /status):
                 // answering "unknown path" sends the caller
                 // hunting for a typo in a path that is correct.
-                // 405 says the route exists and the verb is wrong.
+                // 405 says the route exists and the verb is wrong,
+                // and the Allow header names the verb it does
+                // serve, so the caller need not guess that too.
                 status = 405;
+                allow = "/command".equals(route) ? "POST" : "GET";
                 reply = "{\"error\":\"method not allowed\"}";
             } else {
                 status = 404;
@@ -1175,7 +1179,7 @@ public final class McpControl {
                     return;
                 }
             }
-            respond(out, status, reply);
+            respond(out, status, reply, allow);
         } catch (final Exception e) {
             log("mcp", "request failed: " + describe(e));
         }
@@ -1378,6 +1382,12 @@ public final class McpControl {
 
     private static void respond(final OutputStream out, final int status,
                                 final String json) throws Exception {
+        respond(out, status, json, null);
+    }
+
+    private static void respond(final OutputStream out, final int status,
+                                final String json, final String allow)
+            throws Exception {
         final byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         final String reason;
         switch (status) {
@@ -1401,6 +1411,7 @@ public final class McpControl {
                 break;
         }
         final String head = "HTTP/1.1 " + status + " " + reason + "\r\n"
+                + (allow == null ? "" : "Allow: " + allow + "\r\n")
                 + "Content-Type: application/json\r\n"
                 + "Content-Length: " + bytes.length + "\r\n"
                 + "Connection: close\r\n\r\n";
