@@ -5,15 +5,22 @@
 
 package net.newpipe.app.composable
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -239,5 +246,92 @@ fun ReorderMenuButton(
             canRemove = canRemove,
             onRemove = onRemove
         )
+    }
+}
+
+/**
+ * A row in a reorderable list with swipe-to-remove, D-pad focus highlight,
+ * `Key.Menu` / `Shift+F10` move/remove popup, and `Key.Backspace` / `Key.Delete`
+ * quick removal.
+ */
+@Composable
+fun ReorderableDismissibleRow(
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemove: () -> Unit,
+    headlineContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    canRemove: Boolean = true,
+    interactionModifier: Modifier.(
+        interactionSource: MutableInteractionSource,
+        openMenu: () -> Unit
+    ) -> Modifier = { interactionSource, openMenu ->
+        clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = openMenu
+        )
+    },
+    leadingContent: (@Composable () -> Unit)? = null,
+    supportingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    onOpenMenu: (() -> Unit)? = null
+) {
+    val dismissState = rememberSwipeToDismissBoxState()
+    // FlipPipe: reordering was drag-handle-only and removal swipe-only, so
+    // neither worked from a D-pad. The Menu key (or Shift+F10) on a focused
+    // row opens the same move/remove actions as a popup, and Del/Delete
+    // removes directly when removal is allowed. Focus is shown with a
+    // container background, since the ripple is touch-only.
+    var showMenu by remember { mutableStateOf(false) }
+    val hasActions = canMoveUp || canMoveDown || canRemove
+    val openMenuAction: () -> Unit = onOpenMenu ?: {
+        if (hasActions) {
+            showMenu = true
+        }
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+
+    LaunchedEffect(dismissState.currentValue) {
+        if (canRemove && dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+            onRemove()
+        }
+    }
+
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {},
+        gesturesEnabled = canRemove
+    ) {
+        Box {
+            ListItem(
+                modifier = modifier
+                    .reorderItemKeyEvents(
+                        onOpenMenu = openMenuAction,
+                        canRemove = canRemove,
+                        onRemove = onRemove
+                    )
+                    .focusHighlight(interactionSource)
+                    .interactionModifier(interactionSource, openMenuAction),
+                leadingContent = leadingContent,
+                headlineContent = headlineContent,
+                supportingContent = supportingContent,
+                trailingContent = trailingContent
+            )
+            if (onOpenMenu == null) {
+                ReorderActionsMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
+                    canMoveUp = canMoveUp,
+                    canMoveDown = canMoveDown,
+                    onMoveUp = onMoveUp,
+                    onMoveDown = onMoveDown,
+                    canRemove = canRemove,
+                    onRemove = onRemove
+                )
+            }
+        }
     }
 }

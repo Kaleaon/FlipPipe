@@ -30,16 +30,12 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
@@ -73,10 +68,11 @@ import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.ForceKeyboardEffect
 import net.newpipe.app.composable.ReorderMenuButton
+import net.newpipe.app.composable.ReorderableDismissibleRow
 import net.newpipe.app.composable.ReorderableItem
+import net.newpipe.app.composable.RestoreDefaultsDialog
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.rememberReorderableListState
-import net.newpipe.app.composable.reorderItemKeyEvents
 import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.PeertubeInstance
 import net.newpipe.app.navigation.LocalNavigator
@@ -101,7 +97,6 @@ import newpipe.shared.generated.resources.peertube_instance_add_title
 import newpipe.shared.generated.resources.peertube_instance_url_help
 import newpipe.shared.generated.resources.peertube_instance_url_title
 import newpipe.shared.generated.resources.restore_defaults
-import newpipe.shared.generated.resources.restore_defaults_confirmation
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -276,25 +271,12 @@ fun PeertubeInstanceSettingsScreenContent(
     }
 
     if (showRestoreDialog) {
-        AlertDialog(
-            onDismissRequest = { showRestoreDialog = false },
-            title = { Text(text = stringResource(Res.string.restore_defaults)) },
-            text = { Text(text = stringResource(Res.string.restore_defaults_confirmation)) },
-            confirmButton = {
-                FocusTextButton(
-                    onClick = {
-                        showRestoreDialog = false
-                        onRestoreDefaults()
-                    }
-                ) {
-                    Text(text = stringResource(Res.string.ok))
-                }
+        RestoreDefaultsDialog(
+            onConfirm = {
+                showRestoreDialog = false
+                onRestoreDefaults()
             },
-            dismissButton = {
-                FocusTextButton(onClick = { showRestoreDialog = false }) {
-                    Text(text = stringResource(Res.string.cancel))
-                }
-            }
+            onDismiss = { showRestoreDialog = false }
         )
     }
 }
@@ -343,90 +325,67 @@ private fun PeertubeInstanceRow(
     handleModifier: Modifier,
     modifier: Modifier = Modifier
 ) {
-    val dismissState = rememberSwipeToDismissBoxState()
-    // FlipPipe: reordering was drag-handle-only and removal swipe-only, so
-    // neither worked from a D-pad. The Menu key on a focused row opens the
-    // same move/remove actions as a popup, and Del removes directly (the
-    // selected instance stays protected, like the swipe). Focus is shown
-    // with a container background, since the ripple is touch-only.
     var showMenu by remember { mutableStateOf(false) }
     val hasActions = canMoveUp || canMoveDown || !selected
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
 
-    LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
-            onRemove()
-        }
-    }
-
-    SwipeToDismissBox(
-        state = dismissState,
-        backgroundContent = {},
+    ReorderableDismissibleRow(
+        canMoveUp = canMoveUp,
+        canMoveDown = canMoveDown,
+        onMoveUp = onMoveUp,
+        onMoveDown = onMoveDown,
+        onRemove = onRemove,
+        modifier = modifier,
         // The selected instance can't be removed, so it can't be swiped away either
-        gesturesEnabled = !selected
-    ) {
-        ListItem(
-            modifier = modifier
-                .reorderItemKeyEvents(
-                    onOpenMenu = {
-                        if (hasActions) {
-                            showMenu = true
-                        }
-                    },
+        canRemove = !selected,
+        interactionModifier = { interactionSource, _ ->
+            selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onSelect
+            )
+        },
+        leadingContent = {
+            Image(
+                painter = painterResource(Res.drawable.ic_placeholder_peertube),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+        },
+        headlineContent = {
+            Text(text = instance.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        supportingContent = {
+            Text(text = instance.url, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selected, onClick = null)
+                ReorderMenuButton(
+                    expanded = showMenu,
+                    onOpenMenu = { showMenu = true },
+                    onDismissRequest = { showMenu = false },
+                    canMoveUp = canMoveUp,
+                    canMoveDown = canMoveDown,
+                    onMoveUp = onMoveUp,
+                    onMoveDown = onMoveDown,
                     canRemove = !selected,
                     onRemove = onRemove
                 )
-                .background(
-                    if (isFocused) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        Color.Transparent
-                    }
-                )
-                .selectable(
-                    selected = selected,
-                    interactionSource = interactionSource,
-                    indication = null,
-                    role = Role.RadioButton,
-                    onClick = onSelect
-                ),
-            leadingContent = {
-                Image(
-                    painter = painterResource(Res.drawable.ic_placeholder_peertube),
+                Icon(
+                    painter = painterResource(Res.drawable.ic_drag_handle),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp)
+                    modifier = handleModifier.padding(start = 8.dp)
                 )
-            },
-            headlineContent = {
-                Text(text = instance.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            supportingContent = {
-                Text(text = instance.url, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = selected, onClick = null)
-                    ReorderMenuButton(
-                        expanded = showMenu,
-                        onOpenMenu = { showMenu = true },
-                        onDismissRequest = { showMenu = false },
-                        canMoveUp = canMoveUp,
-                        canMoveDown = canMoveDown,
-                        onMoveUp = onMoveUp,
-                        onMoveDown = onMoveDown,
-                        canRemove = !selected,
-                        onRemove = onRemove
-                    )
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_drag_handle),
-                        contentDescription = null,
-                        modifier = handleModifier.padding(start = 8.dp)
-                    )
-                }
             }
-        )
-    }
+        },
+        onOpenMenu = {
+            if (hasActions) {
+                showMenu = true
+            }
+        }
+    )
 }
 
 @Composable

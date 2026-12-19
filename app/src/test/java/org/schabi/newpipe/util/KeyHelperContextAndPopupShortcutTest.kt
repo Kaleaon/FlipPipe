@@ -8,7 +8,7 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.schabi.newpipe.MainActivity
 
-class KeyHelperTest {
+class KeyHelperContextAndPopupShortcutTest {
 
     private fun mockKeyEvent(
         action: Int = KeyEvent.ACTION_DOWN,

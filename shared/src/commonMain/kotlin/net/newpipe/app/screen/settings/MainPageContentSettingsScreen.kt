@@ -5,10 +5,8 @@
 
 package net.newpipe.app.screen.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,15 +22,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,12 +50,12 @@ import kotlinx.coroutines.launch
 import net.newpipe.app.composable.FocusFloatingActionButton
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
-import net.newpipe.app.composable.ReorderActionsMenu
+import net.newpipe.app.composable.ReorderableDismissibleRow
 import net.newpipe.app.composable.ReorderableItem
+import net.newpipe.app.composable.RestoreDefaultsDialog
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.composable.rememberReorderableListState
-import net.newpipe.app.composable.reorderItemKeyEvents
 import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.FeedGroupInfo
 import net.newpipe.app.model.MainPageTab
@@ -90,11 +83,9 @@ import newpipe.shared.generated.resources.main_page_content_swipe_remove
 import newpipe.shared.generated.resources.no_channel_subscribed_yet
 import newpipe.shared.generated.resources.no_feed_group_created_yet
 import newpipe.shared.generated.resources.no_playlist_bookmarked_yet
-import newpipe.shared.generated.resources.ok
 import newpipe.shared.generated.resources.placeholder_person
 import newpipe.shared.generated.resources.placeholder_thumbnail_playlist
 import newpipe.shared.generated.resources.restore_defaults
-import newpipe.shared.generated.resources.restore_defaults_confirmation
 import newpipe.shared.generated.resources.saved_tabs_invalid_json
 import newpipe.shared.generated.resources.select_a_channel
 import newpipe.shared.generated.resources.select_a_feed_group
@@ -274,29 +265,12 @@ fun MainPageContentSettingsScreenContent(
     }
 
     if (showRestoreDialog) {
-        AlertDialog(
-            onDismissRequest = { showRestoreDialog = false },
-            title = { Text(text = stringResource(Res.string.restore_defaults)) },
-            text = { Text(text = stringResource(Res.string.restore_defaults_confirmation)) },
-            confirmButton = {
-                FocusTextButton(
-                    onClick = {
-                        showRestoreDialog = false
-                        onRestoreDefaults()
-                    }
-                ) {
-                    Text(text = stringResource(Res.string.ok))
-                }
+        RestoreDefaultsDialog(
+            onConfirm = {
+                showRestoreDialog = false
+                onRestoreDefaults()
             },
-            dismissButton = {
-                // FlipPipe: a destructive confirmation starts focus on Cancel
-                FocusTextButton(
-                    onClick = { showRestoreDialog = false },
-                    modifier = Modifier.requestInitialFocus()
-                ) {
-                    Text(text = stringResource(Res.string.cancel))
-                }
-            }
+            onDismiss = { showRestoreDialog = false }
         )
     }
 }
@@ -314,73 +288,31 @@ private fun MainPageTabRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dismissState = rememberSwipeToDismissBoxState()
-    // FlipPipe: reordering was drag-handle-only and removal swipe-only, so
-    // neither worked from a D-pad. The Menu key (or Center) on a focused row
-    // opens the same move/remove actions as a popup, and Del removes
-    // directly. Focus is shown with a container background, since the
-    // ripple is touch-only.
-    var showMenu by remember { mutableStateOf(false) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-
-    LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
-            onRemove()
-        }
-    }
-
-    SwipeToDismissBox(state = dismissState, backgroundContent = {}) {
-        Box {
-            ListItem(
-                modifier = modifier
-                    .reorderItemKeyEvents(
-                        onOpenMenu = { showMenu = true },
-                        canRemove = true,
-                        onRemove = onRemove
-                    )
-                    .background(
-                        if (isFocused) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            Color.Transparent
-                        }
-                    )
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = { showMenu = true }
-                    ),
-                leadingContent = {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp)
-                    )
-                },
-                headlineContent = {
-                    Text(text = title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                },
-                trailingContent = {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_drag_handle),
-                        contentDescription = null,
-                        modifier = handleModifier
-                    )
-                }
+    ReorderableDismissibleRow(
+        canMoveUp = canMoveUp,
+        canMoveDown = canMoveDown,
+        onMoveUp = onMoveUp,
+        onMoveDown = onMoveDown,
+        onRemove = onRemove,
+        modifier = modifier,
+        leadingContent = {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
             )
-            ReorderActionsMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-                canMoveUp = canMoveUp,
-                canMoveDown = canMoveDown,
-                onMoveUp = onMoveUp,
-                onMoveDown = onMoveDown,
-                canRemove = true,
-                onRemove = onRemove
+        },
+        headlineContent = {
+            Text(text = title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        },
+        trailingContent = {
+            Icon(
+                painter = painterResource(Res.drawable.ic_drag_handle),
+                contentDescription = null,
+                modifier = handleModifier
             )
         }
-    }
+    )
 }
 
 @Composable

@@ -5,26 +5,33 @@
 
 package net.newpipe.app.screen.settings
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import net.newpipe.app.extensions.withKoin
 import net.newpipe.app.model.PeertubeInstance
 import net.newpipe.app.preferences.PeertubePreferences.DEFAULT_INSTANCE
 import net.newpipe.app.screen.settings.model.PeertubeInstanceMessage
 import newpipe.shared.generated.resources.Res
+import newpipe.shared.generated.resources.cancel
 import newpipe.shared.generated.resources.more_options
 import newpipe.shared.generated.resources.move_down
 import newpipe.shared.generated.resources.move_up
@@ -156,6 +163,63 @@ class PeertubeInstanceSettingsScreenTest {
                 onAllNodesWithContentDescription(moreOptions)[0].performClick()
                 onNodeWithText(getString(Res.string.move_down)).assertIsDisplayed()
                 onNodeWithText(getString(Res.string.remove)).assertDoesNotExist()
+            }
+        )
+    }
+
+    @Test
+    fun selectedInstanceCannotBeRemovedViaBackspaceOrMenu() = runComposeUiTest {
+        var removed: PeertubeInstance? = null
+        withKoin(
+            modules = listOf(emptySettings),
+            content = {
+                PeertubeInstanceSettingsScreenContent(
+                    instances = listOf(DEFAULT_INSTANCE, tilvids),
+                    selectedUrl = DEFAULT_INSTANCE.url,
+                    onRemove = { instance -> removed = instance }
+                )
+            },
+            onContent = {
+                onNodeWithText(DEFAULT_INSTANCE.name).requestFocus()
+                onNodeWithText(DEFAULT_INSTANCE.name).performKeyInput { pressKey(Key.Backspace) }
+                assertNull(removed)
+
+                onNodeWithText(DEFAULT_INSTANCE.name).performKeyInput { pressKey(Key.Menu) }
+                onNodeWithText(getString(Res.string.move_down)).assertIsDisplayed()
+                onNodeWithText(getString(Res.string.remove)).assertDoesNotExist()
+            }
+        )
+    }
+
+    @Test
+    fun unselectedInstanceCanBeRemovedViaBackspace() = runComposeUiTest {
+        var removed: PeertubeInstance? = null
+        withKoin(
+            modules = listOf(emptySettings),
+            content = {
+                PeertubeInstanceSettingsScreenContent(
+                    instances = listOf(DEFAULT_INSTANCE, tilvids),
+                    selectedUrl = DEFAULT_INSTANCE.url,
+                    onRemove = { instance -> removed = instance }
+                )
+            },
+            onContent = {
+                onNodeWithText(tilvids.name).requestFocus()
+                onNodeWithText(tilvids.name).performKeyInput { pressKey(Key.Backspace) }
+                assertEquals(tilvids, removed)
+            }
+        )
+    }
+
+    @Test
+    fun restoreDefaultsDialogFocusesCancelInitially() = runComposeUiTest {
+        withKoin(
+            modules = listOf(emptySettings),
+            content = { PeertubeInstanceSettingsScreenContent() },
+            onContent = {
+                onNodeWithContentDescription(getString(Res.string.restore_defaults)).performClick()
+                waitForIdle()
+                onNodeWithText(getString(Res.string.cancel)).assertIsFocused()
             }
         )
     }

@@ -11,6 +11,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -38,7 +39,6 @@ import org.schabi.newpipe.settings.preferencesearch.PreferenceSearchResultHighli
 import org.schabi.newpipe.settings.preferencesearch.PreferenceSearchResultListener;
 import org.schabi.newpipe.settings.preferencesearch.PreferenceSearcher;
 import org.schabi.newpipe.util.KeyHelper;
-import org.schabi.newpipe.util.ReleaseVersionUtil;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.FocusOverlayView;
 
@@ -87,6 +87,13 @@ public class SettingsActivity extends AppCompatActivity implements
     @State
     boolean wasSearchActive;
 
+    private final OnBackPressedCallback searchBackCallback = new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+            setSearchActive(false);
+        }
+    };
+
     @Override
     protected void onCreate(final Bundle savedInstanceBundle) {
         setTheme(ThemeHelper.getSettingsThemeStyle(this));
@@ -103,6 +110,7 @@ public class SettingsActivity extends AppCompatActivity implements
         initSearch(settingsLayoutBinding, restored);
 
         setSupportActionBar(settingsLayoutBinding.settingsToolbarLayout.toolbar);
+        getOnBackPressedDispatcher().addCallback(this, searchBackCallback);
 
         if (restored) {
             // Restore state
@@ -117,6 +125,7 @@ public class SettingsActivity extends AppCompatActivity implements
                     .replace(R.id.settings_fragment_holder, new MainSettingsFragment())
                     .commit();
         }
+        searchBackCallback.setEnabled(isSearchActive());
 
         // FlipPipe: the focus overlay was TV-only upstream; a flip phone
         // is D-pad-only too, so it runs everywhere (it only draws while
@@ -139,15 +148,6 @@ public class SettingsActivity extends AppCompatActivity implements
         }
 
         return super.onCreateOptionsMenu(menu);
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (isSearchActive()) {
-            setSearchActive(false);
-            return;
-        }
-        super.onBackPressed();
     }
 
     @Override
@@ -224,8 +224,8 @@ public class SettingsActivity extends AppCompatActivity implements
                 .setOnClickListener(ev -> resetSearchText());
 
         // FlipPipe: Center on the focused field summons the keypad IME
-        // again after navigating down to the results.
-        searchEditText.setOnClickListener(ev -> showSearchKeyboard());
+        // again after navigating down to the results, with multi-tap fallback.
+        KeyHelper.installKeyboardOnClick(searchEditText);
 
         ensureSearchRepresentsApplicationState();
 
@@ -269,30 +269,7 @@ public class SettingsActivity extends AppCompatActivity implements
      * Some features are e.g. only available for debug builds, these should not
      * be found when searching inside a release.
      */
-    // FlipPipe: a flip phone keypad counts as a hardware keyboard, so
-    // implicit soft-IME shows are suppressed and T9 never activates;
-    // post until attached, focus the field, and force the show.
-    private void showSearchKeyboard() {
-        searchEditText.post(() -> {
-            searchEditText.requestFocus();
-            final android.view.inputmethod.InputMethodManager imm =
-                    (android.view.inputmethod.InputMethodManager)
-                            getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) {
-                imm.showSoftInput(searchEditText,
-                        android.view.inputmethod.InputMethodManager.SHOW_FORCED);
-            }
-        });
-    }
-
     private void ensureSearchRepresentsApplicationState() {
-        // Check if the update settings are available
-        if (!ReleaseVersionUtil.INSTANCE.isReleaseApk()) {
-            SettingsResourceRegistry.getInstance()
-                    .getEntryByPreferencesResId(R.xml.update_settings)
-                    .setSearchable(false);
-        }
-
         // Hide debug preferences in RELEASE build variant
         if (DEBUG) {
             SettingsResourceRegistry.getInstance()
@@ -318,10 +295,12 @@ public class SettingsActivity extends AppCompatActivity implements
 
         // Ignore if search is already in correct state
         if (isSearchActive() == active) {
+            searchBackCallback.setEnabled(active);
             return;
         }
 
         wasSearchActive = active;
+        searchBackCallback.setEnabled(active);
 
         searchContainer.setVisibility(active ? View.VISIBLE : View.GONE);
         if (menuSearchItem != null) {
@@ -342,7 +321,7 @@ public class SettingsActivity extends AppCompatActivity implements
 
             // FlipPipe: the field must hold focus or keypad input goes
             // to whatever settings row had it before search opened.
-            showSearchKeyboard();
+            KeyHelper.showKeyboardForced(searchEditText);
         } else if (searchFragment != null) {
             hideSearchFragment();
             getSupportFragmentManager()
