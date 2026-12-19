@@ -15,9 +15,9 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
-import com.evernote.android.state.State
 import com.xwray.groupie.Group
 import com.xwray.groupie.GroupAdapter
 import com.xwray.groupie.Section
@@ -68,11 +68,9 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     private lateinit var feedGroupsSortMenuItem: GroupsHeader
     private val subscriptionsSection = Section()
 
-    @State
     @JvmField
     var itemsListState: Parcelable? = null
 
-    @State
     @JvmField
     var feedGroupsCarouselState: Parcelable? = null
 
@@ -98,6 +96,26 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         super.onPause()
         itemsListState = binding.itemsList.layoutManager?.onSaveInstanceState()
         feedGroupsCarouselState = feedGroupsCarousel.onSaveInstanceState()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelable(KEY_ITEMS_LIST_STATE, itemsListState)
+        outState.putParcelable(KEY_FEED_GROUPS_CAROUSEL_STATE, feedGroupsCarouselState)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        itemsListState = BundleCompat.getParcelable(
+            savedInstanceState,
+            KEY_ITEMS_LIST_STATE,
+            Parcelable::class.java
+        )
+        feedGroupsCarouselState = BundleCompat.getParcelable(
+            savedInstanceState,
+            KEY_FEED_GROUPS_CAROUSEL_STATE,
+            Parcelable::class.java
+        )
     }
 
     override fun onDestroyView() {
@@ -445,6 +463,9 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     }
 
     companion object {
+        private const val KEY_ITEMS_LIST_STATE = "items_list_state"
+        private const val KEY_FEED_GROUPS_CAROUSEL_STATE = "feed_groups_carousel_state"
+
         val JSON_MIME_TYPE = MimeTypeMap.getSingleton()
             .getMimeTypeFromExtension("json") ?: "application/octet-stream"
     }

@@ -25,7 +25,6 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.view.MenuProvider;
 import androidx.preference.PreferenceManager;
 
-import com.evernote.android.state.State;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.jakewharton.rxbinding4.view.RxView;
@@ -75,12 +74,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         implements StateSaver.WriteRead {
 
     private static final int BUTTON_DEBOUNCE_INTERVAL = 100;
+    private static final String KEY_SERVICE_ID = "service_id";
+    private static final String KEY_NAME = "name";
+    private static final String KEY_URL = "url";
 
-    @State
     protected int serviceId = Constants.NO_SERVICE_ID;
-    @State
     protected String name;
-    @State
     protected String url;
 
     private ChannelInfo currentInfo;
@@ -664,6 +663,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     @Override
     public void onSaveInstanceState(final @NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putInt(KEY_SERVICE_ID, serviceId);
+        outState.putString(KEY_NAME, name);
+        outState.putString(KEY_URL, url);
         if (binding != null) {
             outState.putInt("LastTab", binding.tabLayout.getSelectedTabPosition());
         }
@@ -672,6 +674,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     @Override
     protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
+        serviceId = savedInstanceState.getInt(KEY_SERVICE_ID, serviceId);
+        name = savedInstanceState.getString(KEY_NAME);
+        url = savedInstanceState.getString(KEY_URL);
         lastTab = savedInstanceState.getInt("LastTab", 0);
     }
 

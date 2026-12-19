@@ -38,8 +38,6 @@ import androidx.documentfile.provider.DocumentFile;
 import androidx.fragment.app.DialogFragment;
 import androidx.preference.PreferenceManager;
 
-import com.evernote.android.state.State;
-import com.livefront.bridge.Bridge;
 import com.nononsenseapps.filepicker.Utils;
 
 import org.schabi.newpipe.MainActivity;
@@ -69,6 +67,7 @@ import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.PermissionHelper;
 import org.schabi.newpipe.util.SecondaryStreamHelper;
 import org.schabi.newpipe.util.SimpleOnSeekBarChangeListener;
+import org.schabi.newpipe.util.StateSaver;
 import org.schabi.newpipe.util.StreamItemAdapter;
 import org.schabi.newpipe.util.StreamItemAdapter.StreamInfoWrapper;
 import org.schabi.newpipe.util.ThemeHelper;
@@ -80,6 +79,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Queue;
 
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import us.shandian.giga.get.MissionRecoveryInfo;
@@ -90,26 +90,26 @@ import us.shandian.giga.service.DownloadManagerService.DownloadManagerBinder;
 import us.shandian.giga.service.MissionState;
 
 public class DownloadDialog extends DialogFragment
-        implements RadioGroup.OnCheckedChangeListener, AdapterView.OnItemSelectedListener {
+        implements RadioGroup.OnCheckedChangeListener, AdapterView.OnItemSelectedListener,
+        StateSaver.WriteRead {
     private static final String TAG = "DialogFragment";
     private static final boolean DEBUG = MainActivity.DEBUG;
 
-    @State
+    private static final String KEY_SELECTED_AUDIO_TRACK_INDEX = "selected_audio_track_index";
+    private static final String KEY_SELECTED_VIDEO_INDEX = "selected_video_index";
+    private static final String KEY_SELECTED_AUDIO_INDEX = "selected_audio_index";
+    private static final String KEY_SELECTED_SUBTITLE_INDEX = "selected_subtitle_index";
+
     StreamInfo currentInfo;
-    @State
     StreamInfoWrapper<VideoStream> wrappedVideoStreams;
-    @State
     StreamInfoWrapper<SubtitlesStream> wrappedSubtitleStreams;
-    @State
     AudioTracksWrapper wrappedAudioTracks;
-    @State
     int selectedAudioTrackIndex;
-    @State
     int selectedVideoIndex; // set in the constructor
-    @State
     int selectedAudioIndex = 0; // default to the first item
-    @State
     int selectedSubtitleIndex = 0; // default to the first item
+
+    private org.schabi.newpipe.util.SavedState savedState;
 
     private StoredDirectoryHelper mainStorageAudio = null;
     private StoredDirectoryHelper mainStorageVideo = null;
@@ -214,7 +214,17 @@ public class DownloadDialog extends DialogFragment
         context = getContext();
 
         setStyle(STYLE_NO_TITLE, ThemeHelper.getDialogTheme(context));
-        Bridge.restoreInstanceState(this, savedInstanceState);
+        if (savedInstanceState != null) {
+            savedState = StateSaver.tryToRestore(savedInstanceState, this);
+            selectedAudioTrackIndex = savedInstanceState.getInt(
+                    KEY_SELECTED_AUDIO_TRACK_INDEX, selectedAudioTrackIndex);
+            selectedVideoIndex = savedInstanceState.getInt(
+                    KEY_SELECTED_VIDEO_INDEX, selectedVideoIndex);
+            selectedAudioIndex = savedInstanceState.getInt(
+                    KEY_SELECTED_AUDIO_INDEX, selectedAudioIndex);
+            selectedSubtitleIndex = savedInstanceState.getInt(
+                    KEY_SELECTED_SUBTITLE_INDEX, selectedSubtitleIndex);
+        }
 
         this.audioTrackAdapter = new AudioTrackAdapter(wrappedAudioTracks);
         this.subtitleStreamsAdapter = new StreamItemAdapter<>(wrappedSubtitleStreams);
@@ -380,6 +390,7 @@ public class DownloadDialog extends DialogFragment
     @Override
     public void onDestroy() {
         super.onDestroy();
+        StateSaver.onDestroy(savedState);
         disposables.clear();
     }
 
@@ -390,9 +401,38 @@ public class DownloadDialog extends DialogFragment
     }
 
     @Override
+    public String generateSuffix() {
+        return ".download_dialog";
+    }
+
+    @Override
+    public void writeTo(final Queue<Object> objectsToSave) {
+        objectsToSave.add(currentInfo);
+        objectsToSave.add(wrappedVideoStreams);
+        objectsToSave.add(wrappedSubtitleStreams);
+        objectsToSave.add(wrappedAudioTracks);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void readFrom(@NonNull final Queue<Object> savedObjects) {
+        currentInfo = (StreamInfo) savedObjects.poll();
+        wrappedVideoStreams = (StreamInfoWrapper<VideoStream>) savedObjects.poll();
+        wrappedSubtitleStreams = (StreamInfoWrapper<SubtitlesStream>) savedObjects.poll();
+        wrappedAudioTracks = (AudioTracksWrapper) savedObjects.poll();
+    }
+
+    @Override
     public void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
-        Bridge.saveInstanceState(this, outState);
+        if (getActivity() != null) {
+            savedState = StateSaver.tryToSave(
+                    getActivity().isChangingConfigurations(), savedState, outState, this);
+        }
+        outState.putInt(KEY_SELECTED_AUDIO_TRACK_INDEX, selectedAudioTrackIndex);
+        outState.putInt(KEY_SELECTED_VIDEO_INDEX, selectedVideoIndex);
+        outState.putInt(KEY_SELECTED_AUDIO_INDEX, selectedAudioIndex);
+        outState.putInt(KEY_SELECTED_SUBTITLE_INDEX, selectedSubtitleIndex);
     }
 
 

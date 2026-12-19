@@ -15,8 +15,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.os.BundleCompat;
 
-import com.evernote.android.state.State;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.reactivestreams.Subscriber;
@@ -68,9 +68,9 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_STALE = 4;
     private static final int REMOVE_RECENT = 5;
     private static final int REMOVE_DUPLICATE_TITLES = 6;
+    private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
 
     private final CompositeDisposable disposables = new CompositeDisposable();
-    @State
     Parcelable itemsListState;
     private StatisticSortMode sortMode = StatisticSortMode.LAST_PLAYED;
 
@@ -141,6 +141,19 @@ public class StatisticsPlaylistFragment
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         recordManager = new HistoryRecordManager(getContext());
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putParcelable(KEY_ITEMS_LIST_STATE, itemsListState);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        itemsListState = BundleCompat.getParcelable(
+                savedInstanceState, KEY_ITEMS_LIST_STATE, Parcelable.class);
     }
 
     @Override

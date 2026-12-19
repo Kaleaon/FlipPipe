@@ -23,9 +23,7 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
-import com.evernote.android.state.State;
 import com.jakewharton.rxbinding4.widget.RxTextView;
-import com.livefront.bridge.Bridge;
 
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
@@ -81,10 +79,11 @@ public class SettingsActivity extends AppCompatActivity implements
     private View searchContainer;
     private EditText searchEditText;
 
+    private static final String KEY_SEARCH_TEXT = "search_text";
+    private static final String KEY_WAS_SEARCH_ACTIVE = "was_search_active";
+
     // State
-    @State
     String searchText;
-    @State
     boolean wasSearchActive;
 
     @Override
@@ -94,7 +93,11 @@ public class SettingsActivity extends AppCompatActivity implements
         super.onCreate(savedInstanceBundle);
         // FlipPipe: volume keys always drive the music stream here.
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        Bridge.restoreInstanceState(this, savedInstanceBundle);
+        if (savedInstanceBundle != null) {
+            searchText = savedInstanceBundle.getString(KEY_SEARCH_TEXT);
+            wasSearchActive = savedInstanceBundle.getBoolean(
+                    KEY_WAS_SEARCH_ACTIVE, wasSearchActive);
+        }
         final boolean restored = savedInstanceBundle != null;
 
         final SettingsLayoutBinding settingsLayoutBinding =
@@ -127,7 +130,8 @@ public class SettingsActivity extends AppCompatActivity implements
     @Override
     protected void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
-        Bridge.saveInstanceState(this, outState);
+        outState.putString(KEY_SEARCH_TEXT, searchText);
+        outState.putBoolean(KEY_WAS_SEARCH_ACTIVE, wasSearchActive);
     }
 
     @Override
