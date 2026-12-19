@@ -51,6 +51,7 @@ import java.util.Locale;
 import java.util.List;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
@@ -262,8 +263,8 @@ public final class KeyHelper {
     /**
      * Route a keypad or media transport key to the running player from a
      * screen that has no player sheet of its own, such as Downloads,
-     * Settings, Error, File Picker, Update, or Compose screens, so
-     * playback stays controllable everywhere with the same key map as
+     * Settings, Error, ReCaptcha, File Picker, Update, or Compose screens,
+     * so playback stays controllable everywhere with the same key map as
      * primary player screens. Nothing happens for non-transport keys,
      * when no player is open (another app's playback is never touched),
      * or while a text field has focus (digits and Space stay typing;
@@ -342,10 +343,153 @@ public final class KeyHelper {
         field.setOnClickListener(v -> showKeyboardForced(field));
     }
 
+    public static final long MULTI_TAP_TIMEOUT_MS = 1000L;
+
     private static final String[] MULTI_TAP = {
         " 0", ".,?!1", "abc2", "def3", "ghi4",
         "jkl5", "mno6", "pqrs7", "tuv8", "wxyz9"
     };
+
+    interface MultiTapTarget {
+        int length();
+
+        int getSelectionStart();
+
+        int getSelectionEnd();
+
+        void replace(int start, int end, CharSequence text);
+
+        void setSelection(int index);
+    }
+
+    /**
+     * Stateful multi-tap typing handler for keypad digit keys. Tracks the
+     * last digit, cycle index, press timestamp, and cursor position so
+     * repeated presses cycle in place at the cursor rather than jumping to
+     * the end of the field.
+     */
+    public static final class MultiTapHandler {
+        private final LongSupplier clock;
+        private int lastDigit = -1;
+        private int cycleIndex = 0;
+        private long lastPressTime = 0L;
+        private int lastCursorPos = -1;
+
+        public MultiTapHandler() {
+            this(SystemClock::uptimeMillis);
+        }
+
+        MultiTapHandler(final LongSupplier clock) {
+            this.clock = clock;
+        }
+
+        /**
+         * Clear any active cycling state so the next digit tap inserts a
+         * fresh character.
+         */
+        public void reset() {
+            lastDigit = -1;
+            cycleIndex = 0;
+            lastPressTime = 0L;
+            lastCursorPos = -1;
+        }
+
+        /**
+         * Handle a key event on an {@link EditText}.
+         *
+         * @param editText the text field being edited
+         * @param keyCode  the key code
+         * @param event    the key event
+         * @return true if the event was consumed as multi-tap input
+         */
+        public boolean onKey(final EditText editText,
+                             final int keyCode,
+                             final KeyEvent event) {
+            if (editText == null || event == null) {
+                return false;
+            }
+            final Editable text = editText.getText();
+            if (text == null) {
+                return false;
+            }
+            return handleKey(new MultiTapTarget() {
+                @Override
+                public int length() {
+                    return text.length();
+                }
+
+                @Override
+                public int getSelectionStart() {
+                    return editText.getSelectionStart();
+                }
+
+                @Override
+                public int getSelectionEnd() {
+                    return editText.getSelectionEnd();
+                }
+
+                @Override
+                public void replace(final int start,
+                                    final int end,
+                                    final CharSequence replacement) {
+                    text.replace(start, end, replacement);
+                }
+
+                @Override
+                public void setSelection(final int index) {
+                    editText.setSelection(index);
+                }
+            }, keyCode, event.getAction());
+        }
+
+        boolean handleKey(final MultiTapTarget target,
+                          final int keyCode,
+                          final int action) {
+            final int digit;
+            if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+                digit = keyCode - KeyEvent.KEYCODE_0;
+            } else if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0
+                    && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
+                digit = keyCode - KeyEvent.KEYCODE_NUMPAD_0;
+            } else {
+                reset();
+                return false;
+            }
+            if (action != KeyEvent.ACTION_DOWN) {
+                return true;
+            }
+            final int length = target.length();
+            int selStart = Math.max(0, Math.min(target.getSelectionStart(), length));
+            int selEnd = Math.max(0, Math.min(target.getSelectionEnd(), length));
+            if (selStart > selEnd) {
+                final int tmp = selStart;
+                selStart = selEnd;
+                selEnd = tmp;
+            }
+            final long now = clock.getAsLong();
+            final String cycle = MULTI_TAP[digit];
+            final int newCursorPos;
+            if (digit == lastDigit
+                    && now - lastPressTime < MULTI_TAP_TIMEOUT_MS
+                    && selStart == selEnd
+                    && selStart == lastCursorPos
+                    && selStart > 0) {
+                cycleIndex = (cycleIndex + 1) % cycle.length();
+                target.replace(selStart - 1, selStart,
+                        String.valueOf(cycle.charAt(cycleIndex)));
+                newCursorPos = selStart;
+            } else {
+                cycleIndex = 0;
+                target.replace(selStart, selEnd, String.valueOf(cycle.charAt(0)));
+                newCursorPos = selStart + 1;
+            }
+            lastDigit = digit;
+            lastPressTime = now;
+            lastCursorPos = newCursorPos;
+            target.setSelection(newCursorPos);
+            return true;
+        }
+    }
 
     /**
      * Give a text field the multi-tap typing fallback the search field
@@ -364,41 +508,9 @@ public final class KeyHelper {
             return;
         }
         final EditText editText = (EditText) field;
-        // key, index within its cycle, and time of the last press
-        final int[] state = {-1, 0};
-        final long[] lastPress = {0};
-        editText.setOnKeyListener((v, keyCode, event) -> {
-            final int digit;
-            if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
-                digit = keyCode - KeyEvent.KEYCODE_0;
-            } else if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0
-                    && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
-                digit = keyCode - KeyEvent.KEYCODE_NUMPAD_0;
-            } else {
-                state[0] = -1;
-                return false;
-            }
-            if (event.getAction() != KeyEvent.ACTION_DOWN) {
-                return true;
-            }
-            final Editable text = editText.getText();
-            final int end = text.length();
-            final long now = SystemClock.uptimeMillis();
-            final String cycle = MULTI_TAP[digit];
-            if (digit == state[0] && now - lastPress[0] < 1000
-                    && editText.getSelectionStart() == end && end > 0) {
-                state[1] = (state[1] + 1) % cycle.length();
-                text.replace(end - 1, end, String.valueOf(cycle.charAt(state[1])));
-            } else {
-                state[1] = 0;
-                text.insert(editText.getSelectionStart(),
-                        String.valueOf(cycle.charAt(0)));
-            }
-            state[0] = digit;
-            lastPress[0] = now;
-            editText.setSelection(text.length());
-            return true;
-        });
+        final MultiTapHandler handler = new MultiTapHandler();
+        editText.setOnKeyListener((v, keyCode, event) ->
+                handler.onKey(editText, keyCode, event));
     }
 
     /**
