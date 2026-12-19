@@ -410,9 +410,15 @@ public class ChooseTabsFragment extends Fragment {
                 tabIconView = itemView.findViewById(R.id.tabIcon);
                 handle = itemView.findViewById(R.id.handle);
 
-                // FlipPipe: Menu/* opens move/remove for the focused
-                // tab and Del removes it directly; reordering and
-                // deleting were touch-only.
+                // FlipPipe: clicking the tab row, or pressing Menu/*/Shift+F10,
+                // opens move/remove for the tab and Del removes it directly;
+                // reordering and deleting were drag/swipe-only.
+                itemView.setOnClickListener(view -> {
+                    final int position = getBindingAdapterPosition();
+                    if (position != RecyclerView.NO_POSITION) {
+                        showReorderPopup(view, position);
+                    }
+                });
                 itemView.setOnKeyListener((view, keyCode, event) -> {
                     final boolean contextKey = KeyHelper.isContextKey(keyCode, event);
                     if (!contextKey && !KeyHelper.isDeleteKey(keyCode, event)) {
@@ -426,14 +432,18 @@ public class ChooseTabsFragment extends Fragment {
                         removeTab(position);
                         return true;
                     }
-                    KeyHelper.showReorderPopup(view,
-                            position > 0,
-                            position < tabList.size() - 1,
-                            () -> moveTab(position, position - 1),
-                            () -> moveTab(position, position + 1),
-                            () -> removeTab(position));
+                    showReorderPopup(view, position);
                     return true;
                 });
+            }
+
+            private void showReorderPopup(final View view, final int position) {
+                KeyHelper.showReorderPopup(view,
+                        position > 0,
+                        position < tabList.size() - 1,
+                        () -> moveTab(position, position - 1),
+                        () -> moveTab(position, position + 1),
+                        () -> removeTab(position));
             }
 
             @SuppressLint("ClickableViewAccessibility")

@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -46,11 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,14 +54,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
-import net.newpipe.app.composable.FocusDropdownMenuItem
 import net.newpipe.app.composable.FocusFloatingActionButton
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
+import net.newpipe.app.composable.ReorderActionsMenu
 import net.newpipe.app.composable.ReorderableItem
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.composable.rememberReorderableListState
+import net.newpipe.app.composable.reorderItemKeyEvents
 import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.FeedGroupInfo
 import net.newpipe.app.model.MainPageTab
@@ -92,15 +87,12 @@ import newpipe.shared.generated.resources.ic_drag_handle
 import newpipe.shared.generated.resources.ic_settings_backup_restore
 import newpipe.shared.generated.resources.main_page_content
 import newpipe.shared.generated.resources.main_page_content_swipe_remove
-import newpipe.shared.generated.resources.move_down
-import newpipe.shared.generated.resources.move_up
 import newpipe.shared.generated.resources.no_channel_subscribed_yet
 import newpipe.shared.generated.resources.no_feed_group_created_yet
 import newpipe.shared.generated.resources.no_playlist_bookmarked_yet
 import newpipe.shared.generated.resources.ok
 import newpipe.shared.generated.resources.placeholder_person
 import newpipe.shared.generated.resources.placeholder_thumbnail_playlist
-import newpipe.shared.generated.resources.remove
 import newpipe.shared.generated.resources.restore_defaults
 import newpipe.shared.generated.resources.restore_defaults_confirmation
 import newpipe.shared.generated.resources.saved_tabs_invalid_json
@@ -342,19 +334,11 @@ private fun MainPageTabRow(
         Box {
             ListItem(
                 modifier = modifier
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) {
-                            false
-                        } else if (event.key == Key.Menu) {
-                            showMenu = true
-                            true
-                        } else if (event.key == Key.Backspace) {
-                            onRemove()
-                            true
-                        } else {
-                            false
-                        }
-                    }
+                    .reorderItemKeyEvents(
+                        onOpenMenu = { showMenu = true },
+                        canRemove = true,
+                        onRemove = onRemove
+                    )
                     .background(
                         if (isFocused) {
                             MaterialTheme.colorScheme.secondaryContainer
@@ -385,33 +369,16 @@ private fun MainPageTabRow(
                     )
                 }
             )
-            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                if (canMoveUp) {
-                    FocusDropdownMenuItem(
-                        text = { Text(text = stringResource(Res.string.move_up)) },
-                        onClick = {
-                            showMenu = false
-                            onMoveUp()
-                        }
-                    )
-                }
-                if (canMoveDown) {
-                    FocusDropdownMenuItem(
-                        text = { Text(text = stringResource(Res.string.move_down)) },
-                        onClick = {
-                            showMenu = false
-                            onMoveDown()
-                        }
-                    )
-                }
-                FocusDropdownMenuItem(
-                    text = { Text(text = stringResource(Res.string.remove)) },
-                    onClick = {
-                        showMenu = false
-                        onRemove()
-                    }
-                )
-            }
+            ReorderActionsMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                canMoveUp = canMoveUp,
+                canMoveDown = canMoveDown,
+                onMoveUp = onMoveUp,
+                onMoveDown = onMoveDown,
+                canRemove = true,
+                onRemove = onRemove
+            )
         }
     }
 }

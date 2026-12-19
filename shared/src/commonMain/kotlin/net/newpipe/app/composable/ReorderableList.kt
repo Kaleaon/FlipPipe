@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -20,8 +23,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
+import newpipe.shared.generated.resources.Res
+import newpipe.shared.generated.resources.ic_more_vert
+import newpipe.shared.generated.resources.more_options
+import newpipe.shared.generated.resources.move_down
+import newpipe.shared.generated.resources.move_up
+import newpipe.shared.generated.resources.remove
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val DRAGGED_ITEM_Z_INDEX = 1f
 
@@ -108,6 +125,119 @@ fun LazyItemScope.ReorderableItem(
                     }
                 )
             }
+        )
+    }
+}
+
+/**
+ * Shared key handling for reorderable list items: Menu (or Shift+F10 on
+ * standard keyboards) opens the reorder/remove actions menu, and Backspace or
+ * Delete removes eligible items directly.
+ */
+fun Modifier.reorderItemKeyEvents(
+    onOpenMenu: () -> Unit,
+    canRemove: Boolean = false,
+    onRemove: (() -> Unit)? = null
+): Modifier = onPreviewKeyEvent { event ->
+    if (event.type != KeyEventType.KeyDown) {
+        false
+    } else if (event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed)) {
+        onOpenMenu()
+        true
+    } else if ((event.key == Key.Backspace || event.key == Key.Delete) &&
+        canRemove &&
+        onRemove != null
+    ) {
+        onRemove()
+        true
+    } else {
+        false
+    }
+}
+
+/**
+ * Shared Move up / Move down / Remove dropdown menu for [ReorderableItem] rows.
+ */
+@Composable
+fun ReorderActionsMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    canRemove: Boolean = false,
+    onRemove: (() -> Unit)? = null
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+        if (canMoveUp) {
+            FocusDropdownMenuItem(
+                text = { Text(text = stringResource(Res.string.move_up)) },
+                onClick = {
+                    onDismissRequest()
+                    onMoveUp()
+                }
+            )
+        }
+        if (canMoveDown) {
+            FocusDropdownMenuItem(
+                text = { Text(text = stringResource(Res.string.move_down)) },
+                onClick = {
+                    onDismissRequest()
+                    onMoveDown()
+                }
+            )
+        }
+        if (canRemove && onRemove != null) {
+            FocusDropdownMenuItem(
+                text = { Text(text = stringResource(Res.string.remove)) },
+                onClick = {
+                    onDismissRequest()
+                    onRemove()
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Single-pointer and keyboard-activatable trailing menu trigger paired with
+ * [ReorderActionsMenu], for rows whose primary click performs another action
+ * (such as selecting a radio button).
+ */
+@Composable
+fun ReorderMenuButton(
+    expanded: Boolean,
+    onOpenMenu: () -> Unit,
+    onDismissRequest: () -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    canRemove: Boolean = false,
+    onRemove: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val hasActions = canMoveUp || canMoveDown || (canRemove && onRemove != null)
+    Box(modifier = modifier) {
+        FocusIconButton(
+            onClick = onOpenMenu,
+            enabled = hasActions
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_more_vert),
+                contentDescription = stringResource(Res.string.more_options)
+            )
+        }
+        ReorderActionsMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            canMoveUp = canMoveUp,
+            canMoveDown = canMoveDown,
+            onMoveUp = onMoveUp,
+            onMoveDown = onMoveDown,
+            canRemove = canRemove,
+            onRemove = onRemove
         )
     }
 }
