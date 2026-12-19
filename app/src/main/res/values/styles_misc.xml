@@ -14,6 +14,8 @@
         <item name="colorPrimary">@color/light_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
         <item name="colorAccent">@color/light_settings_accent_color</item>
+        <item name="colorControlActivated">@color/light_settings_accent_color</item>
+        <item name="control_activated_color">@color/light_settings_accent_color</item>
 
         <item name="actionColor">@color/white</item>
         <item name="nnf_toolbarTheme">@style/ToolbarTheme</item>
@@ -30,6 +32,8 @@
         <item name="colorPrimary">@color/dark_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
         <item name="colorAccent">@color/dark_settings_accent_color</item>
+        <item name="colorControlActivated">@color/dark_settings_accent_color</item>
+        <item name="control_activated_color">@color/dark_settings_accent_color</item>
 
         <item name="actionColor">@color/white</item>
         <item name="nnf_toolbarTheme">@style/ToolbarTheme</item>
@@ -46,12 +50,20 @@
         <item name="colorPrimary">@color/light_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
         <item name="colorAccent">@color/light_settings_accent_color</item>
+        <item name="colorControlActivated">@color/light_settings_accent_color</item>
+        <item name="control_activated_color">@color/light_settings_accent_color</item>
     </style>
 
     <style name="FilePickerAlertDialogThemeDark" parent="Theme.AppCompat.DayNight.Dialog.Alert">
         <item name="colorPrimary">@color/dark_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
         <item name="colorAccent">@color/dark_settings_accent_color</item>
+        <item name="colorControlActivated">@color/dark_settings_accent_color</item>
+        <item name="control_activated_color">@color/dark_settings_accent_color</item>
+    </style>
+
+    <style name="SwitchCompatStyle" parent="Widget.AppCompat.CompoundButton.Switch">
+        <item name="trackTint">@color/switch_track_tint</item>
     </style>
 
     <style name="PlayQueueItemTextTheme">
