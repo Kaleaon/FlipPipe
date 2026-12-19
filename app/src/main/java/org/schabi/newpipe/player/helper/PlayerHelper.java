@@ -510,6 +510,19 @@ public final class PlayerHelper {
                 player.getContext().getString(R.string.seek_duration_default_value))));
     }
 
+    public static long retrieveControlsHideTimeoutFromPreferences(final Player player) {
+        final String defaultValue = player.getContext().getString(
+                R.string.controls_hide_timeout_default_value);
+        final String storedValue = player.getPrefs().getString(
+                player.getContext().getString(R.string.controls_hide_timeout_key),
+                defaultValue);
+        try {
+            return Long.parseLong(storedValue != null ? storedValue : defaultValue);
+        } catch (final NumberFormatException ignored) {
+            return Long.parseLong(defaultValue);
+        }
+    }
+
     // endregion
     // region Format
 
