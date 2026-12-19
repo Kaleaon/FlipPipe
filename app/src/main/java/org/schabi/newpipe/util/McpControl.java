@@ -67,20 +67,30 @@ import java.util.concurrent.TimeUnit;
  *   over wss to the relay room minted for this enable. One press
  *   on the connection-block setting copies the block (relay
  *   address + token) Joe pastes to any agent. Fresh room and
- *   tokens per enable; toggling off revokes the block.
+ *   tokens per enable; toggling off revokes the block. The room
+ *   and tokens persist in app-private preferences while the
+ *   toggle stays on, so the copied block survives an app restart
+ *   (including the crash-restart cycle this bridge exists to
+ *   diagnose); toggling off clears them.
  */
 public final class McpControl {
     public static final String PREF_ENABLED = "mcp_controls_enabled";
     public static final int PORT = 18784;
     private static final String PREF_EVENTS = "mcp_control_events";
+    private static final String PREF_RELAY_ROOM = "mcp_relay_room";
+    private static final String PREF_RELAY_APP_TOKEN = "mcp_relay_app_token";
+    private static final String PREF_RELAY_CLIENT_TOKEN =
+            "mcp_relay_client_token";
     private static final int MAX_EVENTS = 200;
     private static final int MAX_FAILED_CODES = 5;
     private static final long LOCKOUT_MS = 60_000;
     private static final int MAX_BODY_CHARS = 65_536;
+    private static final int MAX_LINE_CHARS = 8_192;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String RELAY_BASE =
             "wss://linkpoint-mcp-relay.kalaeon.workers.dev/relay/";
     private static final long RELAY_RECONNECT_MS = 15_000;
+    private static final long RELAY_RECONNECT_MAX_MS = 120_000;
     private static final ArrayDeque<String> EVENTS = new ArrayDeque<>();
 
     private static Context appContext;
@@ -97,8 +107,10 @@ public final class McpControl {
     private static String relayClientToken = "";
     private static WebSocket relaySocket;
     private static boolean relayConnected;
+    private static long relayReconnectMs = RELAY_RECONNECT_MS;
     private static final Handler MAIN_HANDLER =
             new Handler(Looper.getMainLooper());
+    private static final Runnable RELAY_RECONNECT = McpControl::startRelay;
 
     private McpControl() {
     }
@@ -131,9 +143,19 @@ public final class McpControl {
         }
         if (isEnabled()) {
             if (relayRoom.isEmpty()) {
-                relayRoom = newToken(18);
-                relayAppToken = newToken(32);
-                relayClientToken = newToken(32);
+                // Reuse the room/tokens minted for this enable so a
+                // connection block Joe already copied keeps working
+                // across an app restart; mint only when none saved.
+                final SharedPreferences prefs = PreferenceManager
+                        .getDefaultSharedPreferences(appContext);
+                relayRoom = prefs.getString(PREF_RELAY_ROOM, "");
+                relayAppToken = prefs.getString(PREF_RELAY_APP_TOKEN, "");
+                relayClientToken =
+                        prefs.getString(PREF_RELAY_CLIENT_TOKEN, "");
+                if (relayRoom.isEmpty() || relayAppToken.isEmpty()
+                        || relayClientToken.isEmpty()) {
+                    mintRelayTokens();
+                }
             }
             startServer();
             startRelay();
@@ -163,12 +185,14 @@ public final class McpControl {
         PreferenceManager.getDefaultSharedPreferences(appContext)
                 .edit().putBoolean(PREF_ENABLED, enabled).apply();
         if (enabled) {
+            // Stop any socket from a previous enable first, so the
+            // fresh room below is the one actually connected.
+            stopRelay();
             pairingCode = newPairingCode();
             failedCodes = 0;
             lockedUntilMs = 0;
-            relayRoom = newToken(18);
-            relayAppToken = newToken(32);
-            relayClientToken = newToken(32);
+            relayReconnectMs = RELAY_RECONNECT_MS;
+            mintRelayTokens();
             startServer();
             startRelay();
             log("mcp", "controls enabled, pairing code issued");
@@ -179,6 +203,12 @@ public final class McpControl {
             relayRoom = "";
             relayAppToken = "";
             relayClientToken = "";
+            PreferenceManager.getDefaultSharedPreferences(appContext)
+                    .edit()
+                    .remove(PREF_RELAY_ROOM)
+                    .remove(PREF_RELAY_APP_TOKEN)
+                    .remove(PREF_RELAY_CLIENT_TOKEN)
+                    .apply();
             log("mcp", "controls disabled, connection block revoked");
         }
     }
@@ -287,6 +317,18 @@ public final class McpControl {
     }
 
 
+    private static void mintRelayTokens() {
+        relayRoom = newToken(18);
+        relayAppToken = newToken(32);
+        relayClientToken = newToken(32);
+        PreferenceManager.getDefaultSharedPreferences(appContext)
+                .edit()
+                .putString(PREF_RELAY_ROOM, relayRoom)
+                .putString(PREF_RELAY_APP_TOKEN, relayAppToken)
+                .putString(PREF_RELAY_CLIENT_TOKEN, relayClientToken)
+                .apply();
+    }
+
     private static String newToken(final int bytes) {
         final byte[] raw = new byte[bytes];
         SECURE_RANDOM.nextBytes(raw);
@@ -327,6 +369,7 @@ public final class McpControl {
             public void onOpen(final WebSocket webSocket,
                                final Response response) {
                 relayConnected = true;
+                relayReconnectMs = RELAY_RECONNECT_MS;
                 log("mcp", "internet relay connected");
             }
 
@@ -359,13 +402,21 @@ public final class McpControl {
         relaySocket = null;
         relayConnected = false;
         if (isEnabled()) {
-            log("mcp", "internet relay " + why + ", retrying");
-            MAIN_HANDLER.postDelayed(McpControl::startRelay,
-                    RELAY_RECONNECT_MS);
+            // Back off on repeated failures (15s doubling to a
+            // 2-minute cap, reset on connect) so a dead network
+            // does not drain the battery or flood the event log.
+            final long delayMs = relayReconnectMs;
+            relayReconnectMs = Math.min(relayReconnectMs * 2,
+                    RELAY_RECONNECT_MAX_MS);
+            log("mcp", "internet relay " + why + ", retrying in "
+                    + (delayMs / 1000) + "s");
+            MAIN_HANDLER.removeCallbacks(RELAY_RECONNECT);
+            MAIN_HANDLER.postDelayed(RELAY_RECONNECT, delayMs);
         }
     }
 
     private static synchronized void stopRelay() {
+        MAIN_HANDLER.removeCallbacks(RELAY_RECONNECT);
         if (relaySocket != null) {
             try {
                 relaySocket.send("{\"type\":\"mcp_revoke\"}");
@@ -380,6 +431,10 @@ public final class McpControl {
 
     private static void handleRelayFrame(final WebSocket webSocket,
                                          final String text) {
+        if (text.length() > MAX_BODY_CHARS) {
+            log("mcp", "relay frame too large, dropped");
+            return;
+        }
         try {
             final JSONObject frame = new JSONObject(text);
             if (!"2.0".equals(frame.optString("jsonrpc"))) {
@@ -767,6 +822,12 @@ public final class McpControl {
         while (ch >= 0 && ch != '\n') {
             if (ch != '\r') {
                 buffer.write(ch);
+                if (buffer.size() > MAX_LINE_CHARS) {
+                    // Header lines are read before the pairing code
+                    // is checked; cap them so an unauthenticated
+                    // sender cannot balloon memory on Go hardware.
+                    throw new IllegalStateException("header line too long");
+                }
             }
             ch = in.read();
         }
