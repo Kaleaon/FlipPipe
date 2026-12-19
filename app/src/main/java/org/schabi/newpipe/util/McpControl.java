@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -86,6 +87,7 @@ public final class McpControl {
     private static final long LOCKOUT_MS = 60_000;
     private static final int MAX_BODY_CHARS = 65_536;
     private static final int MAX_LINE_CHARS = 8_192;
+    private static final int MAX_HEADER_LINES = 64;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String RELAY_BASE =
             "wss://linkpoint-mcp-relay.kalaeon.workers.dev/relay/";
@@ -111,6 +113,14 @@ public final class McpControl {
     private static final Handler MAIN_HANDLER =
             new Handler(Looper.getMainLooper());
     private static final Runnable RELAY_RECONNECT = McpControl::startRelay;
+    // One client for every relay (re)connect: a fresh OkHttpClient
+    // per attempt leaks its dispatcher threads for the life of the
+    // process, which adds up fast on Go hardware with backoff
+    // reconnects running for hours.
+    private static final OkHttpClient RELAY_CLIENT =
+            new OkHttpClient.Builder()
+                    .pingInterval(25, TimeUnit.SECONDS)
+                    .build();
 
     private McpControl() {
     }
@@ -355,16 +365,13 @@ public final class McpControl {
         if (!isEnabled() || relayRoom.isEmpty() || relaySocket != null) {
             return;
         }
-        final OkHttpClient client = new OkHttpClient.Builder()
-                .pingInterval(25, TimeUnit.SECONDS)
-                .build();
         final Request request = new Request.Builder()
                 .url(RELAY_BASE + relayRoom + "?role=app")
                 .header("Authorization", "Bearer " + relayAppToken)
                 .header("X-MCP-Client-Token-Hash",
                         sha256Hex(relayClientToken))
                 .build();
-        relaySocket = client.newWebSocket(request, new WebSocketListener() {
+        relaySocket = RELAY_CLIENT.newWebSocket(request, new WebSocketListener() {
             @Override
             public void onOpen(final WebSocket webSocket,
                                final Response response) {
@@ -553,6 +560,9 @@ public final class McpControl {
         if (saved != null && !saved.isEmpty()) {
             for (final String line : saved.split("\n")) {
                 EVENTS.addLast(line);
+                while (EVENTS.size() > MAX_EVENTS) {
+                    EVENTS.removeFirst();
+                }
             }
         }
     }
@@ -608,9 +618,16 @@ public final class McpControl {
         }
         serverThread = new Thread(() -> {
             try {
-                serverSocket = new ServerSocket(PORT);
-                while (!serverSocket.isClosed()) {
-                    final Socket client = serverSocket.accept();
+                // Reuse-address plus a local reference: toggling off
+                // and back on quickly must not fail the bind on the
+                // old socket's TIME_WAIT, and the old thread must
+                // not read the new socket through the shared field.
+                final ServerSocket socket = new ServerSocket();
+                socket.setReuseAddress(true);
+                socket.bind(new InetSocketAddress(PORT));
+                serverSocket = socket;
+                while (!socket.isClosed()) {
+                    final Socket client = socket.accept();
                     new Thread(() -> handleClient(client)).start();
                 }
             } catch (final Exception e) {
@@ -689,7 +706,15 @@ public final class McpControl {
             int contentLength = 0;
             String code = "";
             String line = readLine(in);
+            int headerLines = 0;
             while (line != null && !line.isEmpty()) {
+                if (++headerLines > MAX_HEADER_LINES) {
+                    // Headers arrive before the pairing code is
+                    // checked; cap their count as well as each
+                    // line's length.
+                    respond(out, 413, "{\"error\":\"too many headers\"}");
+                    return;
+                }
                 final String lower = line.toLowerCase(Locale.US);
                 if (lower.startsWith("content-length:")) {
                     try {
@@ -755,7 +780,18 @@ public final class McpControl {
         final boolean[] done = {false};
         final Object lock = new Object();
         new Handler(Looper.getMainLooper()).post(() -> {
-            final String outcome = handler.onMcpCommand(action, query);
+            // A throwing handler must neither crash the app on the
+            // main thread nor leave this caller waiting out the
+            // full timeout: report the failure as the result.
+            String outcome;
+            try {
+                outcome = handler.onMcpCommand(action, query);
+            } catch (final Exception e) {
+                outcome = "error: " + e.getClass().getSimpleName()
+                        + ": " + e.getMessage();
+                log("error", "mcp command " + action + " failed: "
+                        + e.getMessage());
+            }
             synchronized (lock) {
                 result[0] = outcome;
                 done[0] = true;
