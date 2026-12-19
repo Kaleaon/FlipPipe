@@ -43,6 +43,7 @@ import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.player.event.PlayerEventListener;
 import org.schabi.newpipe.player.helper.PlaybackParameterDialog;
 import org.schabi.newpipe.player.helper.PlayerHelper;
+import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueAdapter;
@@ -1255,75 +1256,28 @@ public final class PlayQueueActivity extends AppCompatActivity
             return true;
         }
         if (player != null) {
-            switch (keyCode) {
-                case KeyEvent.KEYCODE_5:
-                case KeyEvent.KEYCODE_SPACE:
-                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                // FlipPipe: green Call toggles play/pause here too.
-                case KeyEvent.KEYCODE_CALL:
-                    player.playPause();
+            if (keyCode == KeyEvent.KEYCODE_SPACE) {
+                player.playPause();
+                return true;
+            }
+            if (PlayerTransportKeyDispatcher.dispatch(
+                    player,
+                    keyCode,
+                    PlayerTransportKeyDispatcher.PlayPauseMode.GUARDED_PLAY_PAUSE,
+                    null)) {
+                return true;
+            }
+            // FlipPipe: left soft key toggles Favorites for the currently
+            // playing track when focus is outside a queue row (focused
+            // rows claim KEYCODE_SOFT_LEFT first in PlayQueueItemBuilder).
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                final PlayQueue playQueue = player.getPlayQueue();
+                final PlayQueueItem currentItem = playQueue != null
+                        ? playQueue.getItem() : null;
+                if (currentItem != null) {
+                    disposables.add(toggleFavorite(this, new StreamEntity(currentItem)));
                     return true;
-                // FlipPipe: red End pauses instead of leaving.
-                case KeyEvent.KEYCODE_ENDCALL:
-                    if (player.isPlaying()) {
-                        player.playPause();
-                    }
-                    return true;
-                case KeyEvent.KEYCODE_MEDIA_PLAY:
-                    if (!player.isPlaying()) {
-                        player.playPause();
-                    }
-                    return true;
-                case KeyEvent.KEYCODE_MEDIA_PAUSE:
-                    if (player.isPlaying()) {
-                        player.playPause();
-                    }
-                    return true;
-                case KeyEvent.KEYCODE_4:
-                case KeyEvent.KEYCODE_MEDIA_REWIND:
-                    player.fastRewind();
-                    return true;
-                case KeyEvent.KEYCODE_6:
-                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-                    player.fastForward();
-                    return true;
-                case KeyEvent.KEYCODE_1:
-                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                    player.playPrevious();
-                    return true;
-                case KeyEvent.KEYCODE_3:
-                case KeyEvent.KEYCODE_MEDIA_NEXT:
-                    player.playNext();
-                    return true;
-                case KeyEvent.KEYCODE_7:
-                    player.cycleNextRepeatMode();
-                    return true;
-                case KeyEvent.KEYCODE_9:
-                    player.toggleShuffleModeEnabled();
-                    return true;
-                case KeyEvent.KEYCODE_2:
-                    player.stepPlaybackSpeed(false);
-                    return true;
-                case KeyEvent.KEYCODE_8:
-                    player.stepPlaybackSpeed(true);
-                    return true;
-                case KeyEvent.KEYCODE_0:
-                    player.cycleSleepTimer();
-                    return true;
-                // FlipPipe: left soft key toggles Favorites for the currently
-                // playing track when focus is outside a queue row (focused
-                // rows claim KEYCODE_SOFT_LEFT first in PlayQueueItemBuilder).
-                case KeyEvent.KEYCODE_SOFT_LEFT:
-                    final PlayQueue playQueue = player.getPlayQueue();
-                    final PlayQueueItem currentItem = playQueue != null
-                            ? playQueue.getItem() : null;
-                    if (currentItem != null) {
-                        disposables.add(toggleFavorite(this, new StreamEntity(currentItem)));
-                        return true;
-                    }
-                    break;
-                default:
-                    break;
+                }
             }
         }
         return super.onKeyDown(keyCode, event);
