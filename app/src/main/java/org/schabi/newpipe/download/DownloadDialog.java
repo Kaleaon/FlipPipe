@@ -117,6 +117,7 @@ public class DownloadDialog extends DialogFragment
     private MenuItem okButton = null;
     private Context context = null;
     private boolean askForSavePath;
+    private boolean downloadManagerReady = false;
 
     private AudioTrackAdapter audioTrackAdapter;
     private StreamItemAdapter<AudioStream, Stream> audioStreamsAdapter;
@@ -227,13 +228,22 @@ public class DownloadDialog extends DialogFragment
             @Override
             public void onServiceConnected(final ComponentName cname, final IBinder service) {
                 final DownloadManagerBinder mgr = (DownloadManagerBinder) service;
+                final DownloadManager manager = mgr.getDownloadManager();
 
-                mainStorageAudio = mgr.getMainStorageAudio();
-                mainStorageVideo = mgr.getMainStorageVideo();
-                downloadManager = mgr.getDownloadManager();
+                downloadManager = manager;
                 askForSavePath = mgr.askForSavePath();
 
-                okButton.setEnabled(true);
+                manager.whenInitialized(() -> {
+                    if (!isAdded() || context == null) {
+                        return;
+                    }
+                    mainStorageAudio = mgr.getMainStorageAudio();
+                    mainStorageVideo = mgr.getMainStorageVideo();
+                    downloadManagerReady = true;
+                    if (okButton != null) {
+                        okButton.setEnabled(true);
+                    }
+                });
 
                 context.unbindService(this);
             }
@@ -366,7 +376,8 @@ public class DownloadDialog extends DialogFragment
         toolbar.setNavigationContentDescription(R.string.cancel);
 
         okButton = toolbar.getMenu().findItem(R.id.okay);
-        okButton.setEnabled(false); // disable until the download service connection is done
+        // disable until the download service connection and initialization are done
+        okButton.setEnabled(downloadManagerReady);
 
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.okay) {
@@ -892,7 +903,7 @@ public class DownloadDialog extends DialogFragment
                                        final Uri targetFile,
                                        final String filename,
                                        final String mime) {
-        StoredFileHelper storage;
+        final StoredFileHelper storage;
 
         try {
             if (mainStorage == null) {
@@ -913,8 +924,23 @@ public class DownloadDialog extends DialogFragment
             return;
         }
 
-        // get state of potential mission referring to the same file
-        final MissionState state = downloadManager.checkForExistingMission(storage);
+        // get state of potential mission referring to the same file off the main thread
+        downloadManager.checkForExistingMissionAsync(storage, state -> {
+            if (!isAdded() || context == null || dialogBinding == null) {
+                return;
+            }
+            handleExistingMissionState(mainStorage, targetFile, filename, mime,
+                    storage, state);
+        });
+    }
+
+    private void handleExistingMissionState(final StoredDirectoryHelper mainStorage,
+                                            final Uri targetFile,
+                                            final String filename,
+                                            final String mime,
+                                            final StoredFileHelper initialStorage,
+                                            final MissionState state) {
+        StoredFileHelper storage = initialStorage;
         @StringRes final int msgBtn;
         @StringRes final int msgBody;
 
