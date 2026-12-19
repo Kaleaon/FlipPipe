@@ -11,6 +11,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -87,6 +88,13 @@ public class SettingsActivity extends AppCompatActivity implements
     @State
     boolean wasSearchActive;
 
+    private final OnBackPressedCallback searchBackCallback = new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+            setSearchActive(false);
+        }
+    };
+
     @Override
     protected void onCreate(final Bundle savedInstanceBundle) {
         setTheme(ThemeHelper.getSettingsThemeStyle(this));
@@ -103,6 +111,7 @@ public class SettingsActivity extends AppCompatActivity implements
         initSearch(settingsLayoutBinding, restored);
 
         setSupportActionBar(settingsLayoutBinding.settingsToolbarLayout.toolbar);
+        getOnBackPressedDispatcher().addCallback(this, searchBackCallback);
 
         if (restored) {
             // Restore state
@@ -117,6 +126,7 @@ public class SettingsActivity extends AppCompatActivity implements
                     .replace(R.id.settings_fragment_holder, new MainSettingsFragment())
                     .commit();
         }
+        searchBackCallback.setEnabled(isSearchActive());
 
         // FlipPipe: the focus overlay was TV-only upstream; a flip phone
         // is D-pad-only too, so it runs everywhere (it only draws while
@@ -139,15 +149,6 @@ public class SettingsActivity extends AppCompatActivity implements
         }
 
         return super.onCreateOptionsMenu(menu);
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (isSearchActive()) {
-            setSearchActive(false);
-            return;
-        }
-        super.onBackPressed();
     }
 
     @Override
@@ -302,10 +303,12 @@ public class SettingsActivity extends AppCompatActivity implements
 
         // Ignore if search is already in correct state
         if (isSearchActive() == active) {
+            searchBackCallback.setEnabled(active);
             return;
         }
 
         wasSearchActive = active;
+        searchBackCallback.setEnabled(active);
 
         searchContainer.setVisibility(active ? View.VISIBLE : View.GONE);
         if (menuSearchItem != null) {

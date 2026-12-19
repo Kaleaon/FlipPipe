@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedCallback
 import androidx.core.content.getSystemService
 import androidx.core.os.bundleOf
 import androidx.core.view.isGone
@@ -28,7 +30,6 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.databinding.DialogFeedGroupCreateBinding
 import org.schabi.newpipe.databinding.ToolbarSearchLayoutBinding
-import org.schabi.newpipe.fragments.BackPressable
 import org.schabi.newpipe.local.subscription.FeedGroupIcon
 import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialog.ScreenState.DeleteScreen
 import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialog.ScreenState.IconPickerScreen
@@ -42,7 +43,7 @@ import org.schabi.newpipe.local.subscription.item.PickerSubscriptionItem
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.ThemeHelper
 
-class FeedGroupDialog : DialogFragment(), BackPressable {
+class FeedGroupDialog : DialogFragment() {
     private var _feedGroupCreateBinding: DialogFeedGroupCreateBinding? = null
     private val feedGroupCreateBinding get() = _feedGroupCreateBinding!!
 
@@ -118,13 +119,23 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return object : Dialog(requireActivity(), theme) {
-            override fun onBackPressed() {
-                if (!this@FeedGroupDialog.onBackPressed()) {
-                    super.onBackPressed()
+        val dialog = ComponentDialog(requireActivity(), theme)
+        dialog.onBackPressedDispatcher.addCallback(
+            dialog,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (!handleBackPressed()) {
+                        isEnabled = false
+                        try {
+                            dialog.onBackPressedDispatcher.onBackPressed()
+                        } finally {
+                            isEnabled = true
+                        }
+                    }
                 }
             }
-        }
+        )
+        return dialog
     }
 
     override fun onPause() {
@@ -212,7 +223,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
     // Setup
     //​//////////////////////////////////////////////////////////////////////// */
 
-    override fun onBackPressed(): Boolean {
+    private fun handleBackPressed(): Boolean {
         if (currentScreen is SubscriptionsPickerScreen && isSearchVisible()) {
             hideSearch()
             return true
