@@ -588,7 +588,9 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     protected void onPause() {
-        McpControl.setCommandHandler(null);
+        // Identity-checked: a recreated instance may already have
+        // registered itself; this pause must not unregister it.
+        McpControl.clearCommandHandler(this);
         super.onPause();
     }
 

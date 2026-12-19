@@ -101,7 +101,10 @@ public final class McpControl {
     private static final ArrayDeque<String> EVENTS = new ArrayDeque<>();
 
     private static Context appContext;
-    private static CommandHandler commandHandler;
+    // Written on the main thread (activity resume/pause), read on
+    // the LAN and relay threads in runCommand: volatile so a
+    // pause that unregisters the handler is actually seen there.
+    private static volatile CommandHandler commandHandler;
     private static ServerSocket serverSocket;
     private static Thread serverThread;
     // Bumped on every server stop. The bind happens on the server
@@ -281,6 +284,21 @@ public final class McpControl {
      */
     public static synchronized void setCommandHandler(final CommandHandler handler) {
         commandHandler = handler;
+    }
+
+    /**
+     * Unregisters the activity that executes remote actions, but
+     * only if it is still the registered one: a recreated activity
+     * resumes (and registers) before the old instance pauses, and
+     * the old instance must not unregister its replacement.
+     *
+     * @param handler the handler going away
+     */
+    public static synchronized void clearCommandHandler(
+            final CommandHandler handler) {
+        if (commandHandler == handler) {
+            commandHandler = null;
+        }
     }
 
     /**
@@ -957,9 +975,20 @@ public final class McpControl {
             // full timeout: report the failure as the result.
             String outcome;
             try {
-                outcome = isEnabled()
-                        ? handler.onMcpCommand(action, query)
-                        : "error: MCP controls are off";
+                if (!isEnabled()) {
+                    outcome = "error: MCP controls are off";
+                } else if (commandHandler != handler) {
+                    // The activity paused (or was replaced) after
+                    // this command queued: driving it now would
+                    // commit fragments after state was saved or
+                    // press Back on a backgrounded screen. The
+                    // caller gets the same answer as no screen.
+                    outcome = "error: FlipPipe main screen is not open";
+                    log("mcp", "command " + action
+                            + " dropped, main screen went away");
+                } else {
+                    outcome = handler.onMcpCommand(action, query);
+                }
             } catch (final Exception e) {
                 outcome = "error: " + e.getClass().getSimpleName()
                         + ": " + e.getMessage();
