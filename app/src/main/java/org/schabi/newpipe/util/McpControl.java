@@ -1154,7 +1154,8 @@ public final class McpControl {
                             (c >= 'a' && c <= 'z')
                                     || (c >= 'A' && c <= 'Z')
                                     || (c >= '0' && c <= '9')
-                                    || "-._:[]%".indexOf(c) >= 0));
+                                    || "-._:[]%".indexOf(c) >= 0))
+                            || !isAuthority(host);
                     if (seenHost || host.isEmpty() || badHost) {
                         // HTTP/1.1 names its target in Host, and
                         // exactly once: two Host lines (or an empty
@@ -1169,6 +1170,12 @@ public final class McpControl {
                         // "Host: user@phone" - is not a target
                         // this server can be, only a malformed
                         // line two parsers could read differently.
+                        // The shape must hold too, not just the
+                        // characters: a port that is not digits
+                        // ("phone:abc", "phone:"), a second colon
+                        // outside brackets ("a:b:c"), or brackets
+                        // that do not wrap an address ("[::1",
+                        // "]phone[") name no authority either.
                         respond(out, 400,
                                 "{\"error\":\"bad host header\"}");
                         return;
@@ -1570,6 +1577,52 @@ public final class McpControl {
         }
         socket.setSoTimeout((int) Math.min(remainingMs, 10_000));
     }
+
+    // The shape of an authority, beyond its characters: an
+    // optional port is digits and non-empty when its colon is
+    // present, brackets wrap an IPv6 literal (with an optional
+    // port after the closing bracket) and appear nowhere else,
+    // and an unbracketed host carries at most the one colon
+    // that introduces its port. The address inside brackets
+    // must contain a colon, as every IPv6 literal does; its
+    // groups are not parsed further, since the value is only
+    // checked for shape, never dialed or compared.
+    private static boolean isAuthority(final String host) {
+        final String port;
+        if (host.startsWith("[")) {
+            final int close = host.indexOf(']');
+            if (close <= 1 || !host.substring(1, close).contains(":")
+                    || host.indexOf('[', 1) >= 0) {
+                return false;
+            }
+            final String rest = host.substring(close + 1);
+            if (rest.isEmpty()) {
+                return true;
+            }
+            if (!rest.startsWith(":")) {
+                return false;
+            }
+            port = rest.substring(1);
+        } else {
+            if (host.indexOf('[') >= 0 || host.indexOf(']') >= 0) {
+                return false;
+            }
+            final int colon = host.indexOf(':');
+            if (colon < 0) {
+                return !host.isEmpty();
+            }
+            if (host.indexOf(':', colon + 1) >= 0) {
+                return false;
+            }
+            port = host.substring(colon + 1);
+            if (colon == 0) {
+                return false;
+            }
+        }
+        return !port.isEmpty()
+                && port.chars().allMatch(c -> c >= '0' && c <= '9');
+    }
+
 
     // Control characters have no place in a request line or a
     // header line (HTAB is the one exception, as header
