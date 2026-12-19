@@ -43,6 +43,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         implements ListViewContract<I, N>, StateSaver.WriteRead,
         SharedPreferences.OnSharedPreferenceChangeListener {
     private static final int LIST_MODE_UPDATE_FLAG = 0x32;
+    private static final int STREAM_STATE_UPDATE_FLAG = 0x40;
     protected org.schabi.newpipe.util.SavedState savedState;
 
     private boolean useDefaultStateSaving = true;
@@ -95,7 +96,14 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
             if ((updateFlags & LIST_MODE_UPDATE_FLAG) != 0) {
                 refreshItemViewMode();
             }
+            if ((updateFlags & STREAM_STATE_UPDATE_FLAG) != 0 && infoListAdapter != null) {
+                infoListAdapter.refreshPositionsInListsEnabled();
+            }
             updateFlags = 0;
+        }
+
+        if (infoListAdapter != null && !infoListAdapter.getItemsList().isEmpty()) {
+            infoListAdapter.refreshStreamStates();
         }
     }
 
@@ -147,8 +155,8 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
             return;
         }
 
-        infoListAdapter.getItemsList().clear();
-        infoListAdapter.getItemsList().addAll((List<InfoItem>) savedObjects.poll());
+        infoListAdapter.clearStreamItemList();
+        infoListAdapter.addInfoItemList((List<InfoItem>) savedObjects.poll());
         restoreFocus((Integer) savedObjects.poll());
     }
 
@@ -498,6 +506,9 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
                                           final String key) {
         if (getString(R.string.list_view_mode_key).equals(key)) {
             updateFlags |= LIST_MODE_UPDATE_FLAG;
+        } else if (getString(R.string.enable_watch_history_key).equals(key)
+                || getString(R.string.enable_playback_state_lists_key).equals(key)) {
+            updateFlags |= STREAM_STATE_UPDATE_FLAG;
         }
     }
 
