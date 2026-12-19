@@ -1,6 +1,5 @@
 package org.schabi.newpipe.database.stream.dao
 
-import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.Insert
@@ -10,11 +9,8 @@ import androidx.room3.Transaction
 import androidx.room3.rxjava3.RxDaoReturnTypeConverters
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
-import java.time.OffsetDateTime
 import org.schabi.newpipe.database.BasicDAO
 import org.schabi.newpipe.database.stream.model.StreamEntity
-import org.schabi.newpipe.database.stream.model.StreamEntity.Companion.STREAM_ID
-import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.util.StreamTypeUtil
 
 @Dao
@@ -44,13 +40,11 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
     @Query("SELECT COUNT(*) != 0 FROM streams WHERE url = :url AND service_id = :serviceId")
     internal abstract fun exists(serviceId: Int, url: String): Boolean
 
-    @Query(
-        """
-        SELECT uid, stream_type, textual_upload_date, upload_date, is_upload_date_approximation, duration 
-        FROM streams WHERE url = :url AND service_id = :serviceId
-        """
-    )
-    internal abstract fun getMinimalStreamForCompare(serviceId: Int, url: String): StreamCompareFeed?
+    @Query("SELECT uid FROM streams WHERE url = :url AND service_id = :serviceId")
+    abstract fun getStreamId(serviceId: Int, url: String): Long?
+
+    @Query("SELECT * FROM streams WHERE url = :url AND service_id = :serviceId")
+    internal abstract fun getStreamForCompare(serviceId: Int, url: String): StreamEntity?
 
     @Transaction
     open fun upsert(newerStream: StreamEntity): Long {
@@ -61,9 +55,9 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
             return uid
         }
 
-        compareAndUpdateStream(newerStream)
-
-        update(newerStream)
+        if (compareAndUpdateStream(newerStream)) {
+            update(newerStream)
+        }
         return newerStream.uid
     }
 
@@ -72,6 +66,7 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
         val insertUidList = silentInsertAllInternal(streams)
 
         val streamIds = ArrayList<Long>(streams.size)
+        val streamsToUpdate = ArrayList<StreamEntity>()
         for ((index, uid) in insertUidList.withIndex()) {
             val newerStream = streams[index]
             if (uid != -1L) {
@@ -80,34 +75,57 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
                 continue
             }
 
-            compareAndUpdateStream(newerStream)
+            if (compareAndUpdateStream(newerStream)) {
+                streamsToUpdate.add(newerStream)
+            }
             streamIds.add(newerStream.uid)
         }
 
-        update(streams)
+        if (streamsToUpdate.isNotEmpty()) {
+            update(streamsToUpdate)
+        }
         return streamIds
     }
 
-    private fun compareAndUpdateStream(newerStream: StreamEntity) {
-        val existentMinimalStream = getMinimalStreamForCompare(newerStream.serviceId, newerStream.url)
+    private fun compareAndUpdateStream(newerStream: StreamEntity): Boolean {
+        val existentStream = getStreamForCompare(newerStream.serviceId, newerStream.url)
             ?: error("Stream cannot be null just after insertion.")
-        newerStream.uid = existentMinimalStream.uid
+        newerStream.uid = existentStream.uid
 
         if (!StreamTypeUtil.isLiveStream(newerStream.streamType)) {
             // Use the existent upload date if the newer stream does not have a better precision
             // (i.e. is an approximation). This is done to prevent unnecessary changes.
             val hasBetterPrecision =
                 newerStream.uploadDate != null && newerStream.isUploadDateApproximation != true
-            if (existentMinimalStream.uploadDate != null && !hasBetterPrecision) {
-                newerStream.uploadDate = existentMinimalStream.uploadDate
-                newerStream.textualUploadDate = existentMinimalStream.textualUploadDate
-                newerStream.isUploadDateApproximation = existentMinimalStream.isUploadDateApproximation
+            if (existentStream.uploadDate != null && !hasBetterPrecision) {
+                newerStream.uploadDate = existentStream.uploadDate
+                newerStream.textualUploadDate = existentStream.textualUploadDate
+                newerStream.isUploadDateApproximation = existentStream.isUploadDateApproximation
             }
 
-            if (existentMinimalStream.duration > 0 && newerStream.duration < 0) {
-                newerStream.duration = existentMinimalStream.duration
+            if (existentStream.duration > 0 && newerStream.duration < 0) {
+                newerStream.duration = existentStream.duration
             }
         }
+
+        return !hasSamePersistedFields(newerStream, existentStream)
+    }
+
+    private fun hasSamePersistedFields(newer: StreamEntity, existent: StreamEntity): Boolean {
+        return newer.uid == existent.uid &&
+            newer.serviceId == existent.serviceId &&
+            newer.url == existent.url &&
+            newer.title == existent.title &&
+            newer.streamType == existent.streamType &&
+            newer.duration == existent.duration &&
+            newer.uploader == existent.uploader &&
+            newer.uploaderUrl == existent.uploaderUrl &&
+            newer.thumbnailUrl == existent.thumbnailUrl &&
+            newer.viewCount == existent.viewCount &&
+            newer.textualUploadDate == existent.textualUploadDate &&
+            newer.uploadDate?.toInstant()?.toEpochMilli() ==
+            existent.uploadDate?.toInstant()?.toEpochMilli() &&
+            newer.isUploadDateApproximation == existent.isUploadDateApproximation
     }
 
     @Query(
@@ -125,27 +143,4 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
         """
     )
     abstract fun deleteOrphans(): Int
-
-    /**
-     * Minimal entry class used when comparing/updating an existent stream.
-     */
-    internal data class StreamCompareFeed(
-        @ColumnInfo(name = STREAM_ID)
-        var uid: Long = 0,
-
-        @ColumnInfo(name = StreamEntity.STREAM_TYPE)
-        var streamType: StreamType,
-
-        @ColumnInfo(name = StreamEntity.STREAM_TEXTUAL_UPLOAD_DATE)
-        var textualUploadDate: String? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_UPLOAD_DATE)
-        var uploadDate: OffsetDateTime? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_IS_UPLOAD_DATE_APPROXIMATION)
-        var isUploadDateApproximation: Boolean? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_DURATION)
-        var duration: Long
-    )
 }

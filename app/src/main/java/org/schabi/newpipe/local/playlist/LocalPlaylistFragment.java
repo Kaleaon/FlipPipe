@@ -271,6 +271,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         playlistManager.getPlaylistStreams(playlistId)
                 .onBackpressureLatest()
+                .distinctUntilChanged()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getPlaylistObserver());
     }
