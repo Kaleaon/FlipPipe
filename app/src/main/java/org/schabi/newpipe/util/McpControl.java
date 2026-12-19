@@ -545,7 +545,7 @@ public final class McpControl {
             final JSONObject reply = new JSONObject()
                     .put("jsonrpc", "2.0").put("id", id);
             try {
-                reply.put("result", relayResult(method, params));
+                reply.put("result", relayResult(method, params, webSocket));
             } catch (final Exception e) {
                 reply.put("error", new JSONObject()
                         .put("code", -32602)
@@ -576,7 +576,8 @@ public final class McpControl {
     }
 
     private static JSONObject relayResult(final String method,
-                                          final JSONObject params)
+                                          final JSONObject params,
+                                          final WebSocket webSocket)
             throws Exception {
         switch (method) {
             case "initialize":
@@ -592,7 +593,7 @@ public final class McpControl {
             case "tools/list":
                 return new JSONObject().put("tools", relayTools());
             case "tools/call":
-                return relayToolCall(params);
+                return relayToolCall(params, webSocket);
             default:
                 throw new IllegalArgumentException(
                         "unknown method " + method);
@@ -634,7 +635,8 @@ public final class McpControl {
                         : schema);
     }
 
-    private static JSONObject relayToolCall(final JSONObject params)
+    private static JSONObject relayToolCall(final JSONObject params,
+                                            final WebSocket webSocket)
             throws Exception {
         final String name = params == null ? "" : params.optString("name");
         final JSONObject args = params == null
@@ -650,7 +652,8 @@ public final class McpControl {
             case "flippipe_command":
                 text = runCommand(
                         args == null ? "" : args.optString("action"),
-                        args == null ? "" : args.optString("query"));
+                        args == null ? "" : args.optString("query"),
+                        null, webSocket);
                 break;
             default:
                 throw new IllegalArgumentException("unknown tool " + name);
@@ -947,7 +950,7 @@ public final class McpControl {
                 final String action = request.optString("action", "");
                 final String query = request.optString("query", "");
                 status = 200;
-                reply = runCommand(action, query);
+                reply = runCommand(action, query, acceptedCode, null);
             } else {
                 status = 404;
                 reply = "{\"error\":\"unknown path\"}";
@@ -972,13 +975,29 @@ public final class McpControl {
         }
     }
 
-    private static String runCommand(final String action, final String query) {
+    // A command is accepted under one enable: the LAN pairing
+    // code it presented, or the relay socket it arrived on. The
+    // toggle being on again is not enough - if Joe cycled the
+    // controls, this caller holds a revoked enable's code/token
+    // and its command must not execute under the fresh enable.
+    private static synchronized boolean stillAccepted(
+            final String acceptedCode, final WebSocket acceptedSocket) {
+        return isEnabled()
+                && (acceptedCode == null
+                        || acceptedCode.equals(pairingCode))
+                && (acceptedSocket == null
+                        || relaySocket == acceptedSocket);
+    }
+
+    private static String runCommand(final String action, final String query,
+                                     final String acceptedCode,
+                                     final WebSocket acceptedSocket) {
         // The pairing/relay checks happened before this call, on
         // another thread: Joe may have switched controls off (the
         // revocation) in between. A queued command must never
         // drive the phone after that, so re-check here and again
         // on the main thread at the moment it would run.
-        if (!isEnabled()) {
+        if (!stillAccepted(acceptedCode, acceptedSocket)) {
             log("mcp", "command " + action
                     + " dropped, controls are off");
             return "{\"error\":\"MCP controls are off\"}";
@@ -1013,7 +1032,7 @@ public final class McpControl {
             // full timeout: report the failure as the result.
             String outcome;
             try {
-                if (!isEnabled()) {
+                if (!stillAccepted(acceptedCode, acceptedSocket)) {
                     outcome = "error: MCP controls are off";
                 } else if (commandHandler != handler) {
                     // The activity paused (or was replaced) after
