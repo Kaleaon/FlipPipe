@@ -1077,15 +1077,23 @@ public final class McpControl {
                 respond(out, 403, "{\"error\":\"pairing code required\"}");
                 return;
             }
+            // Route on the exact path, not a prefix: startsWith
+            // would also run a command for POST /commandXYZ (or
+            // serve status for /status-anything), so a caller
+            // probing lookalike paths gets behaviour no route
+            // defines. A query string is still allowed.
+            final int queryStart = path.indexOf('?');
+            final String route = queryStart >= 0
+                    ? path.substring(0, queryStart) : path;
             final int status;
             final String reply;
-            if ("GET".equals(method) && path.startsWith("/status")) {
+            if ("GET".equals(method) && "/status".equals(route)) {
                 status = 200;
                 reply = statusJson();
-            } else if ("GET".equals(method) && path.startsWith("/events")) {
+            } else if ("GET".equals(method) && "/events".equals(route)) {
                 status = 200;
                 reply = eventsJson();
-            } else if ("POST".equals(method) && path.startsWith("/command")) {
+            } else if ("POST".equals(method) && "/command".equals(route)) {
                 final JSONObject request = new JSONObject(body);
                 final String action = request.optString("action", "");
                 final String query = request.optString("query", "");
