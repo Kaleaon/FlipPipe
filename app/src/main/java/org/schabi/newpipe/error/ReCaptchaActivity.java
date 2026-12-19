@@ -14,6 +14,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
@@ -117,6 +118,13 @@ public class ReCaptchaActivity extends AppCompatActivity {
         CookieManager.getInstance().removeAllCookies(null);
 
         recaptchaBinding.reCaptchaWebView.loadUrl(url);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                saveCookiesAndFinish();
+            }
+        });
     }
 
     @Override
@@ -131,12 +139,6 @@ public class ReCaptchaActivity extends AppCompatActivity {
         }
 
         return true;
-    }
-
-    @Override
-    @SuppressLint("MissingSuperCall") // saveCookiesAndFinish method handles back navigation
-    public void onBackPressed() {
-        saveCookiesAndFinish();
     }
 
     @Override
