@@ -55,6 +55,17 @@ public class PlayQueueItem implements Serializable {
     }
 
     @SuppressWarnings("ParameterNumber")
+    static PlayQueueItem fromSnapshot(@Nullable final String name, @Nullable final String url,
+                                      final int serviceId, final long duration,
+                                      @NonNull final List<Image> thumbnails,
+                                      @Nullable final String uploader,
+                                      @Nullable final String uploaderUrl,
+                                      @NonNull final StreamType streamType) {
+        return new PlayQueueItem(name, url, serviceId, duration,
+                thumbnails, uploader, uploaderUrl, streamType);
+    }
+
+    @SuppressWarnings("ParameterNumber")
     private PlayQueueItem(@Nullable final String name, @Nullable final String url,
                           final int serviceId, final long duration,
                           final List<Image> thumbnails, @Nullable final String uploader,
