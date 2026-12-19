@@ -445,6 +445,19 @@ public final class McpControl {
             }
 
             @Override
+            public void onClosing(final WebSocket webSocket, final int code,
+                                  final String reason) {
+                // The relay asked to close (worker restart, room
+                // expiry): echo the close frame to complete the
+                // handshake. Without this, onClosed never fires,
+                // the dead socket stays in relaySocket marked
+                // connected, and no reconnect is ever scheduled -
+                // the bridge would look live while reaching nobody.
+                webSocket.close(code, reason);
+                relayGone(webSocket, "closed by relay " + code);
+            }
+
+            @Override
             public void onClosed(final WebSocket webSocket, final int code,
                                  final String reason) {
                 relayGone(webSocket, "closed " + code);
