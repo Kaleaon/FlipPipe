@@ -38,6 +38,16 @@ public final class SinglePlayQueue extends PlayQueue {
         return new SinglePlayQueue(index, items);
     }
 
+    private SinglePlayQueue(@NonNull final SinglePlayQueue source) {
+        super(source);
+    }
+
+    @NonNull
+    @Override
+    public SinglePlayQueue snapshotCopy() {
+        return new SinglePlayQueue(this);
+    }
+
     private static List<PlayQueueItem> playQueueItemsOf(@NonNull final List<StreamInfoItem> items) {
         return items.stream().map(PlayQueueItem::new).collect(Collectors.toList());
     }

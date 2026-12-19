@@ -87,6 +87,13 @@ public class LocalAudioPlayQueueTest {
         assertTrue(queue.getItem(0).isLocal());
         assertTrue(queue.getItem(1).isLocal());
         assertFalse(queue.getItem(2).isLocal());
+
+        final SinglePlayQueue snapshot = queue.snapshotCopy();
+        assertNotSame(queue, snapshot);
+        assertEquals(3, snapshot.size());
+        assertTrue(snapshot.getItem(0).isLocal());
+        assertTrue(snapshot.getItem(1).isLocal());
+        assertFalse(snapshot.getItem(2).isLocal());
     }
 
     @Test

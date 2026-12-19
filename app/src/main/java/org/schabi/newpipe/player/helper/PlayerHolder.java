@@ -80,6 +80,22 @@ public final class PlayerHolder {
         return getPlayer().isPresent();
     }
 
+    public void stepPlaybackSpeed(final boolean faster) {
+        getPlayer().ifPresent(p -> p.stepPlaybackSpeed(faster));
+    }
+
+    public void cycleNextRepeatMode() {
+        getPlayer().ifPresent(Player::cycleNextRepeatMode);
+    }
+
+    public void toggleShuffleModeEnabled() {
+        getPlayer().ifPresent(Player::toggleShuffleModeEnabled);
+    }
+
+    public void cycleSleepTimer() {
+        getPlayer().ifPresent(Player::cycleSleepTimer);
+    }
+
     /**
      * Use this method to only allow the user to manipulate the play queue (e.g. by enqueueing via
      * the stream long press menu) when there actually is a play queue to manipulate.

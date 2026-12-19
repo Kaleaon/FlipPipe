@@ -13,6 +13,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.loader.content.Loader;
@@ -51,6 +52,24 @@ public class FilePickerActivityHelper extends com.nononsenseapps.filepicker.File
         // FlipPipe: visible D-pad focus beyond the row foregrounds;
         // the picker activity never got the focus overlay
         FocusOverlayView.setupFocusObserver(this);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                // If at top most level, normal behaviour
+                if (currentFragment == null || currentFragment.isBackTop()) {
+                    setEnabled(false);
+                    try {
+                        getOnBackPressedDispatcher().onBackPressed();
+                    } finally {
+                        setEnabled(true);
+                    }
+                } else {
+                    // Else go up
+                    currentFragment.goUp();
+                }
+            }
+        });
     }
 
     @Override
@@ -60,17 +79,6 @@ public class FilePickerActivityHelper extends com.nononsenseapps.filepicker.File
             return true;
         }
         return super.onKeyDown(keyCode, event);
-    }
-
-    @Override
-    public void onBackPressed() {
-        // If at top most level, normal behaviour
-        if (currentFragment.isBackTop()) {
-            super.onBackPressed();
-        } else {
-            // Else go up
-            currentFragment.goUp();
-        }
     }
 
     @Override
