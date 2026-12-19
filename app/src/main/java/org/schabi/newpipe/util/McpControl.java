@@ -995,6 +995,17 @@ public final class McpControl {
                         + "command cancelled";
                 log("mcp", "command " + action
                         + " timed out queued, cancelled");
+            } else if (!done[0]) {
+                // Started but not finished inside the wait: the
+                // command is taking effect on the main thread, so
+                // reporting the initial "queued" would invite a
+                // caller retry that double-fires it (a second
+                // play_pause toggle). Say the outcome is unknown
+                // and must not be retried blind.
+                result[0] = "error: timed out while running, "
+                        + "outcome unknown, do not retry";
+                log("mcp", "command " + action
+                        + " timed out while running");
             }
         }
         try {
