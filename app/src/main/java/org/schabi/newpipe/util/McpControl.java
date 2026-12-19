@@ -1119,6 +1119,23 @@ public final class McpControl {
                 } else if (lower.startsWith("expect:")) {
                     final String expectation = line
                             .substring("expect:".length()).trim();
+                    if (expectContinue) {
+                        // Expect is a singleton like the other
+                        // headers checked here, but a second one
+                        // was silently folded into the first:
+                        // "Expect: 100-continue" twice (or a
+                        // second, different expectation after a
+                        // met one) proceeded as if only one had
+                        // been declared, so two parsers could
+                        // disagree about what the sender asked
+                        // this server to meet before the body.
+                        // Reject the duplicate before the
+                        // pairing check, like a duplicate
+                        // Content-Length or Host.
+                        respond(out, 400,
+                                "{\"error\":\"duplicate expect\"}");
+                        return;
+                    }
                     if (!"100-continue".equalsIgnoreCase(expectation)) {
                         // The one expectation this server can meet
                         // is 100-continue (below); anything else
