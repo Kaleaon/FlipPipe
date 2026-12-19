@@ -27,6 +27,7 @@ import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -91,6 +92,7 @@ public final class McpControl {
     private static final int MAX_LINE_CHARS = 8_192;
     private static final int MAX_HEADER_LINES = 64;
     private static final int MAX_LAN_CLIENTS = 4;
+    private static final long REQUEST_READ_DEADLINE_MS = 15_000;
     private static final Semaphore LAN_CLIENT_SLOTS =
             new Semaphore(MAX_LAN_CLIENTS);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -880,7 +882,15 @@ public final class McpControl {
                      socket.getInputStream());
              OutputStream out = socket.getOutputStream()) {
             socket.setSoTimeout(10_000);
-            final String requestLine = readLine(in);
+            // The socket timeout is per read, so a sender dripping
+            // one byte every few seconds could pin one of the few
+            // LAN client slots indefinitely before ever presenting
+            // a pairing code. The whole request (headers + body)
+            // gets one overall deadline instead; command execution
+            // after the body is read is not on this clock.
+            final long readDeadlineMs = System.currentTimeMillis()
+                    + REQUEST_READ_DEADLINE_MS;
+            final String requestLine = readLine(socket, in, readDeadlineMs);
             if (requestLine == null) {
                 return;
             }
@@ -889,7 +899,7 @@ public final class McpControl {
             final String path = parts.length > 1 ? parts[1] : "/";
             int contentLength = 0;
             String code = "";
-            String line = readLine(in);
+            String line = readLine(socket, in, readDeadlineMs);
             int headerLines = 0;
             while (line != null && !line.isEmpty()) {
                 if (++headerLines > MAX_HEADER_LINES) {
@@ -911,7 +921,7 @@ public final class McpControl {
                 } else if (lower.startsWith("x-pairing-code:")) {
                     code = line.substring("x-pairing-code:".length()).trim();
                 }
-                line = readLine(in);
+                line = readLine(socket, in, readDeadlineMs);
             }
             if (contentLength < 0 || contentLength > MAX_BODY_CHARS) {
                 respond(out, 413, "{\"error\":\"request too large\"}");
@@ -924,6 +934,7 @@ public final class McpControl {
             final byte[] bodyBytes = new byte[contentLength];
             int read = 0;
             while (read < contentLength) {
+                armReadTimeout(socket, readDeadlineMs);
                 final int n = in.read(bodyBytes, read, contentLength - read);
                 if (n < 0) {
                     break;
@@ -1132,8 +1143,24 @@ public final class McpControl {
         return new JSONObject().put("events", array).toString();
     }
 
-    private static String readLine(final InputStream in) throws Exception {
+    // Bounds one blocking read by the request deadline, so a
+    // stalled sender cannot overshoot it by a whole socket
+    // timeout on top of the time already spent dripping.
+    private static void armReadTimeout(final Socket socket,
+                                       final long deadlineMs)
+            throws Exception {
+        final long remainingMs = deadlineMs - System.currentTimeMillis();
+        if (remainingMs <= 0) {
+            throw new SocketTimeoutException("request read deadline");
+        }
+        socket.setSoTimeout((int) Math.min(remainingMs, 10_000));
+    }
+
+    private static String readLine(final Socket socket,
+                                   final InputStream in,
+                                   final long deadlineMs) throws Exception {
         final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        armReadTimeout(socket, deadlineMs);
         int ch = in.read();
         if (ch < 0) {
             return null;
@@ -1148,6 +1175,7 @@ public final class McpControl {
                     throw new IllegalStateException("header line too long");
                 }
             }
+            armReadTimeout(socket, deadlineMs);
             ch = in.read();
         }
         return buffer.toString(StandardCharsets.UTF_8.name());
