@@ -532,8 +532,15 @@
     <string name="move">Move</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_timer_off">Sleep timer off</string>
     <string name="sleep_timer_set">Sleep timer: %1$d minutes</string>
+    <string name="sleep_timer_end_of_track">End of track</string>
+    <string name="sleep_timer_end_of_track_set">Sleep timer: end of track</string>
+    <string name="sleep_timer_end_of_track_short">End of track</string>
+    <string name="sleep_timer_option_off">Off</string>
+    <string name="sleep_timer_option_minutes">%1$d min</string>
+    <string name="sleep_timer_countdown">Sleep %1$s</string>
     <string name="sleep_timer_expired">Sleep timer: playback paused</string>
     <string name="popup_position_top_left">Popup: top left</string>
     <string name="popup_position_top_right">Popup: top right</string>

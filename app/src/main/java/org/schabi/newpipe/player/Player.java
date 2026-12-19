@@ -57,6 +57,7 @@ import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -64,6 +65,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.IntentCompat;
 import androidx.core.math.MathUtils;
@@ -276,11 +278,13 @@ public final class Player implements PlaybackListener, Listener {
 
     private boolean screenOn = true;
 
-    // FlipPipe sleep timer (keypad 0): minutes until playback pauses,
-    // 0 when no timer is armed. Main-looper handler, so expiry pauses
-    // on the same thread as every other player control.
+    // FlipPipe sleep timer (keypad 0 / menu): timed countdown or
+    // end-of-track stop. Main-looper handler, so expiry pauses on
+    // the same thread as every other player control.
     private final Handler sleepTimerHandler = new Handler(Looper.getMainLooper());
     private int sleepTimerMinutes;
+    private long sleepTimerEndTimeMs;
+    private boolean sleepTimerEndOfTrack;
     // Created in the constructor: the lambda reads the blank-final
     // context field, which javac will not accept from an initializer.
     private final Runnable sleepTimerRunnable;
@@ -302,12 +306,7 @@ public final class Player implements PlaybackListener, Listener {
                   @NonNull final MediaSessionConnector sessionConnector) {
         this.service = service;
         context = service;
-        sleepTimerRunnable = () -> {
-            sleepTimerMinutes = 0;
-            pause();
-            Toast.makeText(context, R.string.sleep_timer_expired,
-                    Toast.LENGTH_SHORT).show();
-        };
+        sleepTimerRunnable = this::onSleepTimerExpired;
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         recordManager = new HistoryRecordManager(context);
 
@@ -734,8 +733,7 @@ public final class Player implements PlaybackListener, Listener {
             Log.d(TAG, "destroy() called");
         }
 
-        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
-        sleepTimerMinutes = 0;
+        clearSleepTimerState();
         saveStreamProgressState();
         setRecovery();
         stopActivityBinding();
@@ -1032,32 +1030,101 @@ public final class Player implements PlaybackListener, Listener {
 
     /**
      * FlipPipe: cycle the sleep timer (the 0 keypad key) through
-     * off, 15, 30, 45, 60 and 90 minutes, then back to off. Arming
-     * the timer restarts the countdown from now; at expiry playback
-     * pauses. A toast names the new setting because the background,
-     * queue and browsing surfaces show no timer label.
+     * off, 15, 30, 45, 60, 90 minutes, end of track, then back to off.
+     * Arming a timed timer restarts the countdown from now; at expiry
+     * playback pauses.
      */
     public void cycleSleepTimer() {
+        if (sleepTimerEndOfTrack) {
+            cancelSleepTimer();
+            return;
+        }
         final int[] steps = {0, 15, 30, 45, 60, 90};
-        int next = steps[0];
         for (int i = 0; i < steps.length; i++) {
             if (steps[i] == sleepTimerMinutes) {
-                next = steps[(i + 1) % steps.length];
-                break;
+                if (i == steps.length - 1) {
+                    setSleepTimerEndOfTrack();
+                } else {
+                    setSleepTimerMinutes(steps[i + 1]);
+                }
+                return;
             }
         }
-        sleepTimerMinutes = next;
-        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
-        if (next == 0) {
-            Toast.makeText(context, R.string.sleep_timer_off,
-                    Toast.LENGTH_SHORT).show();
-        } else {
-            sleepTimerHandler.postDelayed(sleepTimerRunnable,
-                    next * 60_000L);
-            Toast.makeText(context,
-                    context.getString(R.string.sleep_timer_set, next),
-                    Toast.LENGTH_SHORT).show();
+        cancelSleepTimer();
+    }
+
+    public void setSleepTimerMinutes(final int minutes) {
+        if (minutes <= 0) {
+            cancelSleepTimer();
+            return;
         }
+        cancelSleepTimerCallback();
+        sleepTimerEndOfTrack = false;
+        sleepTimerMinutes = minutes;
+        final long delayMs = minutes * 60_000L;
+        sleepTimerEndTimeMs = getSleepTimerNowMs() + delayMs;
+        scheduleSleepTimerCallback(delayMs);
+        showSleepTimerToast(R.string.sleep_timer_set, minutes);
+    }
+
+    public void setSleepTimerEndOfTrack() {
+        cancelSleepTimerCallback();
+        sleepTimerMinutes = 0;
+        sleepTimerEndTimeMs = 0L;
+        sleepTimerEndOfTrack = true;
+        showSleepTimerToast(R.string.sleep_timer_end_of_track_set);
+    }
+
+    public void cancelSleepTimer() {
+        clearSleepTimerState();
+        showSleepTimerToast(R.string.sleep_timer_off);
+    }
+
+    public int getSleepTimerMinutes() {
+        return sleepTimerMinutes;
+    }
+
+    public boolean isSleepTimerEndOfTrack() {
+        return sleepTimerEndOfTrack;
+    }
+
+    public long getSleepTimerRemainingMs() {
+        if (sleepTimerEndTimeMs <= 0L) {
+            return 0L;
+        }
+        return Math.max(0L, sleepTimerEndTimeMs - getSleepTimerNowMs());
+    }
+
+    void onSleepTimerExpired() {
+        clearSleepTimerState();
+        pause();
+        showSleepTimerToast(R.string.sleep_timer_expired);
+    }
+
+    private void clearSleepTimerState() {
+        cancelSleepTimerCallback();
+        sleepTimerMinutes = 0;
+        sleepTimerEndTimeMs = 0L;
+        sleepTimerEndOfTrack = false;
+    }
+
+    long getSleepTimerNowMs() {
+        return SystemClock.elapsedRealtime();
+    }
+
+    void scheduleSleepTimerCallback(final long delayMs) {
+        sleepTimerHandler.postDelayed(sleepTimerRunnable, delayMs);
+    }
+
+    void cancelSleepTimerCallback() {
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
+    }
+
+    void showSleepTimerToast(@StringRes final int resId, final Object... formatArgs) {
+        final String text = formatArgs.length == 0
+                ? context.getString(resId)
+                : context.getString(resId, formatArgs);
+        Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
     }
 
     public float getPlaybackPitch() {
@@ -1346,6 +1413,7 @@ public final class Player implements PlaybackListener, Listener {
             return;
         }
 
+        clearSleepTimerState();
         UIs.call(PlayerUi::onCompleted);
 
         if (playQueue.getIndex() < playQueue.size() - 1) {
@@ -1573,6 +1641,12 @@ public final class Player implements PlaybackListener, Listener {
                 // we need to register a view count here since no metadata has changed
                 if (getRepeatMode() == REPEAT_MODE_ONE && newIndex == playQueue.getIndex()) {
                     registerStreamViewed();
+                    if (discontinuityReason == DISCONTINUITY_REASON_AUTO_TRANSITION
+                            && sleepTimerEndOfTrack) {
+                        sleepTimerEndOfTrack = false;
+                        pause();
+                        showSleepTimerToast(R.string.sleep_timer_expired);
+                    }
                     break;
                 }
             case DISCONTINUITY_REASON_SEEK:
@@ -1588,6 +1662,12 @@ public final class Player implements PlaybackListener, Listener {
                 if (getCurrentState() != STATE_BLOCKED && newIndex != playQueue.getIndex()) {
                     saveStreamProgressStateCompleted(); // current stream has ended
                     playQueue.setIndex(newIndex);
+                }
+                if (discontinuityReason == DISCONTINUITY_REASON_AUTO_TRANSITION
+                        && sleepTimerEndOfTrack) {
+                    sleepTimerEndOfTrack = false;
+                    pause();
+                    showSleepTimerToast(R.string.sleep_timer_expired);
                 }
                 break;
             case DISCONTINUITY_REASON_SKIP:
