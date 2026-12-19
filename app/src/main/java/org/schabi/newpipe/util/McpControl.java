@@ -1094,11 +1094,29 @@ public final class McpControl {
                 status = 200;
                 reply = eventsJson();
             } else if ("POST".equals(method) && "/command".equals(route)) {
-                final JSONObject request = new JSONObject(body);
-                final String action = request.optString("action", "");
-                final String query = request.optString("query", "");
-                status = 200;
-                reply = runCommand(action, query, acceptedCode, null);
+                JSONObject request = null;
+                try {
+                    request = new JSONObject(body);
+                } catch (final Exception e) {
+                    // A malformed (or empty, or non-object) body
+                    // used to throw out of the handler, closing
+                    // the connection with no HTTP response at
+                    // all: the caller could not tell its own bad
+                    // request from a dead server, and a retrying
+                    // caller would resend the same broken body.
+                    // Answer 400 so the failure is the caller's
+                    // to fix, not a mystery drop.
+                    log("mcp", "command body is not a JSON object");
+                }
+                if (request == null) {
+                    status = 400;
+                    reply = "{\"error\":\"body must be a JSON object\"}";
+                } else {
+                    final String action = request.optString("action", "");
+                    final String query = request.optString("query", "");
+                    status = 200;
+                    reply = runCommand(action, query, acceptedCode, null);
+                }
             } else {
                 status = 404;
                 reply = "{\"error\":\"unknown path\"}";
