@@ -989,6 +989,19 @@ public final class McpControl {
                         "{\"error\":\"bad request line\"}");
                 return;
             }
+            if (!"HTTP/1.0".equals(parts[2])
+                    && !"HTTP/1.1".equals(parts[2])) {
+                // A version this server does not speak (an
+                // HTTP/2 prior-knowledge probe, HTTP/0.9, a
+                // made-up HTTP/9.9) was previously served as if
+                // it were 1.1 - headers read, pairing attempt
+                // spent, a 1.1 response the caller may not even
+                // parse. 505 names the real problem before any
+                // of that, the way 405 names a wrong method.
+                respond(out, 505,
+                        "{\"error\":\"http version not supported\"}");
+                return;
+            }
             final String method = parts[0];
             final String path = parts[1];
             int contentLength = 0;
@@ -1437,6 +1450,9 @@ public final class McpControl {
                 break;
             case 417:
                 reason = "Expectation Failed";
+                break;
+            case 505:
+                reason = "HTTP Version Not Supported";
                 break;
             default:
                 reason = "OK";
