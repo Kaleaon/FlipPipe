@@ -159,14 +159,37 @@ public final class KeyHelper {
                 && keyCode == KeyEvent.KEYCODE_DEL;
     }
 
+    private static boolean isTransportKey(final int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_0:
+            case KeyEvent.KEYCODE_1:
+            case KeyEvent.KEYCODE_2:
+            case KeyEvent.KEYCODE_3:
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_5:
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_7:
+            case KeyEvent.KEYCODE_8:
+            case KeyEvent.KEYCODE_9:
+            case KeyEvent.KEYCODE_CALL:
+            case KeyEvent.KEYCODE_ENDCALL:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     /**
-     * Route a keypad transport key (1/3/4/5/6) to the running player
-     * from a screen that has no player sheet of its own, such as
+     * Route a keypad transport key (0-9, Call, End) to the running
+     * player from a screen that has no player sheet of its own, such as
      * Downloads or Settings, so music stays controllable while the
-     * user is there. The key is re-dispatched as a media button event,
-     * which the player's media session already handles. Nothing
-     * happens when no player is open (another app's playback is never
-     * touched) or while a text field has focus (digits are typing).
+     * user is there. Keys 1/3/4/5/6/Call/End are re-dispatched as media
+     * button events handled by the player's media session; 2/8 (speed),
+     * 7 (repeat), 9 (shuffle) and 0 (sleep timer) delegate directly to
+     * {@link PlayerHolder}. Nothing happens when no player is open
+     * (another app's playback is never touched) or while a text field
+     * has focus (digits are typing, while Call/End still control
+     * playback).
      *
      * @param activity the foreground activity
      * @param keyCode  the key code from onKeyDown
@@ -176,8 +199,11 @@ public final class KeyHelper {
     public static boolean dispatchTransportKey(final Activity activity,
                                                final int keyCode,
                                                final KeyEvent event) {
-        if (event.getAction() != KeyEvent.ACTION_DOWN
-                || !PlayerHolder.getInstance().isPlayerOpen()) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN || !isTransportKey(keyCode)) {
+            return false;
+        }
+        final PlayerHolder playerHolder = PlayerHolder.getInstance();
+        if (!playerHolder.isPlayerOpen()) {
             return false;
         }
         final View focused = activity.getCurrentFocus();
@@ -196,8 +222,9 @@ public final class KeyHelper {
         if (!callKey && imm != null && imm.isAcceptingText()) {
             return false;
         }
-        // FlipPipe: held 1/3/5 must not skip/toggle repeatedly; held
-        // 4/6 keep seeking. Swallow the repeat so it goes no further.
+        // FlipPipe: held 1/3/5/7/9/0/Call/End must not skip/toggle
+        // repeatedly; held 2/8/4/6 keep stepping speed or seeking.
+        // Swallow the repeat so it goes no further.
         if (isRepeatToIgnore(keyCode, event)) {
             return true;
         }
@@ -206,6 +233,9 @@ public final class KeyHelper {
             case KeyEvent.KEYCODE_1:
                 mediaKey = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
                 break;
+            case KeyEvent.KEYCODE_2:
+                playerHolder.stepPlaybackSpeed(false);
+                return true;
             case KeyEvent.KEYCODE_3:
                 mediaKey = KeyEvent.KEYCODE_MEDIA_NEXT;
                 break;
@@ -224,6 +254,18 @@ public final class KeyHelper {
             case KeyEvent.KEYCODE_6:
                 mediaKey = KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
                 break;
+            case KeyEvent.KEYCODE_7:
+                playerHolder.cycleNextRepeatMode();
+                return true;
+            case KeyEvent.KEYCODE_8:
+                playerHolder.stepPlaybackSpeed(true);
+                return true;
+            case KeyEvent.KEYCODE_9:
+                playerHolder.toggleShuffleModeEnabled();
+                return true;
+            case KeyEvent.KEYCODE_0:
+                playerHolder.cycleSleepTimer();
+                return true;
             default:
                 return false;
         }
