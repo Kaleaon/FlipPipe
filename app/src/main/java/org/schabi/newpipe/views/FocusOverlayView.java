@@ -51,6 +51,8 @@ public final class FocusOverlayView extends Drawable implements
         ViewTreeObserver.OnGlobalLayoutListener,
         ViewTreeObserver.OnScrollChangedListener, ViewTreeObserver.OnTouchModeChangeListener {
 
+    private static final Object FOCUS_OVERLAY_TAG = new Object();
+
     private boolean isInTouchMode;
 
     private final Rect focusRect = new Rect();
@@ -186,13 +188,22 @@ public final class FocusOverlayView extends Drawable implements
         return focusedView == null || focusedRect.equals(getBounds());
     }
 
-    public static void setupFocusObserver(final Dialog dialog) {
-        final Rect displayRect = new Rect();
+    public static void setupFocusObserver(@Nullable final Dialog dialog) {
+        if (dialog == null) {
+            return;
+        }
 
         final Window window = dialog.getWindow();
-        assert window != null;
+        if (window == null) {
+            return;
+        }
 
         final View decor = window.getDecorView();
+        if (FOCUS_OVERLAY_TAG.equals(decor.getTag())) {
+            return;
+        }
+
+        final Rect displayRect = new Rect();
         decor.getWindowVisibleDisplayFrame(displayRect);
 
         final FocusOverlayView overlay = new FocusOverlayView(dialog.getContext());
@@ -214,8 +225,12 @@ public final class FocusOverlayView extends Drawable implements
         setupOverlay(window, overlay);
     }
 
-    private static void setupOverlay(final Window window, final FocusOverlayView overlay) {
+    static void setupOverlay(final Window window, final FocusOverlayView overlay) {
         final ViewGroup decor = (ViewGroup) window.getDecorView();
+        if (FOCUS_OVERLAY_TAG.equals(decor.getTag())) {
+            return;
+        }
+
         decor.getOverlay().add(overlay);
 
         fixFocusHierarchy(decor);
@@ -235,14 +250,19 @@ public final class FocusOverlayView extends Drawable implements
         // Unfortunately many such forms of "scrolling" do not count as scrolling for purpose
         // of dispatching ViewTreeObserver callbacks, so we have to intercept them by directly
         // receiving keys from Window.
-        window.setCallback(new SimpleWindowCallback(window.getCallback()) {
-            @Override
-            public boolean dispatchKeyEvent(final KeyEvent event) {
-                final boolean res = super.dispatchKeyEvent(event);
-                overlay.onKey(event);
-                return res;
-            }
-        });
+        final Window.Callback existingCallback = window.getCallback();
+        if (existingCallback != null) {
+            window.setCallback(new SimpleWindowCallback(existingCallback) {
+                @Override
+                public boolean dispatchKeyEvent(final KeyEvent event) {
+                    final boolean res = super.dispatchKeyEvent(event);
+                    overlay.onKey(event);
+                    return res;
+                }
+            });
+        }
+
+        decor.setTag(FOCUS_OVERLAY_TAG);
     }
 
     private void onKey(final KeyEvent event) {
@@ -274,13 +294,11 @@ public final class FocusOverlayView extends Drawable implements
     }
 
     @RequiresApi(api = Build.VERSION_CODES.O)
-    private static void clearFocusObstacles(final ViewGroup viewGroup) {
+    static void clearFocusObstacles(final ViewGroup viewGroup) {
         viewGroup.setTouchscreenBlocksFocus(false);
 
         if (viewGroup.isKeyboardNavigationCluster()) {
             viewGroup.setKeyboardNavigationCluster(false);
-
-            return; // clusters aren't supposed to nest
         }
 
         final int childCount = viewGroup.getChildCount();
