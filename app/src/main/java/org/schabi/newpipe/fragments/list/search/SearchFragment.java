@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -45,6 +46,7 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.collection.SparseArrayCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.text.HtmlCompat;
 import androidx.core.view.SoftwareKeyboardControllerCompat;
 import androidx.preference.PreferenceManager;
@@ -89,8 +91,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -174,6 +178,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     boolean wasSearchFocused = false;
 
     private final SparseArrayCompat<String> menuItemToFilterName = new SparseArrayCompat<>();
+    private final Map<String, TextView> filterChipViews = new LinkedHashMap<>();
+    private final List<TextView> orderedFilterChipViews = new ArrayList<>();
+    @Nullable
+    private Menu optionsMenu;
     private StreamingService service;
     @Nullable
     private Page nextPage;
@@ -246,6 +254,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         showLocalSuggestions = NewPipeSettings.showLocalSearchSuggestions(activity, prefs);
         showRemoteSuggestions = NewPipeSettings.showRemoteSearchSuggestions(activity, prefs);
 
+        if (serviceId != Constants.NO_SERVICE_ID
+                && (contentFilter == null || contentFilter.length == 0)) {
+            final String persistedFilter =
+                    NewPipeSettings.getSearchContentFilter(context, prefs, serviceId);
+            if (!TextUtils.isEmpty(persistedFilter)) {
+                contentFilter = new String[] {persistedFilter};
+            }
+        }
+
         suggestionListAdapter = new SuggestionListAdapter();
         historyRecordManager = new HistoryRecordManager(context);
     }
@@ -262,13 +279,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         super.onViewCreated(rootView, savedInstanceState);
 
         updateService();
-        // Add the service name to search string hint
-        // to make it more obvious which platform is being searched.
-        if (service != null) {
-            searchEditText.setHint(
-                    getString(R.string.search_with_service_name,
-                            service.getServiceInfo().getName()));
-        }
+        restorePersistedFilter();
+        initFilterChips();
+        updateSearchHint();
         showSearchOnStart();
         initSearchListeners();
         McpControl.setCurrentScreen("SearchFragment");
@@ -360,6 +373,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             Log.d(TAG, "onDestroyView() called");
         }
         unsetSearchListeners();
+        optionsMenu = null;
+        filterChipViews.clear();
+        orderedFilterChipViews.clear();
 
         searchBinding = null;
         super.onDestroyView();
@@ -558,6 +574,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 .setIcon(R.drawable.ic_playlist_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
+        optionsMenu = menu;
+        menuItemToFilterName.clear();
         int itemId = 0;
         boolean isFirstItem = true;
         final Context c = getContext();
@@ -575,6 +593,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             return;
         }
 
+        final String activeFilter = getActiveFilterKey();
         for (final String filter : service.getSearchQHFactory().getAvailableContentFilter()) {
             if (filter.equals(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS)) {
                 menu.add(2,
@@ -595,11 +614,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                         1,
                         getStyledHeader("Sepia Search"));
             }
-            menuItemToFilterName.put(itemId, filter);
+            final int currentItemId = itemId++;
+            menuItemToFilterName.put(currentItemId, filter);
             final MenuItem item = menu.add(1,
-                    itemId++,
+                    currentItemId,
                     1,
                     ServiceHelper.getTranslatedFilterString(filter, c));
+            if (activeFilter != null && activeFilter.equals(filter)) {
+                filterItemCheckedId = currentItemId;
+            }
             if (isFirstItem) {
                 item.setChecked(true);
                 isFirstItem = false;
@@ -692,8 +715,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             }
             return true;
         }
-        final var filter = Collections.singletonList(menuItemToFilterName.get(item.getItemId()));
-        changeContentFilter(item, filter);
+        final String filterName = menuItemToFilterName.get(item.getItemId());
+        if (filterName != null) {
+            filterItemCheckedId = item.getItemId();
+            item.setChecked(true);
+            selectContentFilter(filterName, true);
+        }
         return true;
     }
 
@@ -874,10 +901,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
         searchClear.setOnClickListener(null);
         searchClear.setOnLongClickListener(null);
+        searchClear.setNextFocusDownId(R.id.search_filter_bar);
         searchEditText.setOnClickListener(null);
         searchEditText.setOnKeyListener(null);
         searchEditText.setOnFocusChangeListener(null);
         searchEditText.setOnEditorActionListener(null);
+        searchEditText.setNextFocusDownId(R.id.search_filter_bar);
 
         if (textWatcher != null) {
             searchEditText.removeTextChangedListener(textWatcher);
@@ -892,6 +921,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         suggestionsPanelVisible = true;
         animate(searchBinding.suggestionsPanel, true, 200,
                 AnimationType.LIGHT_SLIDE_AND_ALPHA);
+        updateChipFocusTargets();
     }
 
     private void hideSuggestionsPanel() {
@@ -901,6 +931,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         suggestionsPanelVisible = false;
         animate(searchBinding.suggestionsPanel, false, 200,
                 AnimationType.LIGHT_SLIDE_AND_ALPHA);
+        updateChipFocusTargets();
     }
 
     /**
@@ -1289,29 +1320,249 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     // Utils
     //////////////////////////////////////////////////////////////////////////*/
 
-    private void changeContentFilter(final MenuItem item, final List<String> theContentFilter) {
-        filterItemCheckedId = item.getItemId();
-        item.setChecked(true);
+    private void restorePersistedFilter() {
+        if (service == null || activity == null) {
+            return;
+        }
+        final String[] availableFilters =
+                service.getSearchQHFactory().getAvailableContentFilter();
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        final String currentOrPersisted = getActiveFilterKey() != null
+                ? getActiveFilterKey()
+                : NewPipeSettings.getSearchContentFilter(activity, prefs, serviceId);
+        final String resolved = SearchFilterHelper.resolveInitialFilter(
+                serviceId, availableFilters, currentOrPersisted);
+        if (resolved != null) {
+            contentFilter = new String[] {resolved};
+            syncOverflowMenuChecked(resolved);
+        }
+    }
 
-        if (service != null) {
-            final boolean isNotFiltered = theContentFilter.isEmpty()
-                    || "all".equals(theContentFilter.get(0));
-            if (isNotFiltered) {
-                searchEditText.setHint(
-                        getString(R.string.search_with_service_name,
-                                service.getServiceInfo().getName()));
-            } else {
-                searchEditText.setHint(getString(R.string.search_with_service_name_and_filter,
-                        service.getServiceInfo().getName(),
-                        item.getTitle()));
-            }
+    private void initFilterChips() {
+        if (searchBinding == null) {
+            return;
+        }
+        searchBinding.searchFilterChips.removeAllViews();
+        filterChipViews.clear();
+        orderedFilterChipViews.clear();
+
+        if (service == null || getContext() == null) {
+            searchBinding.searchFilterBar.setVisibility(View.GONE);
+            updateChipFocusTargets();
+            return;
         }
 
-        contentFilter = theContentFilter.toArray(new String[0]);
+        final String[] availableFilters =
+                service.getSearchQHFactory().getAvailableContentFilter();
+        final List<String> orderedFilters =
+                SearchFilterHelper.orderContentFilters(serviceId, availableFilters);
+        if (!SearchFilterHelper.shouldShowFilterBar(orderedFilters)) {
+            searchBinding.searchFilterBar.setVisibility(View.GONE);
+            updateChipFocusTargets();
+            return;
+        }
 
-        if (!TextUtils.isEmpty(searchString)) {
+        final LayoutInflater inflater = LayoutInflater.from(getContext());
+        final Context context = getContext();
+        for (final String filter : orderedFilters) {
+            final TextView chip = (TextView) inflater.inflate(
+                    R.layout.item_search_filter_chip, searchBinding.searchFilterChips, false);
+            chip.setId(View.generateViewId());
+            chip.setText(ServiceHelper.getTranslatedFilterString(filter, context));
+            chip.setTag(filter);
+            chip.setNextFocusUpId(R.id.toolbar_search_edit_text);
+            chip.setOnClickListener(v -> selectContentFilter(filter, true));
+            chip.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) {
+                    scrollChipIntoView(v);
+                }
+            });
+            searchBinding.searchFilterChips.addView(chip);
+            filterChipViews.put(filter, chip);
+            orderedFilterChipViews.add(chip);
+        }
+
+        final int chipCount = orderedFilterChipViews.size();
+        for (int i = 0; i < chipCount; i++) {
+            final TextView chip = orderedFilterChipViews.get(i);
+            chip.setNextFocusLeftId(i > 0
+                    ? orderedFilterChipViews.get(i - 1).getId()
+                    : chip.getId());
+            chip.setNextFocusRightId(i < chipCount - 1
+                    ? orderedFilterChipViews.get(i + 1).getId()
+                    : chip.getId());
+        }
+
+        searchBinding.searchFilterBar.setVisibility(View.VISIBLE);
+        updateChipSelection(getActiveFilterKey());
+        updateChipFocusTargets();
+    }
+
+    private void selectContentFilter(@NonNull final String filterKey,
+                                     final boolean triggerSearch) {
+        contentFilter = new String[] {filterKey};
+
+        if (activity != null) {
+            final SharedPreferences prefs =
+                    PreferenceManager.getDefaultSharedPreferences(activity);
+            NewPipeSettings.setSearchContentFilter(activity, prefs, serviceId, filterKey);
+        }
+
+        updateSearchHint();
+        updateChipSelection(filterKey);
+        syncOverflowMenuChecked(filterKey);
+        updateChipFocusTargets();
+
+        if (triggerSearch && !TextUtils.isEmpty(searchString)) {
             search(searchString, contentFilter, sortFilter);
         }
+    }
+
+    private void updateSearchHint() {
+        if (service == null || searchEditText == null || getContext() == null) {
+            return;
+        }
+        final String activeFilter = getActiveFilterKey();
+        final boolean isNotFiltered = TextUtils.isEmpty(activeFilter)
+                || YoutubeSearchQueryHandlerFactory.ALL.equals(activeFilter);
+        if (isNotFiltered) {
+            searchEditText.setHint(
+                    getString(R.string.search_with_service_name,
+                            service.getServiceInfo().getName()));
+        } else {
+            searchEditText.setHint(getString(R.string.search_with_service_name_and_filter,
+                    service.getServiceInfo().getName(),
+                    ServiceHelper.getTranslatedFilterString(activeFilter, getContext())));
+        }
+    }
+
+    private void updateChipSelection(@Nullable final String activeFilter) {
+        if (getContext() == null || filterChipViews.isEmpty()) {
+            return;
+        }
+        final int selectedTextColor = ContextCompat.getColor(getContext(), R.color.white);
+        final int defaultTextColor = resolveDefaultChipTextColor(getContext());
+        View activeChip = null;
+
+        for (final Map.Entry<String, TextView> entry : filterChipViews.entrySet()) {
+            final boolean selected = entry.getKey().equals(activeFilter);
+            final TextView chip = entry.getValue();
+            chip.setSelected(selected);
+            chip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+            chip.setTextColor(selected ? selectedTextColor : defaultTextColor);
+            if (selected) {
+                activeChip = chip;
+            }
+        }
+        if (activeChip != null) {
+            scrollChipIntoView(activeChip);
+        }
+    }
+
+    private int resolveDefaultChipTextColor(@NonNull final Context context) {
+        final TypedArray attrs = context.obtainStyledAttributes(
+                new int[] {android.R.attr.textColorPrimary});
+        try {
+            return attrs.getColor(0, ContextCompat.getColor(context, R.color.black));
+        } finally {
+            attrs.recycle();
+        }
+    }
+
+    private void scrollChipIntoView(@NonNull final View chip) {
+        if (searchBinding == null) {
+            return;
+        }
+        searchBinding.searchFilterBar.post(() -> {
+            if (searchBinding == null) {
+                return;
+            }
+            final int scrollWidth = searchBinding.searchFilterBar.getWidth();
+            if (scrollWidth <= 0) {
+                return;
+            }
+            final int targetX = Math.max(0,
+                    chip.getLeft() - (scrollWidth - chip.getWidth()) / 2);
+            searchBinding.searchFilterBar.smoothScrollTo(targetX, 0);
+        });
+    }
+
+    private void syncOverflowMenuChecked(@Nullable final String activeFilter) {
+        if (activeFilter == null) {
+            return;
+        }
+        for (int i = 0; i < menuItemToFilterName.size(); i++) {
+            if (activeFilter.equals(menuItemToFilterName.valueAt(i))) {
+                filterItemCheckedId = menuItemToFilterName.keyAt(i);
+                if (optionsMenu != null) {
+                    restoreFilterChecked(optionsMenu, filterItemCheckedId);
+                }
+                return;
+            }
+        }
+    }
+
+    private void updateChipFocusTargets() {
+        if (searchBinding == null) {
+            return;
+        }
+        final int contentTargetId = getContentFocusTargetId();
+        final boolean barVisible = searchBinding.searchFilterBar.getVisibility() == View.VISIBLE
+                && !orderedFilterChipViews.isEmpty();
+
+        if (barVisible) {
+            final View activeChip = getActiveChipView();
+            final int activeChipId = activeChip != null
+                    ? activeChip.getId()
+                    : orderedFilterChipViews.get(0).getId();
+            if (searchEditText != null) {
+                searchEditText.setNextFocusDownId(activeChipId);
+            }
+            if (searchClear != null) {
+                searchClear.setNextFocusDownId(activeChipId);
+            }
+            for (final TextView chip : orderedFilterChipViews) {
+                chip.setNextFocusDownId(contentTargetId);
+            }
+            searchBinding.correctSuggestion.setNextFocusUpId(activeChipId);
+        } else {
+            if (searchEditText != null) {
+                searchEditText.setNextFocusDownId(contentTargetId);
+            }
+            if (searchClear != null) {
+                searchClear.setNextFocusDownId(contentTargetId);
+            }
+            searchBinding.correctSuggestion.setNextFocusUpId(R.id.toolbar_search_edit_text);
+        }
+    }
+
+    private int getContentFocusTargetId() {
+        if (suggestionsPanelVisible) {
+            return R.id.suggestions_list;
+        }
+        if (searchBinding != null
+                && searchBinding.correctSuggestion.getVisibility() == View.VISIBLE) {
+            return R.id.correct_suggestion;
+        }
+        return R.id.items_list;
+    }
+
+    @Nullable
+    private String getActiveFilterKey() {
+        if (contentFilter != null && contentFilter.length > 0
+                && !TextUtils.isEmpty(contentFilter[0])) {
+            return contentFilter[0];
+        }
+        return null;
+    }
+
+    @Nullable
+    private View getActiveChipView() {
+        final String activeFilter = getActiveFilterKey();
+        if (activeFilter != null) {
+            return filterChipViews.get(activeFilter);
+        }
+        return null;
     }
 
     private void setQuery(final int theServiceId,
@@ -1455,6 +1706,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
             searchBinding.correctSuggestion.setVisibility(View.VISIBLE);
         }
+        updateChipFocusTargets();
     }
 
     @Override

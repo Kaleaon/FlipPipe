@@ -19,6 +19,12 @@
     <string name="search">Search</string>
     <string name="search_with_service_name">Search %1$s</string>
     <string name="search_with_service_name_and_filter">Search %1$s (%2$s)</string>
+    <string name="default_youtube_search_filter_title">Default YouTube search filter</string>
+    <string name="youtube_search_filter_music_songs">YouTube Music – Songs</string>
+    <string name="youtube_search_filter_music_albums">YouTube Music – Albums</string>
+    <string name="youtube_search_filter_music_artists">YouTube Music – Artists</string>
+    <string name="youtube_search_filter_music_playlists">YouTube Music – Playlists</string>
+    <string name="youtube_search_filter_music_videos">YouTube Music – Videos</string>
     <string name="settings">Settings</string>
     <string name="did_you_mean">Did you mean \"%1$s\"?</string>
     <string name="search_showing_result_for">Showing results for: %s</string>
