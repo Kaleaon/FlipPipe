@@ -93,6 +93,8 @@ public final class McpControl {
     private static final int MAX_HEADER_LINES = 64;
     private static final int MAX_LAN_CLIENTS = 4;
     private static final long REQUEST_READ_DEADLINE_MS = 15_000;
+    private static final long SERVER_RESTART_MS = 15_000;
+    private static final long SERVER_RESTART_MAX_MS = 120_000;
     private static final Semaphore LAN_CLIENT_SLOTS =
             new Semaphore(MAX_LAN_CLIENTS);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -114,6 +116,7 @@ public final class McpControl {
     // thread runs; the generation tells a stale thread its socket
     // must never go live.
     private static int serverGeneration;
+    private static long serverRestartMs = SERVER_RESTART_MS;
     private static String pairingCode = "";
     private static volatile String currentScreen = "unknown";
     private static volatile String lastError = "";
@@ -222,6 +225,7 @@ public final class McpControl {
             failedCodes = 0;
             lockedUntilMs = 0;
             relayReconnectMs = RELAY_RECONNECT_MS;
+            serverRestartMs = SERVER_RESTART_MS;
             mintRelayTokens();
             startServer();
             startRelay();
@@ -779,6 +783,7 @@ public final class McpControl {
                         return;
                     }
                     serverSocket = socket;
+                    serverRestartMs = SERVER_RESTART_MS;
                 }
                 while (!socket.isClosed()) {
                     final Socket client = socket.accept();
@@ -810,7 +815,36 @@ public final class McpControl {
                 // failure worth an event-log entry.
                 synchronized (McpControl.class) {
                     if (generation == serverGeneration && isEnabled()) {
-                        log("mcp", "server stopped: " + describe(e));
+                        // Back off like the relay reconnect (15s
+                        // doubling to 2 minutes, reset on a
+                        // successful bind) so a port held by
+                        // something else does not flood the capped
+                        // event log with a failure every 15s.
+                        final long delayMs = serverRestartMs;
+                        serverRestartMs = Math.min(serverRestartMs * 2,
+                                SERVER_RESTART_MAX_MS);
+                        log("mcp", "server stopped: " + describe(e)
+                                + ", restarting in "
+                                + (delayMs / 1000) + "s");
+                        // A bind failure (port still held by the
+                        // previous enable) or a transient accept
+                        // error must not kill the local fallback
+                        // for the rest of the enable while the
+                        // status line still says On. Retry after
+                        // a delay, never in a tight loop; the
+                        // generation check at fire time keeps a
+                        // retry queued by a revoked enable from
+                        // resurrecting a server after Joe cycled
+                        // the toggle (the fresh enable starts its
+                        // own).
+                        MAIN_HANDLER.postDelayed(() -> {
+                            synchronized (McpControl.class) {
+                                if (generation == serverGeneration
+                                        && isEnabled()) {
+                                    startServer();
+                                }
+                            }
+                        }, delayMs);
                     }
                 }
             }
