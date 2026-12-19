@@ -35,6 +35,7 @@ import java.util.ArrayDeque;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.Locale;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 /*
@@ -88,6 +89,9 @@ public final class McpControl {
     private static final int MAX_BODY_CHARS = 65_536;
     private static final int MAX_LINE_CHARS = 8_192;
     private static final int MAX_HEADER_LINES = 64;
+    private static final int MAX_LAN_CLIENTS = 4;
+    private static final Semaphore LAN_CLIENT_SLOTS =
+            new Semaphore(MAX_LAN_CLIENTS);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String RELAY_BASE =
             "wss://linkpoint-mcp-relay.kalaeon.workers.dev/relay/";
@@ -100,15 +104,15 @@ public final class McpControl {
     private static ServerSocket serverSocket;
     private static Thread serverThread;
     private static String pairingCode = "";
-    private static String currentScreen = "unknown";
-    private static String lastError = "";
+    private static volatile String currentScreen = "unknown";
+    private static volatile String lastError = "";
     private static int failedCodes;
     private static long lockedUntilMs;
     private static String relayRoom = "";
     private static String relayAppToken = "";
     private static String relayClientToken = "";
     private static WebSocket relaySocket;
-    private static boolean relayConnected;
+    private static volatile boolean relayConnected;
     private static long relayReconnectMs = RELAY_RECONNECT_MS;
     private static final Handler MAIN_HANDLER =
             new Handler(Looper.getMainLooper());
@@ -375,14 +379,26 @@ public final class McpControl {
             @Override
             public void onOpen(final WebSocket webSocket,
                                final Response response) {
-                relayConnected = true;
-                relayReconnectMs = RELAY_RECONNECT_MS;
+                synchronized (McpControl.class) {
+                    // A socket replaced by a re-enable must not
+                    // report the new connection as live.
+                    if (relaySocket != webSocket) {
+                        return;
+                    }
+                    relayConnected = true;
+                    relayReconnectMs = RELAY_RECONNECT_MS;
+                }
                 log("mcp", "internet relay connected");
             }
 
             @Override
             public void onMessage(final WebSocket webSocket,
                                   final String text) {
+                synchronized (McpControl.class) {
+                    if (relaySocket != webSocket) {
+                        return;
+                    }
+                }
                 handleRelayFrame(webSocket, text);
             }
 
@@ -628,7 +644,27 @@ public final class McpControl {
                 serverSocket = socket;
                 while (!socket.isClosed()) {
                     final Socket client = socket.accept();
-                    new Thread(() -> handleClient(client)).start();
+                    // Clients are unauthenticated until the pairing
+                    // code is read, so cap how many handler threads
+                    // a LAN sender can pin on Go hardware; excess
+                    // connections are closed at once.
+                    if (!LAN_CLIENT_SLOTS.tryAcquire()) {
+                        try {
+                            client.close();
+                        } catch (final Exception ignored) {
+                            // already gone
+                        }
+                        continue;
+                    }
+                    final Thread clientThread = new Thread(() -> {
+                        try {
+                            handleClient(client);
+                        } finally {
+                            LAN_CLIENT_SLOTS.release();
+                        }
+                    }, "flippipe-mcp-client");
+                    clientThread.setDaemon(true);
+                    clientThread.start();
                 }
             } catch (final Exception e) {
                 log("mcp", "server stopped: " + e.getMessage());
@@ -827,13 +863,17 @@ public final class McpControl {
     }
 
     private static String statusJson() throws Exception {
+        final int eventCount;
+        synchronized (McpControl.class) {
+            eventCount = EVENTS.size();
+        }
         return new JSONObject()
                 .put("app", "FlipPipe")
                 .put("version", BuildConfig.VERSION_NAME)
                 .put("versionCode", BuildConfig.VERSION_CODE)
                 .put("screen", currentScreen)
                 .put("lastError", lastError)
-                .put("events", EVENTS.size())
+                .put("events", eventCount)
                 .put("pairingLocked",
                         System.currentTimeMillis() < lockedUntilMs)
                 .toString();
