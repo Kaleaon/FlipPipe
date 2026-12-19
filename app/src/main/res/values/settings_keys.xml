@@ -377,6 +377,31 @@
         <item>@string/local_search_suggestions</item>
         <item>@string/remote_search_suggestions</item>
     </string-array>
+    <string name="search_content_filter_key_prefix">search_content_filter_</string>
+    <string name="default_youtube_search_filter_key">default_youtube_search_filter</string>
+    <string name="default_youtube_search_filter_default_value">music_songs</string>
+    <string-array name="youtube_search_filter_value_list">
+        <item>music_songs</item>
+        <item>music_albums</item>
+        <item>music_artists</item>
+        <item>music_playlists</item>
+        <item>all</item>
+        <item>videos</item>
+        <item>channels</item>
+        <item>playlists</item>
+        <item>music_videos</item>
+    </string-array>
+    <string-array name="youtube_search_filter_description_list">
+        <item>@string/youtube_search_filter_music_songs</item>
+        <item>@string/youtube_search_filter_music_albums</item>
+        <item>@string/youtube_search_filter_music_artists</item>
+        <item>@string/youtube_search_filter_music_playlists</item>
+        <item>@string/all</item>
+        <item>@string/videos_string</item>
+        <item>@string/channels</item>
+        <item>@string/playlists</item>
+        <item>@string/youtube_search_filter_music_videos</item>
+    </string-array>
     <string name="playback_adjust_by_semitones_key">playback_adjust_by_semitones_key</string>
     <string name="show_play_with_kodi_key">show_play_with_kodi</string>
     <string name="show_comments_key">show_comments</string>
