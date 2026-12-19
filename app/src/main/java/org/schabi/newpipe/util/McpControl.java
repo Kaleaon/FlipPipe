@@ -28,6 +28,9 @@ import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -1215,8 +1218,26 @@ public final class McpControl {
                 respond(out, 400, "{\"error\":\"incomplete request\"}");
                 return;
             }
-            final String body = new String(bodyBytes, 0, read,
-                    StandardCharsets.UTF_8);
+            final String body;
+            try {
+                body = StandardCharsets.UTF_8.newDecoder()
+                        .onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT)
+                        .decode(ByteBuffer.wrap(bodyBytes, 0, read))
+                        .toString();
+            } catch (final CharacterCodingException e) {
+                // The lenient String constructor replaced every
+                // invalid UTF-8 sequence with U+FFFD, so a body
+                // sent in some other encoding (or truncated
+                // mid-character) still parsed as JSON and ran
+                // a command whose query was silently mangled -
+                // a search for text the caller never sent.
+                // Reject it as malformed before the pairing
+                // check, so it spends no pairing attempt either.
+                respond(out, 400,
+                        "{\"error\":\"body is not valid utf-8\"}");
+                return;
+            }
             final String acceptedCode = codeAccepted(code);
             if (acceptedCode == null) {
                 respond(out, 403, "{\"error\":\"pairing code required\"}");
