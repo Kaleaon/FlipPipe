@@ -44,6 +44,7 @@ import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.Spinner;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
@@ -93,7 +94,6 @@ import org.schabi.newpipe.util.McpControl;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PeertubeHelper;
 import org.schabi.newpipe.util.PermissionHelper;
-import org.schabi.newpipe.util.ReleaseVersionUtil;
 import org.schabi.newpipe.util.SerializedCache;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.StateSaver;
@@ -203,12 +203,10 @@ public class MainActivity extends AppCompatActivity
             NotificationWorker.initialize(this);
         }
         if (!UpdateSettingsFragment.wasUserAskedForConsent(this)
-                && !App.getInstance().isFirstRun()
-                && ReleaseVersionUtil.INSTANCE.isReleaseApk()) {
+                && !App.getInstance().isFirstRun()) {
             UpdateSettingsFragment.askForConsentToUpdateChecks(this);
         }
 
-        // ReleaseVersionUtil.INSTANCE.isReleaseApk() will be true only for main official build
         // We want every release build (nightly, nightly-refactor) to show the popup
         if (!DEBUG) {
             showKeepAndroidDialog();
@@ -216,6 +214,7 @@ public class MainActivity extends AppCompatActivity
         }
 
         MigrationManager.showUserInfoIfPresent(this);
+        registerOnBackPressedCallback();
     }
 
     @Override
@@ -616,7 +615,7 @@ public class MainActivity extends AppCompatActivity
                         ServiceHelper.getSelectedServiceId(this), query);
                 return "searching \"" + query + "\"";
             case "back":
-                onBackPressed();
+                getOnBackPressedDispatcher().onBackPressed();
                 return "back pressed";
             case "play_pause":
                 final boolean handled = KeyHelper.dispatchTransportKey(this,
@@ -732,60 +731,69 @@ public class MainActivity extends AppCompatActivity
         return super.onKeyDown(keyCode, event);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (DEBUG) {
-            Log.d(TAG, "onBackPressed() called");
-        }
+    private void registerOnBackPressedCallback() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (DEBUG) {
+                    Log.d(TAG, "handleOnBackPressed() called");
+                }
 
-        // FlipPipe: Back closes an open drawer on every device, not just
-        // TV; otherwise it fell through to the fragment/finish path with
-        // the drawer still covering the screen.
-        if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
-            mainBinding.getRoot().closeDrawers();
-            return;
-        }
-
-        // In case bottomSheet is not visible on the screen or collapsed we can assume that the user
-        // interacts with a fragment inside fragment_holder so all back presses should be
-        // handled by it
-        if (bottomSheetHiddenOrCollapsed()) {
-            final FragmentManager fm = getSupportFragmentManager();
-            final Fragment fragment = fm.findFragmentById(R.id.fragment_holder);
-            // If current fragment implements BackPressable (i.e. can/wanna handle back press)
-            // delegate the back press to it
-            if (fragment instanceof BackPressable) {
-                if (((BackPressable) fragment).onBackPressed()) {
+                // FlipPipe: Back closes an open drawer on every device, not just
+                // TV; otherwise it fell through to the fragment/finish path with
+                // the drawer still covering the screen.
+                if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
+                    mainBinding.getRoot().closeDrawers();
                     return;
                 }
-            } else if (fragment instanceof CommentRepliesFragment) {
-                // expand DetailsFragment if CommentRepliesFragment was opened
-                // to show the top level comments again
-                // Expand DetailsFragment if CommentRepliesFragment was opened
-                // and no other CommentRepliesFragments are on top of the back stack
-                // to show the top level comments again.
-                openDetailFragmentFromCommentReplies(fm, false);
-            }
 
-        } else {
-            final Fragment fragmentPlayer = getSupportFragmentManager()
-                    .findFragmentById(R.id.fragment_player_holder);
-            // If current fragment implements BackPressable (i.e. can/wanna handle back press)
-            // delegate the back press to it
-            if (fragmentPlayer instanceof BackPressable) {
-                if (!((BackPressable) fragmentPlayer).onBackPressed()) {
-                    BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder)
-                            .setState(BottomSheetBehavior.STATE_COLLAPSED);
+                // In case bottomSheet is not visible on the screen or collapsed we can assume that
+                // the user interacts with a fragment inside fragment_holder so all back presses
+                // should be handled by it
+                if (bottomSheetHiddenOrCollapsed()) {
+                    final FragmentManager fm = getSupportFragmentManager();
+                    final Fragment fragment = fm.findFragmentById(R.id.fragment_holder);
+                    // If current fragment implements BackPressable (i.e. can/wanna handle back
+                    // press) delegate the back press to it
+                    if (fragment instanceof BackPressable) {
+                        if (((BackPressable) fragment).onBackPressed()) {
+                            return;
+                        }
+                    } else if (fragment instanceof CommentRepliesFragment) {
+                        // expand DetailsFragment if CommentRepliesFragment was opened
+                        // to show the top level comments again
+                        // Expand DetailsFragment if CommentRepliesFragment was opened
+                        // and no other CommentRepliesFragments are on top of the back stack
+                        // to show the top level comments again.
+                        openDetailFragmentFromCommentReplies(fm, false);
+                    }
+
+                } else {
+                    final Fragment fragmentPlayer = getSupportFragmentManager()
+                            .findFragmentById(R.id.fragment_player_holder);
+                    // If current fragment implements BackPressable (i.e. can/wanna handle back
+                    // press) delegate the back press to it
+                    if (fragmentPlayer instanceof BackPressable) {
+                        if (!((BackPressable) fragmentPlayer).onBackPressed()) {
+                            BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder)
+                                    .setState(BottomSheetBehavior.STATE_COLLAPSED);
+                        }
+                        return;
+                    }
                 }
-                return;
-            }
-        }
 
-        if (getSupportFragmentManager().getBackStackEntryCount() == 1) {
-            finish();
-        } else {
-            super.onBackPressed();
-        }
+                if (getSupportFragmentManager().getBackStackEntryCount() == 1) {
+                    finish();
+                } else {
+                    setEnabled(false);
+                    try {
+                        getOnBackPressedDispatcher().onBackPressed();
+                    } finally {
+                        setEnabled(true);
+                    }
+                }
+            }
+        });
     }
 
     @Override
