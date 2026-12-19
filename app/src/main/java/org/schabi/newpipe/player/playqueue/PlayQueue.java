@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -63,6 +64,36 @@ public abstract class PlayQueue implements Serializable {
 
         queueIndex = new AtomicInteger(index);
     }
+
+    protected PlayQueue(@NonNull final PlayQueue source) {
+        synchronized (source) {
+            final IdentityHashMap<PlayQueueItem, PlayQueueItem> itemMap =
+                    new IdentityHashMap<>(source.streams.size());
+            this.queueIndex = new AtomicInteger(source.queueIndex.get());
+            this.streams = copyItemList(source.streams, itemMap);
+            this.backup = source.backup != null
+                    ? copyItemList(source.backup, itemMap) : null;
+            this.history.addAll(copyItemList(source.history, itemMap));
+        }
+    }
+
+    @NonNull
+    private static List<PlayQueueItem> copyItemList(
+            @NonNull final List<PlayQueueItem> sourceList,
+            @NonNull final IdentityHashMap<PlayQueueItem, PlayQueueItem> itemMap) {
+        final List<PlayQueueItem> copied = new ArrayList<>(sourceList.size());
+        for (final PlayQueueItem item : sourceList) {
+            if (item == null) {
+                copied.add(null);
+            } else {
+                copied.add(itemMap.computeIfAbsent(item, PlayQueueItem::snapshotCopy));
+            }
+        }
+        return copied;
+    }
+
+    @NonNull
+    public abstract PlayQueue snapshotCopy();
 
     /*//////////////////////////////////////////////////////////////////////////
     // Playlist actions
