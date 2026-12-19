@@ -141,10 +141,23 @@ class HistoryRecordManager(context: Context) {
     }
 
     fun deleteStreamHistoryAndState(streamId: Long): Completable {
-        return Completable.fromAction {
-            streamStateTable.deleteState(streamId)
-            streamHistoryTable.deleteStreamHistory(streamId)
-        }.subscribeOn(Schedulers.io())
+        return deleteStreamHistoryAndState(listOf(streamId))
+    }
+
+    fun deleteStreamHistoryAndState(streamIds: Collection<Long>): Completable {
+        if (streamIds.isEmpty()) {
+            return Completable.complete()
+        }
+
+        val ids = streamIds.distinct()
+        return rxCompletable(Dispatchers.IO) {
+            database.withWriteTransaction {
+                ids.chunked(BATCH_DELETE_CHUNK_SIZE).forEach { chunk ->
+                    streamStateTable.deleteStates(chunk)
+                    streamHistoryTable.deleteStreamHistories(chunk)
+                }
+            }
+        }
     }
 
     fun deleteWholeStreamHistory(): Single<Int> {
@@ -287,5 +300,9 @@ class HistoryRecordManager(context: Context) {
     fun removeOrphanedRecords(): Single<Int> {
         return Single.fromCallable { streamTable.deleteOrphans() }
             .subscribeOn(Schedulers.io())
+    }
+
+    companion object {
+        private const val BATCH_DELETE_CHUNK_SIZE = 900
     }
 }

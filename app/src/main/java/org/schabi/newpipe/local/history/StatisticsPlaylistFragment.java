@@ -52,7 +52,6 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 
@@ -317,6 +316,7 @@ public class StatisticsPlaylistFragment
             databaseSubscription.cancel();
         }
         databaseSubscription = null;
+        disposables.clear();
     }
 
     @Override
@@ -630,7 +630,7 @@ public class StatisticsPlaylistFragment
                 }
             }
         }
-        final List<Completable> deletions = new ArrayList<>();
+        final List<Long> streamIds = new ArrayList<>();
         for (final LocalItem item : itemListAdapter.getItemsList()) {
             if (item instanceof StreamStatisticsEntry) {
                 final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
@@ -669,26 +669,30 @@ public class StatisticsPlaylistFragment
                     matches = duration > 0 && duration < 60;
                 }
                 if (matches) {
-                    deletions.add(recordManager
-                            .deleteStreamHistoryAndState(entry.getStreamId()));
+                    streamIds.add(entry.getStreamId());
                 }
             }
         }
-        if (deletions.isEmpty()) {
-            Toast.makeText(getContext(),
-                    getString(removedMessage, 0),
-                    Toast.LENGTH_SHORT).show();
+        if (streamIds.isEmpty()) {
+            final Context context = getContext();
+            if (context != null) {
+                Toast.makeText(context,
+                        context.getString(removedMessage, 0),
+                        Toast.LENGTH_SHORT).show();
+            }
             return;
         }
-        disposables.add(Completable.merge(deletions)
+        disposables.add(recordManager.deleteStreamHistoryAndState(streamIds)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         () -> {
-                            Toast.makeText(getContext(),
-                                    getString(removedMessage,
-                                            deletions.size()),
-                                    Toast.LENGTH_SHORT).show();
-                            startLoading(true);
+                            final Context context = getContext();
+                            if (context != null) {
+                                Toast.makeText(context,
+                                        context.getString(removedMessage,
+                                                streamIds.size()),
+                                        Toast.LENGTH_SHORT).show();
+                            }
                         },
                         throwable -> showSnackBarError(new ErrorInfo(throwable,
                                 UserAction.DELETE_FROM_HISTORY, "Deleting items"))));
