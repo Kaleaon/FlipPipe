@@ -1086,13 +1086,31 @@ public final class McpControl {
                         return;
                     }
                     seenContentLength = true;
-                    try {
-                        contentLength = Integer.parseInt(line
-                                .substring("content-length:".length()).trim());
-                    } catch (final NumberFormatException e) {
+                    final String lengthValue = line
+                            .substring("content-length:".length()).trim();
+                    if (lengthValue.isEmpty() || !lengthValue.chars()
+                            .allMatch(c -> c >= '0' && c <= '9')) {
+                        // Content-Length is digits only, but
+                        // parseInt also took a sign: "+5" and
+                        // "-0" were read as lengths no HTTP
+                        // sender may declare, so two parsers
+                        // could disagree about where this body
+                        // ends. Reject a non-digit value as
+                        // malformed before the pairing check.
                         respond(out, 400, "{\"error\":\"bad content-length\"}");
                         return;
                     }
+                    // A digit string too long for an int is a
+                    // body far over the cap, not a malformed
+                    // header: parseInt overflow answered it
+                    // 400, blaming the syntax of a value whose
+                    // only fault is its size. Keep it over the
+                    // cap so the size check below answers 413.
+                    final String significant = lengthValue
+                            .replaceFirst("^0+(?!$)", "");
+                    contentLength = significant.length() > 5
+                            ? MAX_BODY_CHARS + 1
+                            : Integer.parseInt(significant);
                 } else if (lower.startsWith("expect:")) {
                     final String expectation = line
                             .substring("expect:".length()).trim();
