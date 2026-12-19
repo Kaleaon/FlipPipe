@@ -113,6 +113,7 @@ public final class InfoItemDialog {
          * The dialog has the following structure:
          * <pre>
          *     + - - - - - - - - - - - - - - - - - - - - - -+
+         *     | SHOW_VIDEO_DETAILS                         |
          *     | ENQUEUE                                    |
          *     | ENQUEUE_NEXT                               |
          *     | START_ON_BACKGROUND                        |
@@ -154,6 +155,7 @@ public final class InfoItemDialog {
          * The dialog has the following structure:
          * <pre>
          *     + - - - - - - - - - - - - - - - - - - - - - -+
+         *     | SHOW_VIDEO_DETAILS                         |
          *     | ENQUEUE                                    |
          *     | ENQUEUE_NEXT                               |
          *     | START_ON_BACKGROUND                        |
@@ -315,6 +317,7 @@ public final class InfoItemDialog {
          * @return the current {@link Builder} instance
          */
         public Builder addDefaultBeginningEntries() {
+            addEntry(StreamDialogDefaultEntry.SHOW_VIDEO_DETAILS);
             addEnqueueEntriesIfNeeded();
             addStartHereEntries();
             return this;

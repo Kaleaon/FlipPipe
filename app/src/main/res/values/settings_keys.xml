@@ -557,7 +557,7 @@
 
     <string name="default_download_threads">default_download_threads</string>
 
-    <!-- Preferred action on open (open from external app) -->
+    <!-- Preferred action on open (in-app stream selection and external links) -->
     <string name="preferred_open_action_key">preferred_open_action_key</string>
     <string name="preferred_open_action_default">@string/background_player_key</string>
     <string name="preferred_open_action_last_selected_key">preferred_open_action_last_selected</string>

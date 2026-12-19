@@ -24,7 +24,6 @@ import org.reactivestreams.Subscription;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.LocalItem;
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry;
-import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.PlaylistControlBinding;
 import org.schabi.newpipe.databinding.StatisticPlaylistControlBinding;
 import org.schabi.newpipe.error.ErrorInfo;
@@ -194,11 +193,13 @@ public class StatisticsPlaylistFragment
         itemListAdapter.setSelectedListener(new OnClickGesture<>() {
             @Override
             public void selected(final LocalItem selectedItem) {
-                if (selectedItem instanceof StreamStatisticsEntry) {
-                    final StreamEntity item =
-                            ((StreamStatisticsEntry) selectedItem).getStreamEntity();
-                    NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
-                            item.getServiceId(), item.getUrl(), item.getTitle(), null, false);
+                if (selectedItem instanceof StreamStatisticsEntry entry) {
+                    NavigationHelper.openStreamByPreferredAction(
+                            requireContext(),
+                            getFM(),
+                            entry.toStreamInfoItem(),
+                            null,
+                            () -> showInfoItemDialog(entry));
                 }
             }
 

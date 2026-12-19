@@ -8,6 +8,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
@@ -22,6 +23,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.preference.PreferenceManager;
 
 import com.jakewharton.processphoenix.ProcessPhoenix;
 
@@ -73,6 +75,7 @@ import org.schabi.newpipe.util.external_communication.ShareUtils;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public final class NavigationHelper {
     public static final String MAIN_FRAGMENT_TAG = "main_fragment_tag";
@@ -404,6 +407,176 @@ public final class NavigationHelper {
 
     private interface RunnableWithVideoDetailFragment {
         void run(VideoDetailFragment detailFragment);
+    }
+
+    public enum StreamOpenAction {
+        BACKGROUND_PLAYER,
+        VIDEO_DETAIL,
+        POPUP_PLAYER,
+        ENQUEUE,
+        ALWAYS_ASK
+    }
+
+    interface StreamOpenDispatcher {
+        void playBackground(@NonNull PlayQueue playQueue);
+
+        void playPopup(@NonNull PlayQueue playQueue);
+
+        void enqueue(@NonNull PlayQueue playQueue);
+
+        void fetchIfSparse(@NonNull Consumer<PlayQueue> callback);
+
+        void openVideoDetail();
+
+        void showInfoItemDialog();
+    }
+
+    @NonNull
+    public static StreamOpenAction resolveStreamOpenAction(
+            @Nullable final String actionKey,
+            @NonNull final String backgroundPlayerKey,
+            @NonNull final String showInfoKey,
+            @NonNull final String videoPlayerKey,
+            @NonNull final String popupPlayerKey,
+            @NonNull final String enqueueKey,
+            @NonNull final String alwaysAskKey) {
+        if (actionKey == null || actionKey.equals(backgroundPlayerKey)) {
+            return StreamOpenAction.BACKGROUND_PLAYER;
+        }
+        if (actionKey.equals(showInfoKey) || actionKey.equals(videoPlayerKey)) {
+            return StreamOpenAction.VIDEO_DETAIL;
+        }
+        if (actionKey.equals(popupPlayerKey)) {
+            return StreamOpenAction.POPUP_PLAYER;
+        }
+        if (actionKey.equals(enqueueKey)) {
+            return StreamOpenAction.ENQUEUE;
+        }
+        if (actionKey.equals(alwaysAskKey)) {
+            return StreamOpenAction.ALWAYS_ASK;
+        }
+        // Unsupported external-only actions (e.g. download, add_to_playlist) or unknown
+        // values fall back safely to the context dialog instead of failing silently.
+        return StreamOpenAction.ALWAYS_ASK;
+    }
+
+    static void dispatchStreamOpenAction(
+            @NonNull final StreamOpenAction action,
+            @Nullable final PlayQueue playQueue,
+            final boolean hasInfoItemDialog,
+            @NonNull final StreamOpenDispatcher dispatcher) {
+        switch (action) {
+            case BACKGROUND_PLAYER:
+                if (playQueue != null) {
+                    dispatcher.playBackground(playQueue);
+                } else {
+                    dispatcher.fetchIfSparse(dispatcher::playBackground);
+                }
+                break;
+            case VIDEO_DETAIL:
+                dispatcher.openVideoDetail();
+                break;
+            case POPUP_PLAYER:
+                if (playQueue != null) {
+                    dispatcher.playPopup(playQueue);
+                } else {
+                    dispatcher.fetchIfSparse(dispatcher::playPopup);
+                }
+                break;
+            case ENQUEUE:
+                if (playQueue != null) {
+                    dispatcher.enqueue(playQueue);
+                } else {
+                    dispatcher.fetchIfSparse(dispatcher::enqueue);
+                }
+                break;
+            case ALWAYS_ASK:
+            default:
+                if (hasInfoItemDialog) {
+                    dispatcher.showInfoItemDialog();
+                } else {
+                    dispatcher.openVideoDetail();
+                }
+                break;
+        }
+    }
+
+    /**
+     * Dispatches an in-app stream selection according to the user's
+     * {@code preferred_open_action_key} preference (defaulting to background audio).
+     *
+     * @param context            Android context
+     * @param fragmentManager    FragmentManager used when opening {@link VideoDetailFragment}
+     * @param item               the selected stream item
+     * @param playQueue          optional pre-built queue (e.g. playlist starting at the selected
+     *                           track); when null, sparse items are fetched via
+     *                           {@link SparseItemUtil#fetchItemInfoIfSparse}
+     * @param showInfoItemDialog optional callback to display the item's context menu dialog
+     */
+    public static void openStreamByPreferredAction(
+            @NonNull final Context context,
+            @NonNull final FragmentManager fragmentManager,
+            @NonNull final StreamInfoItem item,
+            @Nullable final PlayQueue playQueue,
+            @Nullable final Runnable showInfoItemDialog) {
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        final String actionKey = prefs.getString(
+                context.getString(R.string.preferred_open_action_key),
+                context.getString(R.string.preferred_open_action_default));
+
+        final StreamOpenAction action = resolveStreamOpenAction(
+                actionKey,
+                context.getString(R.string.background_player_key),
+                context.getString(R.string.show_info_key),
+                context.getString(R.string.video_player_key),
+                context.getString(R.string.popup_player_key),
+                context.getString(R.string.enqueue_key),
+                context.getString(R.string.always_ask_open_action_key));
+
+        final Context appContext = context.getApplicationContext() != null
+                ? context.getApplicationContext()
+                : context;
+        final String title = item.getName() != null ? item.getName() : "";
+
+        dispatchStreamOpenAction(
+                action,
+                playQueue,
+                showInfoItemDialog != null,
+                new StreamOpenDispatcher() {
+                    @Override
+                    public void playBackground(@NonNull final PlayQueue queue) {
+                        playOnBackgroundPlayer(appContext, queue, true);
+                    }
+
+                    @Override
+                    public void playPopup(@NonNull final PlayQueue queue) {
+                        playOnPopupPlayer(appContext, queue, true);
+                    }
+
+                    @Override
+                    public void enqueue(@NonNull final PlayQueue queue) {
+                        enqueueOnPlayer(appContext, queue);
+                    }
+
+                    @Override
+                    public void fetchIfSparse(@NonNull final Consumer<PlayQueue> callback) {
+                        SparseItemUtil.fetchItemInfoIfSparse(
+                                appContext, item, callback::accept);
+                    }
+
+                    @Override
+                    public void openVideoDetail() {
+                        openVideoDetailFragment(context, fragmentManager,
+                                item.getServiceId(), item.getUrl(), title, playQueue, false);
+                    }
+
+                    @Override
+                    public void showInfoItemDialog() {
+                        if (showInfoItemDialog != null) {
+                            showInfoItemDialog.run();
+                        }
+                    }
+                });
     }
 
     public static void openVideoDetailFragment(@NonNull final Context context,
