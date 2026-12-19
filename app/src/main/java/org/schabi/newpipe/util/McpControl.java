@@ -927,8 +927,23 @@ public final class McpControl {
         }
         final String[] result = {"queued"};
         final boolean[] done = {false};
+        // Set when the wait below gives up before the main thread
+        // starts the command: a command the caller already timed
+        // out on (and may retry) must not still fire late - a
+        // late play_pause after a retry would toggle twice.
+        final boolean[] cancelled = {false};
+        final boolean[] started = {false};
         final Object lock = new Object();
         new Handler(Looper.getMainLooper()).post(() -> {
+            synchronized (lock) {
+                if (cancelled[0]) {
+                    return;
+                }
+                // Claim the command before running it, so the
+                // timeout path can tell "not started, safe to
+                // cancel" from "already running, result stands".
+                started[0] = true;
+            }
             // A throwing handler must neither crash the app on the
             // main thread nor leave this caller waiting out the
             // full timeout: report the failure as the result.
@@ -965,6 +980,13 @@ public final class McpControl {
                     Thread.currentThread().interrupt();
                     break;
                 }
+            }
+            if (!done[0] && !started[0]) {
+                cancelled[0] = true;
+                result[0] = "error: timed out before running, "
+                        + "command cancelled";
+                log("mcp", "command " + action
+                        + " timed out queued, cancelled");
             }
         }
         try {
