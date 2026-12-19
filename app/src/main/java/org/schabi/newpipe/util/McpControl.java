@@ -993,6 +993,7 @@ public final class McpControl {
             final String path = parts[1];
             int contentLength = 0;
             boolean seenContentLength = false;
+            boolean expectContinue = false;
             boolean seenCode = false;
             String code = "";
             String line = readLine(socket, in, readDeadlineMs);
@@ -1050,6 +1051,20 @@ public final class McpControl {
                         respond(out, 400, "{\"error\":\"bad content-length\"}");
                         return;
                     }
+                } else if (lower.startsWith("expect:")) {
+                    final String expectation = line
+                            .substring("expect:".length()).trim();
+                    if (!"100-continue".equalsIgnoreCase(expectation)) {
+                        // The one expectation this server can meet
+                        // is 100-continue (below); anything else
+                        // must be refused by name, or the client
+                        // waits for an interim answer that never
+                        // comes while the body never gets sent.
+                        respond(out, 417,
+                                "{\"error\":\"expectation failed\"}");
+                        return;
+                    }
+                    expectContinue = true;
                 } else if (lower.startsWith("x-pairing-code:")) {
                     if (seenCode) {
                         // Same rule for the credential: a request
@@ -1078,6 +1093,20 @@ public final class McpControl {
             if (contentLength < 0 || contentLength > MAX_BODY_CHARS) {
                 respond(out, 413, "{\"error\":\"request too large\"}");
                 return;
+            }
+            if (expectContinue) {
+                // A client that sent Expect: 100-continue (curl
+                // does for larger bodies) holds the body back
+                // until this interim answer; without it both
+                // sides wait - the client for permission, this
+                // server for bytes - until the read deadline
+                // drops the connection with no response at all.
+                // The body is read before the pairing check
+                // either way, so inviting it changes nothing
+                // about who is trusted.
+                out.write("HTTP/1.1 100 Continue\r\n\r\n"
+                        .getBytes(StandardCharsets.UTF_8));
+                out.flush();
             }
             // Content-Length counts bytes, not chars: read exactly
             // that many bytes and decode UTF-8, so a search query
@@ -1405,6 +1434,9 @@ public final class McpControl {
                 break;
             case 413:
                 reason = "Payload Too Large";
+                break;
+            case 417:
+                reason = "Expectation Failed";
                 break;
             default:
                 reason = "OK";
