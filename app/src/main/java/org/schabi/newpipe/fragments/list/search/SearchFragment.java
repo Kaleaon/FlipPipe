@@ -14,7 +14,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.text.Editable;
 import android.text.Html;
 import android.text.Layout;
@@ -198,13 +197,13 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private boolean suggestionsPanelVisible = false;
 
     // FlipPipe multi-tap fallback state (see onSearchKey).
-    private static final String[] MULTI_TAP = {
-        " 0", ".,?!1", "abc2", "def3", "ghi4",
-        "jkl5", "mno6", "pqrs7", "tuv8", "wxyz9"
+    private final KeyHelper.MultiTapHandler multiTapHandler = new KeyHelper.MultiTapHandler();
+    private boolean isMultiTapEditing = false;
+    private final Runnable commitMultiTapSuggestions = () -> {
+        if (searchEditText != null) {
+            suggestionPublisher.onNext(getSearchEditString().trim());
+        }
     };
-    private int multiTapKey = -1;
-    private int multiTapIndex = 0;
-    private long multiTapTime = 0;
 
     /*////////////////////////////////////////////////////////////////////////*/
 
@@ -787,6 +786,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 return;
             }
 
+            cancelPendingMultiTapSuggestions();
+            multiTapHandler.reset();
             searchBinding.correctSuggestion.setVisibility(View.GONE);
 
             searchEditText.setText("");
@@ -869,7 +870,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 }
 
                 final String newText = getSearchEditString().trim();
-                suggestionPublisher.onNext(newText);
+                if (!isMultiTapEditing) {
+                    cancelPendingMultiTapSuggestions();
+                    suggestionPublisher.onNext(newText);
+                }
             }
         };
         searchEditText.addTextChangedListener(textWatcher);
@@ -901,6 +905,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (DEBUG) {
             Log.d(TAG, "unsetSearchListeners() called");
         }
+        cancelPendingMultiTapSuggestions();
+        multiTapHandler.reset();
         searchClear.setOnClickListener(null);
         searchClear.setOnLongClickListener(null);
         searchEditText.setOnClickListener(null);
@@ -946,6 +952,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
      * @return true if the key was consumed as multi-tap input
      */
     private boolean onSearchKey(final int keyCode, final KeyEvent event) {
+        if (event == null) {
+            return false;
+        }
         // FlipPipe: Center (or Enter, where a keypad has one) runs the
         // search. Without this there is no keypad submit path at all
         // when the IME never activates: the editor action only fires
@@ -957,7 +966,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
                 || keyCode == KeyEvent.KEYCODE_ENTER
                 || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
-            multiTapKey = -1;
+            cancelPendingMultiTapSuggestions();
+            multiTapHandler.reset();
             if (isSearchEditBlank()) {
                 return false;
             }
@@ -967,36 +977,34 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             }
             return true;
         }
-        final int digit;
-        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
-            digit = keyCode - KeyEvent.KEYCODE_0;
-        } else if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0
-                && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
-            digit = keyCode - KeyEvent.KEYCODE_NUMPAD_0;
-        } else {
-            multiTapKey = -1;
-            return false;
+        final boolean handled;
+        isMultiTapEditing = true;
+        try {
+            handled = multiTapHandler.onKey(searchEditText, keyCode, event);
+        } finally {
+            isMultiTapEditing = false;
         }
-        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+        if (handled) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                scheduleMultiTapSuggestions();
+            }
             return true;
         }
-        final Editable text = searchEditText.getText();
-        final int end = text.length();
-        final long now = SystemClock.uptimeMillis();
-        final String cycle = MULTI_TAP[digit];
-        if (digit == multiTapKey && now - multiTapTime < 1000
-                && searchEditText.getSelectionStart() == end && end > 0) {
-            multiTapIndex = (multiTapIndex + 1) % cycle.length();
-            text.replace(end - 1, end, String.valueOf(cycle.charAt(multiTapIndex)));
-        } else {
-            multiTapIndex = 0;
-            text.insert(searchEditText.getSelectionStart(),
-                    String.valueOf(cycle.charAt(0)));
+        return false;
+    }
+
+    private void scheduleMultiTapSuggestions() {
+        if (searchEditText != null) {
+            searchEditText.removeCallbacks(commitMultiTapSuggestions);
+            searchEditText.postDelayed(
+                    commitMultiTapSuggestions, KeyHelper.MULTI_TAP_TIMEOUT_MS);
         }
-        multiTapKey = digit;
-        multiTapTime = now;
-        searchEditText.setSelection(text.length());
-        return true;
+    }
+
+    private void cancelPendingMultiTapSuggestions() {
+        if (searchEditText != null) {
+            searchEditText.removeCallbacks(commitMultiTapSuggestions);
+        }
     }
 
     private void showKeyboardSearch() {
@@ -1030,6 +1038,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (DEBUG) {
             Log.d(TAG, "hideKeyboardSearch() called");
         }
+        cancelPendingMultiTapSuggestions();
+        multiTapHandler.reset();
         final Context context = getContext();
         final InputMethodManager imm = context == null ? null : (InputMethodManager)
                 context.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -1192,6 +1202,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (theSearchString.isEmpty()) {
             return;
         }
+        cancelPendingMultiTapSuggestions();
+        multiTapHandler.reset();
 
         // Check if theSearchString is a URL which can be opened by NewPipe directly
         // and open it if possible.

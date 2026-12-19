@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedCallback
 import androidx.core.content.getSystemService
 import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
@@ -27,7 +29,6 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.databinding.DialogFeedGroupCreateBinding
 import org.schabi.newpipe.databinding.ToolbarSearchLayoutBinding
-import org.schabi.newpipe.fragments.BackPressable
 import org.schabi.newpipe.local.subscription.FeedGroupIcon
 import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialog.ScreenState.DeleteScreen
 import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialog.ScreenState.IconPickerScreen
@@ -38,9 +39,10 @@ import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialogViewModel.Dia
 import org.schabi.newpipe.local.subscription.item.ImportSubscriptionsHintPlaceholderItem
 import org.schabi.newpipe.local.subscription.item.PickerIconItem
 import org.schabi.newpipe.local.subscription.item.PickerSubscriptionItem
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.ThemeHelper
 
-class FeedGroupDialog : DialogFragment(), BackPressable {
+class FeedGroupDialog : DialogFragment() {
     private var _feedGroupCreateBinding: DialogFeedGroupCreateBinding? = null
     private val feedGroupCreateBinding get() = _feedGroupCreateBinding!!
 
@@ -147,13 +149,23 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return object : Dialog(requireActivity(), theme) {
-            override fun onBackPressed() {
-                if (!this@FeedGroupDialog.onBackPressed()) {
-                    super.onBackPressed()
+        val dialog = ComponentDialog(requireActivity(), theme)
+        dialog.onBackPressedDispatcher.addCallback(
+            dialog,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (!handleBackPressed()) {
+                        isEnabled = false
+                        try {
+                            dialog.onBackPressedDispatcher.onBackPressed()
+                        } finally {
+                            isEnabled = true
+                        }
+                    }
                 }
             }
-        }
+        )
+        return dialog
     }
 
     override fun onPause() {
@@ -249,7 +261,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
     // Setup
     //​//////////////////////////////////////////////////////////////////////// */
 
-    override fun onBackPressed(): Boolean {
+    private fun handleBackPressed(): Boolean {
         if (currentScreen is SubscriptionsPickerScreen && isSearchVisible()) {
             hideSearch()
             return true
@@ -272,6 +284,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
         }
 
         feedGroupCreateBinding.groupNameInputContainer.error = null
+        KeyHelper.installKeyboardOnClick(feedGroupCreateBinding.groupNameInput)
         feedGroupCreateBinding.groupNameInput.doOnTextChanged { text, _, _, _ ->
             if (feedGroupCreateBinding.groupNameInputContainer.isErrorEnabled && !text.isNullOrBlank()) {
                 feedGroupCreateBinding.groupNameInputContainer.error = null
@@ -314,9 +327,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
 
         // FlipPipe: Center on the focused field summons the keypad IME
         // (upstream gated this to TV; a D-pad phone needs it too).
-        searchLayoutBinding.toolbarSearchEditText.setOnClickListener {
-            showKeyboardSearch()
-        }
+        KeyHelper.installKeyboardOnClick(searchLayoutBinding.toolbarSearchEditText)
 
         searchLayoutBinding.toolbarSearchEditText.doOnTextChanged { _, _, _, _ ->
             val newQuery: String = searchLayoutBinding.toolbarSearchEditText.text.toString()
@@ -532,12 +543,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
     }
 
     private fun showKeyboardSearch() {
-        if (searchLayoutBinding.toolbarSearchEditText.requestFocus()) {
-            inputMethodManager.showSoftInput(
-                searchLayoutBinding.toolbarSearchEditText,
-                InputMethodManager.SHOW_FORCED // FlipPipe: implicit show is suppressed on keypad phones
-            )
-        }
+        KeyHelper.showKeyboardForced(searchLayoutBinding.toolbarSearchEditText)
     }
 
     private fun hideKeyboardSearch() {
@@ -549,12 +555,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
     }
 
     private fun showKeyboard() {
-        if (feedGroupCreateBinding.groupNameInput.requestFocus()) {
-            inputMethodManager.showSoftInput(
-                feedGroupCreateBinding.groupNameInput,
-                InputMethodManager.SHOW_FORCED // FlipPipe: implicit show is suppressed on keypad phones
-            )
-        }
+        KeyHelper.showKeyboardForced(feedGroupCreateBinding.groupNameInput)
     }
 
     private fun hideKeyboard() {

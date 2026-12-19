@@ -34,9 +34,13 @@ import org.schabi.newpipe.util.DeviceUtils;
  * work with it.
   */
 public class FocusAwareSeekBar extends AppCompatSeekBar {
+    static final long DPAD_SEEK_COMMIT_DELAY_MS = 500L;
+
     private NestedListener listener;
 
     private ViewTreeObserver treeObserver;
+
+    private final Runnable commitSeekRunnable = this::releaseTrack;
 
     public FocusAwareSeekBar(final Context context) {
         super(context);
@@ -53,6 +57,7 @@ public class FocusAwareSeekBar extends AppCompatSeekBar {
 
     @Override
     public void setOnSeekBarChangeListener(final OnSeekBarChangeListener l) {
+        removeCallbacks(commitSeekRunnable);
         this.listener = l == null ? null : new NestedListener(l);
 
         super.setOnSeekBarChangeListener(listener);
@@ -65,6 +70,16 @@ public class FocusAwareSeekBar extends AppCompatSeekBar {
         }
 
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public boolean onKeyUp(final int keyCode, final KeyEvent event) {
+        if (!isInTouchMode() && listener != null && listener.isSeeking
+                && isSeekKey(keyCode)) {
+            scheduleSeekCommit();
+        }
+
+        return super.onKeyUp(keyCode, event);
     }
 
     @Override
@@ -93,6 +108,7 @@ public class FocusAwareSeekBar extends AppCompatSeekBar {
 
     @Override
     protected void onDetachedFromWindow() {
+        removeCallbacks(commitSeekRunnable);
         if (treeObserver == null || !treeObserver.isAlive()) {
             treeObserver = getViewTreeObserver();
         }
@@ -103,13 +119,32 @@ public class FocusAwareSeekBar extends AppCompatSeekBar {
         super.onDetachedFromWindow();
     }
 
+    private void scheduleSeekCommit() {
+        removeCallbacks(commitSeekRunnable);
+        postDelayed(commitSeekRunnable, DPAD_SEEK_COMMIT_DELAY_MS);
+    }
+
+    private static boolean isSeekKey(final int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_MINUS:
+            case KeyEvent.KEYCODE_PLUS:
+            case KeyEvent.KEYCODE_EQUALS:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private void releaseTrack() {
+        removeCallbacks(commitSeekRunnable);
         if (listener != null && listener.isSeeking) {
             listener.onStopTrackingTouch(this);
         }
     }
 
-    private static final class NestedListener implements OnSeekBarChangeListener {
+    private final class NestedListener implements OnSeekBarChangeListener {
         private final OnSeekBarChangeListener delegate;
 
         boolean isSeeking;
@@ -121,10 +156,13 @@ public class FocusAwareSeekBar extends AppCompatSeekBar {
         @Override
         public void onProgressChanged(final SeekBar seekBar, final int progress,
                                       final boolean fromUser) {
-            if (!seekBar.isInTouchMode() && !isSeeking && fromUser) {
-                isSeeking = true;
+            if (!seekBar.isInTouchMode() && fromUser) {
+                if (!isSeeking) {
+                    isSeeking = true;
 
-                onStartTrackingTouch(seekBar);
+                    onStartTrackingTouch(seekBar);
+                }
+                scheduleSeekCommit();
             }
 
             delegate.onProgressChanged(seekBar, progress, fromUser);
@@ -139,6 +177,7 @@ public class FocusAwareSeekBar extends AppCompatSeekBar {
 
         @Override
         public void onStopTrackingTouch(final SeekBar seekBar) {
+            removeCallbacks(commitSeekRunnable);
             isSeeking = false;
 
             delegate.onStopTrackingTouch(seekBar);
