@@ -84,6 +84,7 @@ public final class McpControl {
     private static final String PREF_RELAY_CLIENT_TOKEN =
             "mcp_relay_client_token";
     private static final int MAX_EVENTS = 200;
+    private static final int MAX_EVENT_DETAIL_CHARS = 300;
     private static final int MAX_FAILED_CODES = 5;
     private static final long LOCKOUT_MS = 60_000;
     private static final int MAX_BODY_CHARS = 65_536;
@@ -309,7 +310,17 @@ public final class McpControl {
         // Events persist one per line; a newline inside a detail
         // (an error message, a typed query) would reload as extra
         // phantom events and push real ones out of the cap.
-        final String clean = detail.replace('\n', ' ').replace('\r', ' ');
+        // Cap the length too: a command query or error message can
+        // run to tens of kilobytes, and every log call rewrites
+        // the whole joined log to preferences - one huge entry
+        // would bloat that write (and every events readout) for
+        // the life of the log on Go hardware.
+        String clean = detail == null ? ""
+                : detail.replace('\n', ' ').replace('\r', ' ');
+        if (clean.length() > MAX_EVENT_DETAIL_CHARS) {
+            clean = clean.substring(0, MAX_EVENT_DETAIL_CHARS)
+                    + "\u2026";
+        }
         EVENTS.addLast(stamp + " " + area + ": " + clean);
         while (EVENTS.size() > MAX_EVENTS) {
             EVENTS.removeFirst();
@@ -606,7 +617,13 @@ public final class McpControl {
                 .getString(PREF_EVENTS, "");
         if (saved != null && !saved.isEmpty()) {
             for (final String line : saved.split("\n")) {
-                EVENTS.addLast(line);
+                // Logs saved before the detail cap can hold huge
+                // lines; trim on load so they stop bloating every
+                // persist/readout from the first new event on.
+                EVENTS.addLast(line.length() > MAX_EVENT_DETAIL_CHARS + 32
+                        ? line.substring(0, MAX_EVENT_DETAIL_CHARS + 32)
+                                + "\u2026"
+                        : line);
                 while (EVENTS.size() > MAX_EVENTS) {
                     EVENTS.removeFirst();
                 }
