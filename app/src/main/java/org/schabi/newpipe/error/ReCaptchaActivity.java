@@ -76,6 +76,7 @@ public class ReCaptchaActivity extends AppCompatActivity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         recaptchaBinding = ActivityRecaptchaBinding.inflate(getLayoutInflater());
+        ThemeHelper.restoreNightModeAfterWebViewInit(this);
         setContentView(recaptchaBinding.getRoot());
 
         // FlipPipe: visible D-pad focus for the toolbar/WebView;
