@@ -735,24 +735,60 @@ public final class McpControl {
     }
 
     private static String localAddress() {
+        // The first non-loopback IPv4 is not necessarily one a
+        // LAN caller can reach: enumeration order can put a VPN
+        // tunnel, the cellular interface, or a link-local address
+        // ahead of Wi-Fi, and the status line would then hand out
+        // a fallback address that reaches nobody. Score every
+        // candidate and keep the most LAN-like one instead.
+        String best = null;
+        int bestScore = Integer.MIN_VALUE;
         try {
             final Enumeration<NetworkInterface> interfaces =
                     NetworkInterface.getNetworkInterfaces();
             while (interfaces.hasMoreElements()) {
+                final NetworkInterface iface = interfaces.nextElement();
+                if (!iface.isUp() || iface.isLoopback()) {
+                    continue;
+                }
+                final String name = iface.getName() == null ? ""
+                        : iface.getName().toLowerCase(Locale.US);
                 final Enumeration<InetAddress> addresses =
-                        interfaces.nextElement().getInetAddresses();
+                        iface.getInetAddresses();
                 while (addresses.hasMoreElements()) {
                     final InetAddress address = addresses.nextElement();
-                    if (address instanceof Inet4Address
-                            && !address.isLoopbackAddress()) {
-                        return address.getHostAddress();
+                    if (!(address instanceof Inet4Address)
+                            || address.isLoopbackAddress()
+                            || address.isAnyLocalAddress()) {
+                        continue;
+                    }
+                    int score = 0;
+                    if (name.startsWith("wlan") || name.startsWith("ap")
+                            || name.startsWith("eth")) {
+                        score += 40;
+                    }
+                    if (address.isSiteLocalAddress()) {
+                        score += 20;
+                    }
+                    if (iface.isVirtual() || name.startsWith("tun")
+                            || name.startsWith("ppp")
+                            || name.startsWith("rmnet")
+                            || name.startsWith("ccmni")) {
+                        score -= 40;
+                    }
+                    if (address.isLinkLocalAddress()) {
+                        score -= 20;
+                    }
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = address.getHostAddress();
                     }
                 }
             }
         } catch (final Exception ignored) {
             // fall through to the placeholder below
         }
-        return "<phone-ip>";
+        return best == null ? "<phone-ip>" : best;
     }
 
     private static synchronized void startServer() {
