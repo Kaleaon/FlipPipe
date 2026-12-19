@@ -764,6 +764,86 @@ public class PlayQueueTest {
             assertEquals(0, queue.spreadUpcomingArtists());
             assertEquals(2, queue.size());
         }
+
+        @Test
+        public void tieBreakingAfterPartialConsumptionUsesCurrentHead() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "Playing", "Artist Z"),
+                    makeItemWithArtist("URL_A1", "A1", "Artist A"),
+                    makeItemWithArtist("URL_B1", "B1", "Artist B"),
+                    makeItemWithArtist("URL_C1", "C1", "Artist C"),
+                    makeItemWithArtist("URL_B2", "B2", "Artist B"),
+                    makeItemWithArtist("URL_A2", "A2", "Artist A"),
+                    makeItemWithArtist("URL_A3", "A3", "Artist A")));
+            assertEquals(6, queue.spreadUpcomingArtists());
+            assertEquals("URL_A1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_B1",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_A2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_C1",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_B2",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+            assertEquals("URL_A3",
+                    Objects.requireNonNull(queue.getItem(6)).getUrl());
+        }
+
+        @Test
+        public void consecutiveUnknownArtistsStaySeparate() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "Playing", "Artist A"),
+                    makeItemWithUrl("URL_U1"),
+                    makeItemWithUrl("URL_U2"),
+                    makeItemWithArtist("URL_A1", "A1", "Artist A")));
+            assertEquals(0, queue.spreadUpcomingArtists());
+            assertEquals("URL_U1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_U2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_A1",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void dominantArtistTailDrainsInOrder() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "Playing", "Artist A"),
+                    makeItemWithArtist("URL_A1", "A1", "Artist A"),
+                    makeItemWithArtist("URL_A2", "A2", "Artist A"),
+                    makeItemWithArtist("URL_A3", "A3", "Artist A"),
+                    makeItemWithArtist("URL_B1", "B1", "Artist B")));
+            assertEquals(4, queue.spreadUpcomingArtists());
+            assertEquals("URL_B1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_A1",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_A2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_A3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void spreadsFiveHundredTracksAcrossTenArtists() {
+            final List<PlayQueueItem> items = new ArrayList<>(501);
+            items.add(makeItemWithArtist("URL_PLAYING", "Playing", "Artist 0"));
+            for (int i = 0; i < 500; i++) {
+                items.add(makeItemWithArtist(
+                        "URL_" + i, "Track " + i, "Artist " + (i / 50)));
+            }
+            final PlayQueue queue = makePlayQueue(0, items);
+            assertEquals(500, queue.spreadUpcomingArtists());
+            for (int i = 1; i < queue.size(); i++) {
+                final String prev = Objects.requireNonNull(queue.getItem(i - 1))
+                        .getUploader();
+                final String curr = Objects.requireNonNull(queue.getItem(i))
+                        .getUploader();
+                assertFalse("Adjacent tracks at " + i + " share artist " + curr,
+                        prev.equals(curr));
+            }
+        }
     }
 
     public static class KeepOneTrackPerArtistTests {
