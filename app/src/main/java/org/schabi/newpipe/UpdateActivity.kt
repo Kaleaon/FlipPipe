@@ -23,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
@@ -80,8 +81,20 @@ class UpdateActivity : AppCompatActivity() {
     @Volatile
     private var downloading = false
 
+    // FlipPipe: Back during a download cancels the download and
+    // stays on this screen (the completion handler then offers
+    // Download again); leaving outright would cancel silently
+    // with no way back to the retry.
+    private val downloadBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            cancelRequested = true
+            activeConnection?.disconnect()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, downloadBackCallback)
         // FlipPipe: volume keys adjust music volume here too, like
         // every other screen, instead of the ringer stream.
         volumeControlStream = AudioManager.STREAM_MUSIC
@@ -111,21 +124,6 @@ class UpdateActivity : AppCompatActivity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        // FlipPipe: Back during a download cancels the download and
-        // stays on this screen (the completion handler then offers
-        // Download again); leaving outright would cancel silently
-        // with no way back to the retry.
-        if (downloading) {
-            cancelRequested = true
-            activeConnection?.disconnect()
-            return
-        }
-        @Suppress("DEPRECATION")
-        super.onBackPressed()
     }
 
     override fun onDestroy() {
@@ -413,6 +411,7 @@ class UpdateActivity : AppCompatActivity() {
         }
         cancelRequested = false
         downloading = true
+        downloadBackCallback.isEnabled = true
         // The notes have done their job once the download starts;
         // hiding them keeps progress and Cancel on one screen.
         notesView.visibility = View.GONE
@@ -457,6 +456,7 @@ class UpdateActivity : AppCompatActivity() {
             }
             runOnUiThread {
                 downloading = false
+                downloadBackCallback.isEnabled = false
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 progressBar.visibility = View.GONE
                 secondaryButton.text = getString(R.string.update_close)

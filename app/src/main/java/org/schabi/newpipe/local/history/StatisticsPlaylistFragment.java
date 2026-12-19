@@ -70,6 +70,7 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_STALE = 4;
     private static final int REMOVE_RECENT = 5;
     private static final int REMOVE_DUPLICATE_TITLES = 6;
+    private static final Map<Integer, SliceAction> SLICE_ACTIONS = createSliceActions();
 
     private final CompositeDisposable disposables = new CompositeDisposable();
     @State
@@ -280,90 +281,11 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId()
                 == R.id.menu_item_history_remove_duplicate_titles) {
             openRemoveTracksDialog(REMOVE_DUPLICATE_TITLES);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_top_played) {
-            playTopPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_top_played) {
-            enqueueTopPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_top_played) {
-            enqueueNextTopPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_top_played) {
-            shuffleTopPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_recent) {
-            playRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_recent) {
-            enqueueRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_recent) {
-            enqueueNextRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_recent) {
-            shuffleRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_least_recent) {
-            playLeastRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_least_recent) {
-            enqueueLeastRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_least_recent) {
-            enqueueNextLeastRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_least_recent) {
-            shuffleLeastRecentPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_least_played) {
-            playLeastPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_least_played) {
-            enqueueLeastPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_least_played) {
-            enqueueNextLeastPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_least_played) {
-            shuffleLeastPlayed();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_shortest) {
-            playShortest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_shortest) {
-            enqueueShortest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_shortest) {
-            enqueueNextShortest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_shortest) {
-            shuffleShortest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_longest) {
-            playLongest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_longest) {
-            enqueueLongest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_longest) {
-            enqueueNextLongest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_longest) {
-            shuffleLongest();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_play_top_artist) {
-            playTopArtist();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_shuffle_top_artist) {
-            shuffleTopArtist();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_top_artist) {
-            enqueueTopArtist();
-        } else if (item.getItemId()
-                == R.id.menu_item_history_enqueue_next_top_artist) {
-            enqueueNextTopArtist();
+        } else if (SLICE_ACTIONS.containsKey(item.getItemId())) {
+            final SliceAction action = SLICE_ACTIONS.get(item.getItemId());
+            if (action != null) {
+                dispatchSlicePlayback(action.slice, action.mode);
+            }
         } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
@@ -561,496 +483,81 @@ public class StatisticsPlaylistFragment
         }
     }
 
-    private void playTopPlayed() {
-        final List<StreamInfoItem> top = topPlayed();
-        if (!top.isEmpty()) {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(top, 0), false);
-        }
+    private static Map<Integer, SliceAction> createSliceActions() {
+        final Map<Integer, SliceAction> actions = new HashMap<>(28);
+        registerSliceActions(actions, HistorySliceSelector.HistorySlice.TOP_PLAYED,
+                R.id.menu_item_history_play_top_played,
+                R.id.menu_item_history_enqueue_top_played,
+                R.id.menu_item_history_enqueue_next_top_played,
+                R.id.menu_item_history_shuffle_top_played);
+        registerSliceActions(actions, HistorySliceSelector.HistorySlice.RECENT_PLAYED,
+                R.id.menu_item_history_play_recent,
+                R.id.menu_item_history_enqueue_recent,
+                R.id.menu_item_history_enqueue_next_recent,
+                R.id.menu_item_history_shuffle_recent);
+        registerSliceActions(actions, HistorySliceSelector.HistorySlice.LEAST_RECENT_PLAYED,
+                R.id.menu_item_history_play_least_recent,
+                R.id.menu_item_history_enqueue_least_recent,
+                R.id.menu_item_history_enqueue_next_least_recent,
+                R.id.menu_item_history_shuffle_least_recent);
+        registerSliceActions(actions, HistorySliceSelector.HistorySlice.LEAST_PLAYED,
+                R.id.menu_item_history_play_least_played,
+                R.id.menu_item_history_enqueue_least_played,
+                R.id.menu_item_history_enqueue_next_least_played,
+                R.id.menu_item_history_shuffle_least_played);
+        registerSliceActions(actions, HistorySliceSelector.HistorySlice.SHORTEST_PLAYED,
+                R.id.menu_item_history_play_shortest,
+                R.id.menu_item_history_enqueue_shortest,
+                R.id.menu_item_history_enqueue_next_shortest,
+                R.id.menu_item_history_shuffle_shortest);
+        registerSliceActions(actions, HistorySliceSelector.HistorySlice.LONGEST_PLAYED,
+                R.id.menu_item_history_play_longest,
+                R.id.menu_item_history_enqueue_longest,
+                R.id.menu_item_history_enqueue_next_longest,
+                R.id.menu_item_history_shuffle_longest);
+        registerSliceActions(actions, HistorySliceSelector.HistorySlice.TOP_ARTIST_PLAYED,
+                R.id.menu_item_history_play_top_artist,
+                R.id.menu_item_history_enqueue_top_artist,
+                R.id.menu_item_history_enqueue_next_top_artist,
+                R.id.menu_item_history_shuffle_top_artist);
+        return Collections.unmodifiableMap(actions);
     }
 
-    private void enqueueTopPlayed() {
-        // FlipPipe: same favourites set, appended to whatever is
-        // already queued instead of replacing it.
-        final List<StreamInfoItem> top = topPlayed();
-        if (!top.isEmpty()) {
-            NavigationHelper.enqueueOnPlayer(requireContext(),
-                    new SinglePlayQueue(top, 0));
-        }
+    private static void registerSliceActions(
+            final Map<Integer, SliceAction> actions,
+            final HistorySliceSelector.HistorySlice slice,
+            final int playId,
+            final int enqueueId,
+            final int enqueueNextId,
+            final int shuffleId) {
+        actions.put(playId, new SliceAction(slice, PlaybackMode.PLAY));
+        actions.put(enqueueId, new SliceAction(slice, PlaybackMode.ENQUEUE));
+        actions.put(enqueueNextId, new SliceAction(slice, PlaybackMode.ENQUEUE_NEXT));
+        actions.put(shuffleId, new SliceAction(slice, PlaybackMode.SHUFFLE));
     }
 
-    private void enqueueNextTopPlayed() {
-        // FlipPipe: same favourites set, inserted right after the
-        // current track instead of appended to the queue end.
-        final List<StreamInfoItem> top = topPlayed();
-        if (!top.isEmpty()) {
-            NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                    new SinglePlayQueue(top, 0));
+    private void dispatchSlicePlayback(final HistorySliceSelector.HistorySlice slice,
+                                       final PlaybackMode mode) {
+        final List<StreamInfoItem> items = HistorySliceSelector.select(
+                itemListAdapter == null ? null : itemListAdapter.getItemsList(), slice);
+        if (items.isEmpty()) {
+            return;
         }
-    }
-
-    private void shuffleTopPlayed() {
-        // FlipPipe: same favourites set, shuffle-played in the
-        // background instead of most-played-first.
-        final List<StreamInfoItem> top = topPlayed();
-        if (!top.isEmpty()) {
-            KeyHelper.shufflePlayInBackground(requireContext(),
-                    new SinglePlayQueue(top, 0));
-        }
-    }
-
-    private void playRecentPlayed() {
-        // FlipPipe: the twenty-five most recently played tracks,
-        // newest first, whatever the list is sorted by now.
-        final List<StreamInfoItem> recent = recentPlayed();
-        if (!recent.isEmpty()) {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(recent, 0), false);
-        }
-    }
-
-    private void enqueueRecentPlayed() {
-        // FlipPipe: same recent set, appended to whatever is
-        // already queued instead of replacing it.
-        final List<StreamInfoItem> recent = recentPlayed();
-        if (!recent.isEmpty()) {
-            NavigationHelper.enqueueOnPlayer(requireContext(),
-                    new SinglePlayQueue(recent, 0));
-        }
-    }
-
-    private void enqueueNextRecentPlayed() {
-        // FlipPipe: same recent set, inserted right after the
-        // current track instead of appended to the queue end.
-        final List<StreamInfoItem> recent = recentPlayed();
-        if (!recent.isEmpty()) {
-            NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                    new SinglePlayQueue(recent, 0));
-        }
-    }
-
-    private void shuffleRecentPlayed() {
-        // FlipPipe: same recent set, shuffle-played in the
-        // background instead of newest-first.
-        final List<StreamInfoItem> recent = recentPlayed();
-        if (!recent.isEmpty()) {
-            KeyHelper.shufflePlayInBackground(requireContext(),
-                    new SinglePlayQueue(recent, 0));
-        }
-    }
-
-    private void playLeastRecentPlayed() {
-        // FlipPipe: the twenty-five least recently played tracks,
-        // oldest first, to rediscover forgotten favourites
-        // whatever the list is sorted by now.
-        final List<StreamInfoItem> leastRecent = leastRecentPlayed();
-        if (!leastRecent.isEmpty()) {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(leastRecent, 0), false);
-        }
-    }
-
-    private void enqueueLeastRecentPlayed() {
-        // FlipPipe: same least-recent set, appended to whatever is
-        // already queued instead of replacing it.
-        final List<StreamInfoItem> leastRecent = leastRecentPlayed();
-        if (!leastRecent.isEmpty()) {
-            NavigationHelper.enqueueOnPlayer(requireContext(),
-                    new SinglePlayQueue(leastRecent, 0));
-        }
-    }
-
-    private void enqueueNextLeastRecentPlayed() {
-        // FlipPipe: same least-recent set, inserted right after
-        // the current track instead of appended to the queue end.
-        final List<StreamInfoItem> leastRecent = leastRecentPlayed();
-        if (!leastRecent.isEmpty()) {
-            NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                    new SinglePlayQueue(leastRecent, 0));
-        }
-    }
-
-    private void shuffleLeastRecentPlayed() {
-        // FlipPipe: same least-recent set, shuffle-played in the
-        // background instead of oldest-first.
-        final List<StreamInfoItem> leastRecent = leastRecentPlayed();
-        if (!leastRecent.isEmpty()) {
-            KeyHelper.shufflePlayInBackground(requireContext(),
-                    new SinglePlayQueue(leastRecent, 0));
-        }
-    }
-
-    private void playLeastPlayed() {
-        // FlipPipe: the twenty-five least-played tracks, fewest
-        // plays first, to rediscover one-off finds whatever the
-        // list is sorted by now.
-        final List<StreamInfoItem> leastPlayed = leastPlayed();
-        if (!leastPlayed.isEmpty()) {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(leastPlayed, 0), false);
-        }
-    }
-
-    private void enqueueLeastPlayed() {
-        // FlipPipe: same least-played set, appended to whatever is
-        // already queued instead of replacing it.
-        final List<StreamInfoItem> leastPlayed = leastPlayed();
-        if (!leastPlayed.isEmpty()) {
-            NavigationHelper.enqueueOnPlayer(requireContext(),
-                    new SinglePlayQueue(leastPlayed, 0));
-        }
-    }
-
-    private void enqueueNextLeastPlayed() {
-        // FlipPipe: same least-played set, inserted right after
-        // the current track instead of appended to the queue end.
-        final List<StreamInfoItem> leastPlayed = leastPlayed();
-        if (!leastPlayed.isEmpty()) {
-            NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                    new SinglePlayQueue(leastPlayed, 0));
-        }
-    }
-
-    private void shuffleLeastPlayed() {
-        // FlipPipe: same least-played set, shuffle-played in the
-        // background instead of fewest-plays-first.
-        final List<StreamInfoItem> leastPlayed = leastPlayed();
-        if (!leastPlayed.isEmpty()) {
-            KeyHelper.shufflePlayInBackground(requireContext(),
-                    new SinglePlayQueue(leastPlayed, 0));
-        }
-    }
-
-    private void playShortest() {
-        // FlipPipe: the twenty-five shortest tracks in history,
-        // shortest first, for a quick listen whatever the list is
-        // sorted by now. Live/unknown durations are left out.
-        final List<StreamInfoItem> shortest = shortestPlayed();
-        if (!shortest.isEmpty()) {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(shortest, 0), false);
-        }
-    }
-
-    private void enqueueShortest() {
-        // FlipPipe: same shortest set, appended to whatever is
-        // already queued instead of replacing it.
-        final List<StreamInfoItem> shortest = shortestPlayed();
-        if (!shortest.isEmpty()) {
-            NavigationHelper.enqueueOnPlayer(requireContext(),
-                    new SinglePlayQueue(shortest, 0));
-        }
-    }
-
-    private void enqueueNextShortest() {
-        // FlipPipe: same shortest set, inserted right after
-        // the current track instead of appended to the queue end.
-        final List<StreamInfoItem> shortest = shortestPlayed();
-        if (!shortest.isEmpty()) {
-            NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                    new SinglePlayQueue(shortest, 0));
-        }
-    }
-
-    private void shuffleShortest() {
-        // FlipPipe: same shortest set, shuffle-played in the
-        // background instead of shortest-first.
-        final List<StreamInfoItem> shortest = shortestPlayed();
-        if (!shortest.isEmpty()) {
-            KeyHelper.shufflePlayInBackground(requireContext(),
-                    new SinglePlayQueue(shortest, 0));
-        }
-    }
-
-    private void playLongest() {
-        // FlipPipe: the twenty-five longest tracks in history,
-        // longest first, for settling in whatever the list is
-        // sorted by now. Live/unknown durations are left out.
-        final List<StreamInfoItem> longest = longestPlayed();
-        if (!longest.isEmpty()) {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(longest, 0), false);
-        }
-    }
-
-    private void enqueueLongest() {
-        // FlipPipe: same longest set, appended to whatever is
-        // already queued instead of replacing it.
-        final List<StreamInfoItem> longest = longestPlayed();
-        if (!longest.isEmpty()) {
-            NavigationHelper.enqueueOnPlayer(requireContext(),
-                    new SinglePlayQueue(longest, 0));
-        }
-    }
-
-    private void enqueueNextLongest() {
-        // FlipPipe: same longest set, inserted right after the
-        // current track instead of at the queue end.
-        final List<StreamInfoItem> longest = longestPlayed();
-        if (!longest.isEmpty()) {
-            NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                    new SinglePlayQueue(longest, 0));
-        }
-    }
-
-    private void shuffleLongest() {
-        // FlipPipe: same longest set, shuffle-played in the
-        // background instead of longest-first.
-        final List<StreamInfoItem> longest = longestPlayed();
-        if (!longest.isEmpty()) {
-            KeyHelper.shufflePlayInBackground(requireContext(),
-                    new SinglePlayQueue(longest, 0));
-        }
-    }
-
-    private void playTopArtist() {
-        // FlipPipe: up to twenty-five tracks by the artist with
-        // the most total plays in history, most played first,
-        // for a one-artist session without sorting by artist
-        // and picking through the list on the D-pad.
-        final List<StreamInfoItem> topArtist = topArtistPlayed();
-        if (!topArtist.isEmpty()) {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(topArtist, 0), false);
-        }
-    }
-
-    private void shuffleTopArtist() {
-        // FlipPipe: same top-artist set, shuffle-played in the
-        // background instead of most-played-first.
-        final List<StreamInfoItem> topArtist = topArtistPlayed();
-        if (!topArtist.isEmpty()) {
-            KeyHelper.shufflePlayInBackground(requireContext(),
-                    new SinglePlayQueue(topArtist, 0));
-        }
-    }
-
-    private void enqueueTopArtist() {
-        // FlipPipe: same top-artist set, appended to whatever is
-        // already queued instead of replacing it.
-        final List<StreamInfoItem> topArtist = topArtistPlayed();
-        if (!topArtist.isEmpty()) {
-            NavigationHelper.enqueueOnPlayer(requireContext(),
-                    new SinglePlayQueue(topArtist, 0));
-        }
-    }
-
-    private void enqueueNextTopArtist() {
-        // FlipPipe: same top-artist set, inserted right after the
-        // playing track instead of appended to the queue end.
-        final List<StreamInfoItem> topArtist = topArtistPlayed();
-        if (!topArtist.isEmpty()) {
-            NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                    new SinglePlayQueue(topArtist, 0));
-        }
-    }
-
-    private List<StreamInfoItem> topArtistPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final Map<String, Long> playsByArtist = new HashMap<>();
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
-                final String artist = entry.getStreamEntity().getUploader();
-                if (artist != null && !artist.trim().isEmpty()) {
-                    entries.add(entry);
-                    playsByArtist.merge(artist, entry.getWatchCount(), Long::sum);
-                }
-            }
-        }
-        String topArtist = null;
-        long topPlays = -1;
-        for (final Map.Entry<String, Long> artistPlays : playsByArtist.entrySet()) {
-            if (artistPlays.getValue() > topPlays
-                    || (artistPlays.getValue() == topPlays && topArtist != null
-                    && String.CASE_INSENSITIVE_ORDER.compare(
-                            artistPlays.getKey(), topArtist) < 0)) {
-                topArtist = artistPlays.getKey();
-                topPlays = artistPlays.getValue();
-            }
-        }
-        if (topArtist == null) {
-            return new ArrayList<>();
-        }
-        final String artist = topArtist;
-        entries.removeIf(entry ->
-                !artist.equals(entry.getStreamEntity().getUploader()));
-        entries.sort(Comparator
-                .comparingLong(StreamStatisticsEntry::getWatchCount)
-                .reversed()
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> top = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (top.size() >= 25) {
+        final PlayQueue queue = new SinglePlayQueue(items, 0);
+        switch (mode) {
+            case PLAY:
+                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
                 break;
-            }
-            top.add(entry.toStreamInfoItem());
-        }
-        return top;
-    }
-
-    private List<StreamInfoItem> longestPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
-                if (entry.getStreamEntity().getDuration() > 0) {
-                    entries.add(entry);
-                }
-            }
-        }
-        entries.sort(Comparator
-                .comparingLong((StreamStatisticsEntry entry) ->
-                        entry.getStreamEntity().getDuration())
-                .reversed()
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> longest = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (longest.size() >= 25) {
+            case ENQUEUE:
+                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
                 break;
-            }
-            longest.add(entry.toStreamInfoItem());
-        }
-        return longest;
-    }
-
-    private List<StreamInfoItem> shortestPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
-                if (entry.getStreamEntity().getDuration() > 0) {
-                    entries.add(entry);
-                }
-            }
-        }
-        entries.sort(Comparator
-                .comparingLong((StreamStatisticsEntry entry) ->
-                        entry.getStreamEntity().getDuration())
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> shortest = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (shortest.size() >= 25) {
+            case ENQUEUE_NEXT:
+                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
                 break;
-            }
-            shortest.add(entry.toStreamInfoItem());
-        }
-        return shortest;
-    }
-
-    private List<StreamInfoItem> leastPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                entries.add((StreamStatisticsEntry) item);
-            }
-        }
-        entries.sort(Comparator
-                .comparingLong(StreamStatisticsEntry::getWatchCount)
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> leastPlayed = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (leastPlayed.size() >= 25) {
+            case SHUFFLE:
+                KeyHelper.shufflePlayInBackground(requireContext(), queue);
                 break;
-            }
-            leastPlayed.add(entry.toStreamInfoItem());
         }
-        return leastPlayed;
-    }
-
-    private List<StreamInfoItem> leastRecentPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                entries.add((StreamStatisticsEntry) item);
-            }
-        }
-        entries.sort(Comparator
-                .comparing(StreamStatisticsEntry::getLatestAccessDate,
-                        Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> leastRecent = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (leastRecent.size() >= 25) {
-                break;
-            }
-            leastRecent.add(entry.toStreamInfoItem());
-        }
-        return leastRecent;
-    }
-
-    private List<StreamInfoItem> recentPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                entries.add((StreamStatisticsEntry) item);
-            }
-        }
-        entries.sort(Comparator
-                .comparing(StreamStatisticsEntry::getLatestAccessDate,
-                        Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> recent = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (recent.size() >= 25) {
-                break;
-            }
-            recent.add(entry.toStreamInfoItem());
-        }
-        return recent;
-    }
-
-    private List<StreamInfoItem> topPlayed() {
-        // FlipPipe: a favourites queue without first cycling the
-        // sort button to Most Played and then playing the whole
-        // history; the twenty-five most-played tracks, most
-        // played first, whatever the list is sorted by now.
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                entries.add((StreamStatisticsEntry) item);
-            }
-        }
-        entries.sort(Comparator
-                .comparingLong(StreamStatisticsEntry::getWatchCount)
-                .reversed()
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> top = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (top.size() >= 25) {
-                break;
-            }
-            top.add(entry.toStreamInfoItem());
-        }
-        return top;
     }
 
     private void openRemoveTracksDialog(final int mode) {
@@ -1250,6 +757,24 @@ public class StatisticsPlaylistFragment
     private void displaySortMode(final StatisticSortMode mode) {
         final int resourceIdOfSortMode = mode.getResourceId();
         setTitle(getString(resourceIdOfSortMode));
+    }
+
+    private enum PlaybackMode {
+        PLAY,
+        ENQUEUE,
+        ENQUEUE_NEXT,
+        SHUFFLE
+    }
+
+    private static final class SliceAction {
+        final HistorySliceSelector.HistorySlice slice;
+        final PlaybackMode mode;
+
+        SliceAction(final HistorySliceSelector.HistorySlice slice,
+                    final PlaybackMode mode) {
+            this.slice = slice;
+            this.mode = mode;
+        }
     }
 
     private enum StatisticSortMode {

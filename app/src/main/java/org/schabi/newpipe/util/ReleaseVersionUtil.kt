@@ -5,13 +5,6 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 object ReleaseVersionUtil {
-    // FlipPipe: upstream gated this on the NewPipe release certificate,
-    // which a FlipPipe build can never carry - that hid the whole Updates
-    // settings screen, suppressed the update-check consent dialog, and
-    // forced automatic checks off. FlipPipe ships through its own GitHub
-    // releases, so every FlipPipe build counts as a release build here.
-    val isReleaseApk: Boolean = true
-
     fun isLastUpdateCheckExpired(expiry: Long): Boolean {
         return Instant.ofEpochSecond(expiry) < Instant.now()
     }
