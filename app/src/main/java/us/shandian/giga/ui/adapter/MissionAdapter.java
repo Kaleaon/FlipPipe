@@ -45,6 +45,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.NotificationCompat;
@@ -64,6 +65,8 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.player.playqueue.PlayQueueItem;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
@@ -75,6 +78,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Date;
 import java.util.Locale;
 import java.text.DateFormat;
@@ -113,6 +117,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     private final ArrayList<ViewHolderItem> mPendingDownloadsItems = new ArrayList<>();
     private final Handler mHandler;
     private MenuItem mClear;
+    private MenuItem mPlayAllAudio;
     private MenuItem mStartButton;
     private MenuItem mPauseButton;
     private final View mEmptyMessage;
@@ -422,10 +427,82 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     }
 
     private boolean checkInvalidFile(@NonNull Mission mission) {
-        if (mission.storage.existsAsFile()) return false;
+        if (mission.storage != null && mission.storage.existsAsFile()) return false;
 
         Toast.makeText(mContext, R.string.missing_file, Toast.LENGTH_SHORT).show();
         return true;
+    }
+
+    public static boolean isAudioMission(@Nullable final Mission mission) {
+        if (!(mission instanceof FinishedMission) || mission.storage == null) {
+            return false;
+        }
+        return Utility.getFileType(mission.kind, mission.storage.getName())
+                == Utility.FileType.MUSIC;
+    }
+
+    @NonNull
+    public static PlayQueueItem toLocalPlayQueueItem(@NonNull final Mission mission) {
+        return PlayQueueItem.fromLocalAudio(
+                mission.storage.getUri().toString(),
+                mission.storage.getName());
+    }
+
+    private void playAudioMission(@NonNull final Mission mission) {
+        if (checkInvalidFile(mission)) {
+            return;
+        }
+        NavigationHelper.playOnBackgroundPlayer(
+                mContext,
+                new SinglePlayQueue(toLocalPlayQueueItem(mission)),
+                false);
+    }
+
+    private void enqueueNextAudioMission(@NonNull final Mission mission) {
+        if (checkInvalidFile(mission)) {
+            return;
+        }
+        NavigationHelper.enqueueNextOnPlayer(
+                mContext,
+                new SinglePlayQueue(toLocalPlayQueueItem(mission)));
+    }
+
+    private void enqueueAudioMission(@NonNull final Mission mission) {
+        if (checkInvalidFile(mission)) {
+            return;
+        }
+        NavigationHelper.enqueueOnPlayer(
+                mContext,
+                new SinglePlayQueue(toLocalPlayQueueItem(mission)));
+    }
+
+    public boolean hasFinishedAudioMissions() {
+        for (int i = 0; i < mIterator.getOldListSize(); i++) {
+            final DownloadManager.MissionItem item = mIterator.getItem(i);
+            if (item != null && isAudioMission(item.mission)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void playAllAudioMissions() {
+        final List<PlayQueueItem> audioItems = new ArrayList<>();
+        for (int i = 0; i < mIterator.getOldListSize(); i++) {
+            final DownloadManager.MissionItem item = mIterator.getItem(i);
+            if (item != null && isAudioMission(item.mission)
+                    && item.mission.storage.existsAsFile()) {
+                audioItems.add(toLocalPlayQueueItem(item.mission));
+            }
+        }
+        if (audioItems.isEmpty()) {
+            Toast.makeText(mContext, R.string.missing_file, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        NavigationHelper.playOnBackgroundPlayer(
+                mContext,
+                SinglePlayQueue.fromPlayQueueItems(audioItems, 0),
+                false);
     }
 
     private ViewHolderItem getViewHolder(Object mission) {
@@ -674,7 +751,19 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
             }
         }
 
-        if (id == R.id.menu_item_share) {
+        if (id == R.id.menu_item_play) {
+            playAudioMission(h.item.mission);
+            return true;
+        } else if (id == R.id.menu_item_play_next) {
+            enqueueNextAudioMission(h.item.mission);
+            return true;
+        } else if (id == R.id.menu_item_enqueue) {
+            enqueueAudioMission(h.item.mission);
+            return true;
+        } else if (id == R.id.menu_item_open_externally) {
+            viewWithFileProvider(h.item.mission);
+            return true;
+        } else if (id == R.id.menu_item_share) {
             shareFile(h.item.mission);
             return true;
         } else if (id == R.id.delete) {// delete the entry and the file
@@ -739,6 +828,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
 
         checkEmptyMessageVisibility();
         if (mClear != null) mClear.setVisible(mIterator.hasFinishedMissions());
+        if (mPlayAllAudio != null) mPlayAllAudio.setVisible(hasFinishedAudioMissions());
     }
 
     public void forceUpdate() {
@@ -761,6 +851,14 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
             clearButton.setVisible(mIterator.hasFinishedMissions());
 
         mClear = clearButton;
+    }
+
+    public void setPlayAllAudioButton(MenuItem playAllAudioButton) {
+        if (mPlayAllAudio == null) {
+            playAllAudioButton.setVisible(hasFinishedAudioMissions());
+        }
+
+        mPlayAllAudio = playAllAudioButton;
     }
 
     public void setMasterButtons(MenuItem startButton, MenuItem pauseButton) {
@@ -861,6 +959,10 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
         MenuItem cancel;
         MenuItem start;
         MenuItem pause;
+        MenuItem play;
+        MenuItem playNext;
+        MenuItem enqueue;
+        MenuItem openExternally;
         MenuItem open;
         MenuItem queue;
         MenuItem showError;
@@ -897,6 +999,10 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
             cancel = menu.findItem(R.id.cancel);
             start = menu.findItem(R.id.start);
             pause = menu.findItem(R.id.pause);
+            play = menu.findItem(R.id.menu_item_play);
+            playNext = menu.findItem(R.id.menu_item_play_next);
+            enqueue = menu.findItem(R.id.menu_item_enqueue);
+            openExternally = menu.findItem(R.id.menu_item_open_externally);
             open = menu.findItem(R.id.menu_item_share);
             queue = menu.findItem(R.id.queue);
             showError = menu.findItem(R.id.error_message_view);
@@ -907,8 +1013,13 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
             itemView.setHapticFeedbackEnabled(true);
 
             itemView.setOnClickListener(v -> {
-                if (item.mission instanceof FinishedMission)
-                    viewWithFileProvider(item.mission);
+                if (item.mission instanceof FinishedMission) {
+                    if (isAudioMission(item.mission)) {
+                        playAudioMission(item.mission);
+                    } else {
+                        viewWithFileProvider(item.mission);
+                    }
+                }
             });
 
             itemView.setOnLongClickListener(v -> {
@@ -969,6 +1080,10 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
             cancel.setVisible(false);
             start.setVisible(false);
             pause.setVisible(false);
+            play.setVisible(false);
+            playNext.setVisible(false);
+            enqueue.setVisible(false);
+            openExternally.setVisible(false);
             open.setVisible(false);
             queue.setVisible(false);
             showError.setVisible(false);
@@ -1010,6 +1125,12 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
                     }
                 }
             } else {
+                if (isAudioMission(item.mission)) {
+                    play.setVisible(true);
+                    playNext.setVisible(true);
+                    enqueue.setVisible(true);
+                    openExternally.setVisible(true);
+                }
                 open.setVisible(true);
                 delete.setVisible(true);
                 checksum.setVisible(true);

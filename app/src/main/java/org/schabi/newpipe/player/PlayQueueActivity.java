@@ -23,6 +23,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -1467,6 +1468,15 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             scrollToSelected();
         }
+    }
+
+    @Override
+    public void onMetadataUpdate(@NonNull final MediaItemTag tag, final PlayQueue queue) {
+        queueControlBinding.songName.setText(tag.getTitle());
+        queueControlBinding.artistName.setText(tag.getUploaderName());
+        queueControlBinding.liveSync.setVisibility(View.GONE);
+        queueControlBinding.endTime.setVisibility(View.VISIBLE);
+        scrollToSelected();
     }
 
     @Override

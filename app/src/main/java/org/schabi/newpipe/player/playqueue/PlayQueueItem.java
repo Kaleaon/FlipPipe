@@ -7,9 +7,11 @@ import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
+import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
 
 import java.io.Serializable;
+import java.util.Collections;
 import java.util.List;
 
 import io.reactivex.rxjava3.core.Single;
@@ -32,6 +34,7 @@ public class PlayQueueItem implements Serializable {
     private final String uploaderUrl;
     @NonNull
     private final StreamType streamType;
+    private final boolean local;
 
     private boolean isAutoQueued;
 
@@ -41,7 +44,7 @@ public class PlayQueueItem implements Serializable {
     public PlayQueueItem(@NonNull final StreamInfo info) {
         this(info.getName(), info.getUrl(), info.getServiceId(), info.getDuration(),
                 info.getThumbnails(), info.getUploaderName(),
-                info.getUploaderUrl(), info.getStreamType());
+                info.getUploaderUrl(), info.getStreamType(), false);
 
         if (info.getStartPosition() > 0) {
             setRecoveryPosition(info.getStartPosition() * 1000);
@@ -51,14 +54,67 @@ public class PlayQueueItem implements Serializable {
     PlayQueueItem(@NonNull final StreamInfoItem item) {
         this(item.getName(), item.getUrl(), item.getServiceId(), item.getDuration(),
                 item.getThumbnails(), item.getUploaderName(),
-                item.getUploaderUrl(), item.getStreamType());
+                item.getUploaderUrl(), item.getStreamType(), false);
+    }
+
+    /**
+     * Creates a {@link PlayQueueItem} representing a local audio file on device storage.
+     *
+     * @param localUri storage URI ({@code file://} or {@code content://})
+     * @param filename file name used to derive the display title
+     * @return a local audio {@link PlayQueueItem}
+     */
+    @NonNull
+    public static PlayQueueItem fromLocalAudio(@NonNull final String localUri,
+                                               @Nullable final String filename) {
+        return fromLocalAudio(localUri, filename, EMPTY_STRING, 0);
+    }
+
+    /**
+     * Creates a {@link PlayQueueItem} representing a local audio file on device storage
+     * with optional uploader/artist and duration metadata.
+     *
+     * @param localUri storage URI ({@code file://} or {@code content://})
+     * @param filename file name used to derive the display title
+     * @param uploader optional artist or uploader name
+     * @param duration duration in seconds, or 0 if unknown
+     * @return a local audio {@link PlayQueueItem}
+     */
+    @NonNull
+    public static PlayQueueItem fromLocalAudio(@NonNull final String localUri,
+                                               @Nullable final String filename,
+                                               @Nullable final String uploader,
+                                               final long duration) {
+        return new PlayQueueItem(
+                deriveLocalTitle(filename),
+                localUri,
+                Constants.NO_SERVICE_ID,
+                duration,
+                Collections.emptyList(),
+                uploader,
+                EMPTY_STRING,
+                StreamType.AUDIO_STREAM,
+                true);
+    }
+
+    @NonNull
+    public static String deriveLocalTitle(@Nullable final String filename) {
+        if (filename == null || filename.isEmpty()) {
+            return EMPTY_STRING;
+        }
+        final int dotIndex = filename.lastIndexOf('.');
+        if (dotIndex > 0) {
+            return filename.substring(0, dotIndex);
+        }
+        return filename;
     }
 
     @SuppressWarnings("ParameterNumber")
     private PlayQueueItem(@Nullable final String name, @Nullable final String url,
                           final int serviceId, final long duration,
                           final List<Image> thumbnails, @Nullable final String uploader,
-                          final String uploaderUrl, @NonNull final StreamType streamType) {
+                          final String uploaderUrl, @NonNull final StreamType streamType,
+                          final boolean local) {
         this.title = name != null ? name : EMPTY_STRING;
         this.url = url != null ? url : EMPTY_STRING;
         this.serviceId = serviceId;
@@ -67,6 +123,7 @@ public class PlayQueueItem implements Serializable {
         this.uploader = uploader != null ? uploader : EMPTY_STRING;
         this.uploaderUrl = uploaderUrl;
         this.streamType = streamType;
+        this.local = local;
 
         this.recoveryPosition = RECOVERY_UNSET;
     }
@@ -82,7 +139,7 @@ public class PlayQueueItem implements Serializable {
     @NonNull
     public PlayQueueItem copy() {
         return new PlayQueueItem(title, url, serviceId, duration,
-                thumbnails, uploader, uploaderUrl, streamType);
+                thumbnails, uploader, uploaderUrl, streamType, local);
     }
 
     /** Whether these two items should be treated as the same stream
@@ -136,6 +193,10 @@ public class PlayQueueItem implements Serializable {
     @NonNull
     public StreamType getStreamType() {
         return streamType;
+    }
+
+    public boolean isLocal() {
+        return local;
     }
 
     public long getRecoveryPosition() {

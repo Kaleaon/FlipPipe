@@ -53,8 +53,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.media.session.MediaSessionCompat;
@@ -105,6 +108,7 @@ import org.schabi.newpipe.player.helper.CustomRenderersFactory;
 import org.schabi.newpipe.player.helper.LoadController;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
+import org.schabi.newpipe.player.mediaitem.LocalMediaItemTag;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.mediasession.MediaSessionPlayerUi;
 import org.schabi.newpipe.player.notification.NotificationPlayerUi;
@@ -130,6 +134,9 @@ import org.schabi.newpipe.util.SerializedCache;
 import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.image.CoilHelper;
 
+import java.io.File;
+import java.net.URI;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -273,6 +280,8 @@ public final class Player implements PlaybackListener, Listener {
     private final SharedPreferences prefs;
     @NonNull
     private final HistoryRecordManager recordManager;
+    @NonNull
+    private final PlayerDataSource dataSource;
 
     private boolean screenOn = true;
 
@@ -314,7 +323,7 @@ public final class Player implements PlaybackListener, Listener {
         setupBroadcastReceiver();
 
         trackSelector = new DefaultTrackSelector(context, PlayerHelper.getQualitySelector());
-        final PlayerDataSource dataSource = new PlayerDataSource(context,
+        dataSource = new PlayerDataSource(context,
                 new DefaultBandwidthMeter.Builder(context).build());
         loadController = new LoadController();
 
@@ -530,6 +539,7 @@ public final class Player implements PlaybackListener, Listener {
                 && (playQueue == null || !playQueue.equalStreamsAndIndex(newQueue))
                 && !newQueue.isEmpty()
                 && newQueue.getItem() != null
+                && !newQueue.getItem().isLocal()
                 && newQueue.getItem().getRecoveryPosition() == PlayQueueItem.RECOVERY_UNSET) {
             databaseUpdateDisposable.add(recordManager.loadStreamState(newQueue.getItem())
                     .observeOn(AndroidSchedulers.mainThread())
@@ -1493,6 +1503,7 @@ public final class Player implements PlaybackListener, Listener {
             if (tag == currentMetadata) {
                 return; // we still have the same metadata, no need to do anything
             }
+            final MediaItemTag previousMetadata = currentMetadata;
             final StreamInfo previousInfo = Optional.ofNullable(currentMetadata)
                     .flatMap(MediaItemTag::getMaybeStreamInfo).orElse(null);
             final MediaItemTag.AudioTrack previousAudioTrack =
@@ -1512,7 +1523,7 @@ public final class Player implements PlaybackListener, Listener {
                 ErrorUtil.createNotification(context, errorInfo);
             }
 
-            currentMetadata.getMaybeStreamInfo().ifPresent(info -> {
+            currentMetadata.getMaybeStreamInfo().ifPresentOrElse(info -> {
                 if (DEBUG) {
                     Log.d(TAG, "ExoPlayer - onEvents() update stream info: " + info.getName());
                 }
@@ -1525,6 +1536,12 @@ public final class Player implements PlaybackListener, Listener {
                                 != previousAudioTrack.getSelectedAudioStreamIndex())
                         .orElse(false)) {
                     notifyAudioTrackUpdateToListeners();
+                }
+            }, () -> {
+                if (tag instanceof LocalMediaItemTag
+                        && (previousMetadata == null
+                        || !tag.getStreamUrl().equals(previousMetadata.getStreamUrl()))) {
+                    updateMetadataWith(tag);
                 }
             });
         });
@@ -1675,10 +1692,18 @@ public final class Player implements PlaybackListener, Listener {
                 // switching to the buffering state
                 onBuffering();
                 break;
-            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
-            case ERROR_CODE_IO_BAD_HTTP_STATUS:
             case ERROR_CODE_IO_FILE_NOT_FOUND:
             case ERROR_CODE_IO_NO_PERMISSION:
+                if (currentItem != null && currentItem.isLocal()) {
+                    isCatchableException = true;
+                    showMissingFileToast();
+                }
+                if (!exoPlayerIsNull() && playQueue != null) {
+                    playQueue.error();
+                }
+                break;
+            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
+            case ERROR_CODE_IO_BAD_HTTP_STATUS:
             case ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED:
             case ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE:
             case ERROR_CODE_PARSING_CONTAINER_MALFORMED:
@@ -2043,6 +2068,23 @@ public final class Player implements PlaybackListener, Listener {
         UIs.call(playerUi -> playerUi.onMetadataChanged(info));
     }
 
+    private void updateMetadataWith(@NonNull final MediaItemTag tag) {
+        if (DEBUG) {
+            Log.d(TAG, "Playback - updateMetadataWith(MediaItemTag) called, playing: "
+                    + tag.getTitle());
+        }
+        if (exoPlayerIsNull()) {
+            return;
+        }
+
+        // Clear any thumbnail from a previous online track without making network calls
+        loadCurrentThumbnail(Collections.emptyList());
+
+        notifyMetadataUpdateToListeners();
+        notifyAudioTrackUpdateToListeners();
+        UIs.call(playerUi -> playerUi.onMetadataChanged(tag));
+    }
+
     @NonNull
     public String getVideoUrl() {
         return currentMetadata == null
@@ -2151,6 +2193,90 @@ public final class Player implements PlaybackListener, Listener {
         // renderer is fully disabled (see useVideoAndSubtitles method), except for HLS streams
         // (see https://github.com/google/ExoPlayer/issues/9282).
         return videoResolver.resolve(info);
+    }
+
+    @Override // own playback listener
+    @Nullable
+    public MediaSource sourceOf(@NonNull final PlayQueueItem item) {
+        if (!item.isLocal()) {
+            return null;
+        }
+
+        final String uriString = item.getUrl();
+        final Uri uri = Uri.parse(uriString);
+        if (!isLocalUriReadable(uri)) {
+            showMissingFileToast();
+            return null;
+        }
+
+        String title = item.getTitle();
+        String artist = item.getUploader();
+        long durationSeconds = item.getDuration();
+
+        final MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(context, uri);
+            final String metaTitle =
+                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
+            if (!isNullOrEmpty(metaTitle)) {
+                title = metaTitle;
+            }
+            final String metaArtist =
+                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+            if (!isNullOrEmpty(metaArtist)) {
+                artist = metaArtist;
+            }
+            final String metaDuration =
+                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            if (!isNullOrEmpty(metaDuration)) {
+                final long durationMs = Long.parseLong(metaDuration);
+                if (durationMs > 0) {
+                    durationSeconds = durationMs / 1000;
+                }
+            }
+        } catch (final Exception e) {
+            if (DEBUG) {
+                Log.w(TAG, "Unable to read local audio metadata for " + uriString, e);
+            }
+        } finally {
+            try {
+                retriever.release();
+            } catch (final Exception ignored) {
+                // Ignore release errors on older devices
+            }
+        }
+
+        final LocalMediaItemTag tag = LocalMediaItemTag.of(title, artist, durationSeconds,
+                uriString);
+        return dataSource.getLocalProgressiveMediaSourceFactory()
+                .createMediaSource(tag.asMediaItem());
+    }
+
+    private boolean isLocalUriReadable(@NonNull final Uri uri) {
+        final String scheme = uri.getScheme();
+        if ("file".equalsIgnoreCase(scheme)) {
+            try {
+                final File file = new File(URI.create(uri.toString()));
+                return file.isFile() && file.canRead();
+            } catch (final IllegalArgumentException e) {
+                final String path = uri.getPath();
+                return path != null && new File(path).isFile();
+            }
+        }
+        if ("content".equalsIgnoreCase(scheme)) {
+            try (AssetFileDescriptor afd = context.getContentResolver()
+                    .openAssetFileDescriptor(uri, "r")) {
+                return afd != null;
+            } catch (final Exception e) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private void showMissingFileToast() {
+        sleepTimerHandler.post(() ->
+                Toast.makeText(context, R.string.missing_file, Toast.LENGTH_SHORT).show());
     }
 
     public void disablePreloadingOfCurrentTrack() {
@@ -2273,12 +2399,21 @@ public final class Player implements PlaybackListener, Listener {
     }
 
     private void notifyMetadataUpdateToListeners() {
-        getCurrentStreamInfo().ifPresent(info -> {
+        getCurrentStreamInfo().ifPresentOrElse(info -> {
             if (fragmentListener != null) {
                 fragmentListener.onMetadataUpdate(info, playQueue);
             }
             if (activityListener != null) {
                 activityListener.onMetadataUpdate(info, playQueue);
+            }
+        }, () -> {
+            if (currentMetadata instanceof LocalMediaItemTag) {
+                if (fragmentListener != null) {
+                    fragmentListener.onMetadataUpdate(currentMetadata, playQueue);
+                }
+                if (activityListener != null) {
+                    activityListener.onMetadataUpdate(currentMetadata, playQueue);
+                }
             }
         });
     }
