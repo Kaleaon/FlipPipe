@@ -19,6 +19,12 @@
     <string name="search">Search</string>
     <string name="search_with_service_name">Search %1$s</string>
     <string name="search_with_service_name_and_filter">Search %1$s (%2$s)</string>
+    <string name="default_youtube_search_filter_title">Default YouTube search filter</string>
+    <string name="youtube_search_filter_music_songs">YouTube Music – Songs</string>
+    <string name="youtube_search_filter_music_albums">YouTube Music – Albums</string>
+    <string name="youtube_search_filter_music_artists">YouTube Music – Artists</string>
+    <string name="youtube_search_filter_music_playlists">YouTube Music – Playlists</string>
+    <string name="youtube_search_filter_music_videos">YouTube Music – Videos</string>
     <string name="settings">Settings</string>
     <string name="did_you_mean">Did you mean \"%1$s\"?</string>
     <string name="search_showing_result_for">Showing results for: %s</string>
@@ -84,6 +90,12 @@
     <string name="use_inexact_seek_title">Use fast inexact seek</string>
     <string name="use_inexact_seek_summary">Inexact seek allows the player to seek to positions faster with reduced precision. Seeking for 5, 15 or 25 seconds doesn\'t work with this</string>
     <string name="seek_duration_title">Fast-forward/-rewind seek duration</string>
+    <string name="controls_hide_timeout_title">Player controls auto-hide timeout</string>
+    <string name="controls_hide_timeout_default">Default</string>
+    <string name="controls_hide_timeout_10s">10 seconds</string>
+    <string name="controls_hide_timeout_20s">20 seconds</string>
+    <string name="controls_hide_timeout_30s">30 seconds</string>
+    <string name="controls_hide_timeout_70s">70 seconds</string>
     <string name="progressive_load_interval_title">Playback load interval size</string>
     <string name="progressive_load_interval_summary">Change the load interval size on progressive contents (currently %s). A lower value may speed up their initial loading</string>
     <string name="clear_queue_confirmation_title">Ask for confirmation before clearing a queue</string>

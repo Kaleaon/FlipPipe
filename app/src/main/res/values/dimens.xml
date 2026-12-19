@@ -59,7 +59,12 @@
     <dimen name="player_main_buttons_padding">6dp</dimen>
     <dimen name="player_popup_buttons_padding">1dp</dimen>
     <dimen name="player_main_buttons_min_width">40dp</dimen>
+    <dimen name="player_control_label_min_height">35dp</dimen>
     <dimen name="player_notification_thumbnail_width">200dp</dimen>
+
+    <!-- Accessibility minimum touch target sizes -->
+    <dimen name="min_touch_target_size">48dp</dimen>
+    <dimen name="min_compact_target_size">24dp</dimen>
 
     <!-- Miscellaneous -->
     <dimen name="popup_default_width">180dp</dimen>
@@ -115,7 +120,8 @@
     <dimen name="playlist_detail_subtext_size">12sp</dimen>
     <!-- Elements Size -->
     <dimen name="playlist_detail_uploader_image_size">24dp</dimen>
-    <dimen name="playlist_detail_uploader_layout_height">28dp</dimen>
+    <!-- Minimum height for interactive uploader row -->
+    <dimen name="playlist_detail_uploader_layout_height">@dimen/min_touch_target_size</dimen>
 
     <!-- Play queue thumbnail view dimensions (16:9) -->
     <dimen name="play_queue_thumbnail_width">62dp</dimen>

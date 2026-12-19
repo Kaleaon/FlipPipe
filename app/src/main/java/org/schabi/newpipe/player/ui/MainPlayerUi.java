@@ -37,6 +37,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.ViewCompat;
@@ -629,7 +630,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         showOrHideButtons();
     }
 
-    private void onQueueClicked() {
+    @VisibleForTesting
+    void onQueueClicked() {
         isQueueVisible = true;
 
         hideSystemUIIfNeeded();
@@ -641,10 +643,7 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.repeatButton.setVisibility(View.VISIBLE);
         binding.addToPlaylistButton.setVisibility(View.VISIBLE);
 
-        hideControls(0, 0);
-        binding.itemsListPanel.requestFocus();
-        animate(binding.itemsListPanel, true, DEFAULT_CONTROLS_DURATION,
-                AnimationType.SLIDE_AND_ALPHA);
+        showItemsListPanel();
 
         @Nullable final PlayQueue playQueue = player.getPlayQueue();
         if (playQueue != null) {
@@ -667,10 +666,11 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
         playQueueAdapter.setSelectedListener(getOnSelectedListener());
 
-        binding.itemsListClose.setOnClickListener(view -> closeItemsList());
+        binding.itemsListClose.setOnClickListener(view -> closeItemsList(true));
     }
 
-    private void onSegmentsClicked() {
+    @VisibleForTesting
+    void onSegmentsClicked() {
         areSegmentsVisible = true;
 
         hideSystemUIIfNeeded();
@@ -682,15 +682,19 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.repeatButton.setVisibility(View.GONE);
         binding.addToPlaylistButton.setVisibility(View.GONE);
 
-        hideControls(0, 0);
-        binding.itemsListPanel.requestFocus();
-        animate(binding.itemsListPanel, true, DEFAULT_CONTROLS_DURATION,
-                AnimationType.SLIDE_AND_ALPHA);
+        showItemsListPanel();
 
         final int adapterPosition = getNearestStreamSegmentPosition(
                 player.getExoPlayer().getCurrentPosition());
         segmentAdapter.selectSegmentAt(adapterPosition);
         binding.itemsList.scrollToPosition(adapterPosition);
+    }
+
+    private void showItemsListPanel() {
+        animate(binding.itemsListPanel, true, DEFAULT_CONTROLS_DURATION,
+                AnimationType.SLIDE_AND_ALPHA);
+        binding.itemsListPanel.requestFocus();
+        hideControls(0, 0);
     }
 
     private void buildSegments() {
@@ -708,11 +712,18 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.shuffleButton.setVisibility(View.GONE);
         binding.repeatButton.setVisibility(View.GONE);
         binding.addToPlaylistButton.setVisibility(View.GONE);
-        binding.itemsListClose.setOnClickListener(view -> closeItemsList());
+        binding.itemsListClose.setOnClickListener(view -> closeItemsList(true));
     }
 
     public void closeItemsList() {
+        closeItemsList(false);
+    }
+
+    @VisibleForTesting
+    void closeItemsList(final boolean restoreControlFocus) {
         if (isQueueVisible || areSegmentsVisible) {
+            final boolean wasQueueVisible = isQueueVisible;
+            final boolean wasSegmentsVisible = areSegmentsVisible;
             isQueueVisible = false;
             areSegmentsVisible = false;
 
@@ -728,8 +739,19 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
                                 -binding.itemsListPanel.getHeight() * 5.0f));
 
             // clear focus, otherwise a white rectangle remains on top of the player
-            binding.itemsListClose.clearFocus();
-            binding.playPauseButton.requestFocus();
+            binding.itemsListPanel.clearFocus();
+
+            if (restoreControlFocus) {
+                showControlsThenHide();
+                final View targetButton = wasQueueVisible
+                        ? binding.queueButton
+                        : (wasSegmentsVisible ? binding.segmentsButton : null);
+                if (targetButton != null && targetButton.getVisibility() == View.VISIBLE) {
+                    targetButton.requestFocus();
+                } else {
+                    binding.playPauseButton.requestFocus();
+                }
+            }
         }
     }
 
