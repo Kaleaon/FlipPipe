@@ -39,6 +39,7 @@ import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialogViewModel.Dia
 import org.schabi.newpipe.local.subscription.item.ImportSubscriptionsHintPlaceholderItem
 import org.schabi.newpipe.local.subscription.item.PickerIconItem
 import org.schabi.newpipe.local.subscription.item.PickerSubscriptionItem
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.ThemeHelper
 
 class FeedGroupDialog : DialogFragment(), BackPressable {
@@ -234,6 +235,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
         }
 
         feedGroupCreateBinding.groupNameInputContainer.error = null
+        KeyHelper.installKeyboardOnClick(feedGroupCreateBinding.groupNameInput)
         feedGroupCreateBinding.groupNameInput.doOnTextChanged { text, _, _, _ ->
             if (feedGroupCreateBinding.groupNameInputContainer.isErrorEnabled && !text.isNullOrBlank()) {
                 feedGroupCreateBinding.groupNameInputContainer.error = null
@@ -276,9 +278,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
 
         // FlipPipe: Center on the focused field summons the keypad IME
         // (upstream gated this to TV; a D-pad phone needs it too).
-        searchLayoutBinding.toolbarSearchEditText.setOnClickListener {
-            showKeyboardSearch()
-        }
+        KeyHelper.installKeyboardOnClick(searchLayoutBinding.toolbarSearchEditText)
 
         searchLayoutBinding.toolbarSearchEditText.doOnTextChanged { _, _, _, _ ->
             val newQuery: String = searchLayoutBinding.toolbarSearchEditText.text.toString()
@@ -494,12 +494,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
     }
 
     private fun showKeyboardSearch() {
-        if (searchLayoutBinding.toolbarSearchEditText.requestFocus()) {
-            inputMethodManager.showSoftInput(
-                searchLayoutBinding.toolbarSearchEditText,
-                InputMethodManager.SHOW_FORCED // FlipPipe: implicit show is suppressed on keypad phones
-            )
-        }
+        KeyHelper.showKeyboardForced(searchLayoutBinding.toolbarSearchEditText)
     }
 
     private fun hideKeyboardSearch() {
@@ -511,12 +506,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
     }
 
     private fun showKeyboard() {
-        if (feedGroupCreateBinding.groupNameInput.requestFocus()) {
-            inputMethodManager.showSoftInput(
-                feedGroupCreateBinding.groupNameInput,
-                InputMethodManager.SHOW_FORCED // FlipPipe: implicit show is suppressed on keypad phones
-            )
-        }
+        KeyHelper.showKeyboardForced(feedGroupCreateBinding.groupNameInput)
     }
 
     private fun hideKeyboard() {
