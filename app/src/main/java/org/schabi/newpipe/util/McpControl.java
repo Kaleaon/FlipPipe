@@ -839,21 +839,25 @@ public final class McpControl {
      * a correct code (or cycling the toggle) clears the count.
      *
      * @param code the code from the request header
-     * @return true when the request may proceed
+     * @return the pairing code this request was accepted under,
+     *         or null when it may not proceed; the caller compares
+     *         it again before replying, so a reply built while Joe
+     *         switched controls off (or cycled them, minting a
+     *         fresh code) is dropped instead of sent
      */
-    private static synchronized boolean codeAccepted(final String code) {
+    private static synchronized String codeAccepted(final String code) {
         if (!isEnabled() || pairingCode.isEmpty()) {
-            return false;
+            return null;
         }
         if (System.currentTimeMillis() < lockedUntilMs) {
-            return false;
+            return null;
         }
         final boolean matches = MessageDigest.isEqual(
                 pairingCode.getBytes(StandardCharsets.UTF_8),
                 code.getBytes(StandardCharsets.UTF_8));
         if (matches) {
             failedCodes = 0;
-            return true;
+            return pairingCode;
         }
         failedCodes++;
         log("mcp", "rejected request with wrong pairing code ("
@@ -864,7 +868,7 @@ public final class McpControl {
             log("mcp", "pairing locked for 60s after repeated "
                     + "wrong codes");
         }
-        return false;
+        return null;
     }
 
     private static void handleClient(final Socket client) {
@@ -925,22 +929,44 @@ public final class McpControl {
             }
             final String body = new String(bodyBytes, 0, read,
                     StandardCharsets.UTF_8);
-            if (!codeAccepted(code)) {
+            final String acceptedCode = codeAccepted(code);
+            if (acceptedCode == null) {
                 respond(out, 403, "{\"error\":\"pairing code required\"}");
                 return;
             }
+            final int status;
+            final String reply;
             if ("GET".equals(method) && path.startsWith("/status")) {
-                respond(out, 200, statusJson());
+                status = 200;
+                reply = statusJson();
             } else if ("GET".equals(method) && path.startsWith("/events")) {
-                respond(out, 200, eventsJson());
+                status = 200;
+                reply = eventsJson();
             } else if ("POST".equals(method) && path.startsWith("/command")) {
                 final JSONObject request = new JSONObject(body);
                 final String action = request.optString("action", "");
                 final String query = request.optString("query", "");
-                respond(out, 200, runCommand(action, query));
+                status = 200;
+                reply = runCommand(action, query);
             } else {
-                respond(out, 404, "{\"error\":\"unknown path\"}");
+                status = 404;
+                reply = "{\"error\":\"unknown path\"}";
             }
+            synchronized (McpControl.class) {
+                if (!isEnabled() || !acceptedCode.equals(pairingCode)) {
+                    // Joe switched controls off (or cycled them, so
+                    // this request's pairing code is a revoked
+                    // enable's) while the reply was being built -
+                    // a command reply can take seconds. The reply
+                    // carries status/events/results, so revocation
+                    // must cover a request already in flight, not
+                    // just new ones; same rule as relay replies.
+                    log("mcp", "LAN reply dropped, controls are off ("
+                            + method + " " + path + ")");
+                    return;
+                }
+            }
+            respond(out, status, reply);
         } catch (final Exception e) {
             log("mcp", "request failed: " + describe(e));
         }
