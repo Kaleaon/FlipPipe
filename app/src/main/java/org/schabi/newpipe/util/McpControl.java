@@ -551,6 +551,18 @@ public final class McpControl {
                         .put("code", -32602)
                         .put("message", String.valueOf(e.getMessage())));
             }
+            synchronized (McpControl.class) {
+                if (relaySocket != webSocket || !isEnabled()) {
+                    // Joe switched controls off (or cycled them, so
+                    // this socket is a revoked enable's) while the
+                    // frame was being answered: the reply carries
+                    // status/events, so revocation must cover a
+                    // frame already in flight, not just new ones.
+                    log("mcp", "relay reply dropped, controls are off ("
+                            + method + ")");
+                    return;
+                }
+            }
             if (!webSocket.send(reply.toString())) {
                 // send() returns false when the socket is already
                 // closing; without this the caller just times out
