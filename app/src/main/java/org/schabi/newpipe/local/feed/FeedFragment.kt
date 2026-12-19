@@ -76,11 +76,11 @@ import org.schabi.newpipe.ktx.slideUp
 import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
 import org.schabi.newpipe.local.subscription.SubscriptionManager
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
+import org.schabi.newpipe.util.QueuePickerHelper
 import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountStreams
 import org.schabi.newpipe.util.ThemeHelper.getItemViewMode
 import org.schabi.newpipe.util.ThemeHelper.resolveDrawable
@@ -267,110 +267,58 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             return true
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
-        } else if (item.itemId == R.id.menu_item_feed_play_all_background ||
-            item.itemId == R.id.menu_item_feed_enqueue_all ||
-            item.itemId == R.id.menu_item_feed_enqueue_next ||
-            item.itemId == R.id.menu_item_feed_shuffle_background ||
-            item.itemId == R.id.menu_item_feed_play_newest ||
-            item.itemId == R.id.menu_item_feed_shuffle_newest ||
-            item.itemId == R.id.menu_item_feed_enqueue_newest ||
-            item.itemId == R.id.menu_item_feed_enqueue_next_newest ||
-            item.itemId == R.id.menu_item_feed_play_shortest ||
-            item.itemId == R.id.menu_item_feed_shuffle_shortest ||
-            item.itemId == R.id.menu_item_feed_enqueue_shortest ||
-            item.itemId == R.id.menu_item_feed_enqueue_next_shortest ||
-            item.itemId == R.id.menu_item_feed_play_longest ||
-            item.itemId == R.id.menu_item_feed_shuffle_longest ||
-            item.itemId == R.id.menu_item_feed_enqueue_longest ||
-            item.itemId == R.id.menu_item_feed_enqueue_next_longest
-        ) {
-            // FlipPipe: play the whole feed as a background queue, in
-            // feed order, like Play All on a playlist; or append it
-            // to the current queue instead of replacing it. Play
-            // newest takes only the twenty-five most recently
-            // uploaded streams, newest first, undated ones last.
-            // Play shortest takes the twenty-five shortest known
-            // durations, shortest first, live/unknown left out;
-            // shuffle shortest plays that same set shuffled;
-            // enqueue shortest appends it to the current queue;
-            // enqueue shortest next inserts it after the playing
-            // track. Play longest takes the twenty-five longest
-            // known durations, longest first, live/unknown out;
-            // shuffle longest plays that same set shuffled;
-            // enqueue longest appends it to the current queue;
-            // enqueue longest next inserts it after the playing
-            // track.
-            val streams = (0 until groupAdapter.itemCount).mapNotNull { position ->
-                (groupAdapter.getItem(position) as? StreamItem)
-                    ?.streamWithState?.stream
-            }
-            val items = if (item.itemId == R.id.menu_item_feed_play_longest ||
-                item.itemId == R.id.menu_item_feed_shuffle_longest ||
-                item.itemId == R.id.menu_item_feed_enqueue_longest ||
-                item.itemId == R.id.menu_item_feed_enqueue_next_longest
-            ) {
-                streams.filter { it.duration > 0 }.sortedWith(
-                    compareBy({ -it.duration }, { it.title.lowercase() })
-                ).take(25).map { it.toStreamInfoItem() }
-            } else if (item.itemId == R.id.menu_item_feed_play_shortest ||
-                item.itemId == R.id.menu_item_feed_shuffle_shortest ||
-                item.itemId == R.id.menu_item_feed_enqueue_shortest ||
-                item.itemId == R.id.menu_item_feed_enqueue_next_shortest
-            ) {
-                streams.filter { it.duration > 0 }.sortedWith(
-                    compareBy({ it.duration }, { it.title.lowercase() })
-                ).take(25).map { it.toStreamInfoItem() }
-            } else if (item.itemId == R.id.menu_item_feed_play_newest ||
-                item.itemId == R.id.menu_item_feed_shuffle_newest ||
-                item.itemId == R.id.menu_item_feed_enqueue_newest ||
-                item.itemId == R.id.menu_item_feed_enqueue_next_newest
-            ) {
-                streams.sortedWith(
-                    compareByDescending { it.uploadDate }
-                ).take(25).map { it.toStreamInfoItem() }
-            } else {
-                streams.map { it.toStreamInfoItem() }
-            }
-            if (items.isNotEmpty()) {
-                if (item.itemId == R.id.menu_item_feed_enqueue_all ||
-                    item.itemId == R.id.menu_item_feed_enqueue_newest ||
-                    item.itemId == R.id.menu_item_feed_enqueue_shortest ||
-                    item.itemId == R.id.menu_item_feed_enqueue_longest
-                ) {
-                    NavigationHelper.enqueueOnPlayer(
-                        requireContext(),
-                        SinglePlayQueue(items, 0)
-                    )
-                } else if (item.itemId == R.id.menu_item_feed_enqueue_next ||
-                    item.itemId == R.id.menu_item_feed_enqueue_next_newest ||
-                    item.itemId == R.id.menu_item_feed_enqueue_next_shortest ||
-                    item.itemId == R.id.menu_item_feed_enqueue_next_longest
-                ) {
-                    NavigationHelper.enqueueNextOnPlayer(
-                        requireContext(),
-                        SinglePlayQueue(items, 0)
-                    )
-                } else if (item.itemId == R.id.menu_item_feed_shuffle_background ||
-                    item.itemId == R.id.menu_item_feed_shuffle_newest ||
-                    item.itemId == R.id.menu_item_feed_shuffle_shortest ||
-                    item.itemId == R.id.menu_item_feed_shuffle_longest
-                ) {
-                    KeyHelper.shufflePlayInBackground(
-                        requireContext(),
-                        SinglePlayQueue(items, 0)
-                    )
-                } else {
-                    NavigationHelper.playOnBackgroundPlayer(
-                        requireContext(),
-                        SinglePlayQueue(items, 0),
-                        false
-                    )
-                }
-            }
+        } else if (item.itemId == R.id.menu_item_feed_play_all_background) {
+            val items = collectFeedStreams().map { it.toStreamInfoItem() }
+            QueuePickerHelper.executeQueueAction(
+                requireContext(),
+                items,
+                QueuePickerHelper.QueueAction.PLAY
+            )
+            return true
+        } else if (item.itemId == R.id.menu_item_feed_quick_mixes) {
+            openQuickMixesPicker()
             return true
         }
 
         return super.onOptionsItemSelected(item)
+    }
+
+    private fun collectFeedStreams() = (0 until groupAdapter.itemCount).mapNotNull { position ->
+        (groupAdapter.getItem(position) as? StreamItem)?.streamWithState?.stream
+    }
+
+    private fun openQuickMixesPicker() {
+        val sliceLabels = intArrayOf(
+            R.string.queue_slice_all_in_feed,
+            R.string.queue_slice_newest_25,
+            R.string.queue_slice_shortest_25,
+            R.string.queue_slice_longest_25
+        )
+        QueuePickerHelper.showQueuePicker(
+            requireContext(),
+            R.string.quick_mixes_title,
+            sliceLabels
+        ) { sliceIndex, action ->
+            val streams = collectFeedStreams()
+            val items = when (sliceIndex) {
+                1 -> streams.sortedWith(compareByDescending { it.uploadDate })
+                    .take(25)
+                    .map { it.toStreamInfoItem() }
+
+                2 -> QueuePickerHelper.sliceStreams(
+                    streams.map { it.toStreamInfoItem() },
+                    QueuePickerHelper.DurationSlice.SHORTEST
+                )
+
+                3 -> QueuePickerHelper.sliceStreams(
+                    streams.map { it.toStreamInfoItem() },
+                    QueuePickerHelper.DurationSlice.LONGEST
+                )
+
+                else -> streams.map { it.toStreamInfoItem() }
+            }
+            QueuePickerHelper.executeQueueAction(requireContext(), items, action)
+        }
     }
 
     private fun showStreamVisibilityDialog() {

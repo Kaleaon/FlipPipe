@@ -2,53 +2,16 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <!-- FlipPipe: alphabetical order makes a long bookmarks list a
-         predictable D-pad walk; reordering one Move at a time is not. -->
+    <!-- FlipPipe: grouped D-pad pickers for sorting and reordering bookmarks. -->
     <item
-        android:id="@+id/menu_item_sort_bookmarks_title"
-        android:title="@string/sort_bookmarks_by_title"
+        android:id="@+id/menu_item_bookmarks_sort"
+        android:orderInCategory="0"
+        android:title="@string/sort_picker_menu"
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/menu_item_sort_bookmarks_title_desc"
-        android:title="@string/sort_bookmarks_by_title_desc"
-        app:showAsAction="never" />
-
-    <!-- FlipPipe: group bookmarked playlists by uploader, so one
-         channel's lists sit together in the D-pad walk. -->
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_uploader"
-        android:title="@string/sort_bookmarks_by_uploader"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_uploader_desc"
-        android:title="@string/sort_bookmarks_by_uploader_desc"
-        app:showAsAction="never" />
-
-    <!-- FlipPipe: order by track count, so short (or big) lists
-         are the first D-pad stops. -->
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_size"
-        android:title="@string/sort_bookmarks_by_size"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/menu_item_sort_bookmarks_size_desc"
-        android:title="@string/sort_bookmarks_by_size_desc"
-        app:showAsAction="never" />
-
-    <!-- FlipPipe: flip the whole order in one go; reversing again
-         restores it, so it needs no confirmation. -->
-    <item
-        android:id="@+id/menu_item_reverse_bookmarks"
-        android:title="@string/reverse_bookmarks"
-        app:showAsAction="never" />
-
-    <!-- FlipPipe: shuffle the saved order itself; unlike reverse
-         it cannot be undone, so it asks first. -->
-    <item
-        android:id="@+id/menu_item_shuffle_bookmarks"
-        android:title="@string/shuffle_bookmarks"
+        android:id="@+id/menu_item_bookmarks_reorder"
+        android:orderInCategory="1"
+        android:title="@string/reorder_picker_menu"
         app:showAsAction="never" />
 </menu>

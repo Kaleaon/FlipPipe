@@ -45,8 +45,6 @@ import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Locale;
 import java.util.List;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
@@ -921,7 +919,9 @@ public final class KeyHelper {
     public static void playChannelInBackground(final Context context,
                                                final int serviceId,
                                                final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, false, false, false);
+        queueChannelStreams(context, serviceId, url,
+                QueuePickerHelper.DurationSlice.ALL,
+                QueuePickerHelper.QueueAction.PLAY);
     }
 
     /**
@@ -948,183 +948,20 @@ public final class KeyHelper {
     }
 
     /**
-     * FlipPipe: shuffle-play a channel's latest streams in the
-     * background. Same fetch as {@link #playChannelInBackground}.
+     * FlipPipe: fetch a channel's latest streams tab, apply the
+     * requested duration slice, and execute the chosen queue action.
      *
-     * @param context   the context to play from
+     * @param context   the context to queue from
      * @param serviceId the channel's service id
      * @param url       the channel url
+     * @param slice     which duration slice to select
+     * @param action    how to queue the resulting streams
      */
-    public static void shuffleChannelInBackground(final Context context,
-                                                  final int serviceId,
-                                                  final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, true, false, false);
-    }
-
-    /**
-     * FlipPipe: append a channel's latest streams to the current
-     * queue instead of replacing it. Same fetch as
-     * {@link #playChannelInBackground}.
-     *
-     * @param context   the context to enqueue from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void enqueueChannel(final Context context,
-                                      final int serviceId,
-                                      final String url) {
-        fetchChannelStreams(context, serviceId, url, true, false, false, false, false);
-    }
-
-    /**
-     * FlipPipe: insert a channel's latest streams right after the
-     * currently playing track instead of appending them. Same fetch
-     * as {@link #playChannelInBackground}.
-     *
-     * @param context   the context to enqueue from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void enqueueChannelNext(final Context context,
-                                          final int serviceId,
-                                          final String url) {
-        fetchChannelStreams(context, serviceId, url, false, true, false, false, false);
-    }
-
-    /**
-     * FlipPipe: play a channel's twenty-five shortest streams,
-     * shortest first, for a quick listen. Same fetch as
-     * {@link #playChannelInBackground}; live/unknown durations are
-     * left out.
-     *
-     * @param context   the context to play from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void playChannelShortestInBackground(final Context context,
-                                                       final int serviceId,
-                                                       final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, false, true, false);
-    }
-
-    /**
-     * FlipPipe: shuffle-play a channel's twenty-five shortest
-     * streams. Same set as {@link #playChannelShortestInBackground};
-     * live/unknown durations are left out.
-     *
-     * @param context   the context to play from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void shuffleChannelShortestInBackground(final Context context,
-                                                          final int serviceId,
-                                                          final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, true, true, false);
-    }
-
-    /**
-     * FlipPipe: append a channel's twenty-five shortest streams to
-     * the current queue. Same set as
-     * {@link #playChannelShortestInBackground}; live/unknown
-     * durations are left out.
-     *
-     * @param context   the context to enqueue from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void enqueueChannelShortest(final Context context,
-                                              final int serviceId,
-                                              final String url) {
-        fetchChannelStreams(context, serviceId, url, true, false, false, true, false);
-    }
-
-    /**
-     * FlipPipe: insert a channel's twenty-five shortest streams
-     * right after the currently playing track. Same set as
-     * {@link #playChannelShortestInBackground}; live/unknown
-     * durations are left out.
-     *
-     * @param context   the context to enqueue from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void enqueueChannelShortestNext(final Context context,
-                                                  final int serviceId,
-                                                  final String url) {
-        fetchChannelStreams(context, serviceId, url, false, true, false, true, false);
-    }
-
-    /**
-     * FlipPipe: play a channel's twenty-five longest streams,
-     * longest first, for a long listen. Same fetch as
-     * {@link #playChannelInBackground}; live/unknown durations are
-     * left out.
-     *
-     * @param context   the context to play from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void playChannelLongestInBackground(final Context context,
-                                                      final int serviceId,
-                                                      final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, false, false, true);
-    }
-
-    /**
-     * FlipPipe: shuffle-play a channel's twenty-five longest
-     * streams. Same set as {@link #playChannelLongestInBackground};
-     * live/unknown durations are left out.
-     *
-     * @param context   the context to play from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void shuffleChannelLongestInBackground(final Context context,
-                                                         final int serviceId,
-                                                         final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false, true, false, true);
-    }
-
-    /**
-     * FlipPipe: append a channel's twenty-five longest streams to
-     * the current queue. Same set as
-     * {@link #playChannelLongestInBackground}; live/unknown
-     * durations are left out.
-     *
-     * @param context   the context to enqueue from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void enqueueChannelLongest(final Context context,
-                                             final int serviceId,
-                                             final String url) {
-        fetchChannelStreams(context, serviceId, url, true, false, false, false, true);
-    }
-
-    /**
-     * FlipPipe: insert a channel's twenty-five longest streams
-     * right after the currently playing track. Same set as
-     * {@link #playChannelLongestInBackground}; live/unknown
-     * durations are left out.
-     *
-     * @param context   the context to enqueue from
-     * @param serviceId the channel's service id
-     * @param url       the channel url
-     */
-    public static void enqueueChannelLongestNext(final Context context,
-                                                 final int serviceId,
-                                                 final String url) {
-        fetchChannelStreams(context, serviceId, url, false, true, false, false, true);
-    }
-
-    private static void fetchChannelStreams(final Context context,
-                                            final int serviceId,
-                                            final String url,
-                                            final boolean enqueue,
-                                            final boolean enqueueNext,
-                                            final boolean shuffle,
-                                            final boolean shortest,
-                                            final boolean longest) {
+    public static void queueChannelStreams(final Context context,
+                                           final int serviceId,
+                                           final String url,
+                                           final QueuePickerHelper.DurationSlice slice,
+                                           final QueuePickerHelper.QueueAction action) {
         final Context appContext = context.getApplicationContext();
         Toast.makeText(appContext, R.string.loading_channel, Toast.LENGTH_SHORT).show();
         ExtractorHelper.getChannelInfo(serviceId, url, false)
@@ -1138,42 +975,19 @@ public final class KeyHelper {
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(tabInfo -> {
-                    List<StreamInfoItem> streams = new ArrayList<>();
+                    final List<StreamInfoItem> rawStreams = new ArrayList<>();
                     for (final InfoItem related : tabInfo.getRelatedItems()) {
                         if (related instanceof StreamInfoItem) {
-                            streams.add((StreamInfoItem) related);
+                            rawStreams.add((StreamInfoItem) related);
                         }
                     }
-                    if (shortest || longest) {
-                        // FlipPipe: the twenty-five shortest or
-                        // longest known durations, title tiebreak;
-                        // live/unknown out.
-                        streams.removeIf(stream -> stream.getDuration() <= 0);
-                        final Comparator<StreamInfoItem> byDuration = Comparator
-                                .comparingLong(StreamInfoItem::getDuration);
-                        streams.sort((longest ? byDuration.reversed() : byDuration)
-                                .thenComparing(stream ->
-                                        stream.getName()
-                                                .toLowerCase(Locale.ROOT)));
-                        if (streams.size() > 25) {
-                            streams = new ArrayList<>(streams.subList(0, 25));
-                        }
-                    }
+                    final List<StreamInfoItem> streams =
+                            QueuePickerHelper.sliceStreams(rawStreams, slice);
                     if (streams.isEmpty()) {
                         Toast.makeText(appContext, R.string.channel_play_failed,
                                 Toast.LENGTH_SHORT).show();
-                    } else if (enqueue) {
-                        NavigationHelper.enqueueOnPlayer(appContext,
-                                new SinglePlayQueue(streams, 0));
-                    } else if (enqueueNext) {
-                        NavigationHelper.enqueueNextOnPlayer(appContext,
-                                new SinglePlayQueue(streams, 0));
-                    } else if (shuffle) {
-                        shufflePlayInBackground(appContext,
-                                new SinglePlayQueue(streams, 0));
                     } else {
-                        NavigationHelper.playOnBackgroundPlayer(appContext,
-                                new SinglePlayQueue(streams, 0), false);
+                        QueuePickerHelper.executeQueueAction(appContext, streams, action);
                     }
                 }, throwable -> Toast.makeText(appContext,
                         R.string.channel_play_failed, Toast.LENGTH_SHORT).show());

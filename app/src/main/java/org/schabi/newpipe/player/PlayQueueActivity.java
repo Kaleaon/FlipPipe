@@ -52,10 +52,12 @@ import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.FocusOverlayView;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -157,71 +159,14 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_jump_to_playing) {
             jumpToPlaying();
             return true;
-        } else if (itemId == R.id.action_clear_queue) {
-            openClearQueueDialog();
+        } else if (itemId == R.id.action_sort_upcoming_picker) {
+            openSortUpcomingPicker();
             return true;
-        } else if (itemId == R.id.action_remove_duplicates) {
-            openRemoveDuplicatesDialog();
+        } else if (itemId == R.id.action_clean_up_queue_picker) {
+            openCleanUpQueuePicker();
             return true;
-        } else if (itemId == R.id.action_remove_played) {
-            openRemovePlayedDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_upcoming) {
-            openRemoveUpcomingDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_short_tracks) {
-            openRemoveShortTracksDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_long_tracks) {
-            openRemoveLongTracksDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_live_tracks) {
-            openRemoveLiveTracksDialog();
-            return true;
-        } else if (itemId == R.id.action_keep_current_artist) {
-            openKeepCurrentArtistDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_current_artist) {
-            openRemoveCurrentArtistDialog();
-            return true;
-        } else if (itemId == R.id.action_current_artist_next) {
-            openCurrentArtistMoveDialog(true);
-            return true;
-        } else if (itemId == R.id.action_current_artist_last) {
-            openCurrentArtistMoveDialog(false);
-            return true;
-        } else if (itemId == R.id.action_spread_upcoming_artists) {
-            openSpreadUpcomingArtistsDialog();
-            return true;
-        } else if (itemId == R.id.action_keep_one_per_artist) {
-            openKeepOnePerArtistDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_duplicate_titles) {
-            openRemoveDuplicateTitlesDialog();
-            return true;
-        } else if (itemId == R.id.action_reverse_upcoming) {
-            reverseUpcoming();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming) {
-            openSortUpcomingDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_title_desc) {
-            openSortUpcomingByTitleDescendingDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_artist) {
-            openSortUpcomingByArtistDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_artist_desc) {
-            openSortUpcomingByArtistDescendingDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_duration) {
-            openSortUpcomingByDurationDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_duration_desc) {
-            openSortUpcomingByDurationDescendingDialog();
-            return true;
-        } else if (itemId == R.id.action_shuffle_upcoming) {
-            openShuffleUpcomingDialog();
+        } else if (itemId == R.id.action_reorder_upcoming_picker) {
+            openReorderUpcomingPicker();
             return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
@@ -257,6 +202,96 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
 
         return super.onOptionsItemSelected(item);
+    }
+
+    private void openSortUpcomingPicker() {
+        QueuePickerHelper.showActionPicker(
+                this,
+                R.string.sort_upcoming_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_upcoming,
+                                this::openSortUpcomingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_upcoming_title_desc,
+                                this::openSortUpcomingByTitleDescendingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_upcoming_artist,
+                                this::openSortUpcomingByArtistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_upcoming_artist_desc,
+                                this::openSortUpcomingByArtistDescendingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_upcoming_duration,
+                                this::openSortUpcomingByDurationDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_upcoming_duration_desc,
+                                this::openSortUpcomingByDurationDescendingDialog)
+                ));
+    }
+
+    private void openCleanUpQueuePicker() {
+        QueuePickerHelper.showActionPicker(
+                this,
+                R.string.clean_up_queue_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_duplicates,
+                                this::openRemoveDuplicatesDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_duplicate_titles,
+                                this::openRemoveDuplicateTitlesDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_played,
+                                this::openRemovePlayedDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_upcoming,
+                                this::openRemoveUpcomingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_short_tracks,
+                                this::openRemoveShortTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_long_tracks,
+                                this::openRemoveLongTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_live_tracks,
+                                this::openRemoveLiveTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_current_artist,
+                                this::openKeepCurrentArtistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_current_artist,
+                                this::openRemoveCurrentArtistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_one_per_artist,
+                                this::openKeepOnePerArtistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.clear_queue_keep_current,
+                                this::openClearQueueDialog)
+                ));
+    }
+
+    private void openReorderUpcomingPicker() {
+        QueuePickerHelper.showActionPicker(
+                this,
+                R.string.reorder_upcoming_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.reverse_upcoming,
+                                this::reverseUpcoming),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.shuffle_upcoming,
+                                this::openShuffleUpcomingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.spread_upcoming_artists,
+                                this::openSpreadUpcomingArtistsDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.current_artist_next,
+                                () -> openCurrentArtistMoveDialog(true)),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.current_artist_last,
+                                () -> openCurrentArtistMoveDialog(false))
+                ));
     }
 
     private void openClearQueueDialog() {

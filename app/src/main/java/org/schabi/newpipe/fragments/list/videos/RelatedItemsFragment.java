@@ -24,15 +24,11 @@ import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.ktx.ViewUtils;
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
-import org.schabi.newpipe.util.KeyHelper;
-import org.schabi.newpipe.util.NavigationHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -94,110 +90,33 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
                         .putBoolean(getString(R.string.auto_queue_key), b).apply());
 
-        // FlipPipe: play every related stream as a background queue,
-        // like Play All on a playlist; related items could only be
-        // opened one at a time before. Enqueue appends them to the
-        // current queue instead of replacing it, and Shuffle starts
-        // at a random related stream with shuffle mode on, like the
-        // Shuffle item on the other whole-list menus.
-        headerBinding.playRelatedBackground.setOnClickListener(
-                view -> playRelated(RelatedAction.PLAY));
-        headerBinding.enqueueRelated.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE));
-        headerBinding.enqueueRelatedNext.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_NEXT));
-        headerBinding.shuffleRelated.setOnClickListener(
-                view -> playRelated(RelatedAction.SHUFFLE));
-        headerBinding.playRelatedShortest.setOnClickListener(
-                view -> playRelated(RelatedAction.PLAY_SHORTEST));
-        headerBinding.shuffleRelatedShortest.setOnClickListener(
-                view -> playRelated(RelatedAction.SHUFFLE_SHORTEST));
-        headerBinding.enqueueRelatedShortest.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_SHORTEST));
-        headerBinding.enqueueRelatedShortestNext.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_SHORTEST_NEXT));
-        headerBinding.playRelatedLongest.setOnClickListener(
-                view -> playRelated(RelatedAction.PLAY_LONGEST));
-        headerBinding.shuffleRelatedLongest.setOnClickListener(
-                view -> playRelated(RelatedAction.SHUFFLE_LONGEST));
-        headerBinding.enqueueRelatedLongest.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_LONGEST));
-        headerBinding.enqueueRelatedLongestNext.setOnClickListener(
-                view -> playRelated(RelatedAction.ENQUEUE_LONGEST_NEXT));
+        // FlipPipe: Play all directly or open the two-step D-pad picker
+        // for all, 25 shortest, and 25 longest slices.
+        headerBinding.playRelatedBackground.setOnClickListener(view ->
+                QueuePickerHelper.executeQueueAction(requireContext(),
+                        getRelatedStreams(), QueuePickerHelper.QueueAction.PLAY));
+        headerBinding.queueOptionsRelated.setOnClickListener(view ->
+                QueuePickerHelper.showStandardDurationSlicePicker(
+                        requireContext(),
+                        R.string.queue_options_title,
+                        (slice, action) -> {
+                            final List<StreamInfoItem> streams =
+                                    QueuePickerHelper.sliceStreams(getRelatedStreams(), slice);
+                            QueuePickerHelper.executeQueueAction(
+                                    requireContext(), streams, action);
+                        }));
 
         return headerBinding::getRoot;
     }
 
-    private enum RelatedAction {
-        PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE, PLAY_SHORTEST, SHUFFLE_SHORTEST,
-        ENQUEUE_SHORTEST, ENQUEUE_SHORTEST_NEXT, PLAY_LONGEST, SHUFFLE_LONGEST,
-        ENQUEUE_LONGEST, ENQUEUE_LONGEST_NEXT
-    }
-
-    private void playRelated(final RelatedAction action) {
+    private List<StreamInfoItem> getRelatedStreams() {
         if (infoListAdapter == null) {
-            return;
+            return Collections.emptyList();
         }
-        List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+        return infoListAdapter.getItemsList().stream()
                 .filter(StreamInfoItem.class::isInstance)
                 .map(StreamInfoItem.class::cast)
                 .collect(Collectors.toList());
-        if (action == RelatedAction.PLAY_SHORTEST
-                || action == RelatedAction.SHUFFLE_SHORTEST
-                || action == RelatedAction.ENQUEUE_SHORTEST
-                || action == RelatedAction.ENQUEUE_SHORTEST_NEXT
-                || action == RelatedAction.PLAY_LONGEST
-                || action == RelatedAction.SHUFFLE_LONGEST
-                || action == RelatedAction.ENQUEUE_LONGEST
-                || action == RelatedAction.ENQUEUE_LONGEST_NEXT) {
-            // FlipPipe: twenty-five shortest related streams with a
-            // known duration, shortest first; live/unknown left out.
-            // Longest actions take the twenty-five longest instead,
-            // longest first.
-            Comparator<StreamInfoItem> byDuration =
-                    Comparator.comparingLong(StreamInfoItem::getDuration);
-            if (action == RelatedAction.PLAY_LONGEST
-                    || action == RelatedAction.SHUFFLE_LONGEST
-                    || action == RelatedAction.ENQUEUE_LONGEST
-                    || action == RelatedAction.ENQUEUE_LONGEST_NEXT) {
-                byDuration = byDuration.reversed();
-            }
-            streams = streams.stream()
-                    .filter(stream -> stream.getDuration() > 0)
-                    .sorted(byDuration
-                            .thenComparing(stream -> stream.getName()
-                                    .toLowerCase(Locale.ROOT)))
-                    .limit(25)
-                    .collect(Collectors.toCollection(ArrayList::new));
-        }
-        if (streams.isEmpty()) {
-            return;
-        }
-        switch (action) {
-            case ENQUEUE:
-            case ENQUEUE_SHORTEST:
-            case ENQUEUE_LONGEST:
-                NavigationHelper.enqueueOnPlayer(requireContext(),
-                        new SinglePlayQueue(streams, 0));
-                break;
-            case ENQUEUE_NEXT:
-            case ENQUEUE_SHORTEST_NEXT:
-            case ENQUEUE_LONGEST_NEXT:
-                NavigationHelper.enqueueNextOnPlayer(requireContext(),
-                        new SinglePlayQueue(streams, 0));
-                break;
-            case SHUFFLE:
-            case SHUFFLE_SHORTEST:
-            case SHUFFLE_LONGEST:
-                KeyHelper.shufflePlayInBackground(requireContext(),
-                        new SinglePlayQueue(streams, 0));
-                break;
-            case PLAY:
-            default:
-                NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                        new SinglePlayQueue(streams, 0), false);
-                break;
-        }
     }
 
     @Override

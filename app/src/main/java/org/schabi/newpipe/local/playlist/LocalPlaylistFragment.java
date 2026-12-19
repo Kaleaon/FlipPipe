@@ -63,15 +63,15 @@ import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.debounce.DebounceSavable;
 import org.schabi.newpipe.util.debounce.DebounceSaver;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
@@ -387,159 +387,123 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_playlist_play_all_background
-                || item.getItemId() == R.id.menu_item_playlist_enqueue_all
-                || item.getItemId() == R.id.menu_item_playlist_enqueue_next
-                || item.getItemId() == R.id.menu_item_playlist_shuffle_background
-                || item.getItemId() == R.id.menu_item_playlist_play_shortest
-                || item.getItemId() == R.id.menu_item_playlist_shuffle_shortest
-                || item.getItemId() == R.id.menu_item_playlist_enqueue_shortest
-                || item.getItemId()
-                == R.id.menu_item_playlist_enqueue_shortest_next
-                || item.getItemId()
-                == R.id.menu_item_playlist_play_longest
-                || item.getItemId()
-                == R.id.menu_item_playlist_shuffle_longest
-                || item.getItemId()
-                == R.id.menu_item_playlist_enqueue_longest
-                || item.getItemId()
-                == R.id.menu_item_playlist_enqueue_longest_next) {
-            // FlipPipe: whole playlist from the menu, in list order;
-            // enqueue appends instead of replacing the queue. Play
-            // shortest takes the twenty-five shortest known
-            // durations, shortest first, live/unknown left out;
-            // shuffle shortest plays that same set shuffled,
-            // enqueue shortest appends it to the current queue and
-            // enqueue shortest next inserts it after the current
-            // track. Play longest takes the twenty-five longest
-            // known durations, longest first; shuffle longest
-            // plays that same set shuffled, enqueue longest
-            // appends it to the current queue and enqueue longest
-            // next inserts it after the current track.
-            final PlayQueue queue;
-            if (item.getItemId() == R.id.menu_item_playlist_play_shortest
-                    || item.getItemId()
-                    == R.id.menu_item_playlist_shuffle_shortest
-                    || item.getItemId()
-                    == R.id.menu_item_playlist_enqueue_shortest
-                    || item.getItemId()
-                    == R.id.menu_item_playlist_enqueue_shortest_next
-                    || item.getItemId()
-                    == R.id.menu_item_playlist_play_longest
-                    || item.getItemId()
-                    == R.id.menu_item_playlist_shuffle_longest
-                    || item.getItemId()
-                    == R.id.menu_item_playlist_enqueue_longest
-                    || item.getItemId()
-                    == R.id.menu_item_playlist_enqueue_longest_next) {
-                final List<StreamInfoItem> shortest = new ArrayList<>();
-                if (itemListAdapter != null) {
-                    for (final LocalItem localItem : itemListAdapter.getItemsList()) {
-                        if (localItem instanceof PlaylistStreamEntry) {
-                            final StreamInfoItem stream =
-                                    ((PlaylistStreamEntry) localItem).toStreamInfoItem();
-                            if (stream.getDuration() > 0) {
-                                shortest.add(stream);
-                            }
-                        }
-                    }
-                }
-                if (item.getItemId()
-                        == R.id.menu_item_playlist_play_longest
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_shuffle_longest
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_enqueue_longest
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_enqueue_longest_next) {
-                    shortest.sort(Comparator
-                            .comparingLong(StreamInfoItem::getDuration)
-                            .reversed()
-                            .thenComparing(stream -> stream.getName()
-                                    .toLowerCase(Locale.ROOT)));
-                } else {
-                    shortest.sort(Comparator
-                            .comparingLong(StreamInfoItem::getDuration)
-                            .thenComparing(stream -> stream.getName()
-                                    .toLowerCase(Locale.ROOT)));
-                }
-                queue = new SinglePlayQueue(
-                        shortest.size() > 25
-                                ? new ArrayList<>(shortest.subList(0, 25))
-                                : shortest, 0);
-            } else {
-                queue = getPlayQueue();
-            }
-            if (queue.size() > 0) {
-                if (item.getItemId() == R.id.menu_item_playlist_enqueue_all
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_enqueue_shortest
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_enqueue_longest) {
-                    NavigationHelper.enqueueOnPlayer(requireContext(), queue);
-                } else if (item.getItemId()
-                        == R.id.menu_item_playlist_enqueue_next
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_enqueue_shortest_next
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_enqueue_longest_next) {
-                    NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
-                } else if (item.getItemId()
-                        == R.id.menu_item_playlist_shuffle_background
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_shuffle_shortest
-                        || item.getItemId()
-                        == R.id.menu_item_playlist_shuffle_longest) {
-                    KeyHelper.shufflePlayInBackground(requireContext(), queue);
-                } else {
-                    NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
-                }
-            }
-        } else if (item.getItemId() == R.id.menu_item_share_playlist) {
+        final int itemId = item.getItemId();
+        if (itemId == R.id.menu_item_playlist_play_all_background) {
+            QueuePickerHelper.executeQueueAction(requireContext(),
+                    getPlayQueue(), QueuePickerHelper.QueueAction.PLAY);
+        } else if (itemId == R.id.menu_item_playlist_queue_options) {
+            openQueueOptionsPicker();
+        } else if (itemId == R.id.menu_item_share_playlist) {
             createShareConfirmationDialog();
-        } else if (item.getItemId() == R.id.menu_item_rename_playlist) {
+        } else if (itemId == R.id.menu_item_rename_playlist) {
             createRenameDialog();
-        } else if (item.getItemId() == R.id.menu_item_remove_watched) {
-            openRemoveWatchedConfirmationDialog();
-        } else if (item.getItemId() == R.id.menu_item_remove_duplicates) {
-            openRemoveDuplicatesDialog();
-        } else if (item.getItemId() == R.id.menu_item_sort_playlist_title) {
-            openSortByTitleDialog();
-        } else if (item.getItemId()
-                == R.id.menu_item_sort_playlist_title_desc) {
-            openSortByTitleDescendingDialog();
-        } else if (item.getItemId() == R.id.menu_item_sort_playlist_artist) {
-            openSortByArtistDialog();
-        } else if (item.getItemId()
-                == R.id.menu_item_sort_playlist_artist_desc) {
-            openSortByArtistDescendingDialog();
-        } else if (item.getItemId() == R.id.menu_item_sort_playlist_duration) {
-            openSortByDurationDialog();
-        } else if (item.getItemId()
-                == R.id.menu_item_sort_playlist_duration_desc) {
-            openSortByDurationDescendingDialog();
-        } else if (item.getItemId() == R.id.menu_item_shuffle_playlist) {
-            openShufflePlaylistDialog();
-        } else if (item.getItemId() == R.id.menu_item_spread_playlist_artists) {
-            openSpreadArtistsDialog();
-        } else if (item.getItemId() == R.id.menu_item_remove_short_tracks) {
-            openRemoveShortTracksDialog();
-        } else if (item.getItemId() == R.id.menu_item_remove_long_tracks) {
-            openRemoveLongTracksDialog();
-        } else if (item.getItemId() == R.id.menu_item_remove_live_tracks) {
-            openRemoveLiveTracksDialog();
-        } else if (item.getItemId() == R.id.menu_item_keep_one_per_artist) {
-            openKeepOnePerArtistDialog();
-        } else if (item.getItemId() == R.id.menu_item_remove_duplicate_titles) {
-            openRemoveDuplicateTitlesDialog();
-        } else if (item.getItemId() == R.id.menu_item_reverse_playlist) {
-            // FlipPipe: reversing again restores the order exactly,
-            // so no confirmation dialog.
-            viewModel.reversePlaylist(playlistId);
+        } else if (itemId == R.id.menu_item_playlist_sort) {
+            openSortPicker();
+        } else if (itemId == R.id.menu_item_playlist_clean_up) {
+            openCleanUpPicker();
+        } else if (itemId == R.id.menu_item_playlist_reorder) {
+            openReorderPicker();
         } else {
             return super.onOptionsItemSelected(item);
         }
         return true;
+    }
+
+    private void openQueueOptionsPicker() {
+        QueuePickerHelper.showStandardDurationSlicePicker(
+                requireContext(),
+                R.string.queue_options_title,
+                (slice, action) -> {
+                    if (slice == QueuePickerHelper.DurationSlice.ALL) {
+                        QueuePickerHelper.executeQueueAction(
+                                requireContext(), getPlayQueue(), action);
+                    } else {
+                        final List<StreamInfoItem> streams = new ArrayList<>();
+                        if (itemListAdapter != null) {
+                            for (final LocalItem localItem : itemListAdapter.getItemsList()) {
+                                if (localItem instanceof PlaylistStreamEntry) {
+                                    streams.add(
+                                            ((PlaylistStreamEntry) localItem).toStreamInfoItem());
+                                }
+                            }
+                        }
+                        final List<StreamInfoItem> sliced =
+                                QueuePickerHelper.sliceStreams(streams, slice);
+                        QueuePickerHelper.executeQueueAction(requireContext(), sliced, action);
+                    }
+                });
+    }
+
+    private void openSortPicker() {
+        QueuePickerHelper.showActionPicker(
+                requireContext(),
+                R.string.sort_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_title,
+                                this::openSortByTitleDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_title_desc,
+                                this::openSortByTitleDescendingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_artist,
+                                this::openSortByArtistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_artist_desc,
+                                this::openSortByArtistDescendingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_duration,
+                                this::openSortByDurationDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_duration_desc,
+                                this::openSortByDurationDescendingDialog)
+                ));
+    }
+
+    private void openCleanUpPicker() {
+        QueuePickerHelper.showActionPicker(
+                requireContext(),
+                R.string.clean_up_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_watched,
+                                this::openRemoveWatchedConfirmationDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_duplicates,
+                                this::openRemoveDuplicatesDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_short_tracks_playlist,
+                                this::openRemoveShortTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_long_tracks_playlist,
+                                this::openRemoveLongTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_live_tracks_playlist,
+                                this::openRemoveLiveTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_one_per_artist_playlist,
+                                this::openKeepOnePerArtistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_duplicate_titles_playlist,
+                                this::openRemoveDuplicateTitlesDialog)
+                ));
+    }
+
+    private void openReorderPicker() {
+        QueuePickerHelper.showActionPicker(
+                requireContext(),
+                R.string.reorder_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.reverse_playlist,
+                                () -> viewModel.reversePlaylist(playlistId)),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.shuffle_playlist,
+                                this::openShufflePlaylistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.spread_playlist_artists,
+                                this::openSpreadArtistsDialog)
+                ));
     }
 
     /**

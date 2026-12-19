@@ -1227,4 +1227,39 @@
     <string name="api23_requirement_dialog_title">NewPipe is dropping support for Android 5</string>
     <string name="api23_requirement_dialog_message">Unfortunately NewPipe depends on a few libraries that dropped support for Android 5.0 and 5.1. The next NewPipe release will therefore only work on devices with Android 6 or higher, sadly. Read more in the blogpost.</string>
     <string name="api23_requirement_dialog_blogpost">Blogpost</string>
+
+    <!-- FlipPipe: D-pad picker dialogs for grouped menu and header actions -->
+    <string name="queue_options">Queue options…</string>
+    <string name="queue_options_title">Queue options</string>
+    <string name="quick_mixes">Quick mixes…</string>
+    <string name="quick_mixes_title">Quick mixes</string>
+    <string name="history_sort_picker_title">Sort history</string>
+    <string name="sort_picker_menu">Sort…</string>
+    <string name="sort_picker_title">Sort</string>
+    <string name="clean_up_picker_menu">Clean up…</string>
+    <string name="clean_up_picker_title">Clean up</string>
+    <string name="reorder_picker_menu">Reorder…</string>
+    <string name="reorder_picker_title">Reorder</string>
+    <string name="sort_upcoming_picker_menu">Sort upcoming…</string>
+    <string name="sort_upcoming_picker_title">Sort upcoming</string>
+    <string name="clean_up_queue_picker_menu">Clean up queue…</string>
+    <string name="clean_up_queue_picker_title">Clean up queue</string>
+    <string name="reorder_upcoming_picker_menu">Reorder upcoming…</string>
+    <string name="reorder_upcoming_picker_title">Reorder upcoming</string>
+    <string name="queue_action_play">Play</string>
+    <string name="queue_action_shuffle">Shuffle</string>
+    <string name="queue_action_enqueue">Enqueue</string>
+    <string name="queue_action_enqueue_next">Enqueue next</string>
+    <string name="queue_slice_all_loaded">All loaded</string>
+    <string name="queue_slice_all_in_feed">All in feed</string>
+    <string name="queue_slice_all_in_history">All in history</string>
+    <string name="queue_slice_shortest_25">25 shortest</string>
+    <string name="queue_slice_longest_25">25 longest</string>
+    <string name="queue_slice_newest_25">25 newest</string>
+    <string name="queue_slice_top_played_25">Top 25 played</string>
+    <string name="queue_slice_recent_25">25 most recent</string>
+    <string name="queue_slice_least_recent_25">25 least recent</string>
+    <string name="queue_slice_least_played_25">25 least played</string>
+    <string name="queue_slice_top_artist_25">Top artist (25)</string>
+    <string name="history_sort_button_label">Sort: %1$s</string>
 </resources>
