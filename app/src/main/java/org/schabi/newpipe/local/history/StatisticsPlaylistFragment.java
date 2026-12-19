@@ -420,32 +420,35 @@ public class StatisticsPlaylistFragment
                                 requireContext(), getPlayQueue(), action);
                         return;
                     }
-                    final List<StreamInfoItem> streams;
+                    final HistorySliceSelector.HistorySlice slice;
                     switch (sliceIndex) {
                         case 1:
-                            streams = topPlayed();
+                            slice = HistorySliceSelector.HistorySlice.TOP_PLAYED;
                             break;
                         case 2:
-                            streams = recentPlayed();
+                            slice = HistorySliceSelector.HistorySlice.RECENT_PLAYED;
                             break;
                         case 3:
-                            streams = leastRecentPlayed();
+                            slice = HistorySliceSelector.HistorySlice.LEAST_RECENT_PLAYED;
                             break;
                         case 4:
-                            streams = leastPlayed();
+                            slice = HistorySliceSelector.HistorySlice.LEAST_PLAYED;
                             break;
                         case 5:
-                            streams = shortestPlayed();
+                            slice = HistorySliceSelector.HistorySlice.SHORTEST_PLAYED;
                             break;
                         case 6:
-                            streams = longestPlayed();
+                            slice = HistorySliceSelector.HistorySlice.LONGEST_PLAYED;
                             break;
                         case 7:
-                            streams = topArtistPlayed();
+                            slice = HistorySliceSelector.HistorySlice.TOP_ARTIST_PLAYED;
                             break;
                         default:
                             return;
                     }
+                    final List<StreamInfoItem> streams = HistorySliceSelector.select(
+                            itemListAdapter == null ? null : itemListAdapter.getItemsList(),
+                            slice);
                     QueuePickerHelper.executeQueueAction(requireContext(), streams, action);
                 });
     }
@@ -503,214 +506,6 @@ public class StatisticsPlaylistFragment
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
-    }
-
-    private List<StreamInfoItem> topArtistPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final Map<String, Long> playsByArtist = new HashMap<>();
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
-                final String artist = entry.getStreamEntity().getUploader();
-                if (artist != null && !artist.trim().isEmpty()) {
-                    entries.add(entry);
-                    playsByArtist.merge(artist, entry.getWatchCount(), Long::sum);
-                }
-            }
-        }
-        String topArtist = null;
-        long topPlays = -1;
-        for (final Map.Entry<String, Long> artistPlays : playsByArtist.entrySet()) {
-            if (artistPlays.getValue() > topPlays
-                    || (artistPlays.getValue() == topPlays && topArtist != null
-                    && String.CASE_INSENSITIVE_ORDER.compare(
-                            artistPlays.getKey(), topArtist) < 0)) {
-                topArtist = artistPlays.getKey();
-                topPlays = artistPlays.getValue();
-            }
-        }
-        if (topArtist == null) {
-            return new ArrayList<>();
-        }
-        final String artist = topArtist;
-        entries.removeIf(entry ->
-                !artist.equals(entry.getStreamEntity().getUploader()));
-        entries.sort(Comparator
-                .comparingLong(StreamStatisticsEntry::getWatchCount)
-                .reversed()
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> top = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (top.size() >= 25) {
-                break;
-            }
-            top.add(entry.toStreamInfoItem());
-        }
-        return top;
-    }
-
-    private List<StreamInfoItem> longestPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
-                if (entry.getStreamEntity().getDuration() > 0) {
-                    entries.add(entry);
-                }
-            }
-        }
-        entries.sort(Comparator
-                .comparingLong((StreamStatisticsEntry entry) ->
-                        entry.getStreamEntity().getDuration())
-                .reversed()
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> longest = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (longest.size() >= 25) {
-                break;
-            }
-            longest.add(entry.toStreamInfoItem());
-        }
-        return longest;
-    }
-
-    private List<StreamInfoItem> shortestPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
-                if (entry.getStreamEntity().getDuration() > 0) {
-                    entries.add(entry);
-                }
-            }
-        }
-        entries.sort(Comparator
-                .comparingLong((StreamStatisticsEntry entry) ->
-                        entry.getStreamEntity().getDuration())
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> shortest = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (shortest.size() >= 25) {
-                break;
-            }
-            shortest.add(entry.toStreamInfoItem());
-        }
-        return shortest;
-    }
-
-    private List<StreamInfoItem> leastPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                entries.add((StreamStatisticsEntry) item);
-            }
-        }
-        entries.sort(Comparator
-                .comparingLong(StreamStatisticsEntry::getWatchCount)
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> leastPlayed = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (leastPlayed.size() >= 25) {
-                break;
-            }
-            leastPlayed.add(entry.toStreamInfoItem());
-        }
-        return leastPlayed;
-    }
-
-    private List<StreamInfoItem> leastRecentPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                entries.add((StreamStatisticsEntry) item);
-            }
-        }
-        entries.sort(Comparator
-                .comparing(StreamStatisticsEntry::getLatestAccessDate,
-                        Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> leastRecent = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (leastRecent.size() >= 25) {
-                break;
-            }
-            leastRecent.add(entry.toStreamInfoItem());
-        }
-        return leastRecent;
-    }
-
-    private List<StreamInfoItem> recentPlayed() {
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                entries.add((StreamStatisticsEntry) item);
-            }
-        }
-        entries.sort(Comparator
-                .comparing(StreamStatisticsEntry::getLatestAccessDate,
-                        Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> recent = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (recent.size() >= 25) {
-                break;
-            }
-            recent.add(entry.toStreamInfoItem());
-        }
-        return recent;
-    }
-
-    private List<StreamInfoItem> topPlayed() {
-        // FlipPipe: a favourites queue without first cycling the
-        // sort button to Most Played and then playing the whole
-        // history; the twenty-five most-played tracks, most
-        // played first, whatever the list is sorted by now.
-        if (itemListAdapter == null) {
-            return new ArrayList<>();
-        }
-        final List<StreamStatisticsEntry> entries = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof StreamStatisticsEntry) {
-                entries.add((StreamStatisticsEntry) item);
-            }
-        }
-        entries.sort(Comparator
-                .comparingLong(StreamStatisticsEntry::getWatchCount)
-                .reversed()
-                .thenComparing(entry -> entry.getStreamEntity().getTitle(),
-                        String.CASE_INSENSITIVE_ORDER));
-        final List<StreamInfoItem> top = new ArrayList<>();
-        for (final StreamStatisticsEntry entry : entries) {
-            if (top.size() >= 25) {
-                break;
-            }
-            top.add(entry.toStreamInfoItem());
-        }
-        return top;
     }
 
     private void openRemoveTracksDialog(final int mode) {
