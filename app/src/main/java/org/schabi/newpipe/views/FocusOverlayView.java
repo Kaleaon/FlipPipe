@@ -40,6 +40,7 @@ import android.view.Window;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+import androidx.annotation.VisibleForTesting;
 
 import org.schabi.newpipe.R;
 
@@ -47,28 +48,49 @@ import java.lang.ref.WeakReference;
 
 public final class FocusOverlayView extends Drawable implements
         ViewTreeObserver.OnGlobalFocusChangeListener,
-        ViewTreeObserver.OnDrawListener,
         ViewTreeObserver.OnGlobalLayoutListener,
-        ViewTreeObserver.OnScrollChangedListener, ViewTreeObserver.OnTouchModeChangeListener {
+        ViewTreeObserver.OnScrollChangedListener,
+        ViewTreeObserver.OnTouchModeChangeListener {
+
+    private static final int MSG_UPDATE_RECT = 0;
+    private static final long DELAY_LAYOUT_MS = 1000;
+    private static final long DELAY_KEY_MS = 100;
 
     private static final Object FOCUS_OVERLAY_TAG = new Object();
 
     private boolean isInTouchMode;
+    private boolean detached;
 
-    private final Rect focusRect = new Rect();
+    private final Rect focusRect;
 
-    private final Paint rectPaint = new Paint();
+    private final Paint rectPaint;
 
-    private final Handler animator = new Handler(Looper.getMainLooper()) {
-        @Override
-        public void handleMessage(final Message msg) {
-            updateRect();
-        }
-    };
+    private final Handler animator;
 
     private WeakReference<View> focused;
 
+    @VisibleForTesting
+    static final class UpdateRectHandler extends Handler {
+        private final WeakReference<FocusOverlayView> overlayRef;
+
+        UpdateRectHandler(final Looper looper, final FocusOverlayView overlay) {
+            super(looper);
+            this.overlayRef = new WeakReference<>(overlay);
+        }
+
+        @Override
+        public void handleMessage(@NonNull final Message msg) {
+            final FocusOverlayView overlay = overlayRef.get();
+            if (overlay != null) {
+                overlay.updateRect();
+            }
+        }
+    }
+
     public FocusOverlayView(final Context context) {
+        this.focusRect = new Rect();
+        this.rectPaint = new Paint();
+        this.animator = new UpdateRectHandler(Looper.getMainLooper(), this);
         rectPaint.setStyle(Paint.Style.STROKE);
         // FlipPipe: upstream's 2px white stroke is invisible on light
         // themes at flip-phone density; use the red accent (visible on
@@ -78,8 +100,19 @@ public final class FocusOverlayView extends Drawable implements
                 .getColor(R.color.light_settings_accent_color));
     }
 
+    @VisibleForTesting
+    FocusOverlayView(final Paint rectPaint, final Rect focusRect, final Handler animator) {
+        this.rectPaint = rectPaint;
+        this.focusRect = focusRect;
+        this.animator = animator;
+    }
+
     @Override
     public void onGlobalFocusChanged(final View oldFocus, final View newFocus) {
+        if (detached) {
+            return;
+        }
+
         if (newFocus != null) {
             focused = new WeakReference<>(newFocus);
         } else {
@@ -88,10 +121,14 @@ public final class FocusOverlayView extends Drawable implements
 
         updateRect();
 
-        animator.sendEmptyMessageDelayed(0, 1000);
+        scheduleDelayedUpdate(DELAY_LAYOUT_MS);
     }
 
-    private void updateRect() {
+    private boolean updateRect() {
+        if (isInTouchMode || detached) {
+            return false;
+        }
+
         final View focusedView = focused == null ? null : this.focused.get();
 
         final int l = focusRect.left;
@@ -110,7 +147,24 @@ public final class FocusOverlayView extends Drawable implements
         if (l != focusRect.left || r != focusRect.right
                 || t != focusRect.top || b != focusRect.bottom) {
             invalidateSelf();
+            return true;
         }
+        return false;
+    }
+
+    private void scheduleDelayedUpdate(final long delayMs) {
+        if (isInTouchMode || detached) {
+            return;
+        }
+
+        animator.removeMessages(MSG_UPDATE_RECT);
+        animator.sendEmptyMessageDelayed(MSG_UPDATE_RECT, delayMs);
+    }
+
+    private void detach() {
+        detached = true;
+        animator.removeCallbacksAndMessages(null);
+        focused = null;
     }
 
     private boolean isShown(@NonNull final View view) {
@@ -118,38 +172,47 @@ public final class FocusOverlayView extends Drawable implements
     }
 
     @Override
-    public void onDraw() {
-        updateRect();
-    }
-
-    @Override
     public void onScrollChanged() {
+        if (detached) {
+            return;
+        }
+
         updateRect();
 
-        animator.removeMessages(0);
-        animator.sendEmptyMessageDelayed(0, 1000);
+        scheduleDelayedUpdate(DELAY_LAYOUT_MS);
     }
 
     @Override
     public void onGlobalLayout() {
+        if (detached) {
+            return;
+        }
+
         updateRect();
 
-        animator.sendEmptyMessageDelayed(0, 1000);
+        scheduleDelayedUpdate(DELAY_LAYOUT_MS);
     }
 
     @Override
     public void onTouchModeChanged(final boolean inTouchMode) {
+        if (detached) {
+            return;
+        }
+
         this.isInTouchMode = inTouchMode;
 
         if (inTouchMode) {
-            updateRect();
-        } else {
+            animator.removeMessages(MSG_UPDATE_RECT);
             invalidateSelf();
+        } else {
+            if (!updateRect()) {
+                invalidateSelf();
+            }
         }
     }
 
     public void setCurrentFocus(final View newFocus) {
-        if (newFocus == null) {
+        if (detached || newFocus == null) {
             return;
         }
 
@@ -160,7 +223,7 @@ public final class FocusOverlayView extends Drawable implements
 
     @Override
     public void draw(@NonNull final Canvas canvas) {
-        if (!isInTouchMode && focusRect.width() != 0) {
+        if (!detached && !isInTouchMode && focusRect.width() != 0) {
             canvas.drawRect(focusRect, rectPaint);
         }
     }
@@ -225,6 +288,7 @@ public final class FocusOverlayView extends Drawable implements
         setupOverlay(window, overlay);
     }
 
+    @VisibleForTesting
     static void setupOverlay(final Window window, final FocusOverlayView overlay) {
         final ViewGroup decor = (ViewGroup) window.getDecorView();
         if (FOCUS_OVERLAY_TAG.equals(decor.getTag())) {
@@ -235,12 +299,13 @@ public final class FocusOverlayView extends Drawable implements
 
         fixFocusHierarchy(decor);
 
+        overlay.isInTouchMode = decor.isInTouchMode();
+
         final ViewTreeObserver observer = decor.getViewTreeObserver();
         observer.addOnScrollChangedListener(overlay);
         observer.addOnGlobalFocusChangeListener(overlay);
         observer.addOnGlobalLayoutListener(overlay);
         observer.addOnTouchModeChangeListener(overlay);
-        observer.addOnDrawListener(overlay);
 
         overlay.setCurrentFocus(decor.getFocusedChild());
 
@@ -250,29 +315,71 @@ public final class FocusOverlayView extends Drawable implements
         // Unfortunately many such forms of "scrolling" do not count as scrolling for purpose
         // of dispatching ViewTreeObserver callbacks, so we have to intercept them by directly
         // receiving keys from Window.
-        final Window.Callback existingCallback = window.getCallback();
-        if (existingCallback != null) {
-            window.setCallback(new SimpleWindowCallback(existingCallback) {
-                @Override
-                public boolean dispatchKeyEvent(final KeyEvent event) {
-                    final boolean res = super.dispatchKeyEvent(event);
-                    overlay.onKey(event);
-                    return res;
-                }
-            });
+        final Window.Callback baseCallback = window.getCallback();
+        final Window.Callback wrappedCallback = baseCallback == null
+                ? null
+                : new SimpleWindowCallback(baseCallback) {
+                    @Override
+                    public boolean dispatchKeyEvent(final KeyEvent event) {
+                        final boolean res = super.dispatchKeyEvent(event);
+                        if (!overlay.detached) {
+                            overlay.onKey(event);
+                        }
+                        return res;
+                    }
+                };
+        if (wrappedCallback != null) {
+            window.setCallback(wrappedCallback);
         }
 
         decor.setTag(FOCUS_OVERLAY_TAG);
+
+        decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(@NonNull final View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(@NonNull final View v) {
+                overlay.detach();
+
+                final ViewTreeObserver currentObserver = decor.getViewTreeObserver();
+                if (currentObserver.isAlive()) {
+                    currentObserver.removeOnScrollChangedListener(overlay);
+                    currentObserver.removeOnGlobalFocusChangeListener(overlay);
+                    currentObserver.removeOnGlobalLayoutListener(overlay);
+                    currentObserver.removeOnTouchModeChangeListener(overlay);
+                } else if (observer.isAlive()) {
+                    observer.removeOnScrollChangedListener(overlay);
+                    observer.removeOnGlobalFocusChangeListener(overlay);
+                    observer.removeOnGlobalLayoutListener(overlay);
+                    observer.removeOnTouchModeChangeListener(overlay);
+                }
+
+                decor.getOverlay().remove(overlay);
+
+                if (wrappedCallback != null && window.getCallback() == wrappedCallback) {
+                    window.setCallback(baseCallback);
+                }
+
+                if (FOCUS_OVERLAY_TAG.equals(decor.getTag())) {
+                    decor.setTag(null);
+                }
+
+                decor.removeOnAttachStateChangeListener(this);
+            }
+        });
     }
 
-    private void onKey(final KeyEvent event) {
-        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+    @VisibleForTesting
+    void onKey(@Nullable final KeyEvent event) {
+        if (detached || event == null || event.getAction() != KeyEvent.ACTION_DOWN) {
             return;
         }
 
         updateRect();
 
-        animator.sendEmptyMessageDelayed(0, 100);
+        scheduleDelayedUpdate(DELAY_KEY_MS);
     }
 
     private static void fixFocusHierarchy(final View decor) {
