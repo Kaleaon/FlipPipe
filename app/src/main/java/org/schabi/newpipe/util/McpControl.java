@@ -454,7 +454,7 @@ public final class McpControl {
             public void onFailure(final WebSocket webSocket,
                                   final Throwable error,
                                   final Response response) {
-                relayGone(webSocket, "failed: " + error.getMessage());
+                relayGone(webSocket, "failed: " + describe(error));
             }
         });
     }
@@ -520,9 +520,15 @@ public final class McpControl {
                         .put("code", -32602)
                         .put("message", String.valueOf(e.getMessage())));
             }
-            webSocket.send(reply.toString());
+            if (!webSocket.send(reply.toString())) {
+                // send() returns false when the socket is already
+                // closing; without this the caller just times out
+                // and the log shows a clean frame, hiding why.
+                log("mcp", "relay reply could not be sent ("
+                        + method + ")");
+            }
         } catch (final Exception e) {
-            log("mcp", "relay frame failed: " + e.getMessage());
+            log("mcp", "relay frame failed: " + describe(e));
         }
     }
 
@@ -609,6 +615,17 @@ public final class McpControl {
         return new JSONObject().put("content", new JSONArray()
                 .put(new JSONObject().put("type", "text")
                         .put("text", text)));
+    }
+
+    // Many network/IO exceptions carry a null message; logging
+    // "failed: null" tells Joe (and Pyn reading the log) nothing.
+    // Always name the exception type, plus its message when it
+    // has one.
+    private static String describe(final Throwable error) {
+        final String message = error.getMessage();
+        return error.getClass().getSimpleName()
+                + (message == null || message.isEmpty()
+                        ? "" : ": " + message);
     }
 
     private static void loadEvents() {
@@ -737,7 +754,7 @@ public final class McpControl {
                 // failure worth an event-log entry.
                 synchronized (McpControl.class) {
                     if (generation == serverGeneration && isEnabled()) {
-                        log("mcp", "server stopped: " + e.getMessage());
+                        log("mcp", "server stopped: " + describe(e));
                     }
                 }
             }
@@ -874,7 +891,7 @@ public final class McpControl {
                 respond(out, 404, "{\"error\":\"unknown path\"}");
             }
         } catch (final Exception e) {
-            log("mcp", "request failed: " + e.getMessage());
+            log("mcp", "request failed: " + describe(e));
         }
     }
 
@@ -899,7 +916,7 @@ public final class McpControl {
                 outcome = "error: " + e.getClass().getSimpleName()
                         + ": " + e.getMessage();
                 log("error", "mcp command " + action + " failed: "
-                        + e.getMessage());
+                        + describe(e));
             }
             synchronized (lock) {
                 result[0] = outcome;
