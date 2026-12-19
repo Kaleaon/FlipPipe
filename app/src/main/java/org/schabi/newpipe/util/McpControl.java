@@ -1187,6 +1187,9 @@ public final class McpControl {
                         // not followed by two hex digits
                         // ("ph%zzone", a trailing "phone%")
                         // encodes nothing and names no host.
+                        // Nor does an empty label in the name
+                        // (".phone", "ph..one"): dots separate
+                        // labels, they do not stand in for one.
                         respond(out, 400,
                                 "{\"error\":\"bad host header\"}");
                         return;
@@ -1620,6 +1623,17 @@ public final class McpControl {
                 return false;
             }
             final int colon = host.indexOf(':');
+            // A reg-name is dot-separated labels, and a label
+            // is never empty: a leading dot (".phone") or two
+            // dots together ("ph..one") name no host, though
+            // every character is allowed and the port shape
+            // may hold. A single trailing dot stays allowed -
+            // it is the fully-qualified root, not a gap.
+            final String name = colon < 0 ? host
+                    : host.substring(0, colon);
+            if (name.startsWith(".") || name.contains("..")) {
+                return false;
+            }
             if (colon < 0) {
                 return !host.isEmpty();
             }
