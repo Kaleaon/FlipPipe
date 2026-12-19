@@ -679,8 +679,16 @@ public final class McpControl {
         final Thread.UncaughtExceptionHandler previous =
                 Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
-            log("crash", error.getClass().getSimpleName()
-                    + ": " + String.valueOf(error.getMessage()));
+            try {
+                log("crash", error.getClass().getSimpleName()
+                        + ": " + String.valueOf(error.getMessage()));
+            } catch (final Exception ignored) {
+                // Recording must never replace crash handling: if
+                // the log write itself fails (preferences broken,
+                // disk full - the states a crash may come from),
+                // the previous handler below still has to run so
+                // the system reports and restarts as usual.
+            }
             if (previous != null) {
                 previous.uncaughtException(thread, error);
             }
