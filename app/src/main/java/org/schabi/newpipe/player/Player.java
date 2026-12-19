@@ -57,6 +57,7 @@ import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -111,7 +112,10 @@ import org.schabi.newpipe.player.notification.NotificationPlayerUi;
 import org.schabi.newpipe.player.playback.MediaSourceManager;
 import org.schabi.newpipe.player.playback.PlaybackListener;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.playqueue.PlayQueueEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshot;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.player.resolver.AudioPlaybackResolver;
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver;
@@ -133,16 +137,19 @@ import org.schabi.newpipe.util.image.CoilHelper;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import coil3.target.Target;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.disposables.SerialDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
+import io.reactivex.rxjava3.subjects.PublishSubject;
 
 public final class Player implements PlaybackListener, Listener {
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -178,6 +185,9 @@ public final class Player implements PlaybackListener, Listener {
 
     public static final int PLAY_PREV_ACTIVATION_LIMIT_MILLIS = 5000; // 5 seconds
     public static final int PROGRESS_LOOP_INTERVAL_MILLIS = 1000; // 1 second
+    private static final long SNAPSHOT_DEBOUNCE_MILLIS = 500;
+    private static final int SNAPSHOT_CHECKPOINT_INTERVAL_TICKS = 10;
+    private static final long SNAPSHOT_FLUSH_TIMEOUT_MILLIS = 1000;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Other constants
@@ -262,6 +272,18 @@ public final class Player implements PlaybackListener, Listener {
     private final CompositeDisposable databaseUpdateDisposable = new CompositeDisposable();
     @NonNull
     private final CompositeDisposable streamItemDisposable = new CompositeDisposable();
+    @NonNull
+    private final PlayQueueSnapshotStore snapshotStore;
+    @NonNull
+    private final PublishSubject<Object> snapshotSaveTrigger = PublishSubject.create();
+    @NonNull
+    private final SerialDisposable snapshotDebounceDisposable = new SerialDisposable();
+    @NonNull
+    private final SerialDisposable playQueueSnapshotDisposable = new SerialDisposable();
+    private int snapshotCheckpointTicks;
+    private boolean snapshotCleared;
+    private boolean suppressNextShuffle;
+    private boolean restoringSnapshot;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Utils
@@ -310,6 +332,8 @@ public final class Player implements PlaybackListener, Listener {
         };
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         recordManager = new HistoryRecordManager(context);
+        snapshotStore = new PlayQueueSnapshotStore(context);
+        initSnapshotDebouncePipeline();
 
         setupBroadcastReceiver();
 
@@ -375,6 +399,11 @@ public final class Player implements PlaybackListener, Listener {
         if (playerIntentType == null) {
             return;
         }
+        if (playerIntentType == PlayerIntentType.RestoreSnapshot) {
+            restorePlayQueueFromSnapshot();
+            return;
+        }
+
         // TODO: this should be in the second switch below, but I’m not sure whether I
         // can move the initUIs stuff without breaking the setup for edge cases somehow.
         // when playing from a timestamp, keep the current player as-is.
@@ -474,6 +503,10 @@ public final class Player implements PlaybackListener, Listener {
                         }));
                 return;
             }
+            case RestoreSnapshot -> {
+                restorePlayQueueFromSnapshot();
+                return;
+            }
             case AllOthers -> {
                 // fallthrough; TODO: put other intent data in separate cases
             }
@@ -567,6 +600,9 @@ public final class Player implements PlaybackListener, Listener {
 
 
     public void handleIntentPost(final PlayerType oldPlayerType) {
+        if (restoringSnapshot) {
+            return;
+        }
         if (oldPlayerType != playerType && playQueue != null) {
             // If playerType changes from one to another we should reload the player
             // (to disable/enable video stream or to set quality)
@@ -633,6 +669,9 @@ public final class Player implements PlaybackListener, Listener {
 
         playQueue = queue;
         playQueue.init();
+        snapshotCleared = false;
+        snapshotCheckpointTicks = 0;
+        observePlayQueueForSnapshots(playQueue);
 
         // FlipPipe: repeat and shuffle are modes, not per-queue state, so
         // restore the last-used values for every new queue (like playback
@@ -721,6 +760,7 @@ public final class Player implements PlaybackListener, Listener {
         if (playQueue != null) {
             playQueue.dispose();
         }
+        playQueueSnapshotDisposable.set(null);
         if (audioReactor != null) {
             audioReactor.dispose();
         }
@@ -738,11 +778,14 @@ public final class Player implements PlaybackListener, Listener {
         sleepTimerMinutes = 0;
         saveStreamProgressState();
         setRecovery();
+        flushPlayQueueSnapshotAsync();
         stopActivityBinding();
 
         destroyPlayer();
         unregisterBroadcastReceiver();
 
+        snapshotDebounceDisposable.set(null);
+        playQueueSnapshotDisposable.set(null);
         databaseUpdateDisposable.clear();
         progressUpdateDisposable.set(null);
         streamItemDisposable.clear();
@@ -1140,6 +1183,11 @@ public final class Player implements PlaybackListener, Listener {
                     triggerProgressUpdate();
                     if (isPlaying()) {
                         saveStreamProgressState(simpleExoPlayer.getCurrentPosition());
+                        snapshotCheckpointTicks++;
+                        if (snapshotCheckpointTicks >= SNAPSHOT_CHECKPOINT_INTERVAL_TICKS) {
+                            snapshotCheckpointTicks = 0;
+                            schedulePlayQueueSnapshotSave();
+                        }
                     }
                 }, error -> Log.e(TAG, "Progress update failure: ", error));
     }
@@ -1327,6 +1375,7 @@ public final class Player implements PlaybackListener, Listener {
         if (isProgressLoopRunning()) {
             stopProgressLoop();
         }
+        flushPlayQueueSnapshotAsync();
 
         UIs.call(PlayerUi::onPaused);
     }
@@ -1417,7 +1466,9 @@ public final class Player implements PlaybackListener, Listener {
 
         if (playQueue != null) {
             if (shuffleModeEnabled) {
-                playQueue.shuffle();
+                if (!(suppressNextShuffle && playQueue.isShuffled())) {
+                    playQueue.shuffle();
+                }
             } else {
                 playQueue.unshuffle();
             }
@@ -1895,6 +1946,7 @@ public final class Player implements PlaybackListener, Listener {
 
         simpleExoPlayer.pause();
         saveStreamProgressState();
+        flushPlayQueueSnapshotAsync();
     }
 
     public void playPause() {
@@ -2119,6 +2171,136 @@ public final class Player implements PlaybackListener, Listener {
             saveStreamProgressState();
         }
         playQueue.setIndex(index);
+    }
+
+    public void clearQueueSnapshot() {
+        snapshotCleared = true;
+        initSnapshotDebouncePipeline();
+        snapshotStore.deleteAsync()
+                .doOnError(e -> Log.w(TAG, "Failed to delete queue snapshot", e))
+                .onErrorComplete()
+                .subscribe();
+    }
+
+    public void flushPlayQueueSnapshotAsync() {
+        final PlayQueueSnapshot snapshot = capturePlayQueueSnapshot();
+        if (snapshot == null) {
+            return;
+        }
+        snapshotStore.saveAsync(snapshot)
+                .doOnError(e -> Log.w(TAG, "Failed to flush queue snapshot", e))
+                .onErrorComplete()
+                .subscribe();
+    }
+
+    public void flushPlayQueueSnapshotBlocking() {
+        final PlayQueueSnapshot snapshot = capturePlayQueueSnapshot();
+        if (snapshot == null) {
+            return;
+        }
+        snapshotStore.saveAsync(snapshot)
+                .doOnError(e -> Log.w(TAG, "Failed to flush queue snapshot", e))
+                .onErrorComplete()
+                .blockingAwait(SNAPSHOT_FLUSH_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+    }
+
+    private void initSnapshotDebouncePipeline() {
+        snapshotDebounceDisposable.set(snapshotSaveTrigger
+                .debounce(SNAPSHOT_DEBOUNCE_MILLIS, MILLISECONDS)
+                .observeOn(AndroidSchedulers.mainThread())
+                .concatMapCompletable(ignored -> {
+                    final PlayQueueSnapshot snapshot = capturePlayQueueSnapshot();
+                    if (snapshot == null) {
+                        return Completable.complete();
+                    }
+                    return snapshotStore.saveAsync(snapshot)
+                            .doOnError(e -> Log.w(TAG, "Failed to save queue snapshot", e))
+                            .onErrorComplete();
+                })
+                .subscribe());
+    }
+
+    private void observePlayQueueForSnapshots(@NonNull final PlayQueue queue) {
+        if (queue.getBroadcastReceiver() == null) {
+            return;
+        }
+        playQueueSnapshotDisposable.set(queue.getBroadcastReceiver()
+                .subscribe(event -> {
+                    if (event instanceof PlayQueueEvent.AppendEvent
+                            && ((PlayQueueEvent.AppendEvent) event).getAmount() > 0) {
+                        snapshotCleared = false;
+                    }
+                    if (queue.isEmpty()) {
+                        snapshotStore.deleteAsync().onErrorComplete().subscribe();
+                    } else if (!snapshotCleared) {
+                        schedulePlayQueueSnapshotSave();
+                    }
+                }, error -> Log.w(TAG, "PlayQueue snapshot observer error", error)));
+    }
+
+    private void schedulePlayQueueSnapshotSave() {
+        if (!snapshotCleared) {
+            snapshotSaveTrigger.onNext(Boolean.TRUE);
+        }
+    }
+
+    @Nullable
+    private PlayQueueSnapshot capturePlayQueueSnapshot() {
+        if (snapshotCleared || playQueue == null || playQueue.isEmpty()) {
+            return null;
+        }
+        long positionMs = 0L;
+        if (!exoPlayerIsNull()) {
+            positionMs = Math.max(0L, simpleExoPlayer.getCurrentPosition());
+        }
+        final PlayQueueItem current = playQueue.getItem();
+        if (positionMs == 0L && current != null
+                && current.getRecoveryPosition() != PlayQueueItem.RECOVERY_UNSET) {
+            positionMs = Math.max(0L, current.getRecoveryPosition());
+        }
+        final PlayerType currentType = playerType != null ? playerType : PlayerType.AUDIO;
+        return PlayQueueSnapshot.from(playQueue, positionMs, currentType);
+    }
+
+    private void restorePlayQueueFromSnapshot() {
+        restoringSnapshot = true;
+        streamItemDisposable.add(snapshotStore.loadAsync()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        snapshot -> {
+                            restoringSnapshot = false;
+                            final PlayerType restoredType = snapshot.toPlayerType();
+                            playerType = (restoredType == PlayerType.POPUP
+                                    && !Settings.canDrawOverlays(context))
+                                    ? PlayerType.AUDIO
+                                    : restoredType;
+                            initUIsForCurrentPlayerType();
+                            isAudioOnly = audioPlayerSelected();
+
+                            final SinglePlayQueue restoredQueue = snapshot.toSinglePlayQueue();
+                            final boolean shufflePrefEnabled = prefs.getBoolean(
+                                    context.getString(R.string.shuffle_mode_key), false);
+                            suppressNextShuffle =
+                                    shufflePrefEnabled && restoredQueue.isShuffled();
+                            initPlayback(restoredQueue, false);
+                            suppressNextShuffle = false;
+
+                            UIs.call(PlayerUi::setupAfterIntent);
+                            NavigationHelper.sendPlayerStartedEvent(context);
+                            service.notifyPlayerRestored(this);
+                        },
+                        error -> {
+                            restoringSnapshot = false;
+                            Log.w(TAG, "Failed to restore queue snapshot", error);
+                            service.notifyPlayerRestored(null);
+                            service.destroyPlayerAndStopService();
+                        },
+                        () -> {
+                            restoringSnapshot = false;
+                            service.notifyPlayerRestored(null);
+                            service.destroyPlayerAndStopService();
+                        }
+                ));
     }
 
     @Override

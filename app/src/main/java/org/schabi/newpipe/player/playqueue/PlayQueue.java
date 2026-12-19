@@ -233,6 +233,23 @@ public abstract class PlayQueue implements Serializable {
         return Collections.unmodifiableList(streams);
     }
 
+    /**
+     * @return a copy of the unshuffled backup list if the queue is shuffled, or {@code null}
+     */
+    @Nullable
+    public synchronized List<PlayQueueItem> getBackup() {
+        return backup == null ? null : new ArrayList<>(backup);
+    }
+
+    /**
+     * Restores the unshuffled backup list for a reconstructed shuffled queue.
+     *
+     * @param backupItems the unshuffled items, or {@code null} if not shuffled
+     */
+    protected synchronized void setBackup(@Nullable final List<PlayQueueItem> backupItems) {
+        this.backup = backupItems == null ? null : new ArrayList<>(backupItems);
+    }
+
     /*//////////////////////////////////////////////////////////////////////////
     // Write ops
     //////////////////////////////////////////////////////////////////////////*/

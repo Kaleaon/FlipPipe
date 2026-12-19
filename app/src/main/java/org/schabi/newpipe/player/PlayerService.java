@@ -81,6 +81,9 @@ public final class PlayerService extends MediaBrowserServiceCompat {
     @Nullable
     private Consumer<Player> onPlayerStartedOrStopped = null;
 
+    @Nullable
+    private Consumer<Player> onPlayerRestoredListener = null;
+
 
     //region Service lifecycle
     @Override
@@ -196,7 +199,11 @@ public final class PlayerService extends MediaBrowserServiceCompat {
     public void onTaskRemoved(final Intent rootIntent) {
         super.onTaskRemoved(rootIntent);
         if (player != null && !player.videoPlayerSelected()) {
+            player.flushPlayQueueSnapshotAsync();
             return;
+        }
+        if (player != null) {
+            player.flushPlayQueueSnapshotBlocking();
         }
         onDestroy();
         // Unload from memory completely
@@ -320,6 +327,16 @@ public final class PlayerService extends MediaBrowserServiceCompat {
         if (listener != null) {
             // if there is no player, then `null` will be sent here, to ensure the state is synced
             listener.accept(player);
+        }
+    }
+
+    public void setRestoreListener(@Nullable final Consumer<Player> listener) {
+        this.onPlayerRestoredListener = listener;
+    }
+
+    public void notifyPlayerRestored(@Nullable final Player restoredPlayer) {
+        if (onPlayerRestoredListener != null) {
+            onPlayerRestoredListener.accept(restoredPlayer);
         }
     }
     //endregion

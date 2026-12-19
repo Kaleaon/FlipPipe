@@ -23,9 +23,11 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -48,6 +50,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -58,6 +61,9 @@ import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.util.List;
 import java.util.Optional;
+
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.disposables.Disposable;
 
 public final class PlayQueueActivity extends AppCompatActivity
         implements PlayerEventListener, SeekBar.OnSeekBarChangeListener,
@@ -70,6 +76,10 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final int MENU_ID_AUDIO_TRACK = 71;
 
     private Player player;
+    @Nullable
+    private PlayerService playerService;
+    @Nullable
+    private Disposable restoreCheckDisposable;
 
     private boolean serviceBound;
     private ServiceConnection serviceConnection;
@@ -136,11 +146,20 @@ public final class PlayQueueActivity extends AppCompatActivity
     // Allow to setup visibility of menuItems
     @Override
     public boolean onPrepareOptionsMenu(final Menu m) {
-        if (player != null) {
+        final boolean hasPlayer = player != null;
+        for (int i = 0; i < m.size(); i++) {
+            final MenuItem item = m.getItem(i);
+            final int id = item.getItemId();
+            if (id != R.id.action_settings && id != R.id.action_system_audio) {
+                item.setVisible(hasPlayer);
+            }
+        }
+        if (hasPlayer) {
             menu.findItem(R.id.action_switch_popup)
                     .setVisible(!player.popupPlayerSelected());
             menu.findItem(R.id.action_switch_background)
                     .setVisible(!player.audioPlayerSelected());
+            buildAudioTrackMenu();
         }
         return super.onPrepareOptionsMenu(m);
     }
@@ -277,9 +296,10 @@ public final class PlayQueueActivity extends AppCompatActivity
         KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
                 .setTitle(R.string.clear_queue_keep_current)
                 .setMessage(R.string.clear_queue_keep_current_message)
-                .setPositiveButton(R.string.clear,
-                        (dialog, i) -> player.getPlayQueue()
-                                .removeAllExceptCurrent())
+                .setPositiveButton(R.string.clear, (dialog, i) -> {
+                    player.getPlayQueue().removeAllExceptCurrent();
+                    player.clearQueueSnapshot();
+                })
                 .setNegativeButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEGATIVE);
     }
@@ -964,6 +984,14 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     private void unbind() {
+        if (restoreCheckDisposable != null) {
+            restoreCheckDisposable.dispose();
+            restoreCheckDisposable = null;
+        }
+        if (playerService != null) {
+            playerService.setRestoreListener(null);
+            playerService = null;
+        }
         if (serviceBound) {
             unbindService(serviceConnection);
             serviceBound = false;
@@ -993,20 +1021,95 @@ public final class PlayQueueActivity extends AppCompatActivity
                 Log.d(TAG, "Player service is connected");
 
                 if (service instanceof PlayerService.LocalBinder) {
-                    player = ((PlayerService.LocalBinder) service).getService().getPlayer();
+                    playerService = ((PlayerService.LocalBinder) service).getService();
+                    player = playerService != null ? playerService.getPlayer() : null;
                 }
 
                 if (player == null || player.getPlayQueue() == null || player.exoPlayerIsNull()) {
-                    unbind();
+                    tryRestorePlayQueueOrShowEmptyState();
                 } else {
-                    onQueueUpdate(player.getPlayQueue());
-                    buildComponents();
-                    if (player != null) {
-                        player.setActivityListener(PlayQueueActivity.this);
-                    }
+                    attachToActivePlayer(player);
                 }
             }
         };
+    }
+
+    private void tryRestorePlayQueueOrShowEmptyState() {
+        if (restoreCheckDisposable != null) {
+            restoreCheckDisposable.dispose();
+        }
+        final PlayQueueSnapshotStore snapshotStore = new PlayQueueSnapshotStore(this);
+        restoreCheckDisposable = snapshotStore.loadAsync()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        snapshot -> {
+                            if (playerService != null) {
+                                playerService.setRestoreListener(this::onRestoredPlayerReady);
+                                ContextCompat.startForegroundService(this,
+                                        NavigationHelper.getRestorePlayQueueIntent(this));
+                            } else {
+                                unbind();
+                                showEmptyState();
+                            }
+                        },
+                        error -> {
+                            Log.w(TAG, "Failed to inspect play queue snapshot", error);
+                            unbind();
+                            showEmptyState();
+                        },
+                        () -> {
+                            unbind();
+                            showEmptyState();
+                        }
+                );
+    }
+
+    private void onRestoredPlayerReady(@Nullable final Player restoredPlayer) {
+        if (playerService != null) {
+            playerService.setRestoreListener(null);
+        }
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (restoredPlayer == null || restoredPlayer.getPlayQueue() == null
+                || restoredPlayer.exoPlayerIsNull()) {
+            unbind();
+            showEmptyState();
+            return;
+        }
+        player = restoredPlayer;
+        attachToActivePlayer(restoredPlayer);
+    }
+
+    private void attachToActivePlayer(@NonNull final Player activePlayer) {
+        hideEmptyState();
+        onQueueUpdate(activePlayer.getPlayQueue());
+        buildComponents();
+        activePlayer.setActivityListener(PlayQueueActivity.this);
+        invalidateOptionsMenu();
+    }
+
+    private void showEmptyState() {
+        queueControlBinding.playQueue.setVisibility(View.GONE);
+        queueControlBinding.metadata.setVisibility(View.GONE);
+        queueControlBinding.progressBar.setVisibility(View.GONE);
+        queueControlBinding.playbackControls.setVisibility(View.GONE);
+        queueControlBinding.seekDisplay.setVisibility(View.GONE);
+        queueControlBinding.emptyStateView.setVisibility(View.VISIBLE);
+        queueControlBinding.emptyStateAction.setOnClickListener(v -> {
+            NavigationHelper.openMainActivity(this);
+            finish();
+        });
+        queueControlBinding.emptyStateAction.requestFocus();
+        invalidateOptionsMenu();
+    }
+
+    private void hideEmptyState() {
+        queueControlBinding.emptyStateView.setVisibility(View.GONE);
+        queueControlBinding.playQueue.setVisibility(View.VISIBLE);
+        queueControlBinding.metadata.setVisibility(View.VISIBLE);
+        queueControlBinding.progressBar.setVisibility(View.VISIBLE);
+        queueControlBinding.playbackControls.setVisibility(View.VISIBLE);
     }
 
     ////////////////////////////////////////////////////////////////////////////
