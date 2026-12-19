@@ -1550,9 +1550,15 @@ public final class McpControl {
     // what the sender split, so "X-Pairing-Code: 123<CR>456"
     // was checked as the code "123456" - must reach the caller
     // as malformed, not be repaired into a different request.
+    // Non-ASCII is rejected too: every field this server reads
+    // (method, path, host, pairing code, declared type) is
+    // ASCII by definition, and readLine's lenient UTF-8 decode
+    // turned invalid bytes into U+FFFD, so a line in another
+    // encoding was silently repaired and could still reach
+    // the pairing check.
     private static boolean hasControlChars(final String line,
                                            final boolean allowTab) {
-        return line.chars().anyMatch(c -> c == 0x7f
+        return line.chars().anyMatch(c -> c > 0x7e
                 || (c < 0x20 && !(allowTab && c == '\t')));
     }
 
