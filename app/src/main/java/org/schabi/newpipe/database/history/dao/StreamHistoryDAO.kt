@@ -43,6 +43,9 @@ abstract class StreamHistoryDAO : BasicDAO<StreamHistoryEntity> {
     @Query("DELETE FROM stream_history WHERE stream_id = :streamId")
     abstract fun deleteStreamHistory(streamId: Long): Int
 
+    @Query("DELETE FROM stream_history WHERE stream_id IN (:streamIds)")
+    abstract fun deleteStreamHistories(streamIds: List<Long>): Int
+
     // Select the latest entry and watch count for each stream id on history table
     @RewriteQueriesToDropUnusedColumns
     @Query(
