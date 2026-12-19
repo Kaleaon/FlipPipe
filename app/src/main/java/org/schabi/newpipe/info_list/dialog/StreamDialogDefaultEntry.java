@@ -45,6 +45,18 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
  * </p>
  */
 public enum StreamDialogDefaultEntry {
+    SHOW_VIDEO_DETAILS(R.string.show_video_details, (fragment, item) ->
+            NavigationHelper.openVideoDetailFragment(
+                    fragment.requireContext(),
+                    fragment.requireActivity().getSupportFragmentManager(),
+                    item.getServiceId(),
+                    item.getUrl(),
+                    item.getName() != null ? item.getName() : "",
+                    null,
+                    false
+            )
+    ),
+
     SHOW_CHANNEL_DETAILS(R.string.show_channel_details, (fragment, item) ->
             fetchUploaderUrlIfSparse(fragment.requireContext(), item.getServiceId(), item.getUrl(),
                     item.getUploaderUrl(), url -> openChannelFragment(fragment, item, url))

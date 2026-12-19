@@ -20,6 +20,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.math.MathUtils;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.preference.PreferenceManager;
 
@@ -197,6 +198,8 @@ public class PlaybackParameterDialog extends DialogFragment {
                 this::onTempoSliderUpdated);
 
         // Pitch
+        updatePitchControlModesToggleState(
+                binding.pitchControlModeTabs.getVisibility() == View.VISIBLE);
         binding.pitchToogleControlModes.setOnClickListener(v -> {
             final boolean isCurrentlyVisible =
                     binding.pitchControlModeTabs.getVisibility() == View.GONE;
@@ -206,6 +209,7 @@ public class PlaybackParameterDialog extends DialogFragment {
             animateRotation(binding.pitchToogleControlModes,
                     VideoPlayerUi.DEFAULT_CONTROLS_DURATION,
                     isCurrentlyVisible ? 180 : 0);
+            updatePitchControlModesToggleState(isCurrentlyVisible);
         });
 
         getPitchControlModeComponentMappings()
@@ -286,6 +290,12 @@ public class PlaybackParameterDialog extends DialogFragment {
     }
 
     // -- General formatting --
+
+    private void updatePitchControlModesToggleState(final boolean isExpanded) {
+        ViewCompat.setStateDescription(
+                binding.pitchToogleControlModes,
+                getString(isExpanded ? R.string.expanded : R.string.collapsed));
+    }
 
     private void setText(
             final TextView textView,

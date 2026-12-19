@@ -12,7 +12,6 @@ import static org.schabi.newpipe.player.helper.PlayerHelper.MinimizeMode.MINIMIZ
 import static org.schabi.newpipe.player.helper.PlayerHelper.MinimizeMode.MINIMIZE_ON_EXIT_MODE_POPUP;
 import static org.schabi.newpipe.player.helper.PlayerHelper.getMinimizeOnExitAction;
 import static org.schabi.newpipe.player.helper.PlayerHelper.getTimeString;
-import static org.schabi.newpipe.player.helper.PlayerHelper.globalScreenOrientationLocked;
 import static org.schabi.newpipe.player.notification.NotificationConstants.ACTION_PLAY_PAUSE;
 
 import android.app.Activity;
@@ -37,6 +36,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.ViewCompat;
@@ -160,13 +160,10 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         super.initListeners();
 
         binding.screenRotationButton.setOnClickListener(makeOnClickListener(() -> {
-            // Only if it's not a vertical video or vertical video but in landscape with locked
-            // orientation a screen orientation can be changed automatically
-            if (!isVerticalVideo || (isLandscape() && globalScreenOrientationLocked(context))) {
+            // FlipPipe: always toggle portrait fullscreen in place, matching #.
+            if (!player.isAudioOnly()) {
                 player.getFragmentListener()
                         .ifPresent(PlayerServiceEventListener::onScreenRotationButtonClicked);
-            } else {
-                toggleFullscreen();
             }
         }));
         binding.queueButton.setOnClickListener(v -> onQueueClicked());
@@ -629,7 +626,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         showOrHideButtons();
     }
 
-    private void onQueueClicked() {
+    @VisibleForTesting
+    void onQueueClicked() {
         isQueueVisible = true;
 
         hideSystemUIIfNeeded();
@@ -641,10 +639,7 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.repeatButton.setVisibility(View.VISIBLE);
         binding.addToPlaylistButton.setVisibility(View.VISIBLE);
 
-        hideControls(0, 0);
-        binding.itemsListPanel.requestFocus();
-        animate(binding.itemsListPanel, true, DEFAULT_CONTROLS_DURATION,
-                AnimationType.SLIDE_AND_ALPHA);
+        showItemsListPanel();
 
         @Nullable final PlayQueue playQueue = player.getPlayQueue();
         if (playQueue != null) {
@@ -667,10 +662,11 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
         playQueueAdapter.setSelectedListener(getOnSelectedListener());
 
-        binding.itemsListClose.setOnClickListener(view -> closeItemsList());
+        binding.itemsListClose.setOnClickListener(view -> closeItemsList(true));
     }
 
-    private void onSegmentsClicked() {
+    @VisibleForTesting
+    void onSegmentsClicked() {
         areSegmentsVisible = true;
 
         hideSystemUIIfNeeded();
@@ -682,15 +678,19 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.repeatButton.setVisibility(View.GONE);
         binding.addToPlaylistButton.setVisibility(View.GONE);
 
-        hideControls(0, 0);
-        binding.itemsListPanel.requestFocus();
-        animate(binding.itemsListPanel, true, DEFAULT_CONTROLS_DURATION,
-                AnimationType.SLIDE_AND_ALPHA);
+        showItemsListPanel();
 
         final int adapterPosition = getNearestStreamSegmentPosition(
                 player.getExoPlayer().getCurrentPosition());
         segmentAdapter.selectSegmentAt(adapterPosition);
         binding.itemsList.scrollToPosition(adapterPosition);
+    }
+
+    private void showItemsListPanel() {
+        animate(binding.itemsListPanel, true, DEFAULT_CONTROLS_DURATION,
+                AnimationType.SLIDE_AND_ALPHA);
+        binding.itemsListPanel.requestFocus();
+        hideControls(0, 0);
     }
 
     private void buildSegments() {
@@ -708,11 +708,18 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.shuffleButton.setVisibility(View.GONE);
         binding.repeatButton.setVisibility(View.GONE);
         binding.addToPlaylistButton.setVisibility(View.GONE);
-        binding.itemsListClose.setOnClickListener(view -> closeItemsList());
+        binding.itemsListClose.setOnClickListener(view -> closeItemsList(true));
     }
 
     public void closeItemsList() {
+        closeItemsList(false);
+    }
+
+    @VisibleForTesting
+    void closeItemsList(final boolean restoreControlFocus) {
         if (isQueueVisible || areSegmentsVisible) {
+            final boolean wasQueueVisible = isQueueVisible;
+            final boolean wasSegmentsVisible = areSegmentsVisible;
             isQueueVisible = false;
             areSegmentsVisible = false;
 
@@ -728,8 +735,19 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
                                 -binding.itemsListPanel.getHeight() * 5.0f));
 
             // clear focus, otherwise a white rectangle remains on top of the player
-            binding.itemsListClose.clearFocus();
-            binding.playPauseButton.requestFocus();
+            binding.itemsListPanel.clearFocus();
+
+            if (restoreControlFocus) {
+                showControlsThenHide();
+                final View targetButton = wasQueueVisible
+                        ? binding.queueButton
+                        : (wasSegmentsVisible ? binding.segmentsButton : null);
+                if (targetButton != null && targetButton.getVisibility() == View.VISIBLE) {
+                    targetButton.requestFocus();
+                } else {
+                    binding.playPauseButton.requestFocus();
+                }
+            }
         }
     }
 
@@ -988,9 +1006,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     //region Video size, orientation, fullscreen
 
     private void setupScreenRotationButton() {
-        binding.screenRotationButton.setVisibility(globalScreenOrientationLocked(context)
-                || isVerticalVideo || DeviceUtils.isTablet(context)
-                ? View.VISIBLE : View.GONE);
+        binding.screenRotationButton.setVisibility(
+                player.isAudioOnly() ? View.GONE : View.VISIBLE);
         binding.screenRotationButton.setImageDrawable(AppCompatResources.getDrawable(context,
                 isFullscreen ? R.drawable.ic_fullscreen_exit
                         : R.drawable.ic_fullscreen));
@@ -1000,16 +1017,6 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     public void onVideoSizeChanged(@NonNull final VideoSize videoSize) {
         super.onVideoSizeChanged(videoSize);
         isVerticalVideo = videoSize.width < videoSize.height;
-
-        if (globalScreenOrientationLocked(context)
-                && isFullscreen
-                && isLandscape() == isVerticalVideo
-                && !DeviceUtils.isTv(context)
-                && !DeviceUtils.isTablet(context)) {
-            // set correct orientation
-            player.getFragmentListener().ifPresent(
-                    PlayerServiceEventListener::onScreenRotationButtonClicked);
-        }
 
         setupScreenRotationButton();
     }

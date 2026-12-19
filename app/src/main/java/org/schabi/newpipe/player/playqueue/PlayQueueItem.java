@@ -85,6 +85,16 @@ public class PlayQueueItem implements Serializable {
                 thumbnails, uploader, uploaderUrl, streamType);
     }
 
+    @NonNull
+    /*package-private*/ PlayQueueItem snapshotCopy() {
+        final PlayQueueItem copy = new PlayQueueItem(title, url, serviceId, duration,
+                thumbnails, uploader, uploaderUrl, streamType);
+        copy.isAutoQueued = isAutoQueued;
+        copy.recoveryPosition = recoveryPosition;
+        copy.error = error;
+        return copy;
+    }
+
     /** Whether these two items should be treated as the same stream
      * for the sake of keeping the same player running when e.g. jumping between timestamps.
      *

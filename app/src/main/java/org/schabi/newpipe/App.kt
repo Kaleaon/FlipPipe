@@ -40,6 +40,7 @@ import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.McpControl
 import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.StateSaver
+import org.schabi.newpipe.util.ThemeHelper
 import org.schabi.newpipe.util.image.ImageStrategy
 import org.schabi.newpipe.util.image.PreferredImageQuality
 import org.schabi.newpipe.util.potoken.PoTokenProviderImpl
@@ -87,6 +88,8 @@ open class App :
             Log.i(TAG, "This is a phoenix process! Aborting initialization of App[onCreate]")
             return
         }
+
+        ThemeHelper.registerActivityLifecycleCallbacks(this)
 
         // check if the last used preference version is set
         // to determine whether this is the first app run
