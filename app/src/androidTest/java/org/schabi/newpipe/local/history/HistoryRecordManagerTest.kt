@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.concurrent.TimeUnit
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -12,6 +13,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.history.model.SearchHistoryEntry
+import org.schabi.newpipe.database.history.model.StreamHistoryEntity
+import org.schabi.newpipe.database.stream.model.StreamEntity
+import org.schabi.newpipe.database.stream.model.StreamStateEntity
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.testUtil.TestDatabase
 import org.schabi.newpipe.testUtil.TrampolineSchedulerRule
 
@@ -158,6 +163,100 @@ class HistoryRecordManagerTest {
         // also make sure that the string comparison is case insensitive
         val searches2 = manager.getRelatedSearches("a", 3, 5).blockingFirst()
         assertThat(searches).isEqualTo(searches2)
+    }
+
+    private fun insertStreamsWithHistoryAndState(count: Int): List<Long> {
+        val streams = (1..count).map { index ->
+            StreamEntity(
+                serviceId = 0,
+                url = "https://example.com/watch?v=$index",
+                title = "Stream $index",
+                streamType = StreamType.VIDEO_STREAM,
+                duration = 120L,
+                uploader = "Uploader $index"
+            )
+        }
+        val streamIds = database.streamDAO().insertAll(streams)
+        database.streamHistoryDAO().insertAll(
+            streamIds.mapIndexed { index, streamId ->
+                StreamHistoryEntity(
+                    streamUid = streamId,
+                    accessDate = time.plusSeconds(index.toLong()),
+                    repeatCount = 1L
+                )
+            }
+        )
+        database.streamStateDAO().insertAll(
+            streamIds.map { streamId ->
+                StreamStateEntity(streamUid = streamId, progressMillis = 30_000L)
+            }
+        )
+        return streamIds
+    }
+
+    @Test
+    fun deleteStreamHistoryAndState_emptyCollection() {
+        val streamIds = insertStreamsWithHistoryAndState(2)
+
+        manager.deleteStreamHistoryAndState(emptyList()).test().await().assertComplete()
+
+        assertThat(database.streamHistoryDAO().getAll().blockingFirst().map { it.streamUid })
+            .containsExactlyInAnyOrderElementsOf(streamIds)
+        assertThat(database.streamStateDAO().getAll().blockingFirst().map { it.streamUid })
+            .containsExactlyInAnyOrderElementsOf(streamIds)
+    }
+
+    @Test
+    fun deleteStreamHistoryAndState_partialDeletion() {
+        val streamIds = insertStreamsWithHistoryAndState(4)
+        val toDelete = listOf(streamIds[0], streamIds[2])
+        val toKeep = listOf(streamIds[1], streamIds[3])
+
+        manager.deleteStreamHistoryAndState(toDelete).test().await().assertComplete()
+
+        assertThat(database.streamHistoryDAO().getAll().blockingFirst().map { it.streamUid })
+            .containsExactlyInAnyOrderElementsOf(toKeep)
+        assertThat(database.streamStateDAO().getAll().blockingFirst().map { it.streamUid })
+            .containsExactlyInAnyOrderElementsOf(toKeep)
+    }
+
+    @Test
+    fun deleteStreamHistoryAndState_moreThan999Ids() {
+        val streamIds = insertStreamsWithHistoryAndState(1055)
+        val toDelete = streamIds.take(1050)
+        val toKeep = streamIds.drop(1050)
+
+        manager.deleteStreamHistoryAndState(toDelete).test().await().assertComplete()
+
+        assertThat(database.streamHistoryDAO().getAll().blockingFirst().map { it.streamUid })
+            .containsExactlyInAnyOrderElementsOf(toKeep)
+        assertThat(database.streamStateDAO().getAll().blockingFirst().map { it.streamUid })
+            .containsExactlyInAnyOrderElementsOf(toKeep)
+    }
+
+    @Test
+    fun deleteStreamHistoryAndState_singleStatisticsEmission() {
+        val streamIds = insertStreamsWithHistoryAndState(5)
+        val toDelete = streamIds.take(3)
+        val toKeep = streamIds.drop(3)
+
+        val subscriber = manager.getStreamStatistics().test()
+        try {
+            subscriber.awaitCount(1)
+            assertThat(subscriber.values()).hasSize(1)
+            assertThat(subscriber.values()[0].map { it.streamId })
+                .containsExactlyInAnyOrderElementsOf(streamIds)
+
+            manager.deleteStreamHistoryAndState(toDelete).test().await().assertComplete()
+
+            subscriber.awaitCount(2)
+            subscriber.await(200, TimeUnit.MILLISECONDS)
+            assertThat(subscriber.values()).hasSize(2)
+            assertThat(subscriber.values()[1].map { it.streamId })
+                .containsExactlyInAnyOrderElementsOf(toKeep)
+        } finally {
+            subscriber.cancel()
+        }
     }
 
     companion object {
