@@ -968,6 +968,8 @@ public final class McpControl {
             final String method = parts.length > 0 ? parts[0] : "";
             final String path = parts.length > 1 ? parts[1] : "/";
             int contentLength = 0;
+            boolean seenContentLength = false;
+            boolean seenCode = false;
             String code = "";
             String line = readLine(socket, in, readDeadlineMs);
             int headerLines = 0;
@@ -980,7 +982,26 @@ public final class McpControl {
                     return;
                 }
                 final String lower = line.toLowerCase(Locale.US);
-                if (lower.startsWith("content-length:")) {
+                if (lower.startsWith("transfer-encoding:")) {
+                    // Chunked bodies are not decoded here, so a
+                    // request declaring one would be read as a
+                    // zero-length (or Content-Length-sized) body
+                    // and its chunk framing parsed as the command.
+                    // Reject the ambiguity before the pairing
+                    // check instead of guessing at the body.
+                    respond(out, 400,
+                            "{\"error\":\"transfer-encoding unsupported\"}");
+                    return;
+                } else if (lower.startsWith("content-length:")) {
+                    if (seenContentLength) {
+                        // Two lengths disagree about where the
+                        // body ends; last-one-wins would let the
+                        // sender pick which reading counts.
+                        respond(out, 400,
+                                "{\"error\":\"duplicate content-length\"}");
+                        return;
+                    }
+                    seenContentLength = true;
                     try {
                         contentLength = Integer.parseInt(line
                                 .substring("content-length:".length()).trim());
@@ -989,6 +1010,16 @@ public final class McpControl {
                         return;
                     }
                 } else if (lower.startsWith("x-pairing-code:")) {
+                    if (seenCode) {
+                        // Same rule for the credential: a request
+                        // presenting two codes must not get to
+                        // choose which one is checked (or spend
+                        // only one lockout attempt on two guesses).
+                        respond(out, 400,
+                                "{\"error\":\"duplicate pairing code\"}");
+                        return;
+                    }
+                    seenCode = true;
                     code = line.substring("x-pairing-code:".length()).trim();
                 }
                 line = readLine(socket, in, readDeadlineMs);
