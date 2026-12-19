@@ -81,6 +81,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHelper;
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder;
+import org.schabi.newpipe.util.AccessibilityStatusHelper;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
@@ -105,6 +106,12 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     public static final long DPAD_CONTROLS_HIDE_TIME = 7000;  // 7 Seconds
     public static final int SEEK_OVERLAY_DURATION = 450; // 450 millis
 
+    private static final String A11Y_KEY_SEEK = "video_player_seek";
+    private static final String A11Y_KEY_BUFFERING = "video_player_buffering";
+    private static final String A11Y_KEY_REPEAT = "video_player_repeat";
+    private static final String A11Y_KEY_SHUFFLE = "video_player_shuffle";
+    private static final String A11Y_KEY_MUTE = "video_player_mute";
+
     // other constants (TODO remove playback speeds and use normal menu for popup, too)
     private static final float[] PLAYBACK_SPEEDS = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
 
@@ -118,6 +125,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     protected PlayerBinding binding;
     private final Handler controlsVisibilityHandler = new Handler(Looper.getMainLooper());
+    private final AccessibilityStatusHelper accessibilityStatusHelper =
+            new AccessibilityStatusHelper();
     @Nullable
     private SurfaceHolderCallback surfaceHolderCallback;
     boolean surfaceIsSetup = false;
@@ -177,6 +186,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
 
     private void initViews() {
+        accessibilityStatusHelper.attachToView(binding.getRoot());
         setupSubtitleView();
 
         binding.resizeTextView
@@ -257,7 +267,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 context.sendBroadcast(new Intent(VideoDetailFragment.ACTION_HIDE_MAIN_PLAYER)
                         .setPackage(App.PACKAGE_NAME))
         ));
-        binding.switchMute.setOnClickListener(makeOnClickListener(player::toggleMute));
+        binding.switchMute.setOnClickListener(makeOnClickListener(() -> {
+            accessibilityStatusHelper.markUserInitiated(A11Y_KEY_MUTE);
+            player.toggleMute();
+        }));
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.itemsListPanel, (view, windowInsets) -> {
             final Insets cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
@@ -431,6 +444,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     @Override
     public void destroy() {
         super.destroy();
+        accessibilityStatusHelper.release();
         binding.endScreen.setImageDrawable(null);
         deinitPlayerSeekOverlay();
         deinitListeners();
@@ -594,7 +608,11 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     + "seekBar = [" + seekBar + "], progress = [" + progress + "]");
         }
 
-        binding.currentDisplaySeek.setText(getTimeString(progress));
+        accessibilityStatusHelper.updateLiveTextDebounced(
+                A11Y_KEY_SEEK,
+                binding.currentDisplaySeek,
+                getTimeString(progress),
+                AccessibilityStatusHelper.DEFAULT_SEEK_DEBOUNCE_MS);
 
         // Seekbar Preview Thumbnail
         SeekbarPreviewThumbnailHelper
@@ -686,7 +704,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             player.getExoPlayer().play();
         }
 
-        binding.playbackCurrentTime.setText(getTimeString(seekBar.getProgress()));
+        final String finalSeekTime = getTimeString(seekBar.getProgress());
+        binding.playbackCurrentTime.setText(finalSeekTime);
+        accessibilityStatusHelper.announceLiveTextNow(
+                A11Y_KEY_SEEK, binding.currentDisplaySeek, finalSeekTime);
         animate(binding.currentDisplaySeek, false, 200, AnimationType.SCALE_AND_ALPHA);
         animate(binding.currentSeekbarPreviewThumbnail, false, 200, AnimationType.SCALE_AND_ALPHA);
         animate(binding.currentChapterTitle, false, 200, AnimationType.SCALE_AND_ALPHA);
@@ -873,6 +894,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.playbackSeekBar.getThumb()
                 .setColorFilter(new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.SRC_IN));
 
+        accessibilityStatusHelper.cancelBufferingAnnouncement(
+                A11Y_KEY_BUFFERING, binding.loadingPanel);
         binding.loadingPanel.setBackgroundColor(Color.BLACK);
         animate(binding.loadingPanel, true, 0);
         animate(binding.surfaceForeground, true, 100);
@@ -892,6 +915,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.playbackSeekBar.getThumb()
                 .setColorFilter(new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.SRC_IN));
 
+        accessibilityStatusHelper.cancelBufferingAnnouncement(
+                A11Y_KEY_BUFFERING, binding.loadingPanel);
         binding.loadingPanel.setVisibility(View.GONE);
 
         animate(binding.currentDisplaySeek, false, 200, AnimationType.SCALE_AND_ALPHA);
@@ -912,6 +937,11 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     public void onBuffering() {
         super.onBuffering();
         binding.loadingPanel.setBackgroundColor(Color.TRANSPARENT);
+        accessibilityStatusHelper.scheduleBufferingAnnouncement(
+                A11Y_KEY_BUFFERING,
+                binding.loadingPanel,
+                context.getString(R.string.notification_action_buffering),
+                AccessibilityStatusHelper.DEFAULT_BUFFERING_DEBOUNCE_MS);
         binding.loadingPanel.setVisibility(View.VISIBLE);
         binding.getRoot().setKeepScreenOn(true);
     }
@@ -919,6 +949,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     @Override
     public void onPaused() {
         super.onPaused();
+
+        accessibilityStatusHelper.cancelBufferingAnnouncement(
+                A11Y_KEY_BUFFERING, binding.loadingPanel);
 
         // Don't let UI elements popup during double tap seeking. This state is entered sometimes
         // during seeking/loading. This if-else check ensures that the controls aren't popping up.
@@ -963,6 +996,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         showControls(500);
         animate(binding.currentDisplaySeek, false, 200, AnimationType.SCALE_AND_ALPHA);
+        accessibilityStatusHelper.cancelBufferingAnnouncement(
+                A11Y_KEY_BUFFERING, binding.loadingPanel);
         binding.loadingPanel.setVisibility(View.GONE);
         animate(binding.surfaceForeground, true, 100);
     }
@@ -1002,6 +1037,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         if (DEBUG) {
             Log.d(TAG, "onRepeatClicked() called");
         }
+        accessibilityStatusHelper.markUserInitiated(A11Y_KEY_REPEAT);
         player.cycleNextRepeatMode();
     }
 
@@ -1009,23 +1045,14 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         if (DEBUG) {
             Log.d(TAG, "onShuffleClicked() called");
         }
+        accessibilityStatusHelper.markUserInitiated(A11Y_KEY_SHUFFLE);
         player.toggleShuffleModeEnabled();
     }
 
     @Override
     public void onRepeatModeChanged(@RepeatMode final int repeatMode) {
         super.onRepeatModeChanged(repeatMode);
-
-        if (repeatMode == REPEAT_MODE_ALL) {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_all);
-        } else if (repeatMode == REPEAT_MODE_ONE) {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_one);
-        } else /* repeatMode == REPEAT_MODE_OFF */ {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_off);
-        }
+        setRepeatButton(repeatMode);
     }
 
     @Override
@@ -1043,10 +1070,22 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private void setMuteButton(final boolean isMuted) {
         binding.switchMute.setImageDrawable(AppCompatResources.getDrawable(context, isMuted
                 ? R.drawable.ic_volume_off : R.drawable.ic_volume_up));
+        accessibilityStatusHelper.updateModeState(
+                A11Y_KEY_MUTE,
+                binding.switchMute,
+                context.getString(isMuted
+                        ? R.string.mute_state_muted
+                        : R.string.mute_state_unmuted));
     }
 
     private void setShuffleButton(final boolean shuffled) {
         binding.shuffleButton.setImageAlpha(shuffled ? 255 : 77);
+        accessibilityStatusHelper.updateModeState(
+                A11Y_KEY_SHUFFLE,
+                binding.shuffleButton,
+                context.getString(shuffled
+                        ? R.string.shuffle_mode_on
+                        : R.string.shuffle_mode_off));
     }
 
     private void setRepeatButton(final int repeatMode) {
@@ -1058,6 +1097,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             default -> com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_off;
         };
         binding.repeatButton.setImageResource(resId);
+        final int stateResId = switch (repeatMode) {
+            case REPEAT_MODE_ALL -> R.string.repeat_mode_all;
+            case REPEAT_MODE_ONE -> R.string.repeat_mode_one;
+            default -> R.string.repeat_mode_off;
+        };
+        accessibilityStatusHelper.updateModeState(
+                A11Y_KEY_REPEAT,
+                binding.repeatButton,
+                context.getString(stateResId));
     }
 
     //endregion

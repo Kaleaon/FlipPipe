@@ -43,6 +43,7 @@
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
         android:layout_above="@id/metadata"
+        android:accessibilityLiveRegion="polite"
         android:background="#c0000000"
         android:paddingLeft="30dp"
         android:paddingTop="5dp"
@@ -203,11 +204,11 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/notification_action_repeat"
             android:focusable="true"
             android:scaleType="fitXY"
             android:src="@drawable/ic_repeat"
-            app:tint="?attr/colorAccent"
-            tools:ignore="ContentDescription" />
+            app:tint="?attr/colorAccent" />
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/control_backward"
@@ -267,8 +268,10 @@
             android:layout_centerVertical="true"
             android:layout_marginLeft="5dp"
             android:layout_marginRight="5dp"
+            android:accessibilityLiveRegion="polite"
             android:background="#00000000"
             android:clickable="false"
+            android:contentDescription="@string/notification_action_buffering"
             android:indeterminate="true"
             android:padding="2dp"
             android:scaleType="fitCenter"
@@ -319,11 +322,11 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:foreground="?attr/focused_selector"
             android:clickable="true"
+            android:contentDescription="@string/notification_action_shuffle"
             android:focusable="true"
             android:scaleType="fitXY"
             android:src="@drawable/ic_shuffle"
-            app:tint="?attr/colorAccent"
-            tools:ignore="ContentDescription" />
+            app:tint="?attr/colorAccent" />
 
     </RelativeLayout>
 </RelativeLayout>

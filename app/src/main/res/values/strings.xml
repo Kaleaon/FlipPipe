@@ -1227,4 +1227,11 @@
     <string name="api23_requirement_dialog_title">NewPipe is dropping support for Android 5</string>
     <string name="api23_requirement_dialog_message">Unfortunately NewPipe depends on a few libraries that dropped support for Android 5.0 and 5.1. The next NewPipe release will therefore only work on devices with Android 6 or higher, sadly. Read more in the blogpost.</string>
     <string name="api23_requirement_dialog_blogpost">Blogpost</string>
+    <string name="repeat_mode_off">Repeat off</string>
+    <string name="repeat_mode_one">Repeat one</string>
+    <string name="repeat_mode_all">Repeat all</string>
+    <string name="shuffle_mode_on">Shuffle on</string>
+    <string name="shuffle_mode_off">Shuffle off</string>
+    <string name="mute_state_muted">Muted</string>
+    <string name="mute_state_unmuted">Unmuted</string>
 </resources>
