@@ -36,6 +36,7 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.evernote.android.state.State;
+import com.google.android.material.snackbar.Snackbar;
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
 import org.schabi.newpipe.NewPipeDatabase;
@@ -84,6 +85,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         implements PlaylistControlViewHolder, DebounceSavable {
 
     private static final int MINIMUM_INITIAL_DRAG_VELOCITY = 12;
+    private static final int UNDO_SNACKBAR_DURATION_MS = 5000;
     @State
     protected Long playlistId;
     @State
@@ -106,6 +108,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private AtomicBoolean isLoadingComplete;
     /** Used to debounce saving playlist edits to disk. */
     private DebounceSaver debounceSaver;
+
+    @Nullable
+    private PlaylistStreamEntry pendingDeletedItem;
+    private int pendingDeletedIndex = -1;
+    @Nullable
+    private Snackbar pendingDeleteSnackbar;
 
     /**
      * The pager adapter that the fragment is created from when it is used as frontpage, i.e.
@@ -138,6 +146,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 if (state instanceof LocalPlaylistViewModel.WorkState.Error error) {
                     showError(new ErrorInfo(error.getThrowable(), UserAction.REQUESTED_BOOKMARK,
                             "Playlist operation"));
+                    viewModel.consumeWorkState();
+                } else if (state instanceof LocalPlaylistViewModel.WorkState.Success success) {
+                    showBulkOperationToast(success.getOperation(), success.getAffectedCount());
+                    viewModel.consumeWorkState();
                 }
             }
         });
@@ -282,6 +294,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Override
     public void onPause() {
         super.onPause();
+        commitPendingDeletion();
         itemsListState = itemsList.getLayoutManager().onSaveInstanceState();
 
         // Save on exit
@@ -301,6 +314,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     @Override
     public void onDestroyView() {
+        commitPendingDeletion();
         super.onDestroyView();
 
         if (itemListAdapter != null) {
@@ -363,7 +377,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             @Override
             public void onNext(final List<PlaylistStreamEntry> streams) {
                 // Skip handling the result after it has been modified
-                if (debounceSaver == null || !debounceSaver.getIsModified()) {
+                if ((debounceSaver == null || !debounceSaver.getIsModified())
+                        && pendingDeletedItem == null) {
                     handleResult(streams);
                     isLoadingComplete.set(true);
                 }
@@ -535,6 +550,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         } else if (item.getItemId() == R.id.menu_item_reverse_playlist) {
             // FlipPipe: reversing again restores the order exactly,
             // so no confirmation dialog.
+            commitPendingDeletion();
             viewModel.reversePlaylist(playlistId);
         } else {
             return super.onOptionsItemSelected(item);
@@ -712,184 +728,328 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openRemoveDuplicatesDialog() {
-        // FlipPipe: focus Cancel, so Center cannot remove duplicates
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.remove_duplicates_title)
-                .setMessage(R.string.remove_duplicates_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        removeDuplicatesInPlaylist())
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_duplicates_title,
+                R.string.remove_duplicates_message,
+                R.string.remove,
+                (dialog, i) -> removeDuplicatesInPlaylist());
     }
 
     private void removeDuplicatesInPlaylist() {
+        commitPendingDeletion();
         viewModel.removeDuplicates(playlistId);
     }
 
     private void openSortByTitleDialog() {
-        // FlipPipe: sorting cannot be undone, so focus Cancel, like
-        // the remove-duplicates confirmation.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.sort_playlist_by_title)
-                .setMessage(R.string.sort_playlist_by_title_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.sortByTitle(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_title,
+                R.string.sort_playlist_by_title_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByTitle(playlistId);
+                });
     }
 
     private void openSortByTitleDescendingDialog() {
-        // FlipPipe: sorting cannot be undone, so focus Cancel.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.sort_playlist_by_title_desc)
-                .setMessage(R.string.sort_playlist_by_title_desc_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.sortByTitleDescending(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_title_desc,
+                R.string.sort_playlist_by_title_desc_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByTitleDescending(playlistId);
+                });
     }
 
     private void openSortByArtistDialog() {
-        // FlipPipe: sorting cannot be undone, so focus Cancel.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.sort_playlist_by_artist)
-                .setMessage(R.string.sort_playlist_by_artist_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.sortByArtist(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_artist,
+                R.string.sort_playlist_by_artist_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByArtist(playlistId);
+                });
     }
 
     private void openSortByArtistDescendingDialog() {
-        // FlipPipe: sorting cannot be undone, so focus Cancel.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.sort_playlist_by_artist_desc)
-                .setMessage(R.string.sort_playlist_by_artist_desc_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.sortByArtistDescending(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_artist_desc,
+                R.string.sort_playlist_by_artist_desc_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByArtistDescending(playlistId);
+                });
     }
 
     private void openSortByDurationDialog() {
-        // FlipPipe: sorting cannot be undone, so focus Cancel.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.sort_playlist_by_duration)
-                .setMessage(R.string.sort_playlist_by_duration_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.sortByDuration(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_duration,
+                R.string.sort_playlist_by_duration_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByDuration(playlistId);
+                });
     }
 
     private void openSortByDurationDescendingDialog() {
-        // FlipPipe: sorting cannot be undone, so focus Cancel.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.sort_playlist_by_duration_desc)
-                .setMessage(R.string.sort_playlist_by_duration_desc_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.sortByDurationDescending(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_duration_desc,
+                R.string.sort_playlist_by_duration_desc_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByDurationDescending(playlistId);
+                });
     }
 
     private void openShufflePlaylistDialog() {
-        // FlipPipe: shuffling the saved order cannot be undone, so
-        // focus Cancel, like the sort confirmations.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.shuffle_playlist)
-                .setMessage(R.string.shuffle_playlist_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.shufflePlaylist(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.shuffle_playlist,
+                R.string.shuffle_playlist_message,
+                R.string.shuffle,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.shufflePlaylist(playlistId);
+                });
     }
 
     private void openSpreadArtistsDialog() {
-        // FlipPipe: spreading the saved order cannot be undone, so
-        // focus Cancel, like the sort confirmations.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.spread_playlist_artists)
-                .setMessage(R.string.spread_playlist_artists_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.spreadArtists(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.spread_playlist_artists,
+                R.string.spread_playlist_artists_message,
+                R.string.spread,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.spreadArtists(playlistId);
+                });
     }
 
     private void openRemoveShortTracksDialog() {
-        // FlipPipe: removal cannot be undone, so focus Cancel, like
-        // the remove-duplicates confirmation.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.remove_short_tracks_playlist)
-                .setMessage(R.string.remove_short_tracks_playlist_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.removeShortTracks(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_short_tracks_playlist,
+                R.string.remove_short_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeShortTracks(playlistId);
+                });
     }
 
     private void openRemoveLongTracksDialog() {
-        // FlipPipe: removal cannot be undone, so focus Cancel, like
-        // the remove-short-tracks confirmation.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.remove_long_tracks_playlist)
-                .setMessage(R.string.remove_long_tracks_playlist_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.removeLongTracks(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_long_tracks_playlist,
+                R.string.remove_long_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeLongTracks(playlistId);
+                });
     }
 
     private void openRemoveLiveTracksDialog() {
-        // FlipPipe: removal cannot be undone, so focus Cancel, like
-        // the remove-long-tracks confirmation.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.remove_live_tracks_playlist)
-                .setMessage(R.string.remove_live_tracks_playlist_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.removeLiveTracks(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_live_tracks_playlist,
+                R.string.remove_live_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeLiveTracks(playlistId);
+                });
     }
 
     private void openKeepOnePerArtistDialog() {
-        // FlipPipe: removal cannot be undone, so focus Cancel, like
-        // the remove-live-tracks confirmation.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.keep_one_per_artist_playlist)
-                .setMessage(R.string.keep_one_per_artist_playlist_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.keepOneTrackPerArtist(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.keep_one_per_artist_playlist,
+                R.string.keep_one_per_artist_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.keepOneTrackPerArtist(playlistId);
+                });
     }
 
     private void openRemoveDuplicateTitlesDialog() {
-        // FlipPipe: removal cannot be undone, so focus Cancel, like
-        // the keep-one-per-artist confirmation.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
-                .setTitle(R.string.remove_duplicate_titles_playlist)
-                .setMessage(R.string.remove_duplicate_titles_playlist_message)
-                .setPositiveButton(R.string.ok, (dialog, i) ->
-                        viewModel.removeDuplicateTitles(playlistId))
-                .setNeutralButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEUTRAL);
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_duplicate_titles_playlist,
+                R.string.remove_duplicate_titles_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeDuplicateTitles(playlistId);
+                });
+    }
+
+    private void showBulkOperationToast(
+            final LocalPlaylistViewModel.BulkOperation operation,
+            final int affectedCount) {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        final String message;
+        switch (operation) {
+            case REMOVE_WATCHED:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_watched_removed, affectedCount)
+                        : getString(R.string.no_watched_in_playlist);
+                break;
+            case REMOVE_DUPLICATES:
+                message = affectedCount > 0
+                        ? getString(R.string.duplicates_removed, affectedCount)
+                        : getString(R.string.no_duplicates_in_playlist);
+                break;
+            case SORT_BY_TITLE:
+            case SORT_BY_TITLE_DESC:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_sorted_by_title, affectedCount)
+                        : getString(R.string.playlist_already_sorted);
+                break;
+            case SORT_BY_ARTIST:
+            case SORT_BY_ARTIST_DESC:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_sorted_by_artist, affectedCount)
+                        : getString(R.string.playlist_already_sorted);
+                break;
+            case SORT_BY_DURATION:
+            case SORT_BY_DURATION_DESC:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_sorted_by_duration, affectedCount)
+                        : getString(R.string.playlist_already_sorted);
+                break;
+            case REVERSE:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_reversed, affectedCount)
+                        : getString(R.string.playlist_nothing_to_reverse);
+                break;
+            case SHUFFLE:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_shuffled, affectedCount)
+                        : getString(R.string.playlist_nothing_to_shuffle);
+                break;
+            case SPREAD_ARTISTS:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_artists_spread, affectedCount)
+                        : getString(R.string.playlist_artists_already_spread);
+                break;
+            case REMOVE_SHORT_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.short_tracks_removed, affectedCount)
+                        : getString(R.string.no_short_tracks_in_playlist);
+                break;
+            case REMOVE_LONG_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.long_tracks_removed, affectedCount)
+                        : getString(R.string.no_long_tracks_in_playlist);
+                break;
+            case REMOVE_LIVE_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.live_tracks_removed, affectedCount)
+                        : getString(R.string.no_live_tracks_in_playlist);
+                break;
+            case KEEP_ONE_PER_ARTIST:
+                message = affectedCount > 0
+                        ? getString(R.string.one_per_artist_removed, affectedCount)
+                        : getString(R.string.already_one_per_artist_in_playlist);
+                break;
+            case REMOVE_DUPLICATE_TITLES:
+                message = affectedCount > 0
+                        ? getString(R.string.duplicate_titles_removed, affectedCount)
+                        : getString(R.string.no_duplicate_titles_in_playlist);
+                break;
+            default:
+                return;
+        }
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
     }
 
     private void deleteItem(final PlaylistStreamEntry item) {
         if (itemListAdapter == null) {
             return;
         }
+        // FlipPipe: commit any previous pending deletion before starting a new one.
+        commitPendingDeletion();
 
-        itemListAdapter.removeItem(item);
-        if (playlistManager.getPlaylistThumbnailStreamId(playlistId) == item.getStreamId()) {
-            updateThumbnailUrl();
+        final int index = itemListAdapter.getItemsList().indexOf(item);
+        if (index < 0) {
+            return;
         }
 
+        itemListAdapter.removeItem(item);
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
-        debounceSaver.setHasChangesToSave();
+
+        final View rootView = getView();
+        if (rootView == null) {
+            commitDeletedItem(item);
+            return;
+        }
+
+        pendingDeletedItem = item;
+        pendingDeletedIndex = index;
+
+        final Snackbar snackbar = Snackbar.make(
+                rootView, R.string.one_item_deleted, UNDO_SNACKBAR_DURATION_MS);
+        snackbar.setAction(R.string.undo, v -> undoPendingDeletion());
+        snackbar.addCallback(new Snackbar.Callback() {
+            @Override
+            public void onDismissed(final Snackbar transientBottomBar, final int event) {
+                if (pendingDeleteSnackbar == transientBottomBar) {
+                    pendingDeleteSnackbar = null;
+                    if (pendingDeletedItem != null) {
+                        commitPendingDeletion();
+                    }
+                }
+            }
+        });
+        pendingDeleteSnackbar = snackbar;
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
+    }
+
+    private void undoPendingDeletion() {
+        final PlaylistStreamEntry item = pendingDeletedItem;
+        final int index = pendingDeletedIndex;
+        pendingDeletedItem = null;
+        pendingDeletedIndex = -1;
+        pendingDeleteSnackbar = null;
+
+        if (item == null || itemListAdapter == null) {
+            return;
+        }
+        final int restoredIndex = itemListAdapter.insertItem(index, item);
+        setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
+        if (itemsList != null) {
+            KeyHelper.focusItem(
+                    itemsList, itemListAdapter.getAdapterPositionForItemIndex(restoredIndex));
+        }
+    }
+
+    private void commitPendingDeletion() {
+        final PlaylistStreamEntry itemToCommit = pendingDeletedItem;
+        final Snackbar snackbarToDismiss = pendingDeleteSnackbar;
+        pendingDeletedItem = null;
+        pendingDeletedIndex = -1;
+        pendingDeleteSnackbar = null;
+
+        if (snackbarToDismiss != null) {
+            snackbarToDismiss.dismiss();
+        }
+        if (itemToCommit != null) {
+            commitDeletedItem(itemToCommit);
+        }
+    }
+
+    private void commitDeletedItem(@NonNull final PlaylistStreamEntry item) {
+        if (playlistManager != null
+                && playlistManager.getPlaylistThumbnailStreamId(playlistId) == item.getStreamId()) {
+            updateThumbnailUrl();
+        }
+        if (debounceSaver != null) {
+            debounceSaver.setHasChangesToSave();
+        }
         saveImmediate();
     }
 
@@ -1072,6 +1232,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (itemListAdapter == null) {
             return;
         }
+        commitPendingDeletion();
         final int index = itemListAdapter.getItemsList().indexOf(item);
         if (index >= 0 && itemListAdapter.moveItem(index, index + delta)
                 && debounceSaver != null) {
@@ -1166,16 +1327,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         checkboxContainer.addView(removePartiallyWatchedCheckbox,
                 new LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 
-        // FlipPipe: focus Cancel, so Center cannot remove streams
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
-                .setMessage(R.string.remove_watched_popup_warning)
-                .setTitle(R.string.remove_watched_popup_title)
-                .setView(checkboxContainer)
-                .setPositiveButton(R.string.yes, (d, id) ->
-                        removeWatchedStreams(removePartiallyWatchedCheckbox.isChecked()))
-                .setNegativeButton(R.string.cancel, (d, id) -> d.cancel())
-                .show(), DialogInterface.BUTTON_NEGATIVE);
+        // FlipPipe: focus Cancel in BUTTON_NEGATIVE with action-verb positive label.
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_watched_popup_title,
+                R.string.remove_watched_popup_warning,
+                checkboxContainer,
+                R.string.remove,
+                (d, id) -> {
+                    commitPendingDeletion();
+                    removeWatchedStreams(removePartiallyWatchedCheckbox.isChecked());
+                });
     }
 
     public void setTabsPagerAdapter(

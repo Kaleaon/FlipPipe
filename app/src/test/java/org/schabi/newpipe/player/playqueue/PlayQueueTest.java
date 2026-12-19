@@ -1427,4 +1427,87 @@ public class PlayQueueTest {
             assertFalse(queue1.equalStreams(queue2));
         }
     }
+
+    public static class InsertTests {
+        @Test
+        public void undoRemoveBeforeCurrentRestoresPositionAndIndex() {
+            final PlayQueueItem first = makeItemWithUrl("URL_0");
+            final PlayQueueItem second = makeItemWithUrl("URL_1");
+            final PlayQueueItem third = makeItemWithUrl("URL_2");
+            final PlayQueue queue = makePlayQueue(1, List.of(first, second, third));
+
+            queue.remove(0);
+            assertEquals(0, queue.getIndex());
+            assertSame(second, queue.getItem());
+
+            final int inserted = queue.insert(0, first);
+            assertEquals(0, inserted);
+            assertEquals(3, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertSame(first, queue.getItem(0));
+            assertSame(second, queue.getItem());
+            assertSame(third, queue.getItem(2));
+        }
+
+        @Test
+        public void undoRemoveOfCurrentKeepsActiveTrackPlaying() {
+            final PlayQueueItem first = makeItemWithUrl("URL_0");
+            final PlayQueueItem second = makeItemWithUrl("URL_1");
+            final PlayQueueItem third = makeItemWithUrl("URL_2");
+            final PlayQueue queue = makePlayQueue(1, List.of(first, second, third));
+
+            queue.remove(1);
+            assertEquals(1, queue.getIndex());
+            assertSame(third, queue.getItem());
+
+            final int inserted = queue.insert(1, second);
+            assertEquals(1, inserted);
+            assertEquals(3, queue.size());
+            assertEquals(2, queue.getIndex());
+            assertSame(third, queue.getItem());
+            assertSame(second, queue.getItem(1));
+        }
+
+        @Test
+        public void undoRemoveAfterCurrentKeepsCurrentIndexUnchanged() {
+            final PlayQueueItem first = makeItemWithUrl("URL_0");
+            final PlayQueueItem second = makeItemWithUrl("URL_1");
+            final PlayQueueItem third = makeItemWithUrl("URL_2");
+            final PlayQueue queue = makePlayQueue(0, List.of(first, second, third));
+
+            queue.remove(1);
+            assertEquals(0, queue.getIndex());
+            assertEquals(2, queue.size());
+
+            final int inserted = queue.insert(1, second);
+            assertEquals(1, inserted);
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(first, queue.getItem(0));
+            assertSame(second, queue.getItem(1));
+            assertSame(third, queue.getItem(2));
+        }
+
+        @Test
+        public void undoRemoveAtEndAppendsAndClampsOutOfRange() {
+            final PlayQueueItem first = makeItemWithUrl("URL_0");
+            final PlayQueueItem second = makeItemWithUrl("URL_1");
+            final PlayQueue queue = makePlayQueue(0, List.of(first, second));
+
+            queue.remove(1);
+            assertEquals(1, queue.size());
+
+            final int inserted = queue.insert(5, second);
+            assertEquals(1, inserted);
+            assertEquals(2, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(second, queue.getItem(1));
+
+            final PlayQueueItem zero = makeItemWithUrl("URL_NEG");
+            final int clampedLow = queue.insert(-3, zero);
+            assertEquals(0, clampedLow);
+            assertEquals(1, queue.getIndex());
+            assertSame(zero, queue.getItem(0));
+        }
+    }
 }

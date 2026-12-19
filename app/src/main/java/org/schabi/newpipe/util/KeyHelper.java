@@ -20,6 +20,8 @@ import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
@@ -609,6 +611,61 @@ public final class KeyHelper {
         if (button != null) {
             button.post(button::requestFocus);
         }
+    }
+
+    /**
+     * Show a confirmation dialog whose safe Cancel button sits in
+     * {@link DialogInterface#BUTTON_NEGATIVE} and receives initial D-pad
+     * focus, paired with an action-verb positive button.
+     *
+     * @param context          the context used to create the dialog
+     * @param titleRes         dialog title string resource
+     * @param messageRes       dialog message string resource
+     * @param positiveLabelRes action-verb label for the positive button
+     * @param onConfirm        listener invoked when the user confirms
+     * @return the shown dialog
+     */
+    public static AlertDialog showConfirmationDialog(
+            final Context context,
+            @StringRes final int titleRes,
+            @StringRes final int messageRes,
+            @StringRes final int positiveLabelRes,
+            final DialogInterface.OnClickListener onConfirm) {
+        return showConfirmationDialog(
+                context, titleRes, messageRes, null, positiveLabelRes, onConfirm);
+    }
+
+    /**
+     * Show a confirmation dialog with an optional custom view whose safe
+     * Cancel button sits in {@link DialogInterface#BUTTON_NEGATIVE} and
+     * receives initial D-pad focus, paired with an action-verb positive button.
+     *
+     * @param context          the context used to create the dialog
+     * @param titleRes         dialog title string resource
+     * @param messageRes       dialog message string resource
+     * @param customView       optional custom content view, or null
+     * @param positiveLabelRes action-verb label for the positive button
+     * @param onConfirm        listener invoked when the user confirms
+     * @return the shown dialog
+     */
+    public static AlertDialog showConfirmationDialog(
+            final Context context,
+            @StringRes final int titleRes,
+            @StringRes final int messageRes,
+            @Nullable final View customView,
+            @StringRes final int positiveLabelRes,
+            final DialogInterface.OnClickListener onConfirm) {
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context)
+                .setTitle(titleRes)
+                .setMessage(messageRes)
+                .setPositiveButton(positiveLabelRes, onConfirm)
+                .setNegativeButton(R.string.cancel, null);
+        if (customView != null) {
+            builder.setView(customView);
+        }
+        final AlertDialog dialog = builder.show();
+        focusDialogButton(dialog, DialogInterface.BUTTON_NEGATIVE);
+        return dialog;
     }
 
     /**

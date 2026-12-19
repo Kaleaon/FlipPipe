@@ -883,6 +883,25 @@
     <string name="keep_one_per_artist_playlist_message">Keep only the first stream by each artist in this playlist and remove the rest? Streams with no artist are kept. This cannot be undone.</string>
     <string name="remove_duplicate_titles_playlist">Remove duplicate titles</string>
     <string name="remove_duplicate_titles_playlist_message">Keep only the first stream with each title in this playlist and remove later streams with the same title, even from different uploads? This cannot be undone.</string>
+    <string name="spread">Spread</string>
+    <string name="playlist_watched_removed">%d watched track(s) removed</string>
+    <string name="no_watched_in_playlist">No watched tracks in playlist</string>
+    <string name="no_duplicates_in_playlist">No duplicate tracks in playlist</string>
+    <string name="no_short_tracks_in_playlist">No short tracks in playlist</string>
+    <string name="no_long_tracks_in_playlist">No long tracks in playlist</string>
+    <string name="no_live_tracks_in_playlist">No live tracks in playlist</string>
+    <string name="already_one_per_artist_in_playlist">Already one track per artist in playlist</string>
+    <string name="no_duplicate_titles_in_playlist">No duplicate titles in playlist</string>
+    <string name="playlist_sorted_by_title">%d track(s) sorted by title</string>
+    <string name="playlist_sorted_by_artist">%d track(s) sorted by artist</string>
+    <string name="playlist_sorted_by_duration">%d track(s) sorted by duration</string>
+    <string name="playlist_already_sorted">Playlist already sorted</string>
+    <string name="playlist_reversed">%d track(s) reversed</string>
+    <string name="playlist_nothing_to_reverse">Nothing to reverse in playlist</string>
+    <string name="playlist_shuffled">%d track(s) shuffled</string>
+    <string name="playlist_nothing_to_shuffle">Nothing to shuffle in playlist</string>
+    <string name="playlist_artists_spread">%d track(s) spread out by artist</string>
+    <string name="playlist_artists_already_spread">Playlist artists already spread out</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
     <string name="remove_watched_popup_partially_watched_streams">Remove partially watched streams</string>
