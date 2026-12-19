@@ -1634,8 +1634,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
             case KeyEvent.KEYCODE_DPAD_CENTER:
-                if ((binding.getRoot().hasFocus() && !binding.playbackControlRoot.hasFocus())
-                        || isAnyListViewOpen()) {
+                if (isAnyListViewOpen()) {
+                    if (!binding.itemsListPanel.hasFocus()) {
+                        binding.itemsListPanel.requestFocus();
+                        return true;
+                    }
+                    // do not interfere with focus in playlist and play queue etc.
+                    break;
+                }
+                if (binding.getRoot().hasFocus() && !binding.playbackControlRoot.hasFocus()) {
                     // do not interfere with focus in playlist and play queue etc.
                     break;
                 }
