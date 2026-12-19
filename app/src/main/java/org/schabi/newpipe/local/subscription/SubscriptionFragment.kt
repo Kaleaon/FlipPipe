@@ -181,6 +181,37 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         NavigationHelper.openSubscriptionsImportFragment(fragmentManager, serviceId)
     }
 
+    private fun showImportSubscriptionsDialog() {
+        val ctx = context ?: return
+        val labels = mutableListOf(getString(R.string.previous_export))
+        val actions = mutableListOf<() -> Unit>({ importExportHelper.onImportPreviousSelected() })
+
+        for (service in ServiceList.all()) {
+            val subscriptionExtractor = service.subscriptionExtractor ?: continue
+            if (subscriptionExtractor.supportedSources.isEmpty()) continue
+            labels.add(service.serviceInfo.name)
+            actions.add { onImportFromServiceSelected(service.serviceId) }
+        }
+
+        val dialog = AlertDialog.Builder(ctx)
+            .setTitle(R.string.import_from)
+            .setItems(labels.toTypedArray()) { _, which ->
+                actions[which].invoke()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+        KeyHelper.focusDialogList(dialog, 0)
+    }
+
+    private fun openChannelSearch() {
+        val ctx = context ?: return
+        NavigationHelper.openSearchFragment(
+            fm,
+            ServiceHelper.getSelectedServiceId(ctx),
+            ""
+        )
+    }
+
     private fun openReorderDialog() {
         FeedGroupReorderDialog().show(parentFragmentManager, null)
     }
@@ -264,7 +295,12 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
             groupAdapter.add(this)
         }
 
-        subscriptionsSection.setPlaceholder(ImportSubscriptionsHintPlaceholderItem())
+        subscriptionsSection.setPlaceholder(
+            ImportSubscriptionsHintPlaceholderItem(
+                onImportClicked = ::showImportSubscriptionsDialog,
+                onSearchClicked = ::openChannelSearch
+            )
+        )
         subscriptionsSection.setHideWhenEmpty(true)
 
         groupAdapter.add(
@@ -381,10 +417,15 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
                     itemsListState = null
                 }
 
-                // FlipPipe: subscriptions opened with D-pad focus
-                // nowhere on first load; start on the first item.
+                // FlipPipe: when there are no subscriptions, focus the
+                // Import subscriptions CTA directly; otherwise start on
+                // the first item.
                 if (isResumed) {
-                    KeyHelper.focusFirstItemIfUnfocused(activity, binding.itemsList)
+                    if (result.subscriptions.isEmpty()) {
+                        focusEmptySubscriptionsPrimaryAction()
+                    } else {
+                        KeyHelper.focusFirstItemIfUnfocused(activity, binding.itemsList)
+                    }
                 }
             }
 
@@ -433,6 +474,25 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     // /////////////////////////////////////////////////////////////////////////
     // Contract
     // /////////////////////////////////////////////////////////////////////////
+
+    private fun focusEmptySubscriptionsPrimaryAction() {
+        val list = _binding?.itemsList ?: return
+        list.post {
+            if (!isResumed || _binding == null) {
+                return@post
+            }
+            val root = view
+            if (root != null && root.findFocus() != null) {
+                return@post
+            }
+            val primaryButton = list.findViewById<View>(R.id.empty_state_primary_action)
+            if (primaryButton != null) {
+                KeyHelper.focusViewIfUnfocused(activity, primaryButton)
+            } else {
+                KeyHelper.focusFirstItemIfUnfocused(activity, list)
+            }
+        }
+    }
 
     override fun showLoading() {
         super.showLoading()

@@ -45,6 +45,7 @@ import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
+import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.debounce.DebounceSavable;
 import org.schabi.newpipe.util.debounce.DebounceSaver;
 
@@ -367,6 +368,15 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         super.initViews(rootView, savedInstanceState);
 
         itemListAdapter.setUseItemHandle(true);
+        configureEmptyState(
+                R.string.empty_bookmarks_title,
+                R.string.empty_bookmarks_hint,
+                R.string.empty_action_search_music,
+                v -> NavigationHelper.openSearchFragment(
+                        getFM(), ServiceHelper.getSelectedServiceId(activity), ""),
+                R.string.empty_action_trending_music,
+                v -> NavigationHelper.openTrendingMusic(getFM(), activity)
+        );
     }
 
     @Override

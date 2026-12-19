@@ -593,6 +593,33 @@ public final class NavigationHelper {
                 .commit();
     }
 
+    /**
+     * FlipPipe: open the current service's trending music kiosk on demand
+     * (falling back to the service's default kiosk when trending_music is not
+     * offered), without adding a remote kiosk to cold-start default tabs.
+     *
+     * @param fragmentManager the fragment manager hosting fragment_holder
+     * @param context         the context for resolving the selected service
+     */
+    public static void openTrendingMusic(final FragmentManager fragmentManager,
+                                         final Context context) {
+        try {
+            final StreamingService service = ServiceHelper.getSelectedService(context);
+            final var kioskList = service.getKioskList();
+            final String kioskId;
+            if (kioskList.getAvailableKiosks().contains("trending_music")) {
+                kioskId = "trending_music";
+            } else {
+                kioskId = kioskList.getDefaultKioskId();
+            }
+            if (kioskId != null && !kioskId.isEmpty()) {
+                openKioskFragment(fragmentManager, service.getServiceId(), kioskId);
+            }
+        } catch (final Exception e) {
+            ErrorUtil.showUiErrorSnackbar(context, "Opening trending music", e);
+        }
+    }
+
     public static void openLocalPlaylistFragment(final FragmentManager fragmentManager,
                                                  final long playlistId, final String name) {
         defaultTransaction(fragmentManager)
