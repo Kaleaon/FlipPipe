@@ -909,6 +909,16 @@ public final class McpControl {
     }
 
     private static String runCommand(final String action, final String query) {
+        // The pairing/relay checks happened before this call, on
+        // another thread: Joe may have switched controls off (the
+        // revocation) in between. A queued command must never
+        // drive the phone after that, so re-check here and again
+        // on the main thread at the moment it would run.
+        if (!isEnabled()) {
+            log("mcp", "command " + action
+                    + " dropped, controls are off");
+            return "{\"error\":\"MCP controls are off\"}";
+        }
         log("mcp", "command " + action
                 + (query.isEmpty() ? "" : " \"" + query + "\""));
         final CommandHandler handler = commandHandler;
@@ -924,7 +934,9 @@ public final class McpControl {
             // full timeout: report the failure as the result.
             String outcome;
             try {
-                outcome = handler.onMcpCommand(action, query);
+                outcome = isEnabled()
+                        ? handler.onMcpCommand(action, query)
+                        : "error: MCP controls are off";
             } catch (final Exception e) {
                 outcome = "error: " + e.getClass().getSimpleName()
                         + ": " + e.getMessage();
