@@ -769,55 +769,7 @@ public final class VideoDetailFragment
     }
 
     private boolean onTransportKeyDown(final int keyCode) {
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_5:
-            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-            // FlipPipe: green Call toggles, red End pauses (see
-            // VideoPlayerUi); no player, no interception.
-            case KeyEvent.KEYCODE_CALL:
-                player.playPause();
-                return true;
-            case KeyEvent.KEYCODE_MEDIA_PLAY:
-                player.play();
-                return true;
-            case KeyEvent.KEYCODE_MEDIA_PAUSE:
-            case KeyEvent.KEYCODE_ENDCALL:
-                player.pause();
-                return true;
-            case KeyEvent.KEYCODE_4:
-            case KeyEvent.KEYCODE_MEDIA_REWIND:
-                player.fastRewind();
-                return true;
-            case KeyEvent.KEYCODE_6:
-            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-                player.fastForward();
-                return true;
-            case KeyEvent.KEYCODE_1:
-            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                player.playPrevious();
-                return true;
-            case KeyEvent.KEYCODE_3:
-            case KeyEvent.KEYCODE_MEDIA_NEXT:
-                player.playNext();
-                return true;
-            case KeyEvent.KEYCODE_7:
-                player.cycleNextRepeatMode();
-                return true;
-            case KeyEvent.KEYCODE_9:
-                player.toggleShuffleModeEnabled();
-                return true;
-            case KeyEvent.KEYCODE_2:
-                player.stepPlaybackSpeed(false);
-                return true;
-            case KeyEvent.KEYCODE_8:
-                player.stepPlaybackSpeed(true);
-                return true;
-            case KeyEvent.KEYCODE_0:
-                player.cycleSleepTimer();
-                return true;
-            default:
-                return false;
-        }
+        return KeyHelper.handleTransportKey(player, keyCode);
     }
 
     @Override

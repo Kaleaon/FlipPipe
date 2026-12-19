@@ -1242,65 +1242,8 @@ public final class PlayQueueActivity extends AppCompatActivity
         if (KeyHelper.isRepeatToIgnore(keyCode, event)) {
             return true;
         }
-        if (player != null) {
-            switch (keyCode) {
-                case KeyEvent.KEYCODE_5:
-                case KeyEvent.KEYCODE_SPACE:
-                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                // FlipPipe: green Call toggles play/pause here too.
-                case KeyEvent.KEYCODE_CALL:
-                    player.playPause();
-                    return true;
-                // FlipPipe: red End pauses instead of leaving.
-                case KeyEvent.KEYCODE_ENDCALL:
-                    if (player.isPlaying()) {
-                        player.playPause();
-                    }
-                    return true;
-                case KeyEvent.KEYCODE_MEDIA_PLAY:
-                    if (!player.isPlaying()) {
-                        player.playPause();
-                    }
-                    return true;
-                case KeyEvent.KEYCODE_MEDIA_PAUSE:
-                    if (player.isPlaying()) {
-                        player.playPause();
-                    }
-                    return true;
-                case KeyEvent.KEYCODE_4:
-                case KeyEvent.KEYCODE_MEDIA_REWIND:
-                    player.fastRewind();
-                    return true;
-                case KeyEvent.KEYCODE_6:
-                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-                    player.fastForward();
-                    return true;
-                case KeyEvent.KEYCODE_1:
-                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                    player.playPrevious();
-                    return true;
-                case KeyEvent.KEYCODE_3:
-                case KeyEvent.KEYCODE_MEDIA_NEXT:
-                    player.playNext();
-                    return true;
-                case KeyEvent.KEYCODE_7:
-                    player.cycleNextRepeatMode();
-                    return true;
-                case KeyEvent.KEYCODE_9:
-                    player.toggleShuffleModeEnabled();
-                    return true;
-                case KeyEvent.KEYCODE_2:
-                    player.stepPlaybackSpeed(false);
-                    return true;
-                case KeyEvent.KEYCODE_8:
-                    player.stepPlaybackSpeed(true);
-                    return true;
-                case KeyEvent.KEYCODE_0:
-                    player.cycleSleepTimer();
-                    return true;
-                default:
-                    break;
-            }
+        if (KeyHelper.handleTransportKey(player, keyCode)) {
+            return true;
         }
         return super.onKeyDown(keyCode, event);
     }

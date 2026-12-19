@@ -22,6 +22,7 @@ import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.event.PlayerServiceEventListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 
 import java.util.Optional;
@@ -76,6 +77,19 @@ public final class PlayerHolder {
 
     public boolean isPlayerOpen() {
         return getPlayer().isPresent();
+    }
+
+    /**
+     * Dispatch a canonical keypad or media transport key to the active
+     * {@link Player} when open, without exposing the player instance.
+     *
+     * @param keyCode the key code to dispatch
+     * @return true if a player is open and handled the transport key
+     */
+    public boolean dispatchTransportKey(final int keyCode) {
+        return getPlayer()
+                .map(player -> KeyHelper.handleTransportKey(player, keyCode))
+                .orElse(false);
     }
 
     /**

@@ -1561,66 +1561,13 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // Skipped while a list (queue/playlist) or popup menu is open so
         // those surfaces keep their keys. Volume stays on the hardware
         // volume keys, which Android routes to the music stream.
-        if (!isAnyListViewOpen() && !isSomePopupMenuVisible) {
-            boolean transportHandled = true;
-            switch (keyCode) {
-                case KeyEvent.KEYCODE_5:
-                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                // FlipPipe: the green Call key toggles play/pause and
-                // the red End key pauses, like a flip phone's own
-                // music player. Only while a player is open - with no
-                // player these keys keep their phone behaviour.
-                case KeyEvent.KEYCODE_CALL:
-                    player.playPause();
-                    break;
-                case KeyEvent.KEYCODE_MEDIA_PLAY:
-                    player.play();
-                    break;
-                case KeyEvent.KEYCODE_MEDIA_PAUSE:
-                case KeyEvent.KEYCODE_ENDCALL:
-                    player.pause();
-                    break;
-                case KeyEvent.KEYCODE_4:
-                case KeyEvent.KEYCODE_MEDIA_REWIND:
-                    player.fastRewind();
-                    break;
-                case KeyEvent.KEYCODE_6:
-                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-                    player.fastForward();
-                    break;
-                case KeyEvent.KEYCODE_1:
-                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                    player.playPrevious();
-                    break;
-                case KeyEvent.KEYCODE_3:
-                case KeyEvent.KEYCODE_MEDIA_NEXT:
-                    player.playNext();
-                    break;
-                case KeyEvent.KEYCODE_7:
-                    player.cycleNextRepeatMode();
-                    break;
-                case KeyEvent.KEYCODE_9:
-                    player.toggleShuffleModeEnabled();
-                    break;
-                case KeyEvent.KEYCODE_2:
-                    player.stepPlaybackSpeed(false);
-                    binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
-                    break;
-                case KeyEvent.KEYCODE_8:
-                    player.stepPlaybackSpeed(true);
-                    binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
-                    break;
-                case KeyEvent.KEYCODE_0:
-                    player.cycleSleepTimer();
-                    break;
-                default:
-                    transportHandled = false;
-                    break;
+        if (!isAnyListViewOpen() && !isSomePopupMenuVisible
+                && KeyHelper.handleTransportKey(player, keyCode)) {
+            if (keyCode == KeyEvent.KEYCODE_2 || keyCode == KeyEvent.KEYCODE_8) {
+                binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
             }
-            if (transportHandled) {
-                showControlsThenHide();
-                return true;
-            }
+            showControlsThenHide();
+            return true;
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:
