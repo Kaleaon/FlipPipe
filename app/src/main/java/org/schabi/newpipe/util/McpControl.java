@@ -1005,6 +1005,23 @@ public final class McpControl {
                     respond(out, 413, "{\"error\":\"too many headers\"}");
                     return;
                 }
+                final int colon = line.indexOf(':');
+                if (colon <= 0 || line.substring(0, colon)
+                        .chars().anyMatch(c -> c <= ' ' || c == 0x7f)) {
+                    // Not a header line at all (no colon, or
+                    // whitespace in the field name - including a
+                    // folded continuation line): previously such
+                    // a line was silently ignored, so
+                    // "X-Pairing-Code 123456" or
+                    // "Content-Length 5" vanished and the request
+                    // proceeded as if the sender never sent it,
+                    // ending in a misleading 403 or an empty-body
+                    // 400. Reject it as malformed before the
+                    // pairing check, like a bad request line.
+                    respond(out, 400,
+                            "{\"error\":\"bad header line\"}");
+                    return;
+                }
                 final String lower = line.toLowerCase(Locale.US);
                 if (lower.startsWith("transfer-encoding:")) {
                     // Chunked bodies are not decoded here, so a
