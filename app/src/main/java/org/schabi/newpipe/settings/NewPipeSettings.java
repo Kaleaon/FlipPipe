@@ -65,6 +65,32 @@ public final class NewPipeSettings {
         saveDefaultAudioDownloadDirectory(context);
 
         disableMediaTunnelingIfNecessary(context);
+        resetRemovedFlipPipePreferences(
+                context, PreferenceManager.getDefaultSharedPreferences(context));
+    }
+
+    static void resetRemovedFlipPipePreferences(
+            @NonNull final Context context,
+            @NonNull final SharedPreferences prefs) {
+        final String showPlayWithKodiKey = context.getString(R.string.show_play_with_kodi_key);
+        final String tabletModeKey = context.getString(R.string.tablet_mode_key);
+        final String tabletModeOffKey = context.getString(R.string.tablet_mode_off_key);
+
+        final boolean resetKodi = prefs.getBoolean(showPlayWithKodiKey, false);
+        final boolean resetTabletMode = !tabletModeOffKey.equals(
+                prefs.getString(tabletModeKey, tabletModeOffKey));
+        if (!resetKodi && !resetTabletMode) {
+            return;
+        }
+
+        final SharedPreferences.Editor editor = prefs.edit();
+        if (resetKodi) {
+            editor.putBoolean(showPlayWithKodiKey, false);
+        }
+        if (resetTabletMode) {
+            editor.putString(tabletModeKey, tabletModeOffKey);
+        }
+        editor.apply();
     }
 
     static void saveDefaultVideoDownloadDirectory(final Context context) {

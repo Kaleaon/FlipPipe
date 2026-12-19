@@ -21,6 +21,7 @@ import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -31,14 +32,17 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.SeekBar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.BitmapCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.math.MathUtils;
@@ -71,6 +75,7 @@ import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.gesture.BasePlayerGestureListener;
 import org.schabi.newpipe.player.gesture.DisplayPortion;
 import org.schabi.newpipe.player.helper.PlayerHelper;
+import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playback.SurfaceHolderCallback;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -99,6 +104,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     public static final long DEFAULT_CONTROLS_DURATION = 300; // 300 millis
     public static final long DEFAULT_CONTROLS_HIDE_TIME = 2000;  // 2 Seconds
     public static final long DPAD_CONTROLS_HIDE_TIME = 7000;  // 7 Seconds
+    public static final long CONTROLS_HIDE_TIME_NEVER = -1L;
     public static final int SEEK_OVERLAY_DURATION = 450; // 450 millis
 
     // other constants (TODO remove playback speeds and use normal menu for popup, too)
@@ -727,18 +733,74 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return binding != null && binding.playbackControlRoot.getVisibility() == View.VISIBLE;
     }
 
+    @FunctionalInterface
+    interface RecommendedTimeoutProvider {
+        int getRecommendedTimeoutMillis(
+                @NonNull AccessibilityManager accessibilityManager,
+                int baseTimeoutMs);
+    }
+
     /**
      * FlipPipe: how long controls stay up before auto-hiding. Touch
      * users get the upstream 2 seconds; key users get 7, because
      * reaching the next control is several D-pad presses, not a tap.
-     * Every auto-hide path must use this, not the touch default.
+     * Respects TalkBack touch exploration (never auto-hide), the user's
+     * configured timeout preference, and Android 10+ system accessibility
+     * recommended timeouts. Every auto-hide path must use this, not a
+     * hardcoded constant.
      *
-     * @return the auto-hide delay in milliseconds
+     * @return the auto-hide delay in milliseconds, or
+     * {@link #CONTROLS_HIDE_TIME_NEVER} when auto-hide is disabled
      */
-    protected long controlsHideTime() {
-        return binding.playbackControlRoot.isInTouchMode()
-                ? DEFAULT_CONTROLS_HIDE_TIME
-                : DPAD_CONTROLS_HIDE_TIME;
+    public long controlsHideTime() {
+        final AccessibilityManager accessibilityManager =
+                ContextCompat.getSystemService(context, AccessibilityManager.class);
+        final long configuredTimeoutMs =
+                PlayerHelper.retrieveControlsHideTimeoutFromPreferences(player);
+        return resolveControlsHideTime(
+                binding.playbackControlRoot.isInTouchMode(),
+                configuredTimeoutMs,
+                accessibilityManager,
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                        ? VideoPlayerUi::getRecommendedTimeoutMillisApi29
+                        : null);
+    }
+
+    static long resolveControlsHideTime(
+            final boolean inTouchMode,
+            final long configuredTimeoutMs,
+            @Nullable final AccessibilityManager accessibilityManager,
+            @Nullable final RecommendedTimeoutProvider recommendedTimeoutProvider) {
+        if (accessibilityManager != null && accessibilityManager.isTouchExplorationEnabled()) {
+            return CONTROLS_HIDE_TIME_NEVER;
+        }
+        if (configuredTimeoutMs == CONTROLS_HIDE_TIME_NEVER || configuredTimeoutMs < 0) {
+            return CONTROLS_HIDE_TIME_NEVER;
+        }
+
+        final long baseTimeoutMs = configuredTimeoutMs > 0
+                ? configuredTimeoutMs
+                : (inTouchMode ? DEFAULT_CONTROLS_HIDE_TIME : DPAD_CONTROLS_HIDE_TIME);
+
+        if (recommendedTimeoutProvider != null && accessibilityManager != null) {
+            final int recommendedTimeoutMs = recommendedTimeoutProvider.getRecommendedTimeoutMillis(
+                    accessibilityManager,
+                    (int) Math.min(baseTimeoutMs, Integer.MAX_VALUE));
+            return Math.max(baseTimeoutMs, recommendedTimeoutMs);
+        }
+
+        return baseTimeoutMs;
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    static int getRecommendedTimeoutMillisApi29(
+            @NonNull final AccessibilityManager accessibilityManager,
+            final int baseTimeoutMs) {
+        return accessibilityManager.getRecommendedTimeoutMillis(
+                baseTimeoutMs,
+                AccessibilityManager.FLAG_CONTENT_CONTROLS
+                        | AccessibilityManager.FLAG_CONTENT_ICONS
+                        | AccessibilityManager.FLAG_CONTENT_TEXT);
     }
 
     public void showControlsThenHide() {
@@ -749,10 +811,14 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         showOrHideButtons();
         showSystemUIPartially();
 
+        controlsVisibilityHandler.removeCallbacksAndMessages(null);
         showHideShadow(true, DEFAULT_CONTROLS_DURATION);
+        final long hideDelay = controlsHideTime();
         animate(binding.playbackControlRoot, true, DEFAULT_CONTROLS_DURATION,
                 AnimationType.ALPHA, 0,
-                () -> hideControls(DEFAULT_CONTROLS_DURATION, controlsHideTime()));
+                hideDelay == CONTROLS_HIDE_TIME_NEVER
+                        ? null
+                        : () -> hideControls(DEFAULT_CONTROLS_DURATION, hideDelay));
     }
 
     public void showControls(final long duration) {
@@ -775,6 +841,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         showOrHideButtons();
 
         controlsVisibilityHandler.removeCallbacksAndMessages(null);
+        if (delay == CONTROLS_HIDE_TIME_NEVER) {
+            return;
+        }
         controlsVisibilityHandler.postDelayed(() -> {
             showHideShadow(false, duration);
             animate(binding.playbackControlRoot, false, duration, AnimationType.ALPHA,
@@ -1509,13 +1578,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                             // key users keep the D-pad hide time - the
                             // touch paths below (2s, instant in
                             // fullscreen) strand focus mid-navigation.
-                            if (binding.playbackControlRoot.isInTouchMode()
+                            final long hideDelay = controlsHideTime();
+                            if (hideDelay != CONTROLS_HIDE_TIME_NEVER
+                                    && binding.playbackControlRoot.isInTouchMode()
                                     && (v == binding.playPauseButton
                                     // Hide controls in fullscreen immediately
                                     || (v == binding.screenRotationButton && isFullscreen()))) {
                                 hideControls(0, 0);
                             } else {
-                                hideControls(DEFAULT_CONTROLS_DURATION, controlsHideTime());
+                                hideControls(DEFAULT_CONTROLS_DURATION, hideDelay);
                             }
                         }
                     });
@@ -1531,66 +1602,12 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // Skipped while a list (queue/playlist) or popup menu is open so
         // those surfaces keep their keys. Volume stays on the hardware
         // volume keys, which Android routes to the music stream.
-        if (!isAnyListViewOpen() && !isSomePopupMenuVisible) {
-            boolean transportHandled = true;
-            switch (keyCode) {
-                case KeyEvent.KEYCODE_5:
-                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                // FlipPipe: the green Call key toggles play/pause and
-                // the red End key pauses, like a flip phone's own
-                // music player. Only while a player is open - with no
-                // player these keys keep their phone behaviour.
-                case KeyEvent.KEYCODE_CALL:
-                    player.playPause();
-                    break;
-                case KeyEvent.KEYCODE_MEDIA_PLAY:
-                    player.play();
-                    break;
-                case KeyEvent.KEYCODE_MEDIA_PAUSE:
-                case KeyEvent.KEYCODE_ENDCALL:
-                    player.pause();
-                    break;
-                case KeyEvent.KEYCODE_4:
-                case KeyEvent.KEYCODE_MEDIA_REWIND:
-                    player.fastRewind();
-                    break;
-                case KeyEvent.KEYCODE_6:
-                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-                    player.fastForward();
-                    break;
-                case KeyEvent.KEYCODE_1:
-                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                    player.playPrevious();
-                    break;
-                case KeyEvent.KEYCODE_3:
-                case KeyEvent.KEYCODE_MEDIA_NEXT:
-                    player.playNext();
-                    break;
-                case KeyEvent.KEYCODE_7:
-                    player.cycleNextRepeatMode();
-                    break;
-                case KeyEvent.KEYCODE_9:
-                    player.toggleShuffleModeEnabled();
-                    break;
-                case KeyEvent.KEYCODE_2:
-                    player.stepPlaybackSpeed(false);
-                    binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
-                    break;
-                case KeyEvent.KEYCODE_8:
-                    player.stepPlaybackSpeed(true);
-                    binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
-                    break;
-                case KeyEvent.KEYCODE_0:
-                    player.cycleSleepTimer();
-                    break;
-                default:
-                    transportHandled = false;
-                    break;
-            }
-            if (transportHandled) {
-                showControlsThenHide();
-                return true;
-            }
+        if (!isAnyListViewOpen() && !isSomePopupMenuVisible
+                && PlayerTransportKeyDispatcher.dispatch(player, keyCode,
+                        () -> binding.playbackSpeed.setText(
+                                formatSpeed(player.getPlaybackSpeed())))) {
+            showControlsThenHide();
+            return true;
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:
@@ -1615,7 +1632,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 }
 
                 if (isControlsVisible()) {
-                    hideControls(DEFAULT_CONTROLS_DURATION, DPAD_CONTROLS_HIDE_TIME);
+                    hideControls(DEFAULT_CONTROLS_DURATION, controlsHideTime());
                 } else {
                     binding.playPauseButton.requestFocus();
                     showControlsThenHide();
