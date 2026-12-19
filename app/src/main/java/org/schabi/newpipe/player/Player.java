@@ -55,6 +55,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.media.session.MediaSessionCompat;
@@ -72,6 +73,7 @@ import androidx.preference.PreferenceManager;
 import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.DefaultRenderersFactory;
 import com.google.android.exoplayer2.ExoPlayer;
+import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player.PositionInfo;
@@ -106,6 +108,7 @@ import org.schabi.newpipe.player.helper.LoadController;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
+import org.schabi.newpipe.player.mediaitem.StreamInfoTag;
 import org.schabi.newpipe.player.mediasession.MediaSessionPlayerUi;
 import org.schabi.newpipe.player.notification.NotificationPlayerUi;
 import org.schabi.newpipe.player.playback.MediaSourceManager;
@@ -122,6 +125,7 @@ import org.schabi.newpipe.player.ui.PlayerUi;
 import org.schabi.newpipe.player.ui.PlayerUiList;
 import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
+import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.ListHelper;
@@ -222,6 +226,8 @@ public final class Player implements PlaybackListener, Listener {
     private final DefaultRenderersFactory renderFactory;
 
     @NonNull
+    private final PlayerDataSource dataSource;
+    @NonNull
     private final VideoPlaybackResolver videoResolver;
     @NonNull
     private final AudioPlaybackResolver audioResolver;
@@ -314,7 +320,7 @@ public final class Player implements PlaybackListener, Listener {
         setupBroadcastReceiver();
 
         trackSelector = new DefaultTrackSelector(context, PlayerHelper.getQualitySelector());
-        final PlayerDataSource dataSource = new PlayerDataSource(context,
+        dataSource = new PlayerDataSource(context,
                 new DefaultBandwidthMeter.Builder(context).build());
         loadController = new LoadController();
 
@@ -1666,6 +1672,25 @@ public final class Player implements PlaybackListener, Listener {
         saveStreamProgressState();
         boolean isCatchableException = false;
 
+        if (currentItem != null && currentItem.isLocal()) {
+            // FlipPipe: local downloaded file is missing or unreadable. Show a clear message
+            // and skip to the next queued track (or stop cleanly if it was the last item)
+            // without triggering a remote error report or an infinite reload loop.
+            isCatchableException = true;
+            Toast.makeText(context, R.string.missing_file, Toast.LENGTH_SHORT).show();
+            if (!exoPlayerIsNull() && playQueue != null) {
+                if (playQueue.getIndex() + 1 < playQueue.size()) {
+                    playQueue.error();
+                } else {
+                    onPlaybackShutdown();
+                }
+            }
+            if (fragmentListener != null) {
+                fragmentListener.onPlayerError(error, true);
+            }
+            return;
+        }
+
         switch (error.errorCode) {
             case ERROR_CODE_BEHIND_LIVE_WINDOW:
                 isCatchableException = true;
@@ -1971,30 +1996,35 @@ public final class Player implements PlaybackListener, Listener {
     //region StreamInfo history: views and progress
 
     private void registerStreamViewed() {
-        getCurrentStreamInfo().ifPresent(info -> databaseUpdateDisposable
-                .add(recordManager.onViewed(info).onErrorComplete().subscribe()));
+        getCurrentStreamInfo()
+                .filter(info -> info.getServiceId() != Constants.NO_SERVICE_ID)
+                .ifPresent(info -> databaseUpdateDisposable
+                        .add(recordManager.onViewed(info).onErrorComplete().subscribe()));
     }
 
     private void saveStreamProgressState(final long progressMillis) {
-        getCurrentStreamInfo().ifPresent(info -> {
-            if (!prefs.getBoolean(context.getString(R.string.enable_watch_history_key), true)) {
-                return;
-            }
-            if (DEBUG) {
-                Log.d(TAG, "saveStreamProgressState() called with: progressMillis=" + progressMillis
-                        + ", currentMetadata=[" + info.getName() + "]");
-            }
+        getCurrentStreamInfo()
+                .filter(info -> info.getServiceId() != Constants.NO_SERVICE_ID)
+                .ifPresent(info -> {
+                    if (!prefs.getBoolean(context.getString(R.string.enable_watch_history_key),
+                            true)) {
+                        return;
+                    }
+                    if (DEBUG) {
+                        Log.d(TAG, "saveStreamProgressState() called with: progressMillis="
+                                + progressMillis + ", currentMetadata=[" + info.getName() + "]");
+                    }
 
-            databaseUpdateDisposable.add(recordManager.saveStreamState(info, progressMillis)
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .doOnError(e -> {
-                        if (DEBUG) {
-                            Log.e(TAG, "Failed to save stream progress state", e);
-                        }
-                    })
-                    .onErrorComplete()
-                    .subscribe());
-        });
+                    databaseUpdateDisposable.add(recordManager.saveStreamState(info, progressMillis)
+                            .observeOn(AndroidSchedulers.mainThread())
+                            .doOnError(e -> {
+                                if (DEBUG) {
+                                    Log.e(TAG, "Failed to save stream progress state", e);
+                                }
+                            })
+                            .onErrorComplete()
+                            .subscribe());
+                });
     }
 
     public void saveStreamProgressState() {
@@ -2033,7 +2063,9 @@ public final class Player implements PlaybackListener, Listener {
             return;
         }
 
-        maybeAutoQueueNextStream(info);
+        if (info.getServiceId() != Constants.NO_SERVICE_ID) {
+            maybeAutoQueueNextStream(info);
+        }
 
         loadCurrentThumbnail(info.getThumbnails());
         registerStreamViewed();
@@ -2130,6 +2162,14 @@ public final class Player implements PlaybackListener, Listener {
     @Override // own playback listener
     @Nullable
     public MediaSource sourceOf(final PlayQueueItem item, final StreamInfo info) {
+        if (item.isLocal()) {
+            return dataSource.getLocalMediaSourceFactory().createMediaSource(
+                    new MediaItem.Builder()
+                            .setTag(StreamInfoTag.of(info))
+                            .setUri(Uri.parse(item.getUrl()))
+                            .build());
+        }
+
         if (audioPlayerSelected()) {
             return audioResolver.resolve(info);
         }

@@ -6,15 +6,18 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
+import org.schabi.newpipe.R;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.image.CoilHelper;
 
 public class PlayQueueItemBuilder {
     private static final String TAG = PlayQueueItemBuilder.class.toString();
+    private final Context context;
     private OnSelectedListener onItemClickListener;
 
     public PlayQueueItemBuilder(final Context context) {
+        this.context = context;
     }
 
     public void setOnSelectedListener(final OnSelectedListener listener) {
@@ -25,10 +28,14 @@ public class PlayQueueItemBuilder {
         if (!TextUtils.isEmpty(item.getTitle())) {
             holder.itemVideoTitleView.setText(item.getTitle());
         }
-        holder.itemAdditionalDetailsView.setText(Localization.concatenateStrings(item.getUploader(),
-                ServiceHelper.getNameOfServiceById(item.getServiceId())));
+        final String sourceLabel = item.isLocal()
+                ? context.getString(R.string.downloads_title)
+                : ServiceHelper.getNameOfServiceById(item.getServiceId());
+        holder.itemAdditionalDetailsView.setText(Localization.concatenateStrings(
+                item.getUploader(), sourceLabel));
 
         if (item.getDuration() > 0) {
+            holder.itemDurationView.setVisibility(View.VISIBLE);
             holder.itemDurationView.setText(Localization.getDurationString(item.getDuration()));
         } else {
             holder.itemDurationView.setVisibility(View.GONE);

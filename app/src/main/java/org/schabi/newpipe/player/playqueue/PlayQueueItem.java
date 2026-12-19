@@ -7,9 +7,11 @@ import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
+import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
 
 import java.io.Serializable;
+import java.util.Collections;
 import java.util.List;
 
 import io.reactivex.rxjava3.core.Single;
@@ -32,6 +34,7 @@ public class PlayQueueItem implements Serializable {
     private final String uploaderUrl;
     @NonNull
     private final StreamType streamType;
+    private final boolean local;
 
     private boolean isAutoQueued;
 
@@ -41,7 +44,7 @@ public class PlayQueueItem implements Serializable {
     public PlayQueueItem(@NonNull final StreamInfo info) {
         this(info.getName(), info.getUrl(), info.getServiceId(), info.getDuration(),
                 info.getThumbnails(), info.getUploaderName(),
-                info.getUploaderUrl(), info.getStreamType());
+                info.getUploaderUrl(), info.getStreamType(), false);
 
         if (info.getStartPosition() > 0) {
             setRecoveryPosition(info.getStartPosition() * 1000);
@@ -51,14 +54,35 @@ public class PlayQueueItem implements Serializable {
     PlayQueueItem(@NonNull final StreamInfoItem item) {
         this(item.getName(), item.getUrl(), item.getServiceId(), item.getDuration(),
                 item.getThumbnails(), item.getUploaderName(),
-                item.getUploaderUrl(), item.getStreamType());
+                item.getUploaderUrl(), item.getStreamType(), false);
+    }
+
+    /**
+     * Create a queue item backed by a local downloaded audio URI
+     * ({@code file://} or SAF {@code content://}) that resolves without
+     * network requests.
+     *
+     * @param title           display title of the track
+     * @param uri             local file or content URI string
+     * @param durationSeconds duration in seconds, or {@code <= 0} if unknown
+     * @param artist          optional artist metadata
+     * @return a local {@link PlayQueueItem}
+     */
+    @NonNull
+    public static PlayQueueItem createLocal(@NonNull final String title,
+                                            @NonNull final String uri,
+                                            final long durationSeconds,
+                                            @Nullable final String artist) {
+        return new PlayQueueItem(title, uri, Constants.NO_SERVICE_ID, durationSeconds,
+                Collections.emptyList(), artist, EMPTY_STRING, StreamType.AUDIO_STREAM, true);
     }
 
     @SuppressWarnings("ParameterNumber")
     private PlayQueueItem(@Nullable final String name, @Nullable final String url,
                           final int serviceId, final long duration,
                           final List<Image> thumbnails, @Nullable final String uploader,
-                          final String uploaderUrl, @NonNull final StreamType streamType) {
+                          final String uploaderUrl, @NonNull final StreamType streamType,
+                          final boolean local) {
         this.title = name != null ? name : EMPTY_STRING;
         this.url = url != null ? url : EMPTY_STRING;
         this.serviceId = serviceId;
@@ -67,6 +91,7 @@ public class PlayQueueItem implements Serializable {
         this.uploader = uploader != null ? uploader : EMPTY_STRING;
         this.uploaderUrl = uploaderUrl;
         this.streamType = streamType;
+        this.local = local;
 
         this.recoveryPosition = RECOVERY_UNSET;
     }
@@ -82,7 +107,7 @@ public class PlayQueueItem implements Serializable {
     @NonNull
     public PlayQueueItem copy() {
         return new PlayQueueItem(title, url, serviceId, duration,
-                thumbnails, uploader, uploaderUrl, streamType);
+                thumbnails, uploader, uploaderUrl, streamType, local);
     }
 
     /** Whether these two items should be treated as the same stream
@@ -98,7 +123,12 @@ public class PlayQueueItem implements Serializable {
         // We assume that the same service & URL uniquely determines
         // that we can keep the same stream running.
         return serviceId == other.serviceId
+                && local == other.local
                 && url.equals(other.url);
+    }
+
+    public boolean isLocal() {
+        return local;
     }
 
     @NonNull
@@ -153,9 +183,30 @@ public class PlayQueueItem implements Serializable {
 
     @NonNull
     public Single<StreamInfo> getStream() {
+        if (local) {
+            return Single.fromCallable(this::toLocalStreamInfo)
+                    .subscribeOn(Schedulers.io())
+                    .doOnError(throwable -> error = throwable);
+        }
         return ExtractorHelper.getStreamInfo(this.serviceId, this.url, false)
                 .subscribeOn(Schedulers.io())
                 .doOnError(throwable -> error = throwable);
+    }
+
+    @NonNull
+    private StreamInfo toLocalStreamInfo() {
+        final StreamInfo info = new StreamInfo(
+                serviceId, url, url, streamType, url, title, 0);
+        info.setDuration(duration);
+        info.setUploaderName(uploader);
+        info.setUploaderUrl(uploaderUrl != null ? uploaderUrl : EMPTY_STRING);
+        info.setThumbnails(Collections.emptyList());
+        info.setRelatedItems(Collections.emptyList());
+        info.setStreamSegments(Collections.emptyList());
+        info.setAudioStreams(Collections.emptyList());
+        info.setVideoStreams(Collections.emptyList());
+        info.setVideoOnlyStreams(Collections.emptyList());
+        return info;
     }
 
     public boolean isAutoQueued() {
