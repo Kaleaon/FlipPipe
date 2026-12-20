@@ -43,20 +43,19 @@ import org.schabi.newpipe.fragments.detail.TabAdapter;
 import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.local.feed.notifications.NotificationHelper;
 import org.schabi.newpipe.local.subscription.SubscriptionManager;
-import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.StateSaver;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.util.image.CoilHelper;
 import org.schabi.newpipe.util.image.ImageStrategy;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.TimeUnit;
@@ -99,9 +98,10 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private TabAdapter tabAdapter;
     private TabLayoutMediator tabLayoutMediator;
 
-    // FlipPipe: fixed id for the play/queue picker menu item; activity
-    // items use R.id values, so this cannot collide with them.
-    private static final int MENU_PLAY_QUEUE_CHANNEL = 1001;
+    // FlipPipe: fixed ids for Play all and Queue options; activity
+    // items use R.id values, so these cannot collide with them.
+    private static final int MENU_PLAY_CHANNEL_BACKGROUND = 1001;
+    private static final int MENU_QUEUE_OPTIONS_CHANNEL = 1002;
 
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
@@ -149,11 +149,14 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                          @NonNull final MenuInflater inflater) {
                     inflater.inflate(R.menu.menu_channel, menu);
 
-                    // FlipPipe: open a two-step keypad-indexed picker for all,
-                    // shortest 25, or longest 25 channel streams by playback mode.
-                    menu.add(0, MENU_PLAY_QUEUE_CHANNEL, 0,
-                                    R.string.action_picker_play_queue)
+                    // FlipPipe: Play all or open the two-step D-pad queue picker.
+                    menu.add(0, MENU_PLAY_CHANNEL_BACKGROUND, 0,
+                                    R.string.channel_play_all_background)
                             .setIcon(R.drawable.ic_playlist_play)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    menu.add(0, MENU_QUEUE_OPTIONS_CHANNEL, 0,
+                                    R.string.queue_options)
+                            .setIcon(R.drawable.ic_playlist_add)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
                     if (DEBUG) {
@@ -178,8 +181,15 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                         final boolean value = !item.isChecked();
                         item.setEnabled(false);
                         setNotify(value);
-                    } else if (itemId == MENU_PLAY_QUEUE_CHANNEL) {
-                        showChannelPlayQueuePicker();
+                    } else if (itemId == MENU_PLAY_CHANNEL_BACKGROUND) {
+                        KeyHelper.playChannelInBackground(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_QUEUE_OPTIONS_CHANNEL) {
+                        QueuePickerHelper.showStandardDurationSlicePicker(
+                                requireContext(),
+                                R.string.queue_options_title,
+                                (slice, action) -> KeyHelper.queueChannelStreams(
+                                        requireContext(), serviceId, url, slice, action));
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());
                     } else if (itemId == R.id.menu_item_rss) {
@@ -203,83 +213,6 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                 }
             };
             activity.addMenuProvider(menuProvider);
-    }
-
-    private void showChannelPlayQueuePicker() {
-        final Context context = requireContext();
-        ActionPickerDialog.showPlayQueuePicker(
-                context,
-                R.string.action_picker_play_queue,
-                Arrays.asList(
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.all,
-                                mode -> {
-                                    switch (mode) {
-                                        case ENQUEUE:
-                                            KeyHelper.enqueueChannel(context, serviceId, url);
-                                            break;
-                                        case ENQUEUE_NEXT:
-                                            KeyHelper.enqueueChannelNext(context, serviceId, url);
-                                            break;
-                                        case SHUFFLE:
-                                            KeyHelper.shuffleChannelInBackground(
-                                                    context, serviceId, url);
-                                            break;
-                                        case PLAY:
-                                        default:
-                                            KeyHelper.playChannelInBackground(
-                                                    context, serviceId, url);
-                                            break;
-                                    }
-                                }),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_shortest_25,
-                                mode -> {
-                                    switch (mode) {
-                                        case ENQUEUE:
-                                            KeyHelper.enqueueChannelShortest(
-                                                    context, serviceId, url);
-                                            break;
-                                        case ENQUEUE_NEXT:
-                                            KeyHelper.enqueueChannelShortestNext(
-                                                    context, serviceId, url);
-                                            break;
-                                        case SHUFFLE:
-                                            KeyHelper.shuffleChannelShortestInBackground(
-                                                    context, serviceId, url);
-                                            break;
-                                        case PLAY:
-                                        default:
-                                            KeyHelper.playChannelShortestInBackground(
-                                                    context, serviceId, url);
-                                            break;
-                                    }
-                                }),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_longest_25,
-                                mode -> {
-                                    switch (mode) {
-                                        case ENQUEUE:
-                                            KeyHelper.enqueueChannelLongest(
-                                                    context, serviceId, url);
-                                            break;
-                                        case ENQUEUE_NEXT:
-                                            KeyHelper.enqueueChannelLongestNext(
-                                                    context, serviceId, url);
-                                            break;
-                                        case SHUFFLE:
-                                            KeyHelper.shuffleChannelLongestInBackground(
-                                                    context, serviceId, url);
-                                            break;
-                                        case PLAY:
-                                        default:
-                                            KeyHelper.playChannelLongestInBackground(
-                                                    context, serviceId, url);
-                                            break;
-                                    }
-                                })
-                )
-        );
     }
 
     @Override // called from onViewCreated in BaseFragment.onViewCreated

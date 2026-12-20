@@ -35,31 +35,39 @@
 
     <item
         android:id="@+id/action_jump_to_playing"
-        android:orderInCategory="0"
         android:title="@string/jump_to_playing"
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_queue_sort_order"
+        android:id="@+id/action_sort_upcoming_picker"
+        android:title="@string/sort_upcoming_picker_menu"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_clean_up_queue_picker"
+        android:title="@string/clean_up_queue_picker_menu"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_reorder_upcoming_picker"
+        android:title="@string/reorder_upcoming_picker_menu"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_settings"
         android:orderInCategory="1"
-        android:title="@string/action_picker_sort_order"
+        android:title="@string/settings"
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_queue_artist_actions"
+        android:id="@+id/action_system_audio"
         android:orderInCategory="2"
-        android:title="@string/action_picker_artist_actions"
+        android:title="@string/play_queue_audio_settings"
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_queue_clean_up"
+        android:id="@+id/action_switch_main"
         android:orderInCategory="3"
-        android:title="@string/action_picker_clean_up"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_queue_player_settings"
-        android:orderInCategory="4"
-        android:title="@string/action_picker_player_settings"
+        android:title="@string/switch_to_main"
         app:showAsAction="never" />
 </menu>

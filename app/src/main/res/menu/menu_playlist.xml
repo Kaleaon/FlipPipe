@@ -3,25 +3,32 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- FlipPipe: open a keypad-indexed two-step picker for playing,
-         enqueueing, or shuffling all, shortest 25, or longest 25
-         playlist streams. -->
+    <!-- FlipPipe: Play all or open the two-step D-pad queue picker. -->
     <item
-        android:id="@+id/menu_item_playlist_play_queue"
+        android:id="@+id/menu_item_playlist_play_all_background"
         android:icon="@drawable/ic_playlist_play"
         android:orderInCategory="0"
-        android:title="@string/action_picker_play_queue"
+        android:title="@string/playlist_play_all_background"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_item_playlist_queue_options"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="1"
+        android:title="@string/queue_options"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_item_share"
         android:icon="@drawable/ic_share"
+        android:orderInCategory="2"
         android:title="@string/share"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_item_bookmark"
         android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="3"
         android:title="@string/bookmark_playlist"
         android:visible="true"
         app:showAsAction="ifRoom"
@@ -29,19 +36,19 @@
 
     <item
         android:id="@+id/action_settings"
-        android:orderInCategory="1"
+        android:orderInCategory="4"
         android:title="@string/settings"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_item_openInBrowser"
-        android:orderInCategory="2"
+        android:orderInCategory="5"
         android:title="@string/open_in_browser"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_item_append_playlist"
-        android:orderInCategory="3"
+        android:orderInCategory="6"
         android:title="@string/add_to_playlist"
         app:showAsAction="never" />
 </menu>

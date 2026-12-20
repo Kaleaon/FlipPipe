@@ -15,6 +15,7 @@ import org.schabi.newpipe.views.FocusOverlayView;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * Keypad-indexed {@link AlertDialog} picker for flip-phone D-pad and 1-9 key navigation.
@@ -125,7 +126,29 @@ public final class ActionPickerDialog {
     public static AlertDialog show(@NonNull final Context context,
                                    @StringRes final int titleRes,
                                    @NonNull final List<Entry> entries) {
-        return show(context, context.getString(titleRes), entries);
+        return show(context, context.getString(titleRes), entries, 0, null);
+    }
+
+    /**
+     * Show a keypad-indexed picker dialog with a string resource title, custom initial focus
+     * index, and optional cancel listener.
+     *
+     * @param context the UI context
+     * @param titleRes title string resource
+     * @param entries ordered list of actions (at most 9 for single-digit keypad indexing)
+     * @param initialFocusIndex row index to focus when the dialog opens
+     * @param onCancelListener optional listener invoked when the dialog is cancelled
+     * @return the shown {@link AlertDialog}, or {@code null} if {@code entries} is empty
+     */
+    @Nullable
+    public static AlertDialog show(@NonNull final Context context,
+                                   @StringRes final int titleRes,
+                                   @NonNull final List<Entry> entries,
+                                   final int initialFocusIndex,
+                                   @Nullable final DialogInterface.OnCancelListener
+                                           onCancelListener) {
+        return show(context, context.getString(titleRes), entries, initialFocusIndex,
+                onCancelListener);
     }
 
     /**
@@ -140,19 +163,99 @@ public final class ActionPickerDialog {
     public static AlertDialog show(@NonNull final Context context,
                                    @NonNull final CharSequence title,
                                    @NonNull final List<Entry> entries) {
+        return show(context, title, entries, 0, null);
+    }
+
+    /**
+     * Show a keypad-indexed picker dialog with a custom initial focus index and optional cancel
+     * listener.
+     *
+     * @param context the UI context
+     * @param title dialog title
+     * @param entries ordered list of actions (at most 9 for single-digit keypad indexing)
+     * @param initialFocusIndex row index to focus when the dialog opens
+     * @param onCancelListener optional listener invoked when the dialog is cancelled
+     * @return the shown {@link AlertDialog}, or {@code null} if {@code entries} is empty
+     */
+    @Nullable
+    public static AlertDialog show(@NonNull final Context context,
+                                   @NonNull final CharSequence title,
+                                   @NonNull final List<Entry> entries,
+                                   final int initialFocusIndex,
+                                   @Nullable final DialogInterface.OnCancelListener
+                                           onCancelListener) {
         if (entries.isEmpty()) {
             return null;
         }
 
         final CharSequence[] items = formatLabels(entries);
-        final AlertDialog dialog = new AlertDialog.Builder(context)
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context)
                 .setTitle(title)
-                .setItems(items, (d, which) -> entries.get(which).run())
-                .create();
+                .setItems(items, (d, which) -> entries.get(which).run());
+        if (onCancelListener != null) {
+            builder.setOnCancelListener(onCancelListener);
+        }
+        final AlertDialog dialog = builder.create();
         dialog.setOnKeyListener(createKeyListener(entries));
         dialog.show();
         FocusOverlayView.setupFocusObserver(dialog);
-        KeyHelper.focusDialogList(dialog, 0);
+        KeyHelper.focusDialogList(dialog, initialFocusIndex);
+        return dialog;
+    }
+
+    /**
+     * Show a keypad-indexed single-choice picker dialog with a string resource title and initial
+     * focus on the active item.
+     *
+     * @param context the UI context
+     * @param titleRes title string resource
+     * @param labels choice labels
+     * @param checkedIndex currently active choice index
+     * @param onSelected callback receiving the chosen index
+     * @return the shown {@link AlertDialog}, or {@code null} if {@code labels} is empty
+     */
+    @Nullable
+    public static AlertDialog showSingleChoice(@NonNull final Context context,
+                                               @StringRes final int titleRes,
+                                               @NonNull final CharSequence[] labels,
+                                               final int checkedIndex,
+                                               @NonNull final IntConsumer onSelected) {
+        return showSingleChoice(context, context.getString(titleRes), labels, checkedIndex,
+                onSelected);
+    }
+
+    /**
+     * Show a keypad-indexed single-choice picker dialog with initial focus on the active item.
+     *
+     * @param context the UI context
+     * @param title dialog title
+     * @param labels choice labels
+     * @param checkedIndex currently active choice index
+     * @param onSelected callback receiving the chosen index
+     * @return the shown {@link AlertDialog}, or {@code null} if {@code labels} is empty
+     */
+    @Nullable
+    public static AlertDialog showSingleChoice(@NonNull final Context context,
+                                               @NonNull final CharSequence title,
+                                               @NonNull final CharSequence[] labels,
+                                               final int checkedIndex,
+                                               @NonNull final IntConsumer onSelected) {
+        if (labels.length == 0) {
+            return null;
+        }
+
+        final CharSequence[] items = formatLabels(labels);
+        final AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setSingleChoiceItems(items, checkedIndex, (d, which) -> {
+                    d.dismiss();
+                    onSelected.accept(which);
+                })
+                .create();
+        dialog.setOnKeyListener(createIndexKeyListener(labels.length, onSelected));
+        dialog.show();
+        FocusOverlayView.setupFocusObserver(dialog);
+        KeyHelper.focusDialogList(dialog, checkedIndex);
         return dialog;
     }
 
@@ -215,10 +318,20 @@ public final class ActionPickerDialog {
     @NonNull
     static CharSequence[] formatLabels(@NonNull final List<Entry> entries) {
         final int size = entries.size();
+        final CharSequence[] rawLabels = new CharSequence[size];
+        for (int i = 0; i < size; i++) {
+            rawLabels[i] = entries.get(i).getLabel();
+        }
+        return formatLabels(rawLabels);
+    }
+
+    @NonNull
+    static CharSequence[] formatLabels(@NonNull final CharSequence[] rawLabels) {
+        final int size = rawLabels.length;
         final boolean prefixDigits = size <= MAX_KEYPAD_ITEMS;
         final CharSequence[] labels = new CharSequence[size];
         for (int i = 0; i < size; i++) {
-            final CharSequence raw = entries.get(i).getLabel();
+            final CharSequence raw = rawLabels[i];
             labels[i] = prefixDigits ? (" " + (i + 1) + ".  " + raw) : raw;
         }
         return labels;
@@ -226,6 +339,13 @@ public final class ActionPickerDialog {
 
     @NonNull
     static DialogInterface.OnKeyListener createKeyListener(@NonNull final List<Entry> entries) {
+        return createIndexKeyListener(entries.size(), index -> entries.get(index).run());
+    }
+
+    @NonNull
+    static DialogInterface.OnKeyListener createIndexKeyListener(
+            final int itemCount,
+            @NonNull final IntConsumer onSelected) {
         return (dialog, keyCode, event) -> {
             if (keyCode < KeyEvent.KEYCODE_1 || keyCode > KeyEvent.KEYCODE_9) {
                 return false;
@@ -234,9 +354,9 @@ public final class ActionPickerDialog {
             // so digit keys never fire duplicates or leak to KeyHelper.dispatchTransportKey.
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                 final int index = keyCode - KeyEvent.KEYCODE_1;
-                if (index < entries.size()) {
+                if (index < itemCount) {
                     dialog.dismiss();
-                    entries.get(index).run();
+                    onSelected.accept(index);
                 }
             }
             return true;

@@ -31,22 +31,37 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- FlipPipe: open a keypad-indexed two-step picker for playing,
-         enqueueing, or shuffling all, shortest 25, or longest 25
-         related streams without stacking 12 buttons above the list. -->
+    <!-- FlipPipe: queue every related stream on the background player;
+         related items could only be opened one at a time before. -->
     <androidx.appcompat.widget.AppCompatButton
-        android:id="@+id/play_related_actions"
+        android:id="@+id/play_related_background"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:focusable="true"
         android:foreground="?attr/focused_selector"
-        android:text="@string/action_picker_play_related"
+        android:text="@string/related_play_all_background"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/autoplay_switch" />
+
+    <!-- FlipPipe: open the two-step D-pad queue picker for all, shortest 25,
+         and longest 25 slices without stacking 12 vertical stops above videos. -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/queue_options_related"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
+        android:text="@string/queue_options"
         android:textSize="13sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/autoplay_switch" />
+        app:layout_constraintTop_toBottomOf="@+id/play_related_background" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

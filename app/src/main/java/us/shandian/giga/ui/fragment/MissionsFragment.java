@@ -59,6 +59,7 @@ public class MissionsFragment extends Fragment {
     private SharedPreferences mPrefs;
     private boolean mLinear;
     private MenuItem mSwitch;
+    private MenuItem mPlayAllAudio = null;
     private MenuItem mClear = null;
     private MenuItem mStart = null;
     private MenuItem mPause = null;
@@ -160,6 +161,7 @@ public class MissionsFragment extends Fragment {
             @Override
             public void onPrepareMenu(@NonNull Menu menu) {
                 mSwitch = menu.findItem(R.id.switch_mode);
+                mPlayAllAudio = menu.findItem(R.id.play_all_audio);
                 mClear = menu.findItem(R.id.clear_list);
                 mStart = menu.findItem(R.id.start_downloads);
                 mPause = menu.findItem(R.id.pause_downloads);
@@ -173,6 +175,11 @@ public class MissionsFragment extends Fragment {
                 if (itemId == R.id.switch_mode) {
                     mLinear = !mLinear;
                     updateList();
+                    return true;
+                } else if (itemId == R.id.play_all_audio) {
+                    if (mAdapter != null) {
+                        mAdapter.playAllAudioMissions();
+                    }
                     return true;
                 } else if (itemId == R.id.clear_list) {
                     showClearDownloadHistoryPrompt();
@@ -289,6 +296,9 @@ public class MissionsFragment extends Fragment {
         if (mClear == null || mStart == null || mPause == null) return;
 
         mAdapter.setClearButton(mClear);
+        if (mPlayAllAudio != null) {
+            mAdapter.setPlayAllAudioButton(mPlayAllAudio);
+        }
         mAdapter.setMasterButtons(mStart, mPause);
     }
 

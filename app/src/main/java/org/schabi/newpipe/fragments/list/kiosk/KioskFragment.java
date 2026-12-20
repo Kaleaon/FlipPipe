@@ -33,26 +33,21 @@ import org.schabi.newpipe.extractor.localization.ContentCountry;
 import org.schabi.newpipe.extractor.services.media_ccc.extractors.MediaCCCLiveStreamKiosk;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
-import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.ExtractorHelper;
-import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.Localization;
-import org.schabi.newpipe.util.NavigationHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.core.Single;
 
 public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInfo> {
-    // FlipPipe: menu id for opening the kiosk play/queue picker; no
-    // other menu items are added here, and activity items use R.id values.
-    private static final int MENU_PLAY_QUEUE_KIOSK = 1000;
+    // FlipPipe: menu ids for Play all and Queue options; activity
+    // items use R.id values, so these cannot collide with them.
+    private static final int MENU_PLAY_ALL_BACKGROUND = 1000;
+    private static final int MENU_QUEUE_OPTIONS = 1001;
 
     private static final String KEY_KIOSK_ID = "kiosk_id";
     private static final String KEY_CONTENT_COUNTRY = "content_country";
@@ -163,86 +158,40 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     //////////////////////////////////////////////////////////////////////////*/
 
     private void populateOptionsMenu(@NonNull final Menu menu) {
-        // FlipPipe: open a two-step keypad-indexed picker for all,
-        // shortest 25, or longest 25 kiosk streams by playback mode.
-        menu.add(0, MENU_PLAY_QUEUE_KIOSK, 0,
-                        R.string.action_picker_play_queue)
+        // FlipPipe: Play all or open the two-step D-pad queue picker.
+        menu.add(0, MENU_PLAY_ALL_BACKGROUND, 0,
+                        R.string.kiosk_play_all_background)
                 .setIcon(R.drawable.ic_playlist_play)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        menu.add(0, MENU_QUEUE_OPTIONS, 1, R.string.queue_options)
+                .setIcon(R.drawable.ic_playlist_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
     }
 
     private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == MENU_PLAY_QUEUE_KIOSK) {
-            showKioskPlayQueuePicker();
+        if (item.getItemId() == MENU_PLAY_ALL_BACKGROUND) {
+            QueuePickerHelper.executeQueueAction(requireContext(),
+                    getLoadedStreams(), QueuePickerHelper.QueueAction.PLAY);
+            return true;
+        } else if (item.getItemId() == MENU_QUEUE_OPTIONS) {
+            QueuePickerHelper.showStandardDurationSlicePicker(
+                    requireContext(),
+                    R.string.queue_options_title,
+                    (slice, action) -> {
+                        final List<StreamInfoItem> streams =
+                                QueuePickerHelper.sliceStreams(getLoadedStreams(), slice);
+                        QueuePickerHelper.executeQueueAction(requireContext(), streams, action);
+                    });
             return true;
         }
         return false;
     }
 
-    private void showKioskPlayQueuePicker() {
-        final android.content.Context context = requireContext();
-        ActionPickerDialog.showPlayQueuePicker(
-                context,
-                R.string.action_picker_play_queue,
-                Arrays.asList(
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.all,
-                                mode -> dispatchKioskPlayback(0, mode)),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_shortest_25,
-                                mode -> dispatchKioskPlayback(1, mode)),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_longest_25,
-                                mode -> dispatchKioskPlayback(2, mode))
-                )
-        );
-    }
-
-    private void dispatchKioskPlayback(final int sliceType,
-                                       final ActionPickerDialog.PlayMode mode) {
-        List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+    private List<StreamInfoItem> getLoadedStreams() {
+        return infoListAdapter.getItemsList().stream()
                 .filter(StreamInfoItem.class::isInstance)
                 .map(StreamInfoItem.class::cast)
                 .collect(Collectors.toList());
-        if (sliceType == 1) {
-            streams = streams.stream()
-                    .filter(stream -> stream.getDuration() > 0)
-                    .sorted(Comparator
-                            .comparingLong(StreamInfoItem::getDuration)
-                            .thenComparing(stream ->
-                                    stream.getName().toLowerCase(Locale.ROOT)))
-                    .limit(25)
-                    .collect(Collectors.toList());
-        } else if (sliceType == 2) {
-            streams = streams.stream()
-                    .filter(stream -> stream.getDuration() > 0)
-                    .sorted(Comparator
-                            .comparingLong(StreamInfoItem::getDuration)
-                            .reversed()
-                            .thenComparing(stream ->
-                                    stream.getName().toLowerCase(Locale.ROOT)))
-                    .limit(25)
-                    .collect(Collectors.toList());
-        }
-        if (streams.isEmpty()) {
-            return;
-        }
-        final SinglePlayQueue queue = new SinglePlayQueue(streams, 0);
-        switch (mode) {
-            case ENQUEUE:
-                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
-                break;
-            case ENQUEUE_NEXT:
-                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
-                break;
-            case SHUFFLE:
-                KeyHelper.shufflePlayInBackground(requireContext(), queue);
-                break;
-            case PLAY:
-            default:
-                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
-                break;
-        }
     }
 
     /*//////////////////////////////////////////////////////////////////////////

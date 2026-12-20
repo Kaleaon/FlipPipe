@@ -61,13 +61,13 @@ import org.schabi.newpipe.info_list.dialog.StreamDialogDefaultEntry;
 import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
-import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.debounce.DebounceSavable;
 import org.schabi.newpipe.util.debounce.DebounceSaver;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -75,9 +75,7 @@ import org.schabi.newpipe.util.external_communication.ShareUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
@@ -450,153 +448,128 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_playlist_play_queue) {
-            showLocalPlaylistPlayQueuePicker();
-        } else if (item.getItemId() == R.id.menu_item_share_playlist) {
+        final int itemId = item.getItemId();
+        if (itemId == R.id.menu_item_playlist_play_all_background) {
+            QueuePickerHelper.executeQueueAction(requireContext(),
+                    getPlayQueue(), QueuePickerHelper.QueueAction.PLAY);
+        } else if (itemId == R.id.menu_item_playlist_queue_options) {
+            openQueueOptionsPicker();
+        } else if (itemId == R.id.menu_item_share_playlist) {
             createShareConfirmationDialog();
-        } else if (item.getItemId() == R.id.menu_item_rename_playlist) {
+        } else if (itemId == R.id.menu_item_rename_playlist) {
             createRenameDialog();
-        } else if (item.getItemId() == R.id.menu_item_playlist_sort_order) {
-            showLocalPlaylistSortOrderPicker();
-        } else if (item.getItemId() == R.id.menu_item_playlist_clean_up) {
-            showLocalPlaylistCleanUpPicker();
+        } else if (itemId == R.id.menu_item_playlist_sort) {
+            openSortPicker();
+        } else if (itemId == R.id.menu_item_playlist_clean_up) {
+            openCleanUpPicker();
+        } else if (itemId == R.id.menu_item_playlist_reorder) {
+            openReorderPicker();
         } else {
             return false;
         }
         return true;
     }
 
-    private void showLocalPlaylistPlayQueuePicker() {
-        final Context context = requireContext();
-        ActionPickerDialog.showPlayQueuePicker(
-                context,
-                R.string.action_picker_play_queue,
-                Arrays.asList(
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.all,
-                                mode -> dispatchLocalPlaylistPlayback(0, mode)),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_shortest_25,
-                                mode -> dispatchLocalPlaylistPlayback(1, mode)),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_longest_25,
-                                mode -> dispatchLocalPlaylistPlayback(2, mode))
-                )
-        );
-    }
-
-    private void dispatchLocalPlaylistPlayback(final int sliceType,
-                                               final ActionPickerDialog.PlayMode mode) {
-        final PlayQueue queue;
-        if (sliceType == 1 || sliceType == 2) {
-            final List<StreamInfoItem> filtered = new ArrayList<>();
-            if (itemListAdapter != null) {
-                for (final LocalItem localItem : itemListAdapter.getItemsList()) {
-                    if (localItem instanceof PlaylistStreamEntry) {
-                        final StreamInfoItem stream =
-                                ((PlaylistStreamEntry) localItem).toStreamInfoItem();
-                        if (stream.getDuration() > 0) {
-                            filtered.add(stream);
+    private void openQueueOptionsPicker() {
+        QueuePickerHelper.showStandardDurationSlicePicker(
+                requireContext(),
+                R.string.queue_options_title,
+                (slice, action) -> {
+                    if (slice == QueuePickerHelper.DurationSlice.ALL) {
+                        QueuePickerHelper.executeQueueAction(
+                                requireContext(), getPlayQueue(), action);
+                    } else {
+                        final List<StreamInfoItem> streams = new ArrayList<>();
+                        if (itemListAdapter != null) {
+                            for (final LocalItem localItem : itemListAdapter.getItemsList()) {
+                                if (localItem instanceof PlaylistStreamEntry) {
+                                    streams.add(
+                                            ((PlaylistStreamEntry) localItem).toStreamInfoItem());
+                                }
+                            }
                         }
+                        final List<StreamInfoItem> sliced =
+                                QueuePickerHelper.sliceStreams(streams, slice);
+                        QueuePickerHelper.executeQueueAction(requireContext(), sliced, action);
                     }
-                }
-            }
-            if (sliceType == 2) {
-                filtered.sort(Comparator
-                        .comparingLong(StreamInfoItem::getDuration)
-                        .reversed()
-                        .thenComparing(stream -> stream.getName()
-                                .toLowerCase(Locale.ROOT)));
-            } else {
-                filtered.sort(Comparator
-                        .comparingLong(StreamInfoItem::getDuration)
-                        .thenComparing(stream -> stream.getName()
-                                .toLowerCase(Locale.ROOT)));
-            }
-            queue = new SinglePlayQueue(
-                    filtered.size() > 25
-                            ? new ArrayList<>(filtered.subList(0, 25))
-                            : filtered, 0);
-        } else {
-            queue = getPlayQueue();
-        }
-        if (queue.size() == 0) {
-            return;
-        }
-        switch (mode) {
-            case ENQUEUE:
-                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
-                break;
-            case ENQUEUE_NEXT:
-                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
-                break;
-            case SHUFFLE:
-                KeyHelper.shufflePlayInBackground(requireContext(), queue);
-                break;
-            case PLAY:
-            default:
-                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
-                break;
-        }
+                });
     }
 
-    private void showLocalPlaylistSortOrderPicker() {
-        final Context context = requireContext();
-        ActionPickerDialog.show(
-                context,
-                R.string.action_picker_sort_order,
+    private void openSortPicker() {
+        QueuePickerHelper.showActionPicker(
+                requireContext(),
+                R.string.sort_picker_title,
                 Arrays.asList(
-                        ActionPickerDialog.Entry.of(context, R.string.sort_playlist_by_title,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_title,
                                 this::openSortByTitleDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.sort_playlist_by_title_desc,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_title_desc,
                                 this::openSortByTitleDescendingDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.sort_playlist_by_artist,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_artist,
                                 this::openSortByArtistDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.sort_playlist_by_artist_desc,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_artist_desc,
                                 this::openSortByArtistDescendingDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.sort_playlist_by_duration,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_duration,
                                 this::openSortByDurationDialog),
-                        ActionPickerDialog.Entry.of(context,
+                        new QueuePickerHelper.ActionItem(
                                 R.string.sort_playlist_by_duration_desc,
-                                this::openSortByDurationDescendingDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.shuffle_playlist,
-                                this::openShufflePlaylistDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.spread_playlist_artists,
-                                this::openSpreadArtistsDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.reverse_playlist,
+                                this::openSortByDurationDescendingDialog)
+                ));
+    }
+
+    private void openCleanUpPicker() {
+        QueuePickerHelper.showActionPicker(
+                requireContext(),
+                R.string.clean_up_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_watched,
+                                this::openRemoveWatchedConfirmationDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_duplicates,
+                                this::openRemoveDuplicatesDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_short_tracks_playlist,
+                                this::openRemoveShortTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_long_tracks_playlist,
+                                this::openRemoveLongTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_live_tracks_playlist,
+                                this::openRemoveLiveTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_one_per_artist_playlist,
+                                this::openKeepOnePerArtistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_duplicate_titles_playlist,
+                                this::openRemoveDuplicateTitlesDialog)
+                ));
+    }
+
+    private void openReorderPicker() {
+        QueuePickerHelper.showActionPicker(
+                requireContext(),
+                R.string.reorder_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.reverse_playlist,
                                 () -> {
                                     // FlipPipe: reversing again restores the order exactly,
                                     // so no confirmation dialog.
                                     commitPendingDeletion();
                                     viewModel.reversePlaylist(playlistId);
-                                })
-                )
-        );
-    }
-
-    private void showLocalPlaylistCleanUpPicker() {
-        final Context context = requireContext();
-        ActionPickerDialog.show(
-                context,
-                R.string.action_picker_clean_up,
-                Arrays.asList(
-                        ActionPickerDialog.Entry.of(context, R.string.remove_watched,
-                                this::openRemoveWatchedConfirmationDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.remove_duplicates,
-                                this::openRemoveDuplicatesDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.remove_short_tracks_playlist,
-                                this::openRemoveShortTracksDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.remove_long_tracks_playlist,
-                                this::openRemoveLongTracksDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.remove_live_tracks_playlist,
-                                this::openRemoveLiveTracksDialog),
-                        ActionPickerDialog.Entry.of(context, R.string.keep_one_per_artist_playlist,
-                                this::openKeepOnePerArtistDialog),
-                        ActionPickerDialog.Entry.of(context,
-                                R.string.remove_duplicate_titles_playlist,
-                                this::openRemoveDuplicateTitlesDialog)
-                )
-        );
+                                }),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.shuffle_playlist,
+                                this::openShufflePlaylistDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.spread_playlist_artists,
+                                this::openSpreadArtistsDialog)
+                ));
     }
 
     /**

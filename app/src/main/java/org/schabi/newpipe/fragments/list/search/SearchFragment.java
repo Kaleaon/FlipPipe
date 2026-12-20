@@ -77,23 +77,20 @@ import org.schabi.newpipe.fragments.list.BaseListFragment;
 import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.settings.NewPipeSettings;
-import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.McpControl;
 import org.schabi.newpipe.util.NavigationHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.TimeUnit;
@@ -125,9 +122,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
      */
     private static final int SUGGESTIONS_DEBOUNCE = 120; //ms
 
-    // FlipPipe: menu id for opening the search play/queue picker; the
-    // content filter items below use small sequential ids starting at 0.
-    private static final int MENU_PLAY_QUEUE_RESULTS = 1000;
+    // FlipPipe: menu ids for playing or queuing search results; the content
+    // filter items below use small sequential ids starting at 0.
+    private static final int MENU_PLAY_RESULTS_BACKGROUND = 1000;
+    private static final int MENU_QUEUE_OPTIONS_RESULTS = 1001;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     private static final String KEY_FILTER_ITEM_CHECKED_ID = "filter_item_checked_id";
@@ -541,13 +539,17 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     private void populateOptionsMenu(@NonNull final Menu menu) {
-        // FlipPipe: open a two-step keypad-indexed picker for all,
-        // shortest 25, or longest 25 loaded search results by mode,
-        // placed directly ahead of the content filter group.
-        menu.add(0, MENU_PLAY_QUEUE_RESULTS, 0,
-                        R.string.action_picker_play_queue)
+        // FlipPipe: play every loaded search result as a background
+        // queue, or open the two-step picker for duration slices and
+        // shuffle/enqueue actions.
+        menu.add(0, MENU_PLAY_RESULTS_BACKGROUND, 0,
+                        R.string.search_play_all_background)
                 .setIcon(R.drawable.ic_playlist_play)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        menu.add(0, MENU_QUEUE_OPTIONS_RESULTS, 1,
+                        R.string.queue_options)
+                .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
 
         optionsMenu = menu;
         menuItemToFilterName.clear();
@@ -618,8 +620,19 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == MENU_PLAY_QUEUE_RESULTS) {
-            showSearchPlayQueuePicker();
+        if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND) {
+            QueuePickerHelper.executeQueueAction(requireContext(),
+                    collectResultStreams(), QueuePickerHelper.QueueAction.PLAY);
+            return true;
+        }
+        if (item.getItemId() == MENU_QUEUE_OPTIONS_RESULTS) {
+            QueuePickerHelper.showStandardDurationSlicePicker(
+                    requireContext(),
+                    R.string.queue_options_title,
+                    (slice, action) -> QueuePickerHelper.executeQueueAction(
+                            requireContext(),
+                            QueuePickerHelper.sliceStreams(collectResultStreams(), slice),
+                            action));
             return true;
         }
         final String filterName = menuItemToFilterName.get(item.getItemId());
@@ -632,70 +645,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         return true;
     }
 
-    private void showSearchPlayQueuePicker() {
-        final Context context = requireContext();
-        ActionPickerDialog.showPlayQueuePicker(
-                context,
-                R.string.action_picker_play_queue,
-                Arrays.asList(
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.all,
-                                mode -> dispatchSearchPlayback(0, mode)),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_shortest_25,
-                                mode -> dispatchSearchPlayback(1, mode)),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_longest_25,
-                                mode -> dispatchSearchPlayback(2, mode))
-                )
-        );
-    }
-
-    private void dispatchSearchPlayback(final int sliceType,
-                                        final ActionPickerDialog.PlayMode mode) {
-        List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+    private List<StreamInfoItem> collectResultStreams() {
+        return infoListAdapter.getItemsList().stream()
                 .filter(StreamInfoItem.class::isInstance)
                 .map(StreamInfoItem.class::cast)
                 .collect(Collectors.toList());
-        if (sliceType == 1) {
-            streams = streams.stream()
-                    .filter(stream -> stream.getDuration() > 0)
-                    .sorted(Comparator
-                            .comparingLong(StreamInfoItem::getDuration)
-                            .thenComparing(stream ->
-                                    stream.getName().toLowerCase(Locale.ROOT)))
-                    .limit(25)
-                    .collect(Collectors.toList());
-        } else if (sliceType == 2) {
-            streams = streams.stream()
-                    .filter(stream -> stream.getDuration() > 0)
-                    .sorted(Comparator
-                            .comparingLong(StreamInfoItem::getDuration)
-                            .reversed()
-                            .thenComparing(stream ->
-                                    stream.getName().toLowerCase(Locale.ROOT)))
-                    .limit(25)
-                    .collect(Collectors.toList());
-        }
-        if (streams.isEmpty()) {
-            return;
-        }
-        final SinglePlayQueue queue = new SinglePlayQueue(streams, 0);
-        switch (mode) {
-            case ENQUEUE:
-                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
-                break;
-            case ENQUEUE_NEXT:
-                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
-                break;
-            case SHUFFLE:
-                KeyHelper.shufflePlayInBackground(requireContext(), queue);
-                break;
-            case PLAY:
-            default:
-                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
-                break;
-        }
     }
 
     private void restoreFilterChecked(final Menu menu, final int itemId) {

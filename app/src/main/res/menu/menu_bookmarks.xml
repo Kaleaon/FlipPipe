@@ -2,24 +2,16 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <!-- FlipPipe: open a keypad-indexed picker for all 6 bookmark
-         sort orders instead of listing each variant flat. -->
+    <!-- FlipPipe: grouped D-pad pickers for sorting and reordering bookmarks. -->
     <item
-        android:id="@+id/menu_item_sort_bookmarks"
-        android:title="@string/action_picker_sort"
+        android:id="@+id/menu_item_bookmarks_sort"
+        android:orderInCategory="0"
+        android:title="@string/sort_picker_menu"
         app:showAsAction="never" />
 
-    <!-- FlipPipe: flip the whole order in one go; reversing again
-         restores it, so it needs no confirmation. -->
     <item
-        android:id="@+id/menu_item_reverse_bookmarks"
-        android:title="@string/reverse_bookmarks"
-        app:showAsAction="never" />
-
-    <!-- FlipPipe: shuffle the saved order itself; unlike reverse
-         it cannot be undone, so it asks first. -->
-    <item
-        android:id="@+id/menu_item_shuffle_bookmarks"
-        android:title="@string/shuffle_bookmarks"
+        android:id="@+id/menu_item_bookmarks_reorder"
+        android:orderInCategory="1"
+        android:title="@string/reorder_picker_menu"
         app:showAsAction="never" />
 </menu>

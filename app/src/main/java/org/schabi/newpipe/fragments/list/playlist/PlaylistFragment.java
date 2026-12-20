@@ -49,22 +49,17 @@ import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
-import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.ExtractorHelper;
-import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.util.image.CoilHelper;
 import org.schabi.newpipe.util.text.TextEllipsizer;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -257,79 +252,36 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return ExtractorHelper.getPlaylistInfo(serviceId, url, forceLoad);
     }
 
-    private void showPlaylistPlayQueuePicker() {
-        final Context context = requireContext();
-        ActionPickerDialog.showPlayQueuePicker(
-                context,
-                R.string.action_picker_play_queue,
-                Arrays.asList(
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.all,
-                                mode -> dispatchPlaylistPlayback(0, mode)),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_shortest_25,
-                                mode -> dispatchPlaylistPlayback(1, mode)),
-                        ActionPickerDialog.PlaySlice.of(
-                                context, R.string.action_picker_slice_longest_25,
-                                mode -> dispatchPlaylistPlayback(2, mode))
-                )
-        );
-    }
-
-    private void dispatchPlaylistPlayback(final int sliceType,
-                                          final ActionPickerDialog.PlayMode mode) {
-        if (currentInfo == null) {
-            return;
-        }
-        final PlayQueue queue;
-        if (sliceType == 1 || sliceType == 2) {
-            final List<StreamInfoItem> filtered = new ArrayList<>();
-            for (final InfoItem i : infoListAdapter.getItemsList()) {
-                if (i instanceof StreamInfoItem && ((StreamInfoItem) i).getDuration() > 0) {
-                    filtered.add((StreamInfoItem) i);
-                }
-            }
-            if (sliceType == 2) {
-                filtered.sort(Comparator
-                        .comparingLong(StreamInfoItem::getDuration)
-                        .reversed()
-                        .thenComparing(stream -> stream.getName().toLowerCase(Locale.ROOT)));
-            } else {
-                filtered.sort(Comparator
-                        .comparingLong(StreamInfoItem::getDuration)
-                        .thenComparing(stream -> stream.getName().toLowerCase(Locale.ROOT)));
-            }
-            queue = new SinglePlayQueue(
-                    filtered.size() > 25
-                            ? new ArrayList<>(filtered.subList(0, 25))
-                            : filtered, 0);
-        } else {
-            queue = getPlayQueue();
-        }
-        if (queue.size() == 0) {
-            return;
-        }
-        switch (mode) {
-            case ENQUEUE:
-                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
-                break;
-            case ENQUEUE_NEXT:
-                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
-                break;
-            case SHUFFLE:
-                KeyHelper.shufflePlayInBackground(requireContext(), queue);
-                break;
-            case PLAY:
-            default:
-                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
-                break;
-        }
-    }
-
     private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         final int itemId = item.getItemId();
-        if (itemId == R.id.menu_item_playlist_play_queue) {
-            showPlaylistPlayQueuePicker();
+        if (itemId == R.id.menu_item_playlist_play_all_background) {
+            if (currentInfo != null) {
+                QueuePickerHelper.executeQueueAction(requireContext(),
+                        getPlayQueue(), QueuePickerHelper.QueueAction.PLAY);
+            }
+        } else if (itemId == R.id.menu_item_playlist_queue_options) {
+            if (currentInfo != null) {
+                QueuePickerHelper.showStandardDurationSlicePicker(
+                        requireContext(),
+                        R.string.queue_options_title,
+                        (slice, action) -> {
+                            if (slice == QueuePickerHelper.DurationSlice.ALL) {
+                                QueuePickerHelper.executeQueueAction(
+                                        requireContext(), getPlayQueue(), action);
+                            } else {
+                                final List<StreamInfoItem> loaded = new ArrayList<>();
+                                for (final InfoItem i : infoListAdapter.getItemsList()) {
+                                    if (i instanceof StreamInfoItem) {
+                                        loaded.add((StreamInfoItem) i);
+                                    }
+                                }
+                                final List<StreamInfoItem> sliced =
+                                        QueuePickerHelper.sliceStreams(loaded, slice);
+                                QueuePickerHelper.executeQueueAction(
+                                        requireContext(), sliced, action);
+                            }
+                        });
+            }
         } else if (itemId == R.id.action_settings) {
             NavigationHelper.openSettings(requireContext());
         } else if (itemId == R.id.menu_item_openInBrowser) {

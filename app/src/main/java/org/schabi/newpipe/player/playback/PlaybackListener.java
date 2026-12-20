@@ -70,6 +70,18 @@ public interface PlaybackListener {
     MediaSource sourceOf(PlayQueueItem item, StreamInfo info);
 
     /**
+     * Requests the listener to resolve a local {@link PlayQueueItem} into a media source
+     * without network extraction.
+     *
+     * @param item the local play queue item
+     * @return the corresponding {@link MediaSource}, or {@code null} if unavailable
+     */
+    @Nullable
+    default MediaSource sourceOf(@NonNull final PlayQueueItem item) {
+        return null;
+    }
+
+    /**
      * Called when the play queue can no longer be played or used.
      * Currently, this means the play queue is empty and complete.
      * Signals to the listener that it should shut down.

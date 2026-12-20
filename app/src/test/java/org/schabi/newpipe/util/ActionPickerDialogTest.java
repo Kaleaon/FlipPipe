@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntConsumer;
 
 public class ActionPickerDialogTest {
 
@@ -189,5 +190,34 @@ public class ActionPickerDialogTest {
                 ),
                 dispatched
         );
+    }
+
+    @Test
+    public void formatLabelsArrayPrefixesWhenAtMostNine() {
+        final CharSequence[] formatted = ActionPickerDialog.formatLabels(
+                new CharSequence[]{"Most played", "Last played"}
+        );
+
+        assertArrayEquals(
+                new CharSequence[]{" 1.  Most played", " 2.  Last played"},
+                formatted
+        );
+    }
+
+    @Test
+    public void indexKeyListenerDismissesAndInvokesConsumer() {
+        final AtomicInteger selected = new AtomicInteger(-1);
+        final IntConsumer consumer = selected::set;
+        final DialogInterface dialog = mock(DialogInterface.class);
+        final KeyEvent event = mock(KeyEvent.class);
+        when(event.getAction()).thenReturn(KeyEvent.ACTION_DOWN);
+        when(event.getRepeatCount()).thenReturn(0);
+
+        final DialogInterface.OnKeyListener listener =
+                ActionPickerDialog.createIndexKeyListener(3, consumer);
+
+        assertTrue(listener.onKey(dialog, KeyEvent.KEYCODE_3, event));
+        verify(dialog, times(1)).dismiss();
+        assertEquals(2, selected.get());
     }
 }

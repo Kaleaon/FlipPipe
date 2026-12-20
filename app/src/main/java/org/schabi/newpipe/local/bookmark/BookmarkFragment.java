@@ -43,10 +43,10 @@ import org.schabi.newpipe.local.holder.LocalBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.holder.RemoteBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
-import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.debounce.DebounceSavable;
 import org.schabi.newpipe.util.debounce.DebounceSaver;
@@ -166,41 +166,54 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     ///////////////////////////////////////////////////////////////////////////
 
     private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_sort_bookmarks) {
-            openSortBookmarksPicker();
+        if (item.getItemId() == R.id.menu_item_bookmarks_sort) {
+            openSortPicker();
             return true;
-        } else if (item.getItemId() == R.id.menu_item_reverse_bookmarks) {
-            // FlipPipe: reversing again restores the order exactly,
-            // so no confirmation dialog.
-            reverseBookmarks();
-            return true;
-        } else if (item.getItemId() == R.id.menu_item_shuffle_bookmarks) {
-            openShuffleBookmarksDialog();
+        } else if (item.getItemId() == R.id.menu_item_bookmarks_reorder) {
+            openReorderPicker();
             return true;
         }
         return false;
     }
 
-    private void openSortBookmarksPicker() {
-        ActionPickerDialog.show(
+    private void openSortPicker() {
+        QueuePickerHelper.showActionPicker(
                 activity,
-                R.string.action_picker_sort,
+                R.string.sort_picker_title,
                 Arrays.asList(
-                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_title,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_bookmarks_by_title,
                                 () -> openSortBookmarksDialog(false)),
-                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_title_desc,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_bookmarks_by_title_desc,
                                 () -> openSortBookmarksDialog(true)),
-                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_uploader,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_bookmarks_by_uploader,
                                 () -> openSortBookmarksByUploaderDialog(false)),
-                        ActionPickerDialog.Entry.of(activity,
+                        new QueuePickerHelper.ActionItem(
                                 R.string.sort_bookmarks_by_uploader_desc,
                                 () -> openSortBookmarksByUploaderDialog(true)),
-                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_size,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_bookmarks_by_size,
                                 () -> openSortBookmarksBySizeDialog(false)),
-                        ActionPickerDialog.Entry.of(activity, R.string.sort_bookmarks_by_size_desc,
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_bookmarks_by_size_desc,
                                 () -> openSortBookmarksBySizeDialog(true))
-                )
-        );
+                ));
+    }
+
+    private void openReorderPicker() {
+        QueuePickerHelper.showActionPicker(
+                activity,
+                R.string.reorder_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.reverse_bookmarks,
+                                this::reverseBookmarks),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.shuffle_bookmarks,
+                                this::openShuffleBookmarksDialog)
+                ));
     }
 
     private void openSortBookmarksDialog(final boolean descending) {

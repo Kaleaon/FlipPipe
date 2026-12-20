@@ -78,12 +78,11 @@ import org.schabi.newpipe.ktx.slideUp
 import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
 import org.schabi.newpipe.local.subscription.SubscriptionManager
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue
-import org.schabi.newpipe.util.ActionPickerDialog
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
+import org.schabi.newpipe.util.QueuePickerHelper
 import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountStreams
 import org.schabi.newpipe.util.ThemeHelper.getItemViewMode
@@ -297,80 +296,57 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
             return true
-        } else if (item.itemId == R.id.menu_item_feed_play_queue) {
-            showFeedPlayQueuePicker()
+        } else if (item.itemId == R.id.menu_item_feed_play_all_background) {
+            val items = collectFeedStreams().map { it.toStreamInfoItem() }
+            QueuePickerHelper.executeQueueAction(
+                requireContext(),
+                items,
+                QueuePickerHelper.QueueAction.PLAY
+            )
+            return true
+        } else if (item.itemId == R.id.menu_item_feed_quick_mixes) {
+            openQuickMixesPicker()
             return true
         }
 
         return false
     }
 
-    private fun showFeedPlayQueuePicker() {
-        val context = requireContext()
-        ActionPickerDialog.showPlayQueuePicker(
-            context,
-            R.string.action_picker_play_queue,
-            listOf(
-                ActionPickerDialog.PlaySlice.of(context, R.string.all) { mode ->
-                    dispatchFeedPlayback(0, mode)
-                },
-                ActionPickerDialog.PlaySlice.of(
-                    context,
-                    R.string.action_picker_slice_newest_25
-                ) { mode ->
-                    dispatchFeedPlayback(1, mode)
-                },
-                ActionPickerDialog.PlaySlice.of(
-                    context,
-                    R.string.action_picker_slice_shortest_25
-                ) { mode ->
-                    dispatchFeedPlayback(2, mode)
-                },
-                ActionPickerDialog.PlaySlice.of(
-                    context,
-                    R.string.action_picker_slice_longest_25
-                ) { mode ->
-                    dispatchFeedPlayback(3, mode)
-                }
-            )
-        )
+    private fun collectFeedStreams() = (0 until groupAdapter.itemCount).mapNotNull { position ->
+        (groupAdapter.getItem(position) as? StreamItem)?.streamWithState?.stream
     }
 
-    private fun dispatchFeedPlayback(sliceType: Int, mode: ActionPickerDialog.PlayMode) {
-        val streams = (0 until groupAdapter.itemCount).mapNotNull { position ->
-            (groupAdapter.getItem(position) as? StreamItem)?.streamWithState?.stream
-        }
-        val items = when (sliceType) {
-            1 -> streams.sortedWith(
-                compareByDescending { it.uploadDate }
-            ).take(25).map { it.toStreamInfoItem() }
+    private fun openQuickMixesPicker() {
+        val sliceLabels = intArrayOf(
+            R.string.queue_slice_all_in_feed,
+            R.string.queue_slice_newest_25,
+            R.string.queue_slice_shortest_25,
+            R.string.queue_slice_longest_25
+        )
+        QueuePickerHelper.showQueuePicker(
+            requireContext(),
+            R.string.quick_mixes_title,
+            sliceLabels
+        ) { sliceIndex, action ->
+            val streams = collectFeedStreams()
+            val items = when (sliceIndex) {
+                1 -> streams.sortedWith(compareByDescending { it.uploadDate })
+                    .take(25)
+                    .map { it.toStreamInfoItem() }
 
-            2 -> streams.filter { it.duration > 0 }.sortedWith(
-                compareBy({ it.duration }, { it.title.lowercase() })
-            ).take(25).map { it.toStreamInfoItem() }
+                2 -> QueuePickerHelper.sliceStreams(
+                    streams.map { it.toStreamInfoItem() },
+                    QueuePickerHelper.DurationSlice.SHORTEST
+                )
 
-            3 -> streams.filter { it.duration > 0 }.sortedWith(
-                compareBy({ -it.duration }, { it.title.lowercase() })
-            ).take(25).map { it.toStreamInfoItem() }
+                3 -> QueuePickerHelper.sliceStreams(
+                    streams.map { it.toStreamInfoItem() },
+                    QueuePickerHelper.DurationSlice.LONGEST
+                )
 
-            else -> streams.map { it.toStreamInfoItem() }
-        }
-        if (items.isEmpty()) {
-            return
-        }
-        val queue = SinglePlayQueue(items, 0)
-        when (mode) {
-            ActionPickerDialog.PlayMode.ENQUEUE ->
-                NavigationHelper.enqueueOnPlayer(requireContext(), queue)
-
-            ActionPickerDialog.PlayMode.ENQUEUE_NEXT ->
-                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue)
-
-            ActionPickerDialog.PlayMode.SHUFFLE ->
-                KeyHelper.shufflePlayInBackground(requireContext(), queue)
-
-            ActionPickerDialog.PlayMode.PLAY ->
-                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false)
+                else -> streams.map { it.toStreamInfoItem() }
+            }
+            QueuePickerHelper.executeQueueAction(requireContext(), items, action)
         }
     }
 
