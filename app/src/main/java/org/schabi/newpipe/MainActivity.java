@@ -90,6 +90,7 @@ import org.schabi.newpipe.settings.UpdateSettingsFragment;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.KeypadGuideDialog;
 import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.McpControl;
@@ -143,6 +144,7 @@ public class MainActivity extends AppCompatActivity
     private static final int ITEM_ID_SETTINGS = 0;
     private static final int ITEM_ID_DONATION = 1;
     private static final int ITEM_ID_ABOUT = 2;
+    private static final int ITEM_ID_KEYPAD_GUIDE = 3;
 
     private static final int ORDER = 0;
     public static final String KEY_IS_IN_BACKGROUND = "is_in_background";
@@ -205,8 +207,10 @@ public class MainActivity extends AppCompatActivity
             UpdateSettingsFragment.askForConsentToUpdateChecks(this);
         }
 
+        final boolean welcomeDialogShown = showWelcomeDialogIfNeeded();
+
         // We want every release build (nightly, nightly-refactor) to show the popup
-        if (!DEBUG) {
+        if (!DEBUG && !welcomeDialogShown) {
             showKeepAndroidDialog();
             showApi23RequirementDialog();
         }
@@ -318,6 +322,10 @@ public class MainActivity extends AppCompatActivity
 
         //Settings and About
         drawerLayoutBinding.navigation.getMenu()
+                .add(R.id.menu_options_about_group, ITEM_ID_KEYPAD_GUIDE, ORDER,
+                        R.string.keypad_guide_title)
+                .setIcon(R.drawable.ic_help);
+        drawerLayoutBinding.navigation.getMenu()
                 .add(R.id.menu_options_about_group, ITEM_ID_SETTINGS, ORDER, R.string.settings)
                 .setIcon(R.drawable.ic_settings);
         drawerLayoutBinding.navigation.getMenu()
@@ -396,6 +404,9 @@ public class MainActivity extends AppCompatActivity
 
     private void optionsAboutSelected(final MenuItem item) {
         switch (item.getItemId()) {
+            case ITEM_ID_KEYPAD_GUIDE:
+                KeypadGuideDialog.show(this);
+                break;
             case ITEM_ID_SETTINGS:
                 NavigationHelper.openSettings(this);
                 break;
@@ -1209,6 +1220,51 @@ public class MainActivity extends AppCompatActivity
             default:
                 return false;
         }
+    }
+
+    /**
+     * Determine whether the first-run welcome dialog should be shown.
+     *
+     * @param isFirstRun   whether this is the application's first run
+     * @param alreadyShown whether the user has already seen or dismissed the dialog
+     * @return true when the welcome dialog should be displayed
+     */
+    public static boolean shouldShowWelcomeDialog(final boolean isFirstRun,
+                                                  final boolean alreadyShown) {
+        return isFirstRun && !alreadyShown;
+    }
+
+    private boolean showWelcomeDialogIfNeeded() {
+        final String shownKey = getString(R.string.welcome_dialog_shown_key);
+        final boolean alreadyShown = sharedPreferences.getBoolean(shownKey, false);
+        if (!shouldShowWelcomeDialog(App.getInstance().isFirstRun(), alreadyShown)) {
+            return false;
+        }
+
+        final Runnable markShown = () -> sharedPrefEditor.putBoolean(shownKey, true).apply();
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.welcome_dialog_title)
+                .setMessage(R.string.welcome_dialog_message)
+                .setPositiveButton(R.string.welcome_action_search, (d, w) -> {
+                    markShown.run();
+                    NavigationHelper.openSearchFragment(
+                            getSupportFragmentManager(),
+                            ServiceHelper.getSelectedServiceId(this),
+                            "");
+                })
+                .setNegativeButton(R.string.welcome_action_trending_music, (d, w) -> {
+                    markShown.run();
+                    NavigationHelper.openTrendingMusic(getSupportFragmentManager(), this);
+                })
+                .setNeutralButton(R.string.keypad_guide_title, (d, w) -> {
+                    markShown.run();
+                    KeypadGuideDialog.show(this);
+                })
+                .setOnDismissListener(d -> markShown.run())
+                .show();
+        KeyHelper.focusDialogButton(dialog, AlertDialog.BUTTON_POSITIVE);
+        return true;
     }
 
     private void showKeepAndroidDialog() {

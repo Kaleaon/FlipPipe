@@ -834,13 +834,41 @@ public final class KeyHelper {
     }
 
     /**
-     * Focus the first item of the pager's current page list. The
+     * Put D-pad focus on a target view (such as an empty-state primary
+     * action button) when no meaningful view holds focus yet. Leaves
+     * focus alone when a leaf control or a TabLayout tab already has
+     * focus, so tab navigation and focused inputs are not disrupted.
+     *
+     * @param activity the hosting activity, for its current focus
+     * @param target   the view that should take focus
+     */
+    public static void focusViewIfUnfocused(final Activity activity,
+                                            final View target) {
+        if (activity == null || target == null) {
+            return;
+        }
+        target.post(() -> {
+            if (!target.isShown() || !target.isFocusable()) {
+                return;
+            }
+            final View focused = activity.getCurrentFocus();
+            if (focused == null
+                    || (focused instanceof ViewGroup
+                    && !(focused instanceof TabLayout.TabView))) {
+                target.requestFocus();
+            }
+        });
+    }
+
+    /**
+     * Focus the first item of the pager's current page list, or the
+     * empty-state primary action button when the page is empty. The
      * pager keeps neighbouring pages attached and visible but
      * translated off-screen, so the current page is the one whose
-     * list actually intersects the pager's own bounds.
+     * list or empty-state view actually intersects the pager's own bounds.
      *
      * @param pager the pager holding one list per tab
-     * @return true if a list with items took the key
+     * @return true if a list item or empty-state action took the key
      */
     private static boolean focusCurrentPageFirstItem(final ViewPager2 pager) {
         final Rect pagerRect = new Rect();
@@ -848,12 +876,39 @@ public final class KeyHelper {
             return false;
         }
         final RecyclerView list = findCurrentPageList(pager, pagerRect);
-        if (list == null || list.getAdapter() == null
-                || list.getAdapter().getItemCount() == 0) {
-            return false;
+        if (list != null && list.getAdapter() != null
+                && list.getAdapter().getItemCount() > 0) {
+            focusFirstItem(list);
+            return true;
         }
-        focusFirstItem(list);
-        return true;
+        final View emptyAction = findCurrentPageEmptyAction(pager, pagerRect);
+        if (emptyAction != null) {
+            return emptyAction.requestFocus();
+        }
+        return false;
+    }
+
+    private static View findCurrentPageEmptyAction(final View view,
+                                                   final Rect pagerRect) {
+        if (view.getId() == R.id.empty_state_primary_action
+                && view.isShown() && view.isFocusable()) {
+            final Rect actionRect = new Rect();
+            if (view.getGlobalVisibleRect(actionRect)
+                    && Rect.intersects(actionRect, pagerRect)) {
+                return view;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                final View found = findCurrentPageEmptyAction(
+                        group.getChildAt(i), pagerRect);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static RecyclerView findCurrentPageList(final View view,

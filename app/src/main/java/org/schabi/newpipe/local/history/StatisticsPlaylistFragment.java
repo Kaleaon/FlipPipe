@@ -40,6 +40,7 @@ import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.ServiceHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -187,6 +188,15 @@ public class StatisticsPlaylistFragment
         if (!useAsFrontPage) {
             setTitle(getString(R.string.title_last_played));
         }
+        configureEmptyState(
+                R.string.empty_history_title,
+                R.string.empty_history_hint,
+                R.string.empty_action_search_music,
+                v -> NavigationHelper.openSearchFragment(
+                        getFM(), ServiceHelper.getSelectedServiceId(activity), ""),
+                R.string.empty_action_trending_music,
+                v -> NavigationHelper.openTrendingMusic(getFM(), activity)
+        );
     }
 
     @Override

@@ -5,6 +5,7 @@ import static org.schabi.newpipe.ktx.ViewUtils.animate;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -20,6 +21,7 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorPanelHelper;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.util.InfoCache;
+import org.schabi.newpipe.util.KeyHelper;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -34,6 +36,12 @@ public abstract class BaseStateFragment<I> extends BaseFragment implements ViewC
     protected View emptyStateView;
     @Nullable
     protected TextView emptyStateMessageView;
+    @Nullable
+    protected TextView emptyStateHintView;
+    @Nullable
+    protected Button emptyStatePrimaryButton;
+    @Nullable
+    protected Button emptyStateSecondaryButton;
     @Nullable
     private ProgressBar loadingProgressBar;
 
@@ -74,6 +82,9 @@ public abstract class BaseStateFragment<I> extends BaseFragment implements ViewC
         if (lastPanelError != null) {
             showError(lastPanelError);
         }
+        if (emptyStateView != null && emptyStateView.getVisibility() == View.VISIBLE) {
+            focusEmptyStatePrimaryActionIfUnfocused();
+        }
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -85,6 +96,9 @@ public abstract class BaseStateFragment<I> extends BaseFragment implements ViewC
         super.initViews(rootView, savedInstanceState);
         emptyStateView = rootView.findViewById(R.id.empty_state_view);
         emptyStateMessageView = rootView.findViewById(R.id.empty_state_message);
+        emptyStateHintView = rootView.findViewById(R.id.empty_state_hint);
+        emptyStatePrimaryButton = rootView.findViewById(R.id.empty_state_primary_action);
+        emptyStateSecondaryButton = rootView.findViewById(R.id.empty_state_secondary_action);
         loadingProgressBar = rootView.findViewById(R.id.loading_progress_bar);
         errorPanelHelper = new ErrorPanelHelper(this, rootView, this::onRetryButtonClicked);
     }
@@ -97,6 +111,61 @@ public abstract class BaseStateFragment<I> extends BaseFragment implements ViewC
         }
         emptyStateView = null;
         emptyStateMessageView = null;
+        emptyStateHintView = null;
+        emptyStatePrimaryButton = null;
+        emptyStateSecondaryButton = null;
+    }
+
+    protected void configureEmptyState(
+            @StringRes final int titleRes,
+            @StringRes final int hintRes,
+            @StringRes final int primaryActionRes,
+            @Nullable final View.OnClickListener primaryClickListener,
+            @StringRes final int secondaryActionRes,
+            @Nullable final View.OnClickListener secondaryClickListener) {
+        if (emptyStateMessageView != null && titleRes != 0) {
+            emptyStateMessageView.setText(titleRes);
+        }
+        if (emptyStateHintView != null) {
+            if (hintRes != 0) {
+                emptyStateHintView.setText(hintRes);
+                emptyStateHintView.setVisibility(View.VISIBLE);
+            } else {
+                emptyStateHintView.setVisibility(View.GONE);
+            }
+        }
+        if (emptyStatePrimaryButton != null) {
+            if (primaryActionRes != 0 && primaryClickListener != null) {
+                emptyStatePrimaryButton.setText(primaryActionRes);
+                emptyStatePrimaryButton.setOnClickListener(primaryClickListener);
+                emptyStatePrimaryButton.setVisibility(View.VISIBLE);
+            } else {
+                emptyStatePrimaryButton.setOnClickListener(null);
+                emptyStatePrimaryButton.setVisibility(View.GONE);
+            }
+        }
+        if (emptyStateSecondaryButton != null) {
+            if (secondaryActionRes != 0 && secondaryClickListener != null) {
+                emptyStateSecondaryButton.setText(secondaryActionRes);
+                emptyStateSecondaryButton.setOnClickListener(secondaryClickListener);
+                emptyStateSecondaryButton.setVisibility(View.VISIBLE);
+            } else {
+                emptyStateSecondaryButton.setOnClickListener(null);
+                emptyStateSecondaryButton.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    protected void focusEmptyStatePrimaryActionIfUnfocused() {
+        if (!isResumed() || emptyStateView == null || emptyStatePrimaryButton == null
+                || emptyStatePrimaryButton.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        final View rootView = getView();
+        if (rootView != null && rootView.findFocus() != null) {
+            return;
+        }
+        KeyHelper.focusViewIfUnfocused(activity, emptyStatePrimaryButton);
     }
 
     protected void onRetryButtonClicked() {
@@ -154,6 +223,7 @@ public abstract class BaseStateFragment<I> extends BaseFragment implements ViewC
         isLoading.set(false);
         if (emptyStateView != null) {
             animate(emptyStateView, true, 200);
+            focusEmptyStatePrimaryActionIfUnfocused();
         }
         if (loadingProgressBar != null) {
             animate(loadingProgressBar, false, 0);

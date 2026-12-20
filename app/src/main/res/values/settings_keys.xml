@@ -266,6 +266,7 @@
     <string name="sponsorblock_api_url_default">https://sponsor.ajay.app</string>
 
     <string name="reset_settings">reset_settings</string>
+    <string name="welcome_dialog_shown_key">welcome_dialog_shown</string>
 
     <!-- MCP CONTROLS -->
     <string name="mcp_controls_enabled_key">mcp_controls_enabled</string>
