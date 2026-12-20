@@ -40,6 +40,25 @@ interface PlaylistStreamDAO : BasicDAO<PlaylistStreamEntity> {
     @Query("SELECT COALESCE(MAX(join_index), -1) FROM playlist_stream_join WHERE playlist_id = :playlistId")
     fun getMaximumIndexOf(playlistId: Long): Flowable<Int>
 
+    @Query("SELECT COALESCE(MAX(join_index), -1) FROM playlist_stream_join WHERE playlist_id = :playlistId")
+    fun getMaximumIndexOfSync(playlistId: Long): Int
+
+    @Query(
+        """
+        SELECT COUNT(*) > 0 FROM playlist_stream_join
+        WHERE playlist_id = :playlistId AND stream_id = :streamId
+        """
+    )
+    fun containsStream(playlistId: Long, streamId: Long): Boolean
+
+    @Query(
+        """
+        DELETE FROM playlist_stream_join
+        WHERE playlist_id = :playlistId AND stream_id = :streamId
+        """
+    )
+    fun deleteStreamFromPlaylist(playlistId: Long, streamId: Long): Int
+
     @Query(
         """
         SELECT CASE WHEN COUNT(*) != 0 then stream_id ELSE $DEFAULT_THUMBNAIL_ID END

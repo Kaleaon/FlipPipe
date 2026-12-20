@@ -11,18 +11,15 @@ import android.widget.EditText;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -41,6 +38,7 @@ public class KeyHelperTest {
         playerHolderStatic = mockStatic(PlayerHolder.class);
         playerHolderStatic.when(PlayerHolder::getInstance).thenReturn(playerHolder);
         when(playerHolder.isPlayerOpen()).thenReturn(true);
+        when(playerHolder.dispatchTransportKey(anyInt())).thenReturn(true);
 
         activity = mock(Activity.class);
         imm = mock(InputMethodManager.class);
@@ -67,19 +65,19 @@ public class KeyHelperTest {
     @Test
     public void dispatchTransportKeyRoutesExtendedControlsToPlayerHolder() {
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_2, keyDown(0)));
-        verify(playerHolder).stepPlaybackSpeed(false);
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_2);
 
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_8, keyDown(0)));
-        verify(playerHolder).stepPlaybackSpeed(true);
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_8);
 
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_7, keyDown(0)));
-        verify(playerHolder).cycleNextRepeatMode();
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_7);
 
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_9, keyDown(0)));
-        verify(playerHolder).toggleShuffleModeEnabled();
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_9);
 
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_0, keyDown(0)));
-        verify(playerHolder).cycleSleepTimer();
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_0);
 
         verifyNoInteractions(audioManager);
     }
@@ -87,10 +85,10 @@ public class KeyHelperTest {
     @Test
     public void dispatchTransportKeyAllowsRepeatsForSpeedKeys() {
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_2, keyDown(1)));
-        verify(playerHolder).stepPlaybackSpeed(false);
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_2);
 
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_8, keyDown(2)));
-        verify(playerHolder).stepPlaybackSpeed(true);
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_8);
     }
 
     @Test
@@ -99,9 +97,7 @@ public class KeyHelperTest {
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_9, keyDown(1)));
         assertTrue(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_0, keyDown(1)));
 
-        verify(playerHolder, never()).cycleNextRepeatMode();
-        verify(playerHolder, never()).toggleShuffleModeEnabled();
-        verify(playerHolder, never()).cycleSleepTimer();
+        verify(playerHolder, never()).dispatchTransportKey(anyInt());
     }
 
     @Test
@@ -122,6 +118,7 @@ public class KeyHelperTest {
         }
 
         verify(playerHolder, never()).isPlayerOpen();
+        verify(playerHolder, never()).dispatchTransportKey(anyInt());
         verifyNoInteractions(audioManager);
     }
 
@@ -142,11 +139,7 @@ public class KeyHelperTest {
             assertFalse(KeyHelper.dispatchTransportKey(activity, keyCode, keyDown(0)));
         }
 
-        verify(playerHolder, never()).stepPlaybackSpeed(false);
-        verify(playerHolder, never()).stepPlaybackSpeed(true);
-        verify(playerHolder, never()).cycleNextRepeatMode();
-        verify(playerHolder, never()).toggleShuffleModeEnabled();
-        verify(playerHolder, never()).cycleSleepTimer();
+        verify(playerHolder, never()).dispatchTransportKey(anyInt());
         verifyNoInteractions(audioManager);
     }
 
@@ -167,11 +160,7 @@ public class KeyHelperTest {
             assertFalse(KeyHelper.dispatchTransportKey(activity, keyCode, keyDown(0)));
         }
 
-        verify(playerHolder, never()).stepPlaybackSpeed(false);
-        verify(playerHolder, never()).stepPlaybackSpeed(true);
-        verify(playerHolder, never()).cycleNextRepeatMode();
-        verify(playerHolder, never()).toggleShuffleModeEnabled();
-        verify(playerHolder, never()).cycleSleepTimer();
+        verify(playerHolder, never()).dispatchTransportKey(anyInt());
         verifyNoInteractions(audioManager);
     }
 
@@ -180,14 +169,14 @@ public class KeyHelperTest {
         when(activity.getCurrentFocus()).thenReturn(mock(EditText.class));
         when(imm.isAcceptingText()).thenReturn(true);
 
-        try (MockedConstruction<KeyEvent> ignored = mockConstruction(KeyEvent.class)) {
-            assertTrue(KeyHelper.dispatchTransportKey(
-                    activity, KeyEvent.KEYCODE_CALL, keyDown(0)));
-            assertTrue(KeyHelper.dispatchTransportKey(
-                    activity, KeyEvent.KEYCODE_ENDCALL, keyDown(0)));
-        }
+        assertTrue(KeyHelper.dispatchTransportKey(
+                activity, KeyEvent.KEYCODE_CALL, keyDown(0)));
+        assertTrue(KeyHelper.dispatchTransportKey(
+                activity, KeyEvent.KEYCODE_ENDCALL, keyDown(0)));
 
-        verify(audioManager, times(4)).dispatchMediaKeyEvent(any(KeyEvent.class));
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_CALL);
+        verify(playerHolder).dispatchTransportKey(KeyEvent.KEYCODE_ENDCALL);
+        verifyNoInteractions(audioManager);
     }
 
     @Test
@@ -198,9 +187,7 @@ public class KeyHelperTest {
         assertFalse(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_7, keyDown(0)));
         assertFalse(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_0, keyDown(0)));
 
-        verify(playerHolder, never()).stepPlaybackSpeed(false);
-        verify(playerHolder, never()).cycleNextRepeatMode();
-        verify(playerHolder, never()).cycleSleepTimer();
+        verify(playerHolder, never()).dispatchTransportKey(anyInt());
     }
 
     @Test
@@ -211,5 +198,6 @@ public class KeyHelperTest {
 
         assertFalse(KeyHelper.dispatchTransportKey(activity, KeyEvent.KEYCODE_2, keyUp));
         verify(playerHolder, never()).isPlayerOpen();
+        verify(playerHolder, never()).dispatchTransportKey(anyInt());
     }
 }
