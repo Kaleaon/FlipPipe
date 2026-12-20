@@ -30,6 +30,7 @@ import org.schabi.newpipe.database.history.model.StreamHistoryEntry
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry
+import org.schabi.newpipe.database.stream.dao.StreamStateDAO
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.stream.model.StreamStateEntity
 import org.schabi.newpipe.extractor.InfoItem
@@ -38,6 +39,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.feed.FeedViewModel
 import org.schabi.newpipe.player.playqueue.PlayQueueItem
 import org.schabi.newpipe.util.ExtractorHelper
+import org.schabi.newpipe.util.StreamTypeUtil
 
 class HistoryRecordManager(context: Context) {
 
@@ -141,10 +143,23 @@ class HistoryRecordManager(context: Context) {
     }
 
     fun deleteStreamHistoryAndState(streamId: Long): Completable {
-        return Completable.fromAction {
-            streamStateTable.deleteState(streamId)
-            streamHistoryTable.deleteStreamHistory(streamId)
-        }.subscribeOn(Schedulers.io())
+        return deleteStreamHistoryAndState(listOf(streamId))
+    }
+
+    fun deleteStreamHistoryAndState(streamIds: Collection<Long>): Completable {
+        if (streamIds.isEmpty()) {
+            return Completable.complete()
+        }
+
+        val ids = streamIds.distinct()
+        return rxCompletable(Dispatchers.IO) {
+            database.withWriteTransaction {
+                ids.chunked(BATCH_DELETE_CHUNK_SIZE).forEach { chunk ->
+                    streamStateTable.deleteStates(chunk)
+                    streamHistoryTable.deleteStreamHistories(chunk)
+                }
+            }
+        }
     }
 
     fun deleteWholeStreamHistory(): Single<Int> {
@@ -240,14 +255,13 @@ class HistoryRecordManager(context: Context) {
 
     fun loadStreamState(info: InfoItem): Maybe<StreamStateEntity> {
         return Maybe.fromCallable {
-            streamTable.getStream(info.serviceId.toLong(), info.url)
-                .blockingFirst()
-                .firstOrNull()
-                ?.let { entity ->
-                    streamStateTable.getState(entity.uid)
-                        .blockingFirst()
-                        .firstOrNull()
-                }
+            streamStateTable.getStateByServiceAndUrl(info.serviceId, info.url)
+        }.subscribeOn(Schedulers.io())
+    }
+
+    fun loadStreamStateBatch(items: List<InfoItem>): Single<Map<StreamStateKey, StreamStateEntity>> {
+        return Single.fromCallable {
+            loadStreamStateBatchInternal(items, streamStateTable::getStatesByServiceAndUrls)
         }.subscribeOn(Schedulers.io())
     }
 
@@ -320,5 +334,44 @@ class HistoryRecordManager(context: Context) {
     fun removeOrphanedRecords(): Single<Int> {
         return Single.fromCallable { streamTable.deleteOrphans() }
             .subscribeOn(Schedulers.io())
+    }
+
+    companion object {
+        private const val BATCH_DELETE_CHUNK_SIZE = 900
+        internal const val STREAM_STATE_BATCH_CHUNK_SIZE = 500
+
+        internal fun loadStreamStateBatchInternal(
+            items: List<InfoItem>,
+            queryStates: (serviceId: Int, urls: List<String>) -> List<StreamStateDAO.StreamStateJoinEntry>
+        ): Map<StreamStateKey, StreamStateEntity> {
+            val urlsByService = LinkedHashMap<Int, LinkedHashSet<String>>()
+            for (item in items) {
+                if (item is StreamInfoItem &&
+                    item.duration > 0 &&
+                    !StreamTypeUtil.isLiveStream(item.streamType) &&
+                    !item.url.isNullOrEmpty()
+                ) {
+                    urlsByService
+                        .getOrPut(item.serviceId) { LinkedHashSet() }
+                        .add(item.url)
+                }
+            }
+
+            if (urlsByService.isEmpty()) {
+                return emptyMap()
+            }
+
+            val result = HashMap<StreamStateKey, StreamStateEntity>()
+            for ((serviceId, urlSet) in urlsByService) {
+                for (chunk in urlSet.chunked(STREAM_STATE_BATCH_CHUNK_SIZE)) {
+                    val entries = queryStates(serviceId, chunk)
+                    for (entry in entries) {
+                        result[StreamStateKey(entry.serviceId, entry.url)] =
+                            StreamStateEntity(entry.streamUid, entry.progressMillis)
+                    }
+                }
+            }
+            return result
+        }
     }
 }

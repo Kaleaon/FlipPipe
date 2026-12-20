@@ -19,6 +19,7 @@ import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry
 import org.schabi.newpipe.database.playlist.model.PlaylistEntity
 import org.schabi.newpipe.local.history.HistoryRecordManager
+import org.schabi.newpipe.util.ArtistSpreadHelper
 
 class LocalPlaylistViewModel(application: Application) : AndroidViewModel(application) {
     private val playlistManager = LocalPlaylistManager(NewPipeDatabase.getInstance(application))
@@ -280,43 +281,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      */
     fun spreadArtists(playlistId: Long) {
         reorderPlaylist(playlistId) { streams ->
-            val remaining = streams.toMutableList()
-            val spread = mutableListOf<PlaylistStreamEntry>()
-            var previousArtist: String? = null
-            while (remaining.isNotEmpty()) {
-                var chosenIndex = -1
-                var chosenCount = -1
-                for (index in remaining.indices) {
-                    val artist = artistKey(remaining[index])
-                    if (artist != null && artist == previousArtist) {
-                        continue
-                    }
-                    var count = 0
-                    for (other in remaining) {
-                        if (artist == null) {
-                            if (other === remaining[index]) {
-                                count++
-                            }
-                        } else if (artist == artistKey(other)) {
-                            count++
-                        }
-                    }
-                    if (count > chosenCount) {
-                        chosenIndex = index
-                        chosenCount = count
-                    }
-                }
-                if (chosenIndex < 0) {
-                    // Only the previous artist is left; back-to-back
-                    // is unavoidable, so keep the remaining order.
-                    spread.addAll(remaining)
-                    break
-                }
-                val chosen = remaining.removeAt(chosenIndex)
-                spread.add(chosen)
-                previousArtist = artistKey(chosen)
-            }
-            spread.map { it.streamId }
+            ArtistSpreadHelper.spread(streams, null, ::artistKey)
+                .map { it.streamId }
         }
     }
 

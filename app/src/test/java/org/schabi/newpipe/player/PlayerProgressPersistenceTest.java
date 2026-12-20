@@ -30,11 +30,15 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.player.helper.AudioReactor;
+import org.schabi.newpipe.player.helper.PlaybackRetryController;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSkipController;
 import org.schabi.newpipe.player.ui.PlayerUiList;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -115,8 +119,15 @@ public class PlayerProgressPersistenceTest {
         setField(player, "broadcastReceiver", mock(BroadcastReceiver.class));
         setField(player, "progressUpdateDisposable", new SerialDisposable());
         setField(player, "progressSaveDisposable", progressSaveDisposable);
+        setField(player, "queueSnapshotDisposable", new SerialDisposable());
+        setField(player, "snapshotStore", mock(PlayQueueSnapshotStore.class));
         setField(player, "databaseUpdateDisposable", databaseUpdateDisposable);
         setField(player, "streamItemDisposable", new CompositeDisposable());
+        setField(player, "sponsorBlockDisposable", new SerialDisposable());
+        setField(player, "sponsorBlockMessages", new ArrayList<>());
+        setField(player, "sponsorBlockController", new SponsorBlockSkipController());
+        setField(player, "retryController", mock(PlaybackRetryController.class));
+        setField(player, "retryHandler", mock(Handler.class));
         setField(player, "streamUidLock", new Object());
         setField(player, "lastSavedStreamKey", "0:https://example.com/watch?v=track1");
         setField(player, "lastSavedStreamUid", -1L);
