@@ -430,6 +430,7 @@
                         android:id="@+id/currentDisplaySeek"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
                         android:background="#60000000"
                         android:paddingLeft="5dp"
                         android:paddingRight="5dp"
@@ -719,7 +720,9 @@
             android:id="@+id/loading_panel"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:accessibilityLiveRegion="polite"
             android:background="@android:color/black"
+            android:contentDescription="@string/notification_action_buffering"
             tools:visibility="gone">
 
             <ProgressBar
