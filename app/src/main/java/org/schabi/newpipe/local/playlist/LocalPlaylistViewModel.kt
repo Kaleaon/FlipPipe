@@ -6,12 +6,12 @@
 package org.schabi.newpipe.local.playlist
 
 import android.app.Application
-import android.util.Pair
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
+import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import java.util.Collections
@@ -29,11 +29,40 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     private val _workState = MutableLiveData<WorkState>(WorkState.Idle)
     val workState: LiveData<WorkState> = _workState
 
+    enum class BulkOperation {
+        REMOVE_WATCHED,
+        REMOVE_DUPLICATES,
+        SORT_BY_TITLE,
+        SORT_BY_TITLE_DESC,
+        SORT_BY_ARTIST,
+        SORT_BY_ARTIST_DESC,
+        SORT_BY_DURATION,
+        SORT_BY_DURATION_DESC,
+        REVERSE,
+        SHUFFLE,
+        SPREAD_ARTISTS,
+        REMOVE_SHORT_TRACKS,
+        REMOVE_LONG_TRACKS,
+        REMOVE_LIVE_TRACKS,
+        KEEP_ONE_PER_ARTIST,
+        REMOVE_DUPLICATE_TITLES
+    }
+
     sealed class WorkState {
         object Idle : WorkState()
         object Loading : WorkState()
         data class Error(val throwable: Throwable) : WorkState()
-        object Success : WorkState()
+        data class Success(val operation: BulkOperation, val affectedCount: Int) : WorkState()
+    }
+
+    private data class WatchedRemovalPlan(
+        val itemsToKeep: List<PlaylistStreamEntry>,
+        val thumbnailVideoRemoved: Boolean,
+        val removedCount: Int
+    )
+
+    fun consumeWorkState() {
+        _workState.value = WorkState.Idle
     }
 
     /**
@@ -77,28 +106,40 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                     }
                 }
 
-                Pair(itemsToKeep, thumbnailVideoRemoved)
+                WatchedRemovalPlan(
+                    itemsToKeep = itemsToKeep,
+                    thumbnailVideoRemoved = thumbnailVideoRemoved,
+                    removedCount = computeRemovedCount(playlist.size, itemsToKeep.size)
+                )
             }
 
         val disposable = streamsMaybe
             .subscribeOn(Schedulers.io())
-            .flatMapCompletable { flow ->
-                val itemsToKeep = flow.first
-                val thumbnailVideoRemoved = flow.second
-                val streamIds = itemsToKeep.map { it.streamId }
+            .flatMap { plan ->
+                if (plan.removedCount == 0) {
+                    Maybe.just(0)
+                } else {
+                    val streamIds = plan.itemsToKeep.map { it.streamId }
 
-                playlistManager.updateJoin(playlistId, streamIds)
-                    .andThen(
-                        Completable.fromAction {
-                            if (thumbnailVideoRemoved) {
-                                updateThumbnailUrl(playlistId, itemsToKeep)
+                    playlistManager.updateJoin(playlistId, streamIds)
+                        .andThen(
+                            Completable.fromAction {
+                                if (plan.thumbnailVideoRemoved) {
+                                    updateThumbnailUrl(playlistId, plan.itemsToKeep)
+                                }
                             }
-                        }
-                    )
+                        )
+                        .andThen(Maybe.just(plan.removedCount))
+                }
             }
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
-                { _workState.value = WorkState.Success },
+                { removedCount ->
+                    _workState.value = WorkState.Success(
+                        BulkOperation.REMOVE_WATCHED,
+                        removedCount
+                    )
+                },
                 { _workState.value = WorkState.Error(it) }
             )
 
@@ -111,16 +152,34 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     fun removeDuplicates(playlistId: Long) {
         _workState.value = WorkState.Loading
 
-        val disposable = playlistManager.getDistinctPlaylistStreams(playlistId)
+        val disposable = playlistManager.getPlaylistStreams(playlistId)
             .firstElement()
+            .zipWith(
+                playlistManager.getDistinctPlaylistStreams(playlistId).firstElement()
+            ) { allStreams, distinctStreams ->
+                Pair(
+                    distinctStreams,
+                    computeRemovedCount(allStreams.size, distinctStreams.size)
+                )
+            }
             .subscribeOn(Schedulers.io())
-            .flatMapCompletable { itemsToKeep ->
-                val streamIds = itemsToKeep.map { it.streamId }
-                playlistManager.updateJoin(playlistId, streamIds)
+            .flatMap { (itemsToKeep, removedCount) ->
+                if (removedCount == 0) {
+                    Maybe.just(0)
+                } else {
+                    val streamIds = itemsToKeep.map { it.streamId }
+                    playlistManager.updateJoin(playlistId, streamIds)
+                        .andThen(Maybe.just(removedCount))
+                }
             }
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
-                { _workState.value = WorkState.Success },
+                { removedCount ->
+                    _workState.value = WorkState.Success(
+                        BulkOperation.REMOVE_DUPLICATES,
+                        removedCount
+                    )
+                },
                 { _workState.value = WorkState.Error(it) }
             )
 
@@ -137,6 +196,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     fun sortByTitle(playlistId: Long) {
         sortPlaylist(
             playlistId,
+            BulkOperation.SORT_BY_TITLE,
             compareBy<PlaylistStreamEntry, String>(
                 String.CASE_INSENSITIVE_ORDER
             ) { it.streamEntity.title }
@@ -155,6 +215,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     fun sortByTitleDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
+            BulkOperation.SORT_BY_TITLE_DESC,
             compareByDescending<PlaylistStreamEntry, String>(
                 String.CASE_INSENSITIVE_ORDER
             ) { it.streamEntity.title }
@@ -172,6 +233,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     fun sortByArtist(playlistId: Long) {
         sortPlaylist(
             playlistId,
+            BulkOperation.SORT_BY_ARTIST,
             compareBy<PlaylistStreamEntry, String>(
                 String.CASE_INSENSITIVE_ORDER
             ) { it.streamEntity.uploader }
@@ -192,6 +254,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     fun sortByArtistDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
+            BulkOperation.SORT_BY_ARTIST_DESC,
             compareByDescending<PlaylistStreamEntry, String>(
                 String.CASE_INSENSITIVE_ORDER
             ) { it.streamEntity.uploader }
@@ -210,6 +273,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     fun sortByDuration(playlistId: Long) {
         sortPlaylist(
             playlistId,
+            BulkOperation.SORT_BY_DURATION,
             compareBy<PlaylistStreamEntry> {
                 if (it.streamEntity.duration > 0) {
                     it.streamEntity.duration
@@ -232,6 +296,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     fun sortByDurationDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
+            BulkOperation.SORT_BY_DURATION_DESC,
             compareBy<PlaylistStreamEntry> {
                 if (it.streamEntity.duration > 0) {
                     -it.streamEntity.duration
@@ -250,7 +315,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * duplicates included, so no confirmation is needed.
      */
     fun reversePlaylist(playlistId: Long) {
-        reorderPlaylist(playlistId) { streams ->
+        reorderPlaylist(playlistId, BulkOperation.REVERSE) { streams ->
             streams.reversed().map { it.streamId }
         }
     }
@@ -262,8 +327,9 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * confirms first, like the sorts.
      */
     fun shufflePlaylist(playlistId: Long) {
-        reorderPlaylist(playlistId) { streams ->
-            streams.shuffled().map { it.streamId }
+        mutatePlaylist(playlistId, BulkOperation.SHUFFLE) { streams ->
+            val shuffledIds = streams.shuffled().map { it.streamId }
+            Pair(shuffledIds, computeShuffledCount(streams.size))
         }
     }
 
@@ -280,7 +346,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * so the caller confirms first, like the sorts.
      */
     fun spreadArtists(playlistId: Long) {
-        reorderPlaylist(playlistId) { streams ->
+        reorderPlaylist(playlistId, BulkOperation.SPREAD_ARTISTS) { streams ->
             ArtistSpreadHelper.spread(streams, null, ::artistKey)
                 .map { it.streamId }
         }
@@ -296,7 +362,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * confirms first, like remove-duplicates.
      */
     fun removeShortTracks(playlistId: Long) {
-        reorderPlaylist(playlistId) { streams ->
+        filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
             streams.filter {
                 val duration = it.streamEntity.duration
                 duration <= 0 || duration >= 60
@@ -314,7 +380,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * confirms first, like remove-short-tracks.
      */
     fun removeLongTracks(playlistId: Long) {
-        reorderPlaylist(playlistId) { streams ->
+        filterPlaylist(playlistId, BulkOperation.REMOVE_LONG_TRACKS) { streams ->
             streams.filter {
                 val duration = it.streamEntity.duration
                 duration <= 0 || duration <= 600
@@ -331,7 +397,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * undone, so the caller confirms first, like remove-long-tracks.
      */
     fun removeLiveTracks(playlistId: Long) {
-        reorderPlaylist(playlistId) { streams ->
+        filterPlaylist(playlistId, BulkOperation.REMOVE_LIVE_TRACKS) { streams ->
             streams.filter {
                 it.streamEntity.duration > 0
             }.map { it.streamId }
@@ -348,7 +414,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * undone, so the caller confirms first, like remove-live-tracks.
      */
     fun keepOneTrackPerArtist(playlistId: Long) {
-        reorderPlaylist(playlistId) { streams ->
+        filterPlaylist(playlistId, BulkOperation.KEEP_ONE_PER_ARTIST) { streams ->
             val seenArtists = mutableSetOf<String>()
             streams.filter { entry ->
                 val artist = artistKey(entry)
@@ -367,7 +433,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * undone, so the caller confirms first, like keep-one-per-artist.
      */
     fun removeDuplicateTitles(playlistId: Long) {
-        reorderPlaylist(playlistId) { streams ->
+        filterPlaylist(playlistId, BulkOperation.REMOVE_DUPLICATE_TITLES) { streams ->
             val seenTitles = mutableSetOf<String>()
             streams.filter { entry ->
                 val title = entry.streamEntity.title.trim().lowercase()
@@ -387,32 +453,86 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
 
     private fun sortPlaylist(
         playlistId: Long,
+        operation: BulkOperation,
         comparator: Comparator<PlaylistStreamEntry>
     ) {
-        reorderPlaylist(playlistId) { streams ->
+        reorderPlaylist(playlistId, operation) { streams ->
             streams.sortedWith(comparator).map { it.streamId }
         }
     }
 
     private fun reorderPlaylist(
         playlistId: Long,
+        operation: BulkOperation,
         reorder: (List<PlaylistStreamEntry>) -> List<Long>
+    ) {
+        mutatePlaylist(playlistId, operation) { streams ->
+            val originalIds = streams.map { it.streamId }
+            val reorderedIds = reorder(streams)
+            Pair(reorderedIds, computeReorderedCount(originalIds, reorderedIds))
+        }
+    }
+
+    private fun filterPlaylist(
+        playlistId: Long,
+        operation: BulkOperation,
+        filter: (List<PlaylistStreamEntry>) -> List<Long>
+    ) {
+        mutatePlaylist(playlistId, operation) { streams ->
+            val keptIds = filter(streams)
+            Pair(keptIds, computeRemovedCount(streams.size, keptIds.size))
+        }
+    }
+
+    private fun mutatePlaylist(
+        playlistId: Long,
+        operation: BulkOperation,
+        transform: (List<PlaylistStreamEntry>) -> Pair<List<Long>, Int>
     ) {
         _workState.value = WorkState.Loading
 
         val disposable = playlistManager.getPlaylistStreams(playlistId)
             .firstElement()
             .subscribeOn(Schedulers.io())
-            .flatMapCompletable { streams ->
-                playlistManager.updateJoin(playlistId, reorder(streams))
+            .flatMap { streams ->
+                val (newIds, affectedCount) = transform(streams)
+                if (affectedCount == 0) {
+                    Maybe.just(0)
+                } else {
+                    playlistManager.updateJoin(playlistId, newIds)
+                        .andThen(Maybe.just(affectedCount))
+                }
             }
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
-                { _workState.value = WorkState.Success },
+                { affectedCount ->
+                    _workState.value = WorkState.Success(operation, affectedCount)
+                },
                 { _workState.value = WorkState.Error(it) }
             )
 
         disposables.add(disposable)
+    }
+
+    companion object {
+        @JvmStatic
+        fun computeRemovedCount(originalSize: Int, keptSize: Int): Int {
+            return (originalSize - keptSize).coerceAtLeast(0)
+        }
+
+        @JvmStatic
+        fun computeReorderedCount(originalIds: List<Long>, newIds: List<Long>): Int {
+            return if (originalIds.size <= 1 || newIds == originalIds) {
+                0
+            } else {
+                newIds.size
+            }
+        }
+
+        @JvmStatic
+        fun computeShuffledCount(originalSize: Int): Int {
+            return if (originalSize <= 1) 0 else originalSize
+        }
     }
 
     private fun updateThumbnailUrl(playlistId: Long, itemsToKeep: List<PlaylistStreamEntry>) {

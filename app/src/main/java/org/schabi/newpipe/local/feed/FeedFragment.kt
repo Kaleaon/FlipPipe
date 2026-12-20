@@ -180,22 +180,6 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             viewLifecycleOwner,
             Lifecycle.State.RESUMED
         )
-        configureEmptyState(
-            R.string.empty_feed_title,
-            R.string.empty_feed_hint,
-            R.string.empty_action_search_music,
-            {
-                NavigationHelper.openSearchFragment(
-                    fm,
-                    ServiceHelper.getSelectedServiceId(requireContext()),
-                    ""
-                )
-            },
-            R.string.empty_action_trending_music,
-            {
-                NavigationHelper.openTrendingMusic(fm, requireContext())
-            }
-        )
     }
 
     override fun onPause() {
@@ -260,6 +244,13 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         feedBinding.newItemsLoadedButton.setOnClickListener {
             hideNewItemsLoaded(true)
             feedBinding.itemsList.scrollToPosition(0)
+        }
+        feedBinding.emptyStateView.emptyStateSearchButton.setOnClickListener {
+            NavigationHelper.openSearchFragment(
+                fm,
+                ServiceHelper.getSelectedServiceId(requireContext()),
+                ""
+            )
         }
     }
 
@@ -447,6 +438,13 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         feedBinding.refreshRootView.animate(true, 200)
         feedBinding.loadingProgressText.animate(false, 0)
         feedBinding.swipeRefreshLayout.isRefreshing = false
+        if (isResumed && activity?.currentFocus == null) {
+            feedBinding.emptyStateView.emptyStateSearchButton.post {
+                if (_feedBinding != null && isResumed && activity?.currentFocus == null) {
+                    feedBinding.emptyStateView.emptyStateSearchButton.requestFocus()
+                }
+            }
+        }
     }
 
     override fun handleResult(result: FeedState) {
