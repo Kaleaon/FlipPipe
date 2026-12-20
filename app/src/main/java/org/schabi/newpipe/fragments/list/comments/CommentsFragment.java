@@ -2,8 +2,6 @@ package org.schabi.newpipe.fragments.list.comments;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -103,8 +101,7 @@ public class CommentsFragment extends BaseListInfoFragment<CommentsInfoItem, Com
     public void setTitle(final String title) { }
 
     @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) { }
+    protected void updateActionBar() { }
 
     @Override
     protected ItemViewMode getItemViewMode() {
