@@ -66,14 +66,15 @@ import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.FocusOverlayView;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -100,8 +101,12 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final String A11Y_KEY_REPEAT = "play_queue_repeat";
     private static final String A11Y_KEY_SHUFFLE = "play_queue_shuffle";
 
-    private static final Map<Integer, QueueDialogAction> QUEUE_DIALOG_ACTIONS =
-            buildQueueDialogActions();
+    private static final List<QueueDialogAction> SORT_UPCOMING_ACTIONS =
+            buildSortUpcomingActions();
+    private static final List<QueueDialogAction> CLEAN_UP_QUEUE_ACTIONS =
+            buildCleanUpQueueActions();
+    private static final List<QueueDialogAction> REORDER_UPCOMING_DIALOG_ACTIONS =
+            buildReorderUpcomingDialogActions();
 
     private final AccessibilityStatusHelper accessibilityStatusHelper =
             new AccessibilityStatusHelper();
@@ -261,8 +266,14 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_jump_to_playing) {
             jumpToPlaying();
             return true;
-        } else if (itemId == R.id.action_reverse_upcoming) {
-            reverseUpcoming();
+        } else if (itemId == R.id.action_sort_upcoming_picker) {
+            openSortUpcomingPicker();
+            return true;
+        } else if (itemId == R.id.action_clean_up_queue_picker) {
+            openCleanUpQueuePicker();
+            return true;
+        } else if (itemId == R.id.action_reorder_upcoming_picker) {
+            openReorderUpcomingPicker();
             return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
@@ -292,12 +303,6 @@ public final class PlayQueueActivity extends AppCompatActivity
             return true;
         }
 
-        final QueueDialogAction dialogAction = QUEUE_DIALOG_ACTIONS.get(itemId);
-        if (dialogAction != null) {
-            openQueueActionDialog(dialogAction);
-            return true;
-        }
-
         if (item.getGroupId() == MENU_ID_AUDIO_TRACK) {
             onAudioTrackClick(item.getItemId());
             return true;
@@ -306,179 +311,214 @@ public final class PlayQueueActivity extends AppCompatActivity
         return super.onOptionsItemSelected(item);
     }
 
-    private static Map<Integer, QueueDialogAction> buildQueueDialogActions() {
-        final Map<Integer, QueueDialogAction> actions = new HashMap<>();
-        addQueueFilterActions(actions);
-        addQueueReorderActions(actions);
-        return Collections.unmodifiableMap(actions);
+    private void openSortUpcomingPicker() {
+        openActionPickerForDialogActions(
+                R.string.sort_upcoming_picker_title, SORT_UPCOMING_ACTIONS);
     }
 
-    private static void addQueueFilterActions(final Map<Integer, QueueDialogAction> actions) {
-        final Predicate<PlayQueue> hasMultipleTracks = queue -> queue.size() > 1;
-        actions.put(R.id.action_clear_queue, new QueueDialogAction(
-                R.string.clear_queue_keep_current,
-                R.string.clear_queue_keep_current_message,
-                R.string.clear,
-                PlayQueue::removeAllExceptCurrent)
-                .requireQueue(hasMultipleTracks, false)
-                .afterMutation(Player::markSnapshotCleared));
-        actions.put(R.id.action_remove_duplicates, new QueueDialogAction(
-                R.string.remove_duplicates,
-                R.string.remove_duplicates_queue_message,
-                R.string.remove,
-                R.string.duplicates_removed,
-                R.string.no_duplicates_in_queue,
-                PlayQueue::removeDuplicates)
-                .requireQueue(hasMultipleTracks, false));
-        // No still-loading guard: fetched tracks append after the current one,
-        // so trimming what is before it cannot race the unloaded part.
-        actions.put(R.id.action_remove_played, new QueueDialogAction(
-                R.string.remove_played,
-                R.string.remove_played_message,
-                R.string.remove,
-                R.string.played_removed,
-                R.string.no_played_in_queue,
-                PlayQueue::removePlayed)
-                .requireQueue(queue -> queue.getIndex() > 0, true)
-                .allowIncomplete());
-        actions.put(R.id.action_remove_upcoming, new QueueDialogAction(
-                R.string.remove_upcoming,
-                R.string.remove_upcoming_message,
-                R.string.remove,
-                R.string.upcoming_removed,
-                R.string.no_upcoming_in_queue,
-                PlayQueue::removeUpcoming)
-                .requireQueue(queue -> queue.getIndex() < queue.size() - 1, true));
-        actions.put(R.id.action_remove_short_tracks, new QueueDialogAction(
-                R.string.remove_short_tracks,
-                R.string.remove_short_tracks_message,
-                R.string.remove,
-                R.string.short_tracks_removed,
-                R.string.no_short_tracks_in_queue,
-                PlayQueue::removeShortTracks)
-                .requireQueue(hasMultipleTracks, true));
-        actions.put(R.id.action_remove_long_tracks, new QueueDialogAction(
-                R.string.remove_long_tracks,
-                R.string.remove_long_tracks_message,
-                R.string.remove,
-                R.string.long_tracks_removed,
-                R.string.no_long_tracks_in_queue,
-                PlayQueue::removeLongTracks)
-                .requireQueue(hasMultipleTracks, true));
-        actions.put(R.id.action_remove_live_tracks, new QueueDialogAction(
-                R.string.remove_live_tracks,
-                R.string.remove_live_tracks_message,
-                R.string.remove,
-                R.string.live_tracks_removed,
-                R.string.no_live_tracks_in_queue,
-                PlayQueue::removeLiveTracks)
-                .requireQueue(hasMultipleTracks, true));
-        actions.put(R.id.action_keep_current_artist, new QueueDialogAction(
-                R.string.keep_current_artist,
-                R.string.keep_current_artist_message,
-                R.string.remove,
-                R.string.other_artists_removed,
-                R.string.no_other_artists_in_queue,
-                PlayQueue::keepOnlyCurrentArtist)
-                .requireQueue(hasMultipleTracks, true));
-        actions.put(R.id.action_remove_current_artist, new QueueDialogAction(
-                R.string.remove_current_artist,
-                R.string.remove_current_artist_message,
-                R.string.remove,
-                R.string.current_artist_removed,
-                R.string.no_current_artist_in_queue,
-                PlayQueue::removeCurrentArtist)
-                .requireQueue(hasMultipleTracks, true));
-        actions.put(R.id.action_keep_one_per_artist, new QueueDialogAction(
-                R.string.keep_one_per_artist,
-                R.string.keep_one_per_artist_message,
-                R.string.remove,
-                R.string.one_per_artist_removed,
-                R.string.already_one_per_artist,
-                PlayQueue::keepOneTrackPerArtist));
-        actions.put(R.id.action_remove_duplicate_titles, new QueueDialogAction(
-                R.string.remove_duplicate_titles,
-                R.string.remove_duplicate_titles_message,
-                R.string.remove,
-                R.string.duplicate_titles_removed,
-                R.string.no_duplicate_titles_in_queue,
-                PlayQueue::removeDuplicateTitles));
+    private void openCleanUpQueuePicker() {
+        openActionPickerForDialogActions(
+                R.string.clean_up_queue_picker_title, CLEAN_UP_QUEUE_ACTIONS);
     }
 
-    private static void addQueueReorderActions(final Map<Integer, QueueDialogAction> actions) {
+    private void openReorderUpcomingPicker() {
+        final List<QueuePickerHelper.ActionItem> items = new ArrayList<>();
+        items.add(new QueuePickerHelper.ActionItem(
+                R.string.reverse_upcoming, this::reverseUpcoming));
+        for (final QueueDialogAction action : REORDER_UPCOMING_DIALOG_ACTIONS) {
+            items.add(new QueuePickerHelper.ActionItem(
+                    action.titleRes, () -> openQueueActionDialog(action)));
+        }
+        QueuePickerHelper.showActionPicker(
+                this, R.string.reorder_upcoming_picker_title, items);
+    }
+
+    private void openActionPickerForDialogActions(
+            @StringRes final int titleRes,
+            final List<QueueDialogAction> actions) {
+        final List<QueuePickerHelper.ActionItem> items = new ArrayList<>(actions.size());
+        for (final QueueDialogAction action : actions) {
+            items.add(new QueuePickerHelper.ActionItem(
+                    action.titleRes, () -> openQueueActionDialog(action)));
+        }
+        QueuePickerHelper.showActionPicker(this, titleRes, items);
+    }
+
+    private static List<QueueDialogAction> buildSortUpcomingActions() {
+        return Collections.unmodifiableList(Arrays.asList(
+                new QueueDialogAction(
+                        R.string.sort_upcoming,
+                        R.string.sort_upcoming_message,
+                        R.string.sort,
+                        R.string.upcoming_sorted,
+                        R.string.upcoming_already_sorted,
+                        PlayQueue::sortUpcomingByTitle),
+                new QueueDialogAction(
+                        R.string.sort_upcoming_title_desc,
+                        R.string.sort_upcoming_title_desc_message,
+                        R.string.sort,
+                        R.string.upcoming_sorted,
+                        R.string.upcoming_already_sorted,
+                        PlayQueue::sortUpcomingByTitleDescending),
+                new QueueDialogAction(
+                        R.string.sort_upcoming_artist,
+                        R.string.sort_upcoming_artist_message,
+                        R.string.sort,
+                        R.string.upcoming_sorted_artist,
+                        R.string.upcoming_already_sorted,
+                        PlayQueue::sortUpcomingByArtist),
+                new QueueDialogAction(
+                        R.string.sort_upcoming_artist_desc,
+                        R.string.sort_upcoming_artist_desc_message,
+                        R.string.sort,
+                        R.string.upcoming_sorted_artist,
+                        R.string.upcoming_already_sorted,
+                        PlayQueue::sortUpcomingByArtistDescending),
+                new QueueDialogAction(
+                        R.string.sort_upcoming_duration,
+                        R.string.sort_upcoming_duration_message,
+                        R.string.sort,
+                        R.string.upcoming_sorted_duration,
+                        R.string.upcoming_already_sorted,
+                        PlayQueue::sortUpcomingByDuration),
+                new QueueDialogAction(
+                        R.string.sort_upcoming_duration_desc,
+                        R.string.sort_upcoming_duration_desc_message,
+                        R.string.sort,
+                        R.string.upcoming_sorted_duration,
+                        R.string.upcoming_already_sorted,
+                        PlayQueue::sortUpcomingByDurationDescending)
+        ));
+    }
+
+    private static List<QueueDialogAction> buildCleanUpQueueActions() {
         final Predicate<PlayQueue> hasMultipleTracks = queue -> queue.size() > 1;
-        actions.put(R.id.action_current_artist_next, new QueueDialogAction(
-                R.string.current_artist_next,
-                R.string.current_artist_next_message,
-                R.string.move,
-                R.string.current_artist_moved_next,
-                R.string.no_current_artist_next,
-                PlayQueue::moveCurrentArtistNext)
-                .requireQueue(hasMultipleTracks, true));
-        actions.put(R.id.action_current_artist_last, new QueueDialogAction(
-                R.string.current_artist_last,
-                R.string.current_artist_last_message,
-                R.string.move,
-                R.string.current_artist_moved_last,
-                R.string.no_current_artist_last,
-                PlayQueue::moveCurrentArtistLast)
-                .requireQueue(hasMultipleTracks, true));
-        actions.put(R.id.action_spread_upcoming_artists, new QueueDialogAction(
-                R.string.spread_upcoming_artists,
-                R.string.spread_upcoming_artists_message,
-                R.string.move,
-                R.string.upcoming_artists_spread,
-                R.string.upcoming_artists_already_spread,
-                PlayQueue::spreadUpcomingArtists));
-        actions.put(R.id.action_sort_upcoming, new QueueDialogAction(
-                R.string.sort_upcoming,
-                R.string.sort_upcoming_message,
-                R.string.sort,
-                R.string.upcoming_sorted,
-                R.string.upcoming_already_sorted,
-                PlayQueue::sortUpcomingByTitle));
-        actions.put(R.id.action_sort_upcoming_title_desc, new QueueDialogAction(
-                R.string.sort_upcoming_title_desc,
-                R.string.sort_upcoming_title_desc_message,
-                R.string.sort,
-                R.string.upcoming_sorted,
-                R.string.upcoming_already_sorted,
-                PlayQueue::sortUpcomingByTitleDescending));
-        actions.put(R.id.action_sort_upcoming_artist, new QueueDialogAction(
-                R.string.sort_upcoming_artist,
-                R.string.sort_upcoming_artist_message,
-                R.string.sort,
-                R.string.upcoming_sorted_artist,
-                R.string.upcoming_already_sorted,
-                PlayQueue::sortUpcomingByArtist));
-        actions.put(R.id.action_sort_upcoming_artist_desc, new QueueDialogAction(
-                R.string.sort_upcoming_artist_desc,
-                R.string.sort_upcoming_artist_desc_message,
-                R.string.sort,
-                R.string.upcoming_sorted_artist,
-                R.string.upcoming_already_sorted,
-                PlayQueue::sortUpcomingByArtistDescending));
-        actions.put(R.id.action_sort_upcoming_duration, new QueueDialogAction(
-                R.string.sort_upcoming_duration,
-                R.string.sort_upcoming_duration_message,
-                R.string.sort,
-                R.string.upcoming_sorted_duration,
-                R.string.upcoming_already_sorted,
-                PlayQueue::sortUpcomingByDuration));
-        actions.put(R.id.action_sort_upcoming_duration_desc, new QueueDialogAction(
-                R.string.sort_upcoming_duration_desc,
-                R.string.sort_upcoming_duration_desc_message,
-                R.string.sort,
-                R.string.upcoming_sorted_duration,
-                R.string.upcoming_already_sorted,
-                PlayQueue::sortUpcomingByDurationDescending));
-        actions.put(R.id.action_shuffle_upcoming, new QueueDialogAction(
-                R.string.shuffle_upcoming,
-                R.string.shuffle_upcoming_message,
-                R.string.shuffle,
-                R.string.upcoming_shuffled,
-                R.string.no_upcoming_to_shuffle,
-                PlayQueue::shuffleUpcoming));
+        return Collections.unmodifiableList(Arrays.asList(
+                new QueueDialogAction(
+                        R.string.remove_duplicates,
+                        R.string.remove_duplicates_queue_message,
+                        R.string.remove,
+                        R.string.duplicates_removed,
+                        R.string.no_duplicates_in_queue,
+                        PlayQueue::removeDuplicates)
+                        .requireQueue(hasMultipleTracks, false),
+                new QueueDialogAction(
+                        R.string.remove_duplicate_titles,
+                        R.string.remove_duplicate_titles_message,
+                        R.string.remove,
+                        R.string.duplicate_titles_removed,
+                        R.string.no_duplicate_titles_in_queue,
+                        PlayQueue::removeDuplicateTitles),
+                // No still-loading guard: fetched tracks append after the current one,
+                // so trimming what is before it cannot race the unloaded part.
+                new QueueDialogAction(
+                        R.string.remove_played,
+                        R.string.remove_played_message,
+                        R.string.remove,
+                        R.string.played_removed,
+                        R.string.no_played_in_queue,
+                        PlayQueue::removePlayed)
+                        .requireQueue(queue -> queue.getIndex() > 0, true)
+                        .allowIncomplete(),
+                new QueueDialogAction(
+                        R.string.remove_upcoming,
+                        R.string.remove_upcoming_message,
+                        R.string.remove,
+                        R.string.upcoming_removed,
+                        R.string.no_upcoming_in_queue,
+                        PlayQueue::removeUpcoming)
+                        .requireQueue(queue -> queue.getIndex() < queue.size() - 1, true),
+                new QueueDialogAction(
+                        R.string.remove_short_tracks,
+                        R.string.remove_short_tracks_message,
+                        R.string.remove,
+                        R.string.short_tracks_removed,
+                        R.string.no_short_tracks_in_queue,
+                        PlayQueue::removeShortTracks)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.remove_long_tracks,
+                        R.string.remove_long_tracks_message,
+                        R.string.remove,
+                        R.string.long_tracks_removed,
+                        R.string.no_long_tracks_in_queue,
+                        PlayQueue::removeLongTracks)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.remove_live_tracks,
+                        R.string.remove_live_tracks_message,
+                        R.string.remove,
+                        R.string.live_tracks_removed,
+                        R.string.no_live_tracks_in_queue,
+                        PlayQueue::removeLiveTracks)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.keep_current_artist,
+                        R.string.keep_current_artist_message,
+                        R.string.remove,
+                        R.string.other_artists_removed,
+                        R.string.no_other_artists_in_queue,
+                        PlayQueue::keepOnlyCurrentArtist)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.remove_current_artist,
+                        R.string.remove_current_artist_message,
+                        R.string.remove,
+                        R.string.current_artist_removed,
+                        R.string.no_current_artist_in_queue,
+                        PlayQueue::removeCurrentArtist)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.keep_one_per_artist,
+                        R.string.keep_one_per_artist_message,
+                        R.string.remove,
+                        R.string.one_per_artist_removed,
+                        R.string.already_one_per_artist,
+                        PlayQueue::keepOneTrackPerArtist),
+                new QueueDialogAction(
+                        R.string.clear_queue_keep_current,
+                        R.string.clear_queue_keep_current_message,
+                        R.string.clear,
+                        PlayQueue::removeAllExceptCurrent)
+                        .requireQueue(hasMultipleTracks, false)
+                        .afterMutation(Player::markSnapshotCleared)
+        ));
+    }
+
+    private static List<QueueDialogAction> buildReorderUpcomingDialogActions() {
+        final Predicate<PlayQueue> hasMultipleTracks = queue -> queue.size() > 1;
+        return Collections.unmodifiableList(Arrays.asList(
+                new QueueDialogAction(
+                        R.string.shuffle_upcoming,
+                        R.string.shuffle_upcoming_message,
+                        R.string.shuffle,
+                        R.string.upcoming_shuffled,
+                        R.string.no_upcoming_to_shuffle,
+                        PlayQueue::shuffleUpcoming),
+                new QueueDialogAction(
+                        R.string.spread_upcoming_artists,
+                        R.string.spread_upcoming_artists_message,
+                        R.string.move,
+                        R.string.upcoming_artists_spread,
+                        R.string.upcoming_artists_already_spread,
+                        PlayQueue::spreadUpcomingArtists),
+                new QueueDialogAction(
+                        R.string.current_artist_next,
+                        R.string.current_artist_next_message,
+                        R.string.move,
+                        R.string.current_artist_moved_next,
+                        R.string.no_current_artist_next,
+                        PlayQueue::moveCurrentArtistNext)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.current_artist_last,
+                        R.string.current_artist_last_message,
+                        R.string.move,
+                        R.string.current_artist_moved_last,
+                        R.string.no_current_artist_last,
+                        PlayQueue::moveCurrentArtistLast)
+                        .requireQueue(hasMultipleTracks, true)
+        ));
     }
 
     private void openQueueActionDialog(final QueueDialogAction action) {
@@ -939,6 +979,9 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             @Override
             public void favoriteToggled(final PlayQueueItem item, final View view) {
+                if (item.isLocal()) {
+                    return;
+                }
                 disposables.add(toggleFavorite(PlayQueueActivity.this, new StreamEntity(item)));
             }
 
@@ -1157,7 +1200,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                 final PlayQueue playQueue = player.getPlayQueue();
                 final PlayQueueItem currentItem = playQueue != null
                         ? playQueue.getItem() : null;
-                if (currentItem != null) {
+                if (currentItem != null && !currentItem.isLocal()) {
                     disposables.add(toggleFavorite(this, new StreamEntity(currentItem)));
                     return true;
                 }
@@ -1348,6 +1391,15 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             scrollToSelected();
         }
+    }
+
+    @Override
+    public void onMetadataUpdate(@NonNull final MediaItemTag tag, final PlayQueue queue) {
+        queueControlBinding.songName.setText(tag.getTitle());
+        queueControlBinding.artistName.setText(tag.getUploaderName());
+        queueControlBinding.liveSync.setVisibility(View.GONE);
+        queueControlBinding.endTime.setVisibility(View.VISIBLE);
+        scrollToSelected();
     }
 
     @Override

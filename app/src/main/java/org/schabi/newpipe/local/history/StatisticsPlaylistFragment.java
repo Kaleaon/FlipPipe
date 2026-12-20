@@ -43,9 +43,11 @@ import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -73,7 +75,6 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_DUPLICATE_TITLES = 6;
     private static final int UNDO_SNACKBAR_DURATION_MS = 5000;
     private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
-    private static final Map<Integer, SliceAction> SLICE_ACTIONS = createSliceActions();
 
     private final CompositeDisposable disposables = new CompositeDisposable();
     Parcelable itemsListState;
@@ -278,50 +279,17 @@ public class StatisticsPlaylistFragment
     }
 
     private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_history_play_all_background
-                || item.getItemId() == R.id.menu_item_history_enqueue_all
-                || item.getItemId() == R.id.menu_item_history_enqueue_next
-                || item.getItemId() == R.id.menu_item_history_shuffle_background) {
-            // FlipPipe: whole history list from the menu, in list
-            // order; enqueue appends instead of replacing the queue.
-            final PlayQueue queue = getPlayQueue();
-            if (queue.size() > 0) {
-                if (item.getItemId() == R.id.menu_item_history_enqueue_all) {
-                    NavigationHelper.enqueueOnPlayer(requireContext(), queue);
-                } else if (item.getItemId()
-                        == R.id.menu_item_history_enqueue_next) {
-                    NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
-                } else if (item.getItemId()
-                        == R.id.menu_item_history_shuffle_background) {
-                    KeyHelper.shufflePlayInBackground(requireContext(), queue);
-                } else {
-                    NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
-                }
-            }
-        } else if (item.getItemId() == R.id.menu_item_history_remove_short_tracks) {
-            openRemoveTracksDialog(REMOVE_SHORT);
-        } else if (item.getItemId() == R.id.menu_item_history_remove_long_tracks) {
-            openRemoveTracksDialog(REMOVE_LONG);
-        } else if (item.getItemId() == R.id.menu_item_history_remove_live_tracks) {
-            openRemoveTracksDialog(REMOVE_LIVE);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_remove_played_once_tracks) {
-            openRemoveTracksDialog(REMOVE_PLAYED_ONCE);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_remove_stale_tracks) {
-            openRemoveTracksDialog(REMOVE_STALE);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_remove_recent_tracks) {
-            openRemoveTracksDialog(REMOVE_RECENT);
-        } else if (item.getItemId()
-                == R.id.menu_item_history_remove_duplicate_titles) {
-            openRemoveTracksDialog(REMOVE_DUPLICATE_TITLES);
-        } else if (SLICE_ACTIONS.containsKey(item.getItemId())) {
-            final SliceAction action = SLICE_ACTIONS.get(item.getItemId());
-            if (action != null) {
-                dispatchSlicePlayback(action.slice, action.mode);
-            }
-        } else if (item.getItemId() == R.id.action_history_clear) {
+        final int id = item.getItemId();
+        if (id == R.id.menu_item_history_play_all_background) {
+            QueuePickerHelper.executeQueueAction(requireContext(), getPlayQueue(),
+                    QueuePickerHelper.QueueAction.PLAY);
+        } else if (id == R.id.menu_item_history_quick_mixes) {
+            openQuickMixesPicker();
+        } else if (id == R.id.menu_item_history_sort) {
+            openSortModePicker();
+        } else if (id == R.id.menu_item_history_clean_up) {
+            openCleanUpPicker();
+        } else if (id == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
         } else {
@@ -459,7 +427,8 @@ public class StatisticsPlaylistFragment
 
         PlayButtonHelper.initPlaylistControlClickListener(activity, playlistControlBinding, this);
 
-        headerBinding.sortButton.setOnClickListener(view -> toggleSortMode());
+        displaySortMode(sortMode);
+        headerBinding.sortButton.setOnClickListener(view -> openSortModePicker());
 
         hideLoading();
     }
@@ -480,39 +449,111 @@ public class StatisticsPlaylistFragment
     // Utils
     //////////////////////////////////////////////////////////////////////////*/
 
-    private void toggleSortMode() {
-        commitPendingDeletion();
-        // FlipPipe: the sort button cycles Last Played -> Most Played ->
-        // By Title -> By Artist -> By Duration; its label names the
-        // next mode.
-        if (sortMode == StatisticSortMode.LAST_PLAYED) {
-            sortMode = StatisticSortMode.MOST_PLAYED;
-            setTitle(getString(R.string.title_most_played));
-            headerBinding.sortButtonIcon.setImageResource(R.drawable.ic_filter_list);
-            headerBinding.sortButtonText.setText(R.string.title_history_by_title);
-        } else if (sortMode == StatisticSortMode.MOST_PLAYED) {
-            sortMode = StatisticSortMode.TITLE;
-            setTitle(getString(R.string.title_history_by_title));
-            headerBinding.sortButtonIcon.setImageResource(R.drawable.ic_filter_list);
-            headerBinding.sortButtonText.setText(R.string.title_history_by_artist);
-        } else if (sortMode == StatisticSortMode.TITLE) {
-            sortMode = StatisticSortMode.ARTIST;
-            setTitle(getString(R.string.title_history_by_artist));
-            headerBinding.sortButtonIcon.setImageResource(R.drawable.ic_filter_list);
-            headerBinding.sortButtonText.setText(R.string.title_history_by_duration);
-        } else if (sortMode == StatisticSortMode.ARTIST) {
-            sortMode = StatisticSortMode.DURATION;
-            setTitle(getString(R.string.title_history_by_duration));
-            headerBinding.sortButtonIcon.setImageResource(R.drawable.ic_history);
-            headerBinding.sortButtonText.setText(R.string.title_last_played);
-        } else {
-            sortMode = StatisticSortMode.LAST_PLAYED;
-            setTitle(getString(R.string.title_last_played));
-            headerBinding.sortButtonIcon.setImageResource(
-                R.drawable.ic_filter_list);
-            headerBinding.sortButtonText.setText(R.string.title_most_played);
+    private void openSortModePicker() {
+        // FlipPipe: pick any sort mode directly instead of cycling
+        // through all five modes one reload at a time.
+        final StatisticSortMode[] modes = StatisticSortMode.values();
+        final CharSequence[] labels = new CharSequence[modes.length];
+        for (int i = 0; i < modes.length; i++) {
+            labels[i] = getString(modes[i].getResourceId());
         }
-        startLoading(true);
+        QueuePickerHelper.showSingleChoicePicker(
+                requireContext(),
+                R.string.history_sort_picker_title,
+                labels,
+                sortMode.ordinal(),
+                selectedIndex -> {
+                    final StatisticSortMode chosen = modes[selectedIndex];
+                    if (chosen != sortMode) {
+                        commitPendingDeletion();
+                        sortMode = chosen;
+                        displaySortMode(sortMode);
+                        startLoading(true);
+                    }
+                });
+    }
+
+    private void openQuickMixesPicker() {
+        final int[] sliceLabels = {
+                R.string.queue_slice_all_in_history,
+                R.string.queue_slice_top_played_25,
+                R.string.queue_slice_recent_25,
+                R.string.queue_slice_least_recent_25,
+                R.string.queue_slice_least_played_25,
+                R.string.queue_slice_shortest_25,
+                R.string.queue_slice_longest_25,
+                R.string.queue_slice_top_artist_25
+        };
+        QueuePickerHelper.showQueuePicker(
+                requireContext(),
+                R.string.quick_mixes_title,
+                sliceLabels,
+                (sliceIndex, action) -> {
+                    if (sliceIndex == 0) {
+                        QueuePickerHelper.executeQueueAction(
+                                requireContext(), getPlayQueue(), action);
+                        return;
+                    }
+                    final HistorySliceSelector.HistorySlice slice;
+                    switch (sliceIndex) {
+                        case 1:
+                            slice = HistorySliceSelector.HistorySlice.TOP_PLAYED;
+                            break;
+                        case 2:
+                            slice = HistorySliceSelector.HistorySlice.RECENT_PLAYED;
+                            break;
+                        case 3:
+                            slice = HistorySliceSelector.HistorySlice.LEAST_RECENT_PLAYED;
+                            break;
+                        case 4:
+                            slice = HistorySliceSelector.HistorySlice.LEAST_PLAYED;
+                            break;
+                        case 5:
+                            slice = HistorySliceSelector.HistorySlice.SHORTEST_PLAYED;
+                            break;
+                        case 6:
+                            slice = HistorySliceSelector.HistorySlice.LONGEST_PLAYED;
+                            break;
+                        case 7:
+                            slice = HistorySliceSelector.HistorySlice.TOP_ARTIST_PLAYED;
+                            break;
+                        default:
+                            return;
+                    }
+                    final List<StreamInfoItem> streams = HistorySliceSelector.select(
+                            itemListAdapter == null ? null : itemListAdapter.getItemsList(),
+                            slice);
+                    QueuePickerHelper.executeQueueAction(requireContext(), streams, action);
+                });
+    }
+
+    private void openCleanUpPicker() {
+        QueuePickerHelper.showActionPicker(
+                requireContext(),
+                R.string.clean_up_picker_title,
+                Arrays.asList(
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_short_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_SHORT)),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_long_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_LONG)),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_live_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_LIVE)),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_played_once_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_PLAYED_ONCE)),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_stale_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_STALE)),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_recent_tracks_history,
+                                () -> openRemoveTracksDialog(REMOVE_RECENT)),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_duplicate_titles_history,
+                                () -> openRemoveTracksDialog(REMOVE_DUPLICATE_TITLES))
+                ));
     }
 
     private PlayQueue getPlayQueueStartingAt(final StreamStatisticsEntry infoItem) {
@@ -538,83 +579,6 @@ public class StatisticsPlaylistFragment
                     .show();
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
-        }
-    }
-
-    private static Map<Integer, SliceAction> createSliceActions() {
-        final Map<Integer, SliceAction> actions = new HashMap<>(28);
-        registerSliceActions(actions, HistorySliceSelector.HistorySlice.TOP_PLAYED,
-                R.id.menu_item_history_play_top_played,
-                R.id.menu_item_history_enqueue_top_played,
-                R.id.menu_item_history_enqueue_next_top_played,
-                R.id.menu_item_history_shuffle_top_played);
-        registerSliceActions(actions, HistorySliceSelector.HistorySlice.RECENT_PLAYED,
-                R.id.menu_item_history_play_recent,
-                R.id.menu_item_history_enqueue_recent,
-                R.id.menu_item_history_enqueue_next_recent,
-                R.id.menu_item_history_shuffle_recent);
-        registerSliceActions(actions, HistorySliceSelector.HistorySlice.LEAST_RECENT_PLAYED,
-                R.id.menu_item_history_play_least_recent,
-                R.id.menu_item_history_enqueue_least_recent,
-                R.id.menu_item_history_enqueue_next_least_recent,
-                R.id.menu_item_history_shuffle_least_recent);
-        registerSliceActions(actions, HistorySliceSelector.HistorySlice.LEAST_PLAYED,
-                R.id.menu_item_history_play_least_played,
-                R.id.menu_item_history_enqueue_least_played,
-                R.id.menu_item_history_enqueue_next_least_played,
-                R.id.menu_item_history_shuffle_least_played);
-        registerSliceActions(actions, HistorySliceSelector.HistorySlice.SHORTEST_PLAYED,
-                R.id.menu_item_history_play_shortest,
-                R.id.menu_item_history_enqueue_shortest,
-                R.id.menu_item_history_enqueue_next_shortest,
-                R.id.menu_item_history_shuffle_shortest);
-        registerSliceActions(actions, HistorySliceSelector.HistorySlice.LONGEST_PLAYED,
-                R.id.menu_item_history_play_longest,
-                R.id.menu_item_history_enqueue_longest,
-                R.id.menu_item_history_enqueue_next_longest,
-                R.id.menu_item_history_shuffle_longest);
-        registerSliceActions(actions, HistorySliceSelector.HistorySlice.TOP_ARTIST_PLAYED,
-                R.id.menu_item_history_play_top_artist,
-                R.id.menu_item_history_enqueue_top_artist,
-                R.id.menu_item_history_enqueue_next_top_artist,
-                R.id.menu_item_history_shuffle_top_artist);
-        return Collections.unmodifiableMap(actions);
-    }
-
-    private static void registerSliceActions(
-            final Map<Integer, SliceAction> actions,
-            final HistorySliceSelector.HistorySlice slice,
-            final int playId,
-            final int enqueueId,
-            final int enqueueNextId,
-            final int shuffleId) {
-        actions.put(playId, new SliceAction(slice, PlaybackMode.PLAY));
-        actions.put(enqueueId, new SliceAction(slice, PlaybackMode.ENQUEUE));
-        actions.put(enqueueNextId, new SliceAction(slice, PlaybackMode.ENQUEUE_NEXT));
-        actions.put(shuffleId, new SliceAction(slice, PlaybackMode.SHUFFLE));
-    }
-
-    private void dispatchSlicePlayback(final HistorySliceSelector.HistorySlice slice,
-                                       final PlaybackMode mode) {
-        final List<StreamInfoItem> items = HistorySliceSelector.select(
-                itemListAdapter == null ? null : itemListAdapter.getItemsList(), slice);
-        if (items.isEmpty()) {
-            return;
-        }
-        final PlayQueue queue = new SinglePlayQueue(items, 0);
-        switch (mode) {
-            case PLAY:
-                NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
-                break;
-            case ENQUEUE:
-                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
-                break;
-            case ENQUEUE_NEXT:
-                NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
-                break;
-            case SHUFFLE:
-                KeyHelper.shufflePlayInBackground(requireContext(), queue);
-                break;
         }
     }
 
@@ -895,24 +859,15 @@ public class StatisticsPlaylistFragment
 
     private void displaySortMode(final StatisticSortMode mode) {
         final int resourceIdOfSortMode = mode.getResourceId();
-        setTitle(getString(resourceIdOfSortMode));
-    }
-
-    private enum PlaybackMode {
-        PLAY,
-        ENQUEUE,
-        ENQUEUE_NEXT,
-        SHUFFLE
-    }
-
-    private static final class SliceAction {
-        final HistorySliceSelector.HistorySlice slice;
-        final PlaybackMode mode;
-
-        SliceAction(final HistorySliceSelector.HistorySlice slice,
-                    final PlaybackMode mode) {
-            this.slice = slice;
-            this.mode = mode;
+        final String modeLabel = getString(resourceIdOfSortMode);
+        setTitle(modeLabel);
+        if (headerBinding != null) {
+            headerBinding.sortButtonIcon.setImageResource(
+                    mode == StatisticSortMode.LAST_PLAYED
+                            ? R.drawable.ic_history
+                            : R.drawable.ic_filter_list);
+            headerBinding.sortButtonText.setText(
+                    getString(R.string.history_sort_button_label, modeLabel));
         }
     }
 

@@ -22,6 +22,22 @@
         android:title="@string/enqueue" />
 
     <item
+        android:id="@+id/menu_item_play"
+        android:title="@string/play" />
+
+    <item
+        android:id="@+id/menu_item_play_next"
+        android:title="@string/play_queue_play_next" />
+
+    <item
+        android:id="@+id/menu_item_enqueue"
+        android:title="@string/enqueue_stream" />
+
+    <item
+        android:id="@+id/menu_item_open_externally"
+        android:title="@string/open_externally" />
+
+    <item
         android:id="@+id/menu_item_share"
         android:title="@string/share" />
 

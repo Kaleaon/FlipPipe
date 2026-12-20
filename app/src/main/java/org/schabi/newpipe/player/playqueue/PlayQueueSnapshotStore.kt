@@ -57,7 +57,8 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
         val uploaderUrl: String? = null,
         val streamType: String = StreamType.VIDEO_STREAM.name,
         val isAutoQueued: Boolean = false,
-        val recoveryPosition: Long = PlayQueueItem.RECOVERY_UNSET
+        val recoveryPosition: Long = PlayQueueItem.RECOVERY_UNSET,
+        val isLocal: Boolean = false
     )
 
     @Serializable
@@ -366,7 +367,8 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
                 uploaderUrl = item.uploaderUrl,
                 streamType = item.streamType.name,
                 isAutoQueued = item.isAutoQueued,
-                recoveryPosition = itemRecovery
+                recoveryPosition = itemRecovery,
+                isLocal = item.isLocal
             )
         }
 
@@ -390,7 +392,8 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
                 thumbnails,
                 item.uploader,
                 item.uploaderUrl,
-                parseStreamType(item.streamType)
+                parseStreamType(item.streamType),
+                item.isLocal
             )
             queueItem.isAutoQueued = item.isAutoQueued
             if (itemRecovery >= 0L) {
