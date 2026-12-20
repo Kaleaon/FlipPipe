@@ -646,8 +646,14 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         showItemsListPanel();
 
         @Nullable final PlayQueue playQueue = player.getPlayQueue();
-        if (playQueue != null) {
-            binding.itemsList.scrollToPosition(playQueue.getIndex());
+        if (playQueue != null && !playQueue.isEmpty()) {
+            final int activeIndex = KeyHelper.clampPosition(
+                    playQueue.getIndex(), playQueue.size());
+            binding.itemsList.scrollToPosition(activeIndex);
+            KeyHelper.focusItem(binding.itemsList, activeIndex, binding.itemsListClose);
+        } else {
+            KeyHelper.focusItem(binding.itemsList, RecyclerView.NO_POSITION,
+                    binding.itemsListClose);
         }
 
         updateQueueTime((int) player.getExoPlayer().getCurrentPosition());
@@ -684,10 +690,19 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
         showItemsListPanel();
 
-        final int adapterPosition = getNearestStreamSegmentPosition(
-                player.getExoPlayer().getCurrentPosition());
-        segmentAdapter.selectSegmentAt(adapterPosition);
-        binding.itemsList.scrollToPosition(adapterPosition);
+        final int segmentCount = segmentAdapter.getItemCount();
+        if (segmentCount > 0) {
+            final int adapterPosition = KeyHelper.clampPosition(
+                    getNearestStreamSegmentPosition(
+                            player.getExoPlayer().getCurrentPosition()),
+                    segmentCount);
+            segmentAdapter.selectSegmentAt(adapterPosition);
+            binding.itemsList.scrollToPosition(adapterPosition);
+            KeyHelper.focusItem(binding.itemsList, adapterPosition, binding.itemsListClose);
+        } else {
+            KeyHelper.focusItem(binding.itemsList, RecyclerView.NO_POSITION,
+                    binding.itemsListClose);
+        }
     }
 
     private void showItemsListPanel() {
@@ -845,7 +860,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
                 @Nullable final AppCompatActivity parentActivity = getParentActivity().orElse(null);
                 if (playQueue != null && parentActivity != null && playQueue.indexOf(item) != -1) {
                     openPopupMenu(player.getPlayQueue(), item, view, true,
-                            parentActivity.getSupportFragmentManager(), context);
+                            parentActivity.getSupportFragmentManager(), context,
+                            binding.itemsList, binding.itemsListClose);
                 }
             }
 
@@ -856,6 +872,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
                     final int index = playQueue.indexOf(item);
                     if (index != -1) {
                         playQueue.remove(index);
+                        KeyHelper.focusClampedItem(binding.itemsList, index,
+                                playQueue.size(), binding.itemsListClose);
                     }
                 }
             }
