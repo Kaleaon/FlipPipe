@@ -10,6 +10,8 @@ import com.google.android.exoplayer2.source.ShuffleOrder;
 
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 
+import java.util.Collections;
+
 public class ManagedMediaSourcePlaylist {
     @NonNull
     private final ConcatenatingMediaSource internalSource;
@@ -100,7 +102,7 @@ public class ManagedMediaSourcePlaylist {
      * @param target new index of {@link ManagedMediaSource}
      */
     public synchronized void move(final int source, final int target) {
-        if (source < 0 || target < 0) {
+        if (source < 0 || target < 0 || source == target) {
             return;
         }
         if (source >= internalSource.getSize() || target >= internalSource.getSize()) {
@@ -108,6 +110,65 @@ public class ManagedMediaSourcePlaylist {
         }
 
         internalSource.moveMediaSource(source, target);
+    }
+
+    /**
+     * Inserts {@code count} {@link PlaceholderMediaSource} entries at {@code index}
+     * in a single {@link ConcatenatingMediaSource#addMediaSources} call, leaving
+     * existing {@link ManagedMediaSource} entries (including the playing source) untouched.
+     *
+     * @param index insertion index in the playlist
+     * @param count number of placeholders to insert
+     */
+    public synchronized void insertPlaceholders(final int index, final int count) {
+        if (count <= 0) {
+            return;
+        }
+        final int clampedIndex = Math.max(0, Math.min(index, internalSource.getSize()));
+        internalSource.addMediaSources(clampedIndex,
+                Collections.nCopies(count, PlaceholderMediaSource.COPY));
+    }
+
+    /**
+     * Resizes {@link ConcatenatingMediaSource} around the currently playing item so its
+     * index shifts from {@code oldSelectedIndex} to {@code newSelectedIndex} and the total
+     * playlist size becomes {@code newSize}, without ever removing or moving the playing
+     * {@link ManagedMediaSource}.
+     *
+     * @param oldSelectedIndex previous index of the currently playing item
+     * @param newSelectedIndex new index of the currently playing item
+     * @param newSize          target size of the playlist
+     */
+    public synchronized void resizeAroundCurrent(final int oldSelectedIndex,
+                                                 final int newSelectedIndex,
+                                                 final int newSize) {
+        final int oldSize = internalSource.getSize();
+        if (newSize <= 0) {
+            if (oldSize > 0) {
+                internalSource.removeMediaSourceRange(0, oldSize);
+            }
+            return;
+        }
+        if (oldSize == 0) {
+            insertPlaceholders(0, newSize);
+            return;
+        }
+
+        final int clampedOldIndex = Math.max(0, Math.min(oldSelectedIndex, oldSize - 1));
+        final int clampedNewIndex = Math.max(0, Math.min(newSelectedIndex, newSize - 1));
+
+        if (clampedOldIndex > clampedNewIndex) {
+            internalSource.removeMediaSourceRange(0, clampedOldIndex - clampedNewIndex);
+        } else if (clampedNewIndex > clampedOldIndex) {
+            insertPlaceholders(0, clampedNewIndex - clampedOldIndex);
+        }
+
+        final int currentSize = internalSource.getSize();
+        if (currentSize > newSize) {
+            internalSource.removeMediaSourceRange(newSize, currentSize);
+        } else if (currentSize < newSize) {
+            insertPlaceholders(clampedNewIndex + 1, newSize - currentSize);
+        }
     }
 
     /**

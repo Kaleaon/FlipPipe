@@ -102,11 +102,11 @@ import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.helper.PlayerHolder;
-import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.player.ui.MainPlayerUi;
+import org.schabi.newpipe.player.ui.PlaybackControlAccessibilityHelper;
 import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.Constants;
@@ -822,7 +822,11 @@ public final class VideoDetailFragment
                 // VideoPlayerUi, so transport keys would otherwise do
                 // nothing in FlipPipe's primary music mode. Drive the
                 // player directly with the same key map.
-                .orElseGet(() -> PlayerTransportKeyDispatcher.dispatch(player, keyCode));
+                .orElseGet(() -> onTransportKeyDown(keyCode));
+    }
+
+    private boolean onTransportKeyDown(final int keyCode) {
+        return KeyHelper.handleTransportKey(player, keyCode);
     }
 
     @Override
@@ -2590,10 +2594,8 @@ public final class VideoDetailFragment
     }
 
     private void setOverlayPlayPauseImage(final boolean playerIsPlaying) {
-        final int drawable = playerIsPlaying
-                ? R.drawable.ic_pause
-                : R.drawable.ic_play_arrow;
-        binding.overlayPlayPauseButton.setImageResource(drawable);
+        PlaybackControlAccessibilityHelper.updatePlayPauseButton(
+                binding.overlayPlayPauseButton, playerIsPlaying);
     }
 
     private void setOverlayLook(final AppBarLayout appBar,

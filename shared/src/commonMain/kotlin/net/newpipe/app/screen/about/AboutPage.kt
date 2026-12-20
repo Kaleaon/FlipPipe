@@ -38,6 +38,7 @@ import net.newpipe.app.composable.about.LinkListItem
 import net.newpipe.app.model.Link
 import net.newpipe.app.platform.ShareHandler
 import net.newpipe.app.preview.ThemePreviewProvider
+import net.newpipe.app.screen.keypad.keypadGuideItems
 import net.newpipe.app.theme.iconTVDPI
 import net.newpipe.app.theme.logoBackground
 import net.newpipe.app.theme.spaceLarge
@@ -54,7 +55,6 @@ import newpipe.shared.generated.resources.faq_description
 import newpipe.shared.generated.resources.faq_title
 import newpipe.shared.generated.resources.give_back
 import newpipe.shared.generated.resources.ic_foreground
-import newpipe.shared.generated.resources.keypad_controls
 import newpipe.shared.generated.resources.keypad_controls_title
 import newpipe.shared.generated.resources.open_in_browser
 import newpipe.shared.generated.resources.privacy_policy_encouragement
@@ -120,24 +120,18 @@ fun AboutPageContent(
             }
         }
 
-        // FlipPipe keypad reference: the key map is otherwise undiscoverable in-app
+        // FlipPipe keypad reference: same structured sections as the Keypad guide screen
         item {
-            Column(
+            Text(
+                text = stringResource(Res.string.keypad_controls_title),
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
                     .padding(horizontal = spaceLarge)
                     .fillMaxWidth()
-            ) {
-                Text(
-                    modifier = Modifier.semantics { heading() },
-                    text = stringResource(Res.string.keypad_controls_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = stringResource(Res.string.keypad_controls),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+                    .semantics { heading() }
+            )
         }
+        keypadGuideItems(requestFirstItemFocus = false)
 
         // Links about NewPipe
         items(items = links, key = { link -> link.url }) { link ->
