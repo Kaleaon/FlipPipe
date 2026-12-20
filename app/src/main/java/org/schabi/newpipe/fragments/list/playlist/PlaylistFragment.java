@@ -149,6 +149,11 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     }
 
     @Override
+    protected PlayQueue getPlayQueueForStream(@NonNull final StreamInfoItem selectedItem) {
+        return getPlayQueueStartingAt(selectedItem);
+    }
+
+    @Override
     protected void showInfoItemDialog(final StreamInfoItem item) {
         final Context context = getContext();
         try {

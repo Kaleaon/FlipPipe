@@ -21,13 +21,11 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 import androidx.core.view.MenuProvider;
 import androidx.preference.PreferenceManager;
 
-import com.evernote.android.state.State;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.jakewharton.rxbinding4.view.RxView;
 
 import org.schabi.newpipe.R;
@@ -76,12 +74,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         implements StateSaver.WriteRead {
 
     private static final int BUTTON_DEBOUNCE_INTERVAL = 100;
+    private static final String KEY_SERVICE_ID = "service_id";
+    private static final String KEY_NAME = "name";
+    private static final String KEY_URL = "url";
 
-    @State
     protected int serviceId = Constants.NO_SERVICE_ID;
-    @State
     protected String name;
-    @State
     protected String url;
 
     private ChannelInfo currentInfo;
@@ -98,6 +96,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
 
     private FragmentChannelBinding binding;
     private TabAdapter tabAdapter;
+    private TabLayoutMediator tabLayoutMediator;
 
     // FlipPipe: fixed ids for Play all and Queue options; activity
     // items use R.id values, so these cannot collide with them.
@@ -220,9 +219,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
 
-        tabAdapter = new TabAdapter(getChildFragmentManager());
+        tabAdapter = new TabAdapter(getChildFragmentManager(),
+                getViewLifecycleOwner().getLifecycle());
         binding.viewPager.setAdapter(tabAdapter);
-        binding.tabLayout.setupWithViewPager(binding.viewPager);
+        tabLayoutMediator = new TabLayoutMediator(binding.tabLayout, binding.viewPager,
+                (tab, position) -> tab.setText(tabAdapter.getItemTitle(position)));
+        tabLayoutMediator.attach();
 
         setTitle(name);
         binding.channelTitleView.setText(name);
@@ -256,6 +258,13 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (tabLayoutMediator != null) {
+            tabLayoutMediator.detach();
+            tabLayoutMediator = null;
+        }
+        if (binding != null) {
+            binding.viewPager.setAdapter(null);
+        }
         if (menuProvider != null) {
             activity.removeMenuProvider(menuProvider);
         }
@@ -415,8 +424,8 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         final int subscribedBackground = ContextCompat
                 .getColor(activity, R.color.subscribed_background_color);
         final int subscribedText = ContextCompat.getColor(activity, R.color.subscribed_text_color);
-        final int subscribeBackground = ColorUtils.blendARGB(ThemeHelper
-                .resolveColorFromAttr(activity, R.attr.colorPrimary), subscribedBackground, 0.35f);
+        final int subscribeBackground = ThemeHelper
+                .resolveColorFromAttr(activity, R.attr.colorPrimary);
         final int subscribeText = ContextCompat.getColor(activity, R.color.subscribe_text_color);
 
         if (isSubscribed) {
@@ -519,9 +528,6 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
 
         tabAdapter.notifyDataSetUpdate();
 
-        for (int i = 0; i < tabAdapter.getCount(); i++) {
-            binding.tabLayout.getTabAt(i).setText(tabAdapter.getItemTitle(i));
-        }
         // FlipPipe: channel tabs must show D-pad focus.
         ThemeHelper.applyTabKeyFocus(binding.tabLayout);
         // FlipPipe: Down from a tab enters the tab's list, Up from a
@@ -532,9 +538,8 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                 true, binding.channelSubscribeButton);
 
         // Restore previously selected tab
-        final TabLayout.Tab ltab = binding.tabLayout.getTabAt(lastTab);
-        if (ltab != null) {
-            binding.tabLayout.selectTab(ltab);
+        if (lastTab >= 0 && lastTab < tabAdapter.getItemCount()) {
+            binding.viewPager.setCurrentItem(lastTab, false);
         }
     }
 
@@ -563,6 +568,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     @Override
     public void onSaveInstanceState(final @NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putInt(KEY_SERVICE_ID, serviceId);
+        outState.putString(KEY_NAME, name);
+        outState.putString(KEY_URL, url);
         if (binding != null) {
             outState.putInt("LastTab", binding.tabLayout.getSelectedTabPosition());
         }
@@ -571,6 +579,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     @Override
     protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
+        serviceId = savedInstanceState.getInt(KEY_SERVICE_ID, serviceId);
+        name = savedInstanceState.getString(KEY_NAME);
+        url = savedInstanceState.getString(KEY_URL);
         lastTab = savedInstanceState.getInt("LastTab", 0);
     }
 

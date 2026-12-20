@@ -23,7 +23,7 @@
         android:imeOptions="actionSearch|flagNoFullscreen"
         android:inputType="text"
         android:maxLines="1"
-        android:nextFocusDown="@+id/suggestions_list"
+        android:nextFocusDown="@+id/search_filter_bar"
         android:nextFocusRight="@+id/toolbar_search_clear"
         android:theme="@style/ToolbarSearchInputTheme"
         tools:ignore="RtlHardcoded" />
@@ -36,7 +36,7 @@
         android:contentDescription="@string/clear"
         android:focusable="true"
         android:foreground="?attr/focused_selector"
-        android:nextFocusDown="@+id/suggestions_list"
+        android:nextFocusDown="@+id/search_filter_bar"
         android:nextFocusLeft="@+id/toolbar_search_edit_text"
         tools:ignore="RtlHardcoded">
 
