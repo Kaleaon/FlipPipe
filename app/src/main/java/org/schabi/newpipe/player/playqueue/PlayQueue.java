@@ -415,6 +415,32 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * FlipPipe: inserts a {@link PlayQueueItem} at the given index (clamped to
+     * {@code [0, size()]}), broadcasting {@link AppendEvent} and, when needed,
+     * {@link MoveEvent} so the media source playlist and queue adapter stay in
+     * sync. If the item is inserted at or before the current playing index,
+     * {@link #move(int, int)} shifts the current index forward so active
+     * playback remains uninterrupted.
+     *
+     * @param index the desired index at which to insert the item
+     * @param item  the item to insert
+     * @return the actual index where the item was inserted
+     */
+    public synchronized int insert(final int index, @NonNull final PlayQueueItem item) {
+        final int targetIndex = Math.max(0, Math.min(index, streams.size()));
+        if (isShuffled()) {
+            backup.add(item);
+        }
+        streams.add(item);
+        broadcast(new AppendEvent(1));
+        final int appendedIndex = streams.size() - 1;
+        if (targetIndex < appendedIndex) {
+            move(appendedIndex, targetIndex);
+        }
+        return targetIndex;
+    }
+
+    /**
      * Removes every item except the currently playing one, which stays
      * playing and becomes the only item in the queue. FlipPipe: after
      * enqueueing a whole list, clearing it again meant pressing Del on

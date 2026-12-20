@@ -85,6 +85,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final String TAG = PlayQueueActivity.class.getSimpleName();
 
     private static final int SMOOTH_SCROLL_MAXIMUM_DISTANCE = 80;
+    private static final int UNDO_SNACKBAR_DURATION_MS = 5000;
 
     private static final int MENU_ID_AUDIO_TRACK = 71;
     private static final int SPONSORBLOCK_UNDO_DURATION_MS = 5000;
@@ -119,6 +120,9 @@ public final class PlayQueueActivity extends AppCompatActivity
     private ItemTouchHelper itemTouchHelper;
 
     private Menu menu;
+
+    @Nullable
+    private Snackbar undoSnackbar;
 
     private final CompositeDisposable disposables = new CompositeDisposable();
 
@@ -568,10 +572,24 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        dismissUndoSnackbar();
+    }
+
+    @Override
     protected void onDestroy() {
+        dismissUndoSnackbar();
         super.onDestroy();
         disposables.dispose();
         unbind();
+    }
+
+    private void dismissUndoSnackbar() {
+        if (undoSnackbar != null) {
+            undoSnackbar.dismiss();
+            undoSnackbar = null;
+        }
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -825,15 +843,16 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             @Override
             public void removed(final PlayQueueItem item, final View view) {
-                if (player != null) {
-                    final int index = player.getPlayQueue().indexOf(item);
-                    if (index != -1) {
-                        player.getPlayQueue().remove(index);
-                        KeyHelper.focusClampedItem(queueControlBinding.playQueue,
-                                index, player.getPlayQueue().size(),
-                                queueControlBinding.controlPlayPause);
-                    }
+                if (player == null || player.getPlayQueue() == null) {
+                    return;
                 }
+                final PlayQueue queue = player.getPlayQueue();
+                final int index = queue.indexOf(item);
+                if (index == -1) {
+                    return;
+                }
+                queue.remove(index);
+                showUndoRemoveSnackbar(item, index);
             }
 
             @Override
@@ -848,6 +867,47 @@ public final class PlayQueueActivity extends AppCompatActivity
                 }
             }
         };
+    }
+
+    private void showUndoRemoveSnackbar(final PlayQueueItem item, final int removedIndex) {
+        if (queueControlBinding == null) {
+            return;
+        }
+        dismissUndoSnackbar();
+        final Snackbar snackbar = Snackbar.make(
+                queueControlBinding.getRoot(),
+                R.string.one_item_deleted,
+                UNDO_SNACKBAR_DURATION_MS);
+        snackbar.setAction(R.string.undo, v -> {
+            undoSnackbar = null;
+            if (player == null || player.getPlayQueue() == null
+                    || player.getPlayQueue().isDisposed()) {
+                return;
+            }
+            final int insertedIndex = player.getPlayQueue().insert(removedIndex, item);
+            if (queueControlBinding != null) {
+                KeyHelper.focusItem(queueControlBinding.playQueue, insertedIndex);
+            }
+        });
+        snackbar.addCallback(new Snackbar.Callback() {
+            @Override
+            public void onDismissed(final Snackbar transientBottomBar, final int event) {
+                if (undoSnackbar == transientBottomBar) {
+                    undoSnackbar = null;
+                    if (event != Snackbar.Callback.DISMISS_EVENT_ACTION
+                            && player != null
+                            && player.getPlayQueue() != null
+                            && queueControlBinding != null) {
+                        KeyHelper.focusClampedItem(queueControlBinding.playQueue,
+                                removedIndex, player.getPlayQueue().size(),
+                                queueControlBinding.controlPlayPause);
+                    }
+                }
+            }
+        });
+        undoSnackbar = snackbar;
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
     }
 
     private void scrollToSelected() {
