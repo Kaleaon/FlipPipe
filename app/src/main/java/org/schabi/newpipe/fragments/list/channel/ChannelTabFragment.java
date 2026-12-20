@@ -73,12 +73,6 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
-    public void onCreate(final Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(false);
-    }
-
-    @Override
     public void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putSerializable(KEY_TAB_HANDLER, tabHandler);
@@ -138,6 +132,11 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
         // can be added to the main page. Therefore, the channel name is used.
         // Using the title variable would cause the title to be the same for all channel tabs.
         super.setTitle(channelName);
+    }
+
+    @Override
+    protected void updateActionBar() {
+        // Nothing to do - child tab should not alter parent ActionBar
     }
 
     /**

@@ -79,7 +79,6 @@ import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.gesture.BasePlayerGestureListener;
 import org.schabi.newpipe.player.gesture.DisplayPortion;
 import org.schabi.newpipe.player.helper.PlayerHelper;
-import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playback.SurfaceHolderCallback;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -1632,9 +1631,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // those surfaces keep their keys. Volume stays on the hardware
         // volume keys, which Android routes to the music stream.
         if (!isAnyListViewOpen() && !isSomePopupMenuVisible
-                && PlayerTransportKeyDispatcher.dispatch(player, keyCode,
-                        () -> binding.playbackSpeed.setText(
-                                formatSpeed(player.getPlaybackSpeed())))) {
+                && KeyHelper.handleTransportKey(player, keyCode)) {
+            if (keyCode == KeyEvent.KEYCODE_2 || keyCode == KeyEvent.KEYCODE_8) {
+                binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+            }
             showControlsThenHide();
             return true;
         }
