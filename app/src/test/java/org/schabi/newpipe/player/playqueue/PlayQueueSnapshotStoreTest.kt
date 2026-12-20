@@ -114,6 +114,60 @@ class PlayQueueSnapshotStoreTest {
     }
 
     @Test
+    fun roundTripPreservesShuffledBackupAndUnshuffleOrder() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val scheduler = TestScheduler()
+        val store = PlayQueueSnapshotStore(snapshotFile, ioScheduler = scheduler)
+
+        val itemA = makeItem(0)
+        val itemB = makeItem(1)
+        val itemC = makeItem(2)
+
+        val original = SinglePlayQueue.fromItems(
+            listOf(itemC, itemA, itemB),
+            1,
+            listOf(itemA, itemB, itemC)
+        )
+        val snapshot = store.createSnapshot(original, 91_000L, PlayerType.MAIN, true)!!
+        assertEquals(3, snapshot.backup?.size)
+        assertTrue(store.saveSync(snapshot))
+
+        val testObserver = store.loadAsync().test()
+        scheduler.triggerActions()
+        testObserver.assertComplete()
+        val restored = testObserver.values().single()
+        val restoredQueue = restored.playQueue
+
+        assertTrue(restoredQueue.isComplete)
+        assertTrue(restoredQueue.isShuffled)
+        assertEquals(3, restoredQueue.size())
+        assertEquals(1, restoredQueue.index)
+        assertEquals("https://example.com/watch?v=0", restoredQueue.item?.url)
+        assertEquals(91_000L, restoredQueue.item?.recoveryPosition)
+        assertEquals(
+            listOf(
+                "https://example.com/watch?v=2",
+                "https://example.com/watch?v=0",
+                "https://example.com/watch?v=1"
+            ),
+            restoredQueue.streams.map { it.url }
+        )
+
+        restoredQueue.unshuffle()
+        assertFalse(restoredQueue.isShuffled)
+        assertEquals(
+            listOf(
+                "https://example.com/watch?v=0",
+                "https://example.com/watch?v=1",
+                "https://example.com/watch?v=2"
+            ),
+            restoredQueue.streams.map { it.url }
+        )
+        assertEquals(0, restoredQueue.index)
+        assertEquals("https://example.com/watch?v=0", restoredQueue.item?.url)
+    }
+
+    @Test
     fun atomicReplacementOverwritesCleanlyWithoutTempFileLeftover() {
         val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
         val tempFile = File(tempFolder.root, "${PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME}.tmp")

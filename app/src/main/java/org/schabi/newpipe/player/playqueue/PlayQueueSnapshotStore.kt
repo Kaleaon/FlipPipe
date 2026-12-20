@@ -7,6 +7,7 @@ package org.schabi.newpipe.player.playqueue
 
 import android.content.Context
 import android.util.Log
+import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.core.Scheduler
 import io.reactivex.rxjava3.schedulers.Schedulers
 import java.io.File
@@ -41,7 +42,8 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
         val queueIndex: Int,
         val recoveryPosition: Long = PlayQueueItem.RECOVERY_UNSET,
         val playerType: String = PlayerType.AUDIO.name,
-        val shuffled: Boolean = false
+        val shuffled: Boolean = false,
+        val backup: List<PlayQueueItemSnapshot>? = null
     )
 
     @Serializable
@@ -102,27 +104,13 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
             } else {
                 item.recoveryPosition
             }
-            PlayQueueItemSnapshot(
-                title = item.title,
-                url = item.url,
-                serviceId = item.serviceId,
-                duration = item.duration,
-                thumbnails = item.thumbnails.orEmpty().map { image ->
-                    ImageSnapshot(
-                        url = image.url,
-                        height = image.height,
-                        width = image.width,
-                        estimatedResolutionLevel = image.estimatedResolutionLevel.name
-                    )
-                },
-                uploader = item.uploader,
-                uploaderUrl = item.uploaderUrl,
-                streamType = item.streamType.name,
-                isAutoQueued = item.isAutoQueued,
-                recoveryPosition = itemRecovery,
-                isLocal = item.isLocal
-            )
+            toItemSnapshot(item, itemRecovery)
         }
+
+        val rawBackup = if (streams.size <= maxItems) playQueue.backup else null
+        val backupSnapshots = rawBackup
+            ?.takeIf { it.isNotEmpty() }
+            ?.map { item -> toItemSnapshot(item, item.recoveryPosition) }
 
         return PlayQueueSnapshot(
             version = CURRENT_VERSION,
@@ -130,7 +118,8 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
             queueIndex = capped.adjustedIndex,
             recoveryPosition = effectiveRecovery,
             playerType = playerType.name,
-            shuffled = shuffled
+            shuffled = shuffled,
+            backup = backupSnapshots
         )
     }
 
@@ -169,6 +158,15 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
     fun clearSync(): Boolean {
         val expectedGen = generation.incrementAndGet()
         return clearInternal(expectedGen)
+    }
+
+    /**
+     * Reads and parses the saved snapshot asynchronously on [ioScheduler].
+     * Completes empty when no valid snapshot exists.
+     */
+    fun loadAsync(): Maybe<RestoredPlayQueue> {
+        return Maybe.fromCallable { loadSync() }
+            .subscribeOn(ioScheduler)
     }
 
     /**
@@ -279,38 +277,30 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
         val safeIndex = cappedSnapshot.queueIndex.coerceIn(0, cappedSnapshot.items.lastIndex)
 
         val playQueueItems = cappedSnapshot.items.mapIndexed { index, item ->
-            val thumbnails = item.thumbnails.map { img ->
-                Image(
-                    img.url,
-                    img.height,
-                    img.width,
-                    parseResolutionLevel(img.estimatedResolutionLevel)
-                )
-            }
-            val queueItem = PlayQueueItem.fromSnapshot(
-                item.title,
-                item.url,
-                item.serviceId,
-                item.duration,
-                thumbnails,
-                item.uploader,
-                item.uploaderUrl,
-                parseStreamType(item.streamType),
-                item.isLocal
-            )
-            queueItem.isAutoQueued = item.isAutoQueued
             val itemRecovery = if (index == safeIndex && cappedSnapshot.recoveryPosition >= 0L) {
                 cappedSnapshot.recoveryPosition
             } else {
                 item.recoveryPosition
             }
-            if (itemRecovery >= 0L) {
-                queueItem.setRecoveryPosition(itemRecovery)
-            }
-            queueItem
+            toPlayQueueItem(item, itemRecovery)
         }
 
-        val queue = SinglePlayQueue.fromItems(playQueueItems, safeIndex)
+        val restoredBackup = cappedSnapshot.backup
+            ?.takeIf { it.isNotEmpty() && cappedSnapshot.items.size == snapshot.items.size }
+            ?.let { backupItems ->
+                val byKey = mutableMapOf<Triple<Int, String, Boolean>, ArrayDeque<PlayQueueItem>>()
+                for (item in playQueueItems) {
+                    byKey.getOrPut(Triple(item.serviceId, item.url, item.isLocal)) { ArrayDeque() }
+                        .addLast(item)
+                }
+                backupItems.map { backupItem ->
+                    byKey[Triple(backupItem.serviceId, backupItem.url, backupItem.isLocal)]
+                        ?.removeFirstOrNull()
+                        ?: toPlayQueueItem(backupItem, backupItem.recoveryPosition)
+                }
+            }
+
+        val queue = SinglePlayQueue.fromItems(playQueueItems, safeIndex, restoredBackup)
         val activeRecovery = playQueueItems[safeIndex].recoveryPosition
         return RestoredPlayQueue(
             playQueue = queue,
@@ -358,6 +348,62 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
             }
         }
 
+        private fun toItemSnapshot(
+            item: PlayQueueItem,
+            itemRecovery: Long
+        ): PlayQueueItemSnapshot {
+            return PlayQueueItemSnapshot(
+                title = item.title,
+                url = item.url,
+                serviceId = item.serviceId,
+                duration = item.duration,
+                thumbnails = item.thumbnails.orEmpty().map { image ->
+                    ImageSnapshot(
+                        url = image.url,
+                        height = image.height,
+                        width = image.width,
+                        estimatedResolutionLevel = image.estimatedResolutionLevel.name
+                    )
+                },
+                uploader = item.uploader,
+                uploaderUrl = item.uploaderUrl,
+                streamType = item.streamType.name,
+                isAutoQueued = item.isAutoQueued,
+                recoveryPosition = itemRecovery,
+                isLocal = item.isLocal
+            )
+        }
+
+        private fun toPlayQueueItem(
+            item: PlayQueueItemSnapshot,
+            itemRecovery: Long
+        ): PlayQueueItem {
+            val thumbnails = item.thumbnails.map { img ->
+                Image(
+                    img.url,
+                    img.height,
+                    img.width,
+                    parseResolutionLevel(img.estimatedResolutionLevel)
+                )
+            }
+            val queueItem = PlayQueueItem.fromSnapshot(
+                item.title,
+                item.url,
+                item.serviceId,
+                item.duration,
+                thumbnails,
+                item.uploader,
+                item.uploaderUrl,
+                parseStreamType(item.streamType),
+                item.isLocal
+            )
+            queueItem.isAutoQueued = item.isAutoQueued
+            if (itemRecovery >= 0L) {
+                queueItem.setRecoveryPosition(itemRecovery)
+            }
+            return queueItem
+        }
+
         private fun <T> capItems(
             items: List<T>,
             queueIndex: Int,
@@ -392,7 +438,8 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
             val capped = capItems(snapshot.items, snapshot.queueIndex, maxItems)
             return snapshot.copy(
                 items = capped.items,
-                queueIndex = capped.adjustedIndex
+                queueIndex = capped.adjustedIndex,
+                backup = null
             )
         }
 
