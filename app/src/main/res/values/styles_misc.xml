@@ -14,6 +14,8 @@
         <item name="colorPrimary">@color/light_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
         <item name="colorAccent">@color/light_settings_accent_color</item>
+        <item name="colorControlActivated">@color/light_settings_accent_color</item>
+        <item name="control_activated_color">@color/light_settings_accent_color</item>
 
         <item name="actionColor">@color/white</item>
         <item name="nnf_toolbarTheme">@style/ToolbarTheme</item>
@@ -30,6 +32,8 @@
         <item name="colorPrimary">@color/dark_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
         <item name="colorAccent">@color/dark_settings_accent_color</item>
+        <item name="colorControlActivated">@color/dark_settings_accent_color</item>
+        <item name="control_activated_color">@color/dark_settings_accent_color</item>
 
         <item name="actionColor">@color/white</item>
         <item name="nnf_toolbarTheme">@style/ToolbarTheme</item>
@@ -46,12 +50,20 @@
         <item name="colorPrimary">@color/light_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
         <item name="colorAccent">@color/light_settings_accent_color</item>
+        <item name="colorControlActivated">@color/light_settings_accent_color</item>
+        <item name="control_activated_color">@color/light_settings_accent_color</item>
     </style>
 
     <style name="FilePickerAlertDialogThemeDark" parent="Theme.AppCompat.DayNight.Dialog.Alert">
         <item name="colorPrimary">@color/dark_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
         <item name="colorAccent">@color/dark_settings_accent_color</item>
+        <item name="colorControlActivated">@color/dark_settings_accent_color</item>
+        <item name="control_activated_color">@color/dark_settings_accent_color</item>
+    </style>
+
+    <style name="SwitchCompatStyle" parent="Widget.AppCompat.CompoundButton.Switch">
+        <item name="trackTint">@color/switch_track_tint</item>
     </style>
 
     <style name="PlayQueueItemTextTheme">
@@ -125,6 +137,44 @@
     <style name="CircularImageView">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- Reusable accessible widget styles using wrap_content and shared minHeight tokens -->
+    <style name="PlayerControlLabel">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">@dimen/min_compact_target_size</item>
+        <item name="android:minHeight">@dimen/player_control_label_min_height</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:padding">@dimen/player_main_buttons_padding</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="DialogCompactTab">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/min_touch_target_size</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">?attr/focused_selector</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">@dimen/spacing_micro</item>
+        <item name="android:paddingBottom">@dimen/spacing_micro</item>
+        <item name="android:textColor">?attr/colorAccent</item>
+    </style>
+
+    <style name="AccessibleIconButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">@dimen/min_touch_target_size</item>
+        <item name="android:minHeight">@dimen/min_touch_target_size</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">?attr/focused_selector</item>
+        <item name="android:padding">@dimen/spacing_mid</item>
+        <item name="android:scaleType">centerInside</item>
     </style>
 
 </resources>

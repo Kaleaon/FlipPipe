@@ -49,7 +49,16 @@ sealed interface PlayQueueEvent : Serializable {
         override fun type() = Type.ERROR
     }
 
+    // sent when multiple streams are added or removed in a single bulk operation
+    class BulkChangeEvent(
+        val oldSelectedIndex: Int,
+        val newSelectedIndex: Int,
+        val newSize: Int
+    ) : PlayQueueEvent {
+        override fun type() = Type.BULK_CHANGE
+    }
+
     // It is necessary only for use in java code. Remove it and use kotlin pattern
     // matching when all users of this enum are converted to kotlin
-    enum class Type { INIT, SELECT, APPEND, REMOVE, MOVE, REORDER, RECOVERY, ERROR }
+    enum class Type { INIT, SELECT, APPEND, REMOVE, MOVE, REORDER, RECOVERY, ERROR, BULK_CHANGE }
 }

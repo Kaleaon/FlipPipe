@@ -55,8 +55,13 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -75,6 +80,7 @@ import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player.PositionInfo;
+import com.google.android.exoplayer2.PlayerMessage;
 import com.google.android.exoplayer2.Timeline;
 import com.google.android.exoplayer2.Tracks;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
@@ -103,6 +109,7 @@ import org.schabi.newpipe.player.event.PlayerServiceEventListener;
 import org.schabi.newpipe.player.helper.AudioReactor;
 import org.schabi.newpipe.player.helper.CustomRenderersFactory;
 import org.schabi.newpipe.player.helper.LoadController;
+import org.schabi.newpipe.player.helper.PlaybackRetryController;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
@@ -111,11 +118,18 @@ import org.schabi.newpipe.player.notification.NotificationPlayerUi;
 import org.schabi.newpipe.player.playback.MediaSourceManager;
 import org.schabi.newpipe.player.playback.PlaybackListener;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.playqueue.PlayQueueEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.player.resolver.AudioPlaybackResolver;
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver;
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver.SourceType;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockCategory;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockClient;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSkipController;
 import org.schabi.newpipe.player.ui.BackgroundPlayerUi;
 import org.schabi.newpipe.player.ui.MainPlayerUi;
 import org.schabi.newpipe.player.ui.PlayerUi;
@@ -124,19 +138,23 @@ import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InfoCache;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.SerializedCache;
 import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.image.CoilHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import coil3.target.Target;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -178,6 +196,8 @@ public final class Player implements PlaybackListener, Listener {
 
     public static final int PLAY_PREV_ACTIVATION_LIMIT_MILLIS = 5000; // 5 seconds
     public static final int PROGRESS_LOOP_INTERVAL_MILLIS = 1000; // 1 second
+    private static final int QUEUE_SNAPSHOT_DEBOUNCE_MILLIS = 500;
+    private static final int QUEUE_SNAPSHOT_PERIODIC_INTERVAL_TICKS = 15;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Other constants
@@ -259,9 +279,21 @@ public final class Player implements PlaybackListener, Listener {
     @NonNull
     private final SerialDisposable progressUpdateDisposable = new SerialDisposable();
     @NonNull
+    private final SerialDisposable queueSnapshotDisposable = new SerialDisposable();
+    @NonNull
     private final CompositeDisposable databaseUpdateDisposable = new CompositeDisposable();
     @NonNull
     private final CompositeDisposable streamItemDisposable = new CompositeDisposable();
+    @NonNull
+    private final SerialDisposable sponsorBlockDisposable = new SerialDisposable();
+    @NonNull
+    private final List<PlayerMessage> sponsorBlockMessages = new ArrayList<>();
+    @NonNull
+    private final SponsorBlockSkipController sponsorBlockController =
+            new SponsorBlockSkipController();
+
+    private boolean suppressNextShuffle;
+    private boolean restoringSnapshot;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Utils
@@ -273,6 +305,11 @@ public final class Player implements PlaybackListener, Listener {
     private final SharedPreferences prefs;
     @NonNull
     private final HistoryRecordManager recordManager;
+    @NonNull
+    private final PlayQueueSnapshotStore snapshotStore;
+
+    private boolean clearSnapshotOnDestroy = false;
+    private int progressSnapshotTickCount = 0;
 
     private boolean screenOn = true;
 
@@ -284,6 +321,13 @@ public final class Player implements PlaybackListener, Listener {
     // Created in the constructor: the lambda reads the blank-final
     // context field, which javac will not accept from an initializer.
     private final Runnable sleepTimerRunnable;
+
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
+    private final PlaybackRetryController retryController = new PlaybackRetryController();
+    @Nullable
+    private Runnable pendingNetworkRetryRunnable;
+    @Nullable
+    private ConnectivityManager.NetworkCallback networkCallback;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Constructor
@@ -310,6 +354,7 @@ public final class Player implements PlaybackListener, Listener {
         };
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         recordManager = new HistoryRecordManager(context);
+        snapshotStore = PlayQueueSnapshotStore.getInstance(context);
 
         setupBroadcastReceiver();
 
@@ -375,6 +420,11 @@ public final class Player implements PlaybackListener, Listener {
         if (playerIntentType == null) {
             return;
         }
+        if (playerIntentType == PlayerIntentType.RestoreSnapshot) {
+            restorePlayQueueFromSnapshot();
+            return;
+        }
+
         // TODO: this should be in the second switch below, but I’m not sure whether I
         // can move the initUIs stuff without breaking the setup for edge cases somehow.
         // when playing from a timestamp, keep the current player as-is.
@@ -393,7 +443,7 @@ public final class Player implements PlaybackListener, Listener {
         switch (playerIntentType) {
             case Enqueue -> {
                 if (playQueue != null) {
-                    final PlayQueue newQueue = getPlayQueueFromCache(intent);
+                    final PlayQueue newQueue = getPlayQueueFromCache(intent, false);
                     if (newQueue == null || newQueue.getStreams().isEmpty()) {
                         return;
                     }
@@ -407,7 +457,7 @@ public final class Player implements PlaybackListener, Listener {
             }
             case EnqueueNext -> {
                 if (playQueue != null) {
-                    final PlayQueue newQueue = getPlayQueueFromCache(intent);
+                    final PlayQueue newQueue = getPlayQueueFromCache(intent, false);
                     if (newQueue == null || newQueue.getStreams().isEmpty()) {
                         return;
                     }
@@ -474,12 +524,16 @@ public final class Player implements PlaybackListener, Listener {
                         }));
                 return;
             }
+            case RestoreSnapshot -> {
+                restorePlayQueueFromSnapshot();
+                return;
+            }
             case AllOthers -> {
                 // fallthrough; TODO: put other intent data in separate cases
             }
         }
 
-        final PlayQueue newQueue = getPlayQueueFromCache(intent);
+        final PlayQueue newQueue = getPlayQueueFromCache(intent, true);
         if (newQueue == null) {
             return;
         }
@@ -567,6 +621,9 @@ public final class Player implements PlaybackListener, Listener {
 
 
     public void handleIntentPost(final PlayerType oldPlayerType) {
+        if (restoringSnapshot) {
+            return;
+        }
         if (oldPlayerType != playerType && playQueue != null) {
             // If playerType changes from one to another we should reload the player
             // (to disable/enable video stream or to set quality)
@@ -578,12 +635,46 @@ public final class Player implements PlaybackListener, Listener {
     }
 
     @Nullable
-    private static PlayQueue getPlayQueueFromCache(@NonNull final Intent intent) {
+    private PlayQueue getPlayQueueFromCache(@NonNull final Intent intent,
+                                            final boolean allowSnapshotFallback) {
         final String queueCache = intent.getStringExtra(PLAY_QUEUE_KEY);
         if (queueCache == null) {
             return null;
         }
-        return SerializedCache.getInstance().take(queueCache, PlayQueue.class);
+        final PlayQueue cached = SerializedCache.getInstance().take(queueCache, PlayQueue.class);
+        if (cached != null) {
+            return cached;
+        }
+        if (allowSnapshotFallback && playQueue == null) {
+            final PlayQueueSnapshotStore.RestoredPlayQueue restored = snapshotStore.loadSync();
+            if (restored != null && !restored.getPlayQueue().isEmpty()) {
+                return restored.getPlayQueue();
+            }
+        }
+        return null;
+    }
+
+    public boolean restoreFromSnapshotIfNeeded() {
+        if (playQueue != null || restoringSnapshot) {
+            return false;
+        }
+        final PlayQueueSnapshotStore.RestoredPlayQueue restored = snapshotStore.loadSync();
+        if (restored == null || restored.getPlayQueue().isEmpty()) {
+            return false;
+        }
+        PlayerType restoredType = restored.getPlayerType();
+        if (restoredType == PlayerType.POPUP) {
+            restoredType = PlayerType.AUDIO;
+        }
+        playerType = restoredType;
+        initUIsForCurrentPlayerType();
+        isAudioOnly = audioPlayerSelected();
+        final boolean shufflePrefEnabled = prefs.getBoolean(
+                context.getString(R.string.shuffle_mode_key), false);
+        suppressNextShuffle = shufflePrefEnabled && restored.getPlayQueue().isShuffled();
+        initPlayback(restored.getPlayQueue(), false);
+        suppressNextShuffle = false;
+        return true;
     }
 
     private void initUIsForCurrentPlayerType() {
@@ -631,6 +722,9 @@ public final class Player implements PlaybackListener, Listener {
         final PlaybackParameters savedParameters = retrievePlaybackParametersFromPrefs(this);
         setPlaybackParameters(savedParameters.speed, savedParameters.pitch, playbackSkipSilence);
 
+        clearSnapshotOnDestroy = false;
+        progressSnapshotTickCount = 0;
+
         playQueue = queue;
         playQueue.init();
 
@@ -650,6 +744,7 @@ public final class Player implements PlaybackListener, Listener {
         }
 
         reloadPlayQueueManager();
+        subscribeToPlayQueueSnapshot(playQueue);
 
         UIs.call(PlayerUi::initPlayback);
 
@@ -684,6 +779,7 @@ public final class Player implements PlaybackListener, Listener {
         audioReactor = new AudioReactor(context, simpleExoPlayer);
 
         registerBroadcastReceiver();
+        registerNetworkCallback();
 
         // Setup UIs
         UIs.call(PlayerUi::initPlayer);
@@ -708,9 +804,15 @@ public final class Player implements PlaybackListener, Listener {
         if (DEBUG) {
             Log.d(TAG, "destroyPlayer() called");
         }
+        cancelScheduledNetworkRetry();
+        retryHandler.removeCallbacksAndMessages(null);
+        unregisterNetworkCallback();
+        retryController.resetRetries();
+
         UIs.call(PlayerUi::destroyPlayer);
 
         if (!exoPlayerIsNull()) {
+            cancelSponsorBlockMessages();
             simpleExoPlayer.removeListener(this);
             simpleExoPlayer.stop();
             simpleExoPlayer.release();
@@ -718,6 +820,7 @@ public final class Player implements PlaybackListener, Listener {
         if (isProgressLoopRunning()) {
             stopProgressLoop();
         }
+        queueSnapshotDisposable.set(null);
         if (playQueue != null) {
             playQueue.dispose();
         }
@@ -736,8 +839,10 @@ public final class Player implements PlaybackListener, Listener {
 
         sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
         sleepTimerMinutes = 0;
+        final long snapshotRecoveryPosition = captureCurrentRecoveryPosition();
         saveStreamProgressState();
         setRecovery();
+        flushQueueSnapshotSync(snapshotRecoveryPosition);
         stopActivityBinding();
 
         destroyPlayer();
@@ -745,9 +850,78 @@ public final class Player implements PlaybackListener, Listener {
 
         databaseUpdateDisposable.clear();
         progressUpdateDisposable.set(null);
+        queueSnapshotDisposable.set(null);
         streamItemDisposable.clear();
+        clearSponsorBlockState();
 
         UIs.destroyAll(Object.class); // destroy every UI: obviously every UI extends Object
+    }
+
+    public void markSnapshotCleared() {
+        clearSnapshotOnDestroy = true;
+        snapshotStore.clearAsync();
+    }
+
+    public void flushQueueSnapshotSync() {
+        flushQueueSnapshotSync(captureCurrentRecoveryPosition());
+    }
+
+    private void flushQueueSnapshotSync(final long recoveryPosition) {
+        queueSnapshotDisposable.set(null);
+        if (clearSnapshotOnDestroy || playQueue == null || playQueue.isEmpty()) {
+            snapshotStore.clearSync();
+            return;
+        }
+        final PlayQueueSnapshotStore.PlayQueueSnapshot snapshot = snapshotStore.createSnapshot(
+                playQueue, recoveryPosition, playerType, playQueue.isShuffled());
+        if (snapshot != null) {
+            snapshotStore.saveSync(snapshot);
+        }
+    }
+
+    private void subscribeToPlayQueueSnapshot(@NonNull final PlayQueue queue) {
+        final Flowable<PlayQueueEvent> receiver = queue.getBroadcastReceiver();
+        if (receiver == null) {
+            queueSnapshotDisposable.set(null);
+            return;
+        }
+        queueSnapshotDisposable.set(receiver
+                .debounce(QUEUE_SNAPSHOT_DEBOUNCE_MILLIS, MILLISECONDS,
+                        AndroidSchedulers.mainThread())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        ignored -> persistQueueSnapshotAsync(),
+                        error -> Log.w(TAG, "Play queue snapshot observer error", error)
+                ));
+    }
+
+    private void persistQueueSnapshotAsync() {
+        if (clearSnapshotOnDestroy || playQueue == null || playQueue.isEmpty()) {
+            return;
+        }
+        final PlayQueueSnapshotStore.PlayQueueSnapshot snapshot = snapshotStore.createSnapshot(
+                playQueue,
+                captureCurrentRecoveryPosition(),
+                playerType,
+                playQueue.isShuffled());
+        if (snapshot != null) {
+            snapshotStore.saveAsync(snapshot);
+        }
+    }
+
+    private long captureCurrentRecoveryPosition() {
+        if (isPrepared && !exoPlayerIsNull()) {
+            final long pos = simpleExoPlayer.getCurrentPosition();
+            final long duration = simpleExoPlayer.getDuration();
+            if (duration > 0) {
+                return MathUtils.clamp(pos, 0, duration);
+            }
+            return Math.max(pos, 0L);
+        }
+        if (playQueue != null && playQueue.getItem() != null) {
+            return playQueue.getItem().getRecoveryPosition();
+        }
+        return PlayQueueItem.RECOVERY_UNSET;
     }
 
     public void setRecovery() {
@@ -794,6 +968,7 @@ public final class Player implements PlaybackListener, Listener {
     }
 
     public void smoothStopForImmediateReusing() {
+        cancelScheduledNetworkRetry();
         // Pausing would make transition from one stream to a new stream not smooth, so only stop
         simpleExoPlayer.stop();
         setRecovery();
@@ -862,6 +1037,7 @@ public final class Player implements PlaybackListener, Listener {
                 pause();
                 break;
             case ACTION_CLOSE:
+                markSnapshotCleared();
                 service.destroyPlayerAndStopService();
                 break;
             case ACTION_PLAY_PAUSE:
@@ -1106,6 +1282,7 @@ public final class Player implements PlaybackListener, Listener {
                                   final int duration,
                                   final int bufferPercent) {
         if (isPrepared) {
+            checkSponsorBlockSegmentAt(currentProgress);
             UIs.call(ui -> ui.onUpdateProgress(currentProgress, duration, bufferPercent));
             notifyProgressUpdateToListeners(currentProgress, duration, bufferPercent);
         }
@@ -1140,6 +1317,11 @@ public final class Player implements PlaybackListener, Listener {
                     triggerProgressUpdate();
                     if (isPlaying()) {
                         saveStreamProgressState(simpleExoPlayer.getCurrentPosition());
+                        progressSnapshotTickCount++;
+                        if (progressSnapshotTickCount >= QUEUE_SNAPSHOT_PERIODIC_INTERVAL_TICKS) {
+                            progressSnapshotTickCount = 0;
+                            persistQueueSnapshotAsync();
+                        }
                     }
                 }, error -> Log.e(TAG, "Progress update failure: ", error));
     }
@@ -1304,6 +1486,8 @@ public final class Player implements PlaybackListener, Listener {
         if (DEBUG) {
             Log.d(TAG, "onPlaying() called");
         }
+        cancelScheduledNetworkRetry();
+        retryController.onPlaying();
         if (!isProgressLoopRunning()) {
             startProgressLoop();
         }
@@ -1327,6 +1511,8 @@ public final class Player implements PlaybackListener, Listener {
         if (isProgressLoopRunning()) {
             stopProgressLoop();
         }
+
+        persistQueueSnapshotAsync();
 
         UIs.call(PlayerUi::onPaused);
     }
@@ -1417,10 +1603,13 @@ public final class Player implements PlaybackListener, Listener {
 
         if (playQueue != null) {
             if (shuffleModeEnabled) {
-                playQueue.shuffle();
+                if (!(suppressNextShuffle && playQueue.isShuffled())) {
+                    playQueue.shuffle();
+                }
             } else {
                 playQueue.unshuffle();
             }
+            persistQueueSnapshotAsync();
         }
 
         UIs.call(playerUi -> playerUi.onShuffleModeEnabledChanged(shuffleModeEnabled));
@@ -1500,7 +1689,7 @@ public final class Player implements PlaybackListener, Listener {
                             .flatMap(MediaItemTag::getMaybeAudioTrack).orElse(null);
             currentMetadata = tag;
 
-            if (!currentMetadata.getErrors().isEmpty()) {
+            if (!currentMetadata.getErrors().isEmpty() && !retryController.isRetryActive()) {
                 // new errors might have been added even if previousInfo == tag.getMaybeStreamInfo()
                 final ErrorInfo errorInfo = new ErrorInfo(
                         currentMetadata.getErrors(),
@@ -1509,7 +1698,7 @@ public final class Player implements PlaybackListener, Listener {
                                 + "]: " + currentMetadata.getStreamUrl(),
                         currentMetadata.getServiceId(),
                         currentMetadata.getStreamUrl());
-                ErrorUtil.createNotification(context, errorInfo);
+                maybeCreatePlaybackErrorNotification(errorInfo);
             }
 
             currentMetadata.getMaybeStreamInfo().ifPresent(info -> {
@@ -1588,6 +1777,7 @@ public final class Player implements PlaybackListener, Listener {
                 if (getCurrentState() != STATE_BLOCKED && newIndex != playQueue.getIndex()) {
                     saveStreamProgressStateCompleted(); // current stream has ended
                     playQueue.setIndex(newIndex);
+                    onQueueItemSwitched();
                 }
                 break;
             case DISCONTINUITY_REASON_SKIP:
@@ -1675,8 +1865,28 @@ public final class Player implements PlaybackListener, Listener {
                 // switching to the buffering state
                 onBuffering();
                 break;
-            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
             case ERROR_CODE_IO_BAD_HTTP_STATUS:
+                final PlayQueueItem failed403Item = playQueue != null ? playQueue.getItem() : null;
+                if (!exoPlayerIsNull()
+                        && failed403Item != null
+                        && PlaybackRetryController.isHttp403Error(error)
+                        && retryController.recordHttp403Failure(failed403Item)) {
+                    isCatchableException = true;
+                    preserveOrSetRecovery();
+                    InfoCache.getInstance().removeInfo(
+                            failed403Item.getServiceId(),
+                            failed403Item.getUrl(),
+                            InfoCache.Type.STREAM);
+                    cancelScheduledNetworkRetry();
+                    reloadPlayQueueManager();
+                    break;
+                }
+                if (!exoPlayerIsNull() && playQueue != null) {
+                    playQueue.error();
+                    onQueueItemSwitched();
+                }
+                break;
+            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
             case ERROR_CODE_IO_FILE_NOT_FOUND:
             case ERROR_CODE_IO_NO_PERMISSION:
             case ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED:
@@ -1688,6 +1898,7 @@ public final class Player implements PlaybackListener, Listener {
                 // Source errors, signal on playQueue and move on:
                 if (!exoPlayerIsNull() && playQueue != null) {
                     playQueue.error();
+                    onQueueItemSwitched();
                 }
                 break;
             case ERROR_CODE_TIMEOUT:
@@ -1695,9 +1906,25 @@ public final class Player implements PlaybackListener, Listener {
             case ERROR_CODE_IO_NETWORK_CONNECTION_FAILED:
             case ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT:
             case ERROR_CODE_UNSPECIFIED:
-                // Reload playback on unexpected errors:
-                setRecovery();
-                reloadPlayQueueManager();
+                // Gate network/transient reloads with capped exponential backoff & offline pause:
+                preserveOrSetRecovery();
+                final PlayQueueItem failedNetItem = playQueue != null ? playQueue.getItem() : null;
+                final PlaybackRetryController.NetworkRetryDecision decision =
+                        retryController.recordNetworkFailure(failedNetItem, isNetworkAvailable());
+                switch (decision.getAction()) {
+                    case SCHEDULE_RETRY:
+                        isCatchableException = true;
+                        scheduleNetworkRetry(decision.getDelayMillis());
+                        break;
+                    case PAUSE_OFFLINE:
+                        isCatchableException = true;
+                        cancelScheduledNetworkRetry();
+                        break;
+                    case EXHAUSTED:
+                    default:
+                        cancelScheduledNetworkRetry();
+                        break;
+                }
                 break;
             default:
                 // API, remote and renderer errors belong here:
@@ -1714,6 +1941,134 @@ public final class Player implements PlaybackListener, Listener {
         }
     }
 
+    private void preserveOrSetRecovery() {
+        if (playQueue == null) {
+            return;
+        }
+        final PlayQueueItem item = playQueue.getItem();
+        final boolean hasPendingRecovery =
+                item != null && item.getRecoveryPosition() != PlayQueueItem.RECOVERY_UNSET;
+        final boolean hasTimeline =
+                !exoPlayerIsNull() && !simpleExoPlayer.getCurrentTimeline().isEmpty();
+        if (hasTimeline || !hasPendingRecovery) {
+            setRecovery();
+        }
+    }
+
+    private void scheduleNetworkRetry(final long delayMillis) {
+        cancelScheduledNetworkRetry();
+        pendingNetworkRetryRunnable = () -> {
+            pendingNetworkRetryRunnable = null;
+            if (exoPlayerIsNull() || playQueue == null) {
+                return;
+            }
+            if (retryController.onScheduledRetryFired(isNetworkAvailable())) {
+                reloadPlayQueueManager();
+            }
+        };
+        retryHandler.postDelayed(pendingNetworkRetryRunnable, delayMillis);
+    }
+
+    private void cancelScheduledNetworkRetry() {
+        if (pendingNetworkRetryRunnable != null) {
+            retryHandler.removeCallbacks(pendingNetworkRetryRunnable);
+            pendingNetworkRetryRunnable = null;
+        }
+    }
+
+    private boolean isNetworkAvailable() {
+        final ConnectivityManager connectivityManager =
+                ContextCompat.getSystemService(context, ConnectivityManager.class);
+        if (connectivityManager == null) {
+            return true;
+        }
+        final Network activeNetwork = connectivityManager.getActiveNetwork();
+        if (activeNetwork == null) {
+            return false;
+        }
+        final NetworkCapabilities capabilities =
+                connectivityManager.getNetworkCapabilities(activeNetwork);
+        return capabilities != null
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    private void registerNetworkCallback() {
+        unregisterNetworkCallback();
+        final ConnectivityManager connectivityManager =
+                ContextCompat.getSystemService(context, ConnectivityManager.class);
+        if (connectivityManager == null) {
+            return;
+        }
+        final NetworkRequest request = new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build();
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(@NonNull final Network network) {
+                retryHandler.post(() -> handleNetworkAvailable());
+            }
+
+            @Override
+            public void onLost(@NonNull final Network network) {
+                retryHandler.post(() -> handleNetworkLost());
+            }
+        };
+        try {
+            connectivityManager.registerNetworkCallback(request, networkCallback);
+        } catch (final RuntimeException e) {
+            Log.w(TAG, "Failed to register network callback: " + e.getMessage());
+            networkCallback = null;
+        }
+    }
+
+    private void unregisterNetworkCallback() {
+        if (networkCallback == null) {
+            return;
+        }
+        final ConnectivityManager connectivityManager =
+                ContextCompat.getSystemService(context, ConnectivityManager.class);
+        if (connectivityManager != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(networkCallback);
+            } catch (final RuntimeException e) {
+                Log.w(TAG, "Failed to unregister network callback: " + e.getMessage());
+            }
+        }
+        networkCallback = null;
+    }
+
+    private void handleNetworkAvailable() {
+        if (exoPlayerIsNull() || playQueue == null) {
+            return;
+        }
+        if (retryController.onNetworkAvailable()) {
+            cancelScheduledNetworkRetry();
+            reloadPlayQueueManager();
+        }
+    }
+
+    private void handleNetworkLost() {
+        if (exoPlayerIsNull() || playQueue == null) {
+            return;
+        }
+        if (retryController.onNetworkLost(isNetworkAvailable())) {
+            cancelScheduledNetworkRetry();
+        }
+    }
+
+    private void onQueueItemSwitched() {
+        final PlayQueueItem newItem = playQueue != null ? playQueue.getItem() : null;
+        if (retryController.onQueueItemChanged(newItem)) {
+            cancelScheduledNetworkRetry();
+        }
+    }
+
+    private void maybeCreatePlaybackErrorNotification(@NonNull final ErrorInfo errorInfo) {
+        if (retryController.shouldPostErrorNotification()) {
+            ErrorUtil.createNotification(context, errorInfo);
+        }
+    }
+
     private void createErrorNotification(@NonNull final PlaybackException error) {
         final ErrorInfo errorInfo;
         if (currentMetadata == null) {
@@ -1726,7 +2081,7 @@ public final class Player implements PlaybackListener, Listener {
                             + "] occurred while playing " + currentMetadata.getStreamUrl(),
                     currentMetadata.getServiceId(), currentMetadata.getStreamUrl());
         }
-        ErrorUtil.createNotification(context, errorInfo);
+        maybeCreatePlaybackErrorNotification(errorInfo);
     }
     //endregion
 
@@ -1791,6 +2146,9 @@ public final class Player implements PlaybackListener, Listener {
                 || !currentItem.getUrl().equals(item.getUrl());
 
         currentItem = item;
+        if (retryController.onQueueItemChanged(item)) {
+            cancelScheduledNetworkRetry();
+        }
 
         if (playQueueIndex != playQueue.getIndex()) {
             // wrong window (this should be impossible, as this method is called with
@@ -1850,6 +2208,144 @@ public final class Player implements PlaybackListener, Listener {
             simpleExoPlayer.seekToDefaultPosition();
         }
     }
+
+    public void undoLastSkip() {
+        final SponsorBlockSegment target = sponsorBlockController.consumeUndoTarget();
+        if (target == null || exoPlayerIsNull()) {
+            return;
+        }
+        seekTo(target.getStartMs());
+    }
+
+    private void clearSponsorBlockState() {
+        sponsorBlockDisposable.set(null);
+        cancelSponsorBlockMessages();
+        sponsorBlockController.reset(null);
+    }
+
+    private void cancelSponsorBlockMessages() {
+        for (final PlayerMessage message : sponsorBlockMessages) {
+            try {
+                message.cancel();
+            } catch (final RuntimeException ignored) {
+                // ExoPlayer may already be releasing.
+            }
+        }
+        sponsorBlockMessages.clear();
+    }
+
+    private void loadSponsorBlockSegments(@NonNull final StreamInfo info) {
+        sponsorBlockDisposable.set(null);
+        cancelSponsorBlockMessages();
+
+        final String videoId = info.getId();
+        if (!SponsorBlockSettings.isEnabled(context)
+                || info.getServiceId() != YouTube.getServiceId()
+                || StreamTypeUtil.isLiveStream(info.getStreamType())
+                || isNullOrEmpty(videoId)) {
+            sponsorBlockController.reset(null);
+            return;
+        }
+
+        final Set<SponsorBlockCategory> enabledCategories =
+                SponsorBlockSettings.getEnabledCategories(context);
+        if (enabledCategories.isEmpty()) {
+            sponsorBlockController.reset(null);
+            return;
+        }
+
+        sponsorBlockController.reset(videoId);
+        final String apiBaseUrl = SponsorBlockSettings.getApiBaseUrl(context);
+        sponsorBlockDisposable.set(
+                SponsorBlockClient.getInstance()
+                        .fetchSegmentsSingle(videoId, apiBaseUrl)
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(
+                                segments -> onSponsorBlockSegmentsLoaded(videoId, segments),
+                                error -> {
+                                    if (DEBUG) {
+                                        Log.d(TAG, "SponsorBlock fetch failed", error);
+                                    }
+                                }));
+    }
+
+    private void onSponsorBlockSegmentsLoaded(
+            @NonNull final String videoId,
+            @NonNull final List<SponsorBlockSegment> segments) {
+        if (exoPlayerIsNull() || !sponsorBlockController.setSegments(videoId, segments)) {
+            return;
+        }
+        scheduleSponsorBlockMessages();
+        checkSponsorBlockSegmentAt(simpleExoPlayer.getCurrentPosition());
+    }
+
+    private void scheduleSponsorBlockMessages() {
+        cancelSponsorBlockMessages();
+        if (exoPlayerIsNull() || !SponsorBlockSettings.isEnabled(context)) {
+            return;
+        }
+        final int mediaItemIndex = simpleExoPlayer.getCurrentMediaItemIndex();
+        final Timeline timeline = simpleExoPlayer.getCurrentTimeline();
+        if (mediaItemIndex < 0 || mediaItemIndex >= timeline.getWindowCount()) {
+            return;
+        }
+        final Set<SponsorBlockCategory> enabledCategories =
+                SponsorBlockSettings.getEnabledCategories(context);
+        final List<SponsorBlockSegment> schedulable =
+                sponsorBlockController.getSchedulableSegments(enabledCategories);
+        for (final SponsorBlockSegment segment : schedulable) {
+            final PlayerMessage message = simpleExoPlayer
+                    .createMessage((messageType, payload) -> skipSponsorBlockSegment(segment))
+                    .setLooper(Looper.getMainLooper())
+                    .setPosition(mediaItemIndex, segment.getStartMs())
+                    .setDeleteAfterDelivery(true)
+                    .send();
+            sponsorBlockMessages.add(message);
+        }
+    }
+
+    private void checkSponsorBlockSegmentAt(final long positionMs) {
+        if (exoPlayerIsNull() || isLive() || !SponsorBlockSettings.isEnabled(context)) {
+            return;
+        }
+        final Set<SponsorBlockCategory> enabledCategories =
+                SponsorBlockSettings.getEnabledCategories(context);
+        final SponsorBlockSegment activeSegment =
+                sponsorBlockController.findActiveSegment(positionMs, enabledCategories);
+        if (activeSegment != null) {
+            skipSponsorBlockSegment(activeSegment);
+        }
+    }
+
+    private void skipSponsorBlockSegment(@NonNull final SponsorBlockSegment segment) {
+        if (exoPlayerIsNull() || !SponsorBlockSettings.isEnabled(context)) {
+            return;
+        }
+        if (!sponsorBlockController.markSkipped(segment)) {
+            return;
+        }
+        seekTo(segment.getEndMs());
+
+        final boolean[] handledByUi = {false};
+        UIs.call(ui -> {
+            if (ui.onSponsorBlockSegmentSkipped(segment)) {
+                handledByUi[0] = true;
+            }
+        });
+        if (!handledByUi[0] && activityListener != null
+                && activityListener.onSponsorBlockSegmentSkipped(segment)) {
+            handledByUi[0] = true;
+        }
+        if (!handledByUi[0] && SponsorBlockSettings.isShowSkipToastEnabled(context)) {
+            final String categoryLabel = context.getString(segment.getCategory().getLabelResId());
+            Toast.makeText(
+                    context,
+                    context.getString(R.string.sponsorblock_skipped_segment, categoryLabel),
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
+    }
     //endregion
 
 
@@ -1878,6 +2374,9 @@ public final class Player implements PlaybackListener, Listener {
         if (isStopped()) {
             // Some phones suspend a paused player after 10 minutes. This causes the player to
             // enter STATE_IDLE, causing playback to fail. So we try to recover from that here.
+            // Also allows manual retry after network retries were exhausted or paused offline.
+            cancelScheduledNetworkRetry();
+            retryController.resetRetries();
             reloadPlayQueueManager();
         }
 
@@ -1895,6 +2394,7 @@ public final class Player implements PlaybackListener, Listener {
 
         simpleExoPlayer.pause();
         saveStreamProgressState();
+        persistQueueSnapshotAsync();
     }
 
     public void playPause() {
@@ -1929,6 +2429,7 @@ public final class Player implements PlaybackListener, Listener {
         } else {
             saveStreamProgressState();
             playQueue.offsetIndex(-1);
+            onQueueItemSwitched();
         }
         triggerProgressUpdate();
     }
@@ -1943,6 +2444,7 @@ public final class Player implements PlaybackListener, Listener {
 
         saveStreamProgressState();
         playQueue.offsetIndex(+1);
+        onQueueItemSwitched();
         triggerProgressUpdate();
     }
 
@@ -2034,6 +2536,7 @@ public final class Player implements PlaybackListener, Listener {
         }
 
         maybeAutoQueueNextStream(info);
+        loadSponsorBlockSegments(info);
 
         loadCurrentThumbnail(info.getThumbnails());
         registerStreamViewed();
@@ -2119,6 +2622,48 @@ public final class Player implements PlaybackListener, Listener {
             saveStreamProgressState();
         }
         playQueue.setIndex(index);
+        onQueueItemSwitched();
+    }
+
+    private void restorePlayQueueFromSnapshot() {
+        restoringSnapshot = true;
+        streamItemDisposable.add(snapshotStore.loadAsync()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        restored -> {
+                            restoringSnapshot = false;
+                            final PlayerType restoredType = restored.getPlayerType();
+                            playerType = (restoredType == PlayerType.POPUP
+                                    && !Settings.canDrawOverlays(context))
+                                    ? PlayerType.AUDIO
+                                    : restoredType;
+                            initUIsForCurrentPlayerType();
+                            isAudioOnly = audioPlayerSelected();
+
+                            final SinglePlayQueue restoredQueue = restored.getPlayQueue();
+                            final boolean shufflePrefEnabled = prefs.getBoolean(
+                                    context.getString(R.string.shuffle_mode_key), false);
+                            suppressNextShuffle =
+                                    shufflePrefEnabled && restoredQueue.isShuffled();
+                            initPlayback(restoredQueue, false);
+                            suppressNextShuffle = false;
+
+                            UIs.call(PlayerUi::setupAfterIntent);
+                            NavigationHelper.sendPlayerStartedEvent(context);
+                            service.notifyPlayerRestored(this);
+                        },
+                        error -> {
+                            restoringSnapshot = false;
+                            Log.w(TAG, "Failed to restore queue snapshot", error);
+                            service.notifyPlayerRestored(null);
+                            service.destroyPlayerAndStopService();
+                        },
+                        () -> {
+                            restoringSnapshot = false;
+                            service.notifyPlayerRestored(null);
+                            service.destroyPlayerAndStopService();
+                        }
+                ));
     }
 
     @Override

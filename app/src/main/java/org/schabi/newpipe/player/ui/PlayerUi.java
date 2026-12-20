@@ -15,6 +15,7 @@ import com.google.android.exoplayer2.video.VideoSize;
 
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.player.Player;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
 
 import java.util.List;
 
@@ -187,6 +188,16 @@ public abstract class PlayerUi {
      *             available video streams (to be used to build the resolution menus, for example)
      */
     public void onMetadataChanged(@NonNull final StreamInfo info) {
+    }
+
+    /**
+     * Called when a SponsorBlock segment was automatically skipped.
+     *
+     * @param segment the skipped segment
+     * @return {@code true} if this UI displayed an undo prompt for the skip
+     */
+    public boolean onSponsorBlockSegmentSkipped(@NonNull final SponsorBlockSegment segment) {
+        return false;
     }
 
     /**

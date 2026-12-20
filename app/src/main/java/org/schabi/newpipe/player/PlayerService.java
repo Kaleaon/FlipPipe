@@ -41,6 +41,7 @@ import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer;
 import org.schabi.newpipe.player.mediasession.MediaSessionPlayerUi;
 import org.schabi.newpipe.player.notification.NotificationPlayerUi;
 import org.schabi.newpipe.player.notification.NotificationUtil;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.lang.ref.WeakReference;
@@ -80,6 +81,9 @@ public final class PlayerService extends MediaBrowserServiceCompat {
      */
     @Nullable
     private Consumer<Player> onPlayerStartedOrStopped = null;
+
+    @Nullable
+    private Consumer<Player> onPlayerRestoredListener = null;
 
 
     //region Service lifecycle
@@ -125,14 +129,28 @@ public final class PlayerService extends MediaBrowserServiceCompat {
     public int onStartCommand(final Intent intent, final int flags, final int startId) {
         if (DEBUG) {
             Log.d(TAG, "onStartCommand() called with: intent = [" + intent
-                    + "], extras = [" + BundleKt.toDebugString(intent.getExtras())
+                    + "], extras = [" + (intent != null
+                    ? BundleKt.toDebugString(intent.getExtras()) : "null")
                     + "], flags = [" + flags + "], startId = [" + startId + "]");
+        }
+
+        if (intent == null) {
+            NotificationUtil.startForegroundWithDummyNotification(this);
+            destroyPlayerAndStopService();
+            return START_NOT_STICKY;
         }
 
         // All internal NewPipe intents used to interact with the player, that are sent to the
         // PlayerService using startForegroundService(), will have SHOULD_START_FOREGROUND_EXTRA,
         // to ensure startForeground() is called (otherwise Android will force-crash the app).
-        if (intent.getBooleanExtra(SHOULD_START_FOREGROUND_EXTRA, false)) {
+        final boolean shouldStartForeground =
+                intent.getBooleanExtra(SHOULD_START_FOREGROUND_EXTRA, false);
+        final boolean isMediaButtonRestart = player == null
+                && !shouldStartForeground
+                && Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())
+                && PlayQueueSnapshotStore.getInstance(this).loadSync() != null;
+
+        if (shouldStartForeground || isMediaButtonRestart) {
             final boolean playerWasNull = (player == null);
             if (playerWasNull) {
                 // make sure the player exists, in case the service was resumed
@@ -172,6 +190,9 @@ public final class PlayerService extends MediaBrowserServiceCompat {
 
         final PlayerType oldPlayerType = player.getPlayerType();
         player.handleIntent(intent);
+        if (player.getPlayQueue() == null) {
+            player.restoreFromSnapshotIfNeeded();
+        }
         player.handleIntentPost(oldPlayerType);
         player.UIs().get(MediaSessionPlayerUi.class)
                 .ifPresent(ui -> ui.handleMediaButtonIntent(intent));
@@ -196,7 +217,11 @@ public final class PlayerService extends MediaBrowserServiceCompat {
     public void onTaskRemoved(final Intent rootIntent) {
         super.onTaskRemoved(rootIntent);
         if (player != null && !player.videoPlayerSelected()) {
+            player.flushQueueSnapshotSync();
             return;
+        }
+        if (player != null) {
+            player.flushQueueSnapshotSync();
         }
         onDestroy();
         // Unload from memory completely
@@ -320,6 +345,16 @@ public final class PlayerService extends MediaBrowserServiceCompat {
         if (listener != null) {
             // if there is no player, then `null` will be sent here, to ensure the state is synced
             listener.accept(player);
+        }
+    }
+
+    public void setRestoreListener(@Nullable final Consumer<Player> listener) {
+        this.onPlayerRestoredListener = listener;
+    }
+
+    public void notifyPlayerRestored(@Nullable final Player restoredPlayer) {
+        if (onPlayerRestoredListener != null) {
+            onPlayerRestoredListener.accept(restoredPlayer);
         }
     }
     //endregion

@@ -22,6 +22,8 @@ import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.event.PlayerServiceEventListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 
 import java.util.Optional;
@@ -78,20 +80,17 @@ public final class PlayerHolder {
         return getPlayer().isPresent();
     }
 
-    public void stepPlaybackSpeed(final boolean faster) {
-        getPlayer().ifPresent(p -> p.stepPlaybackSpeed(faster));
-    }
-
-    public void cycleNextRepeatMode() {
-        getPlayer().ifPresent(Player::cycleNextRepeatMode);
-    }
-
-    public void toggleShuffleModeEnabled() {
-        getPlayer().ifPresent(Player::toggleShuffleModeEnabled);
-    }
-
-    public void cycleSleepTimer() {
-        getPlayer().ifPresent(Player::cycleSleepTimer);
+    /**
+     * Dispatch a canonical keypad or media transport key to the active
+     * {@link Player} when open, without exposing the player instance.
+     *
+     * @param keyCode the key code to dispatch
+     * @return true if a player is open and handled the transport key
+     */
+    public boolean dispatchTransportKey(final int keyCode) {
+        return getPlayer()
+                .map(player -> KeyHelper.handleTransportKey(player, keyCode))
+                .orElse(false);
     }
 
     /**
@@ -169,6 +168,12 @@ public final class PlayerHolder {
         // destroyPlayerAndStopService() already runs the next line of code, but run it again just
         // to make sure to stop the service even if playerService is null by any chance.
         context.stopService(new Intent(context, PlayerService.class));
+    }
+
+    public void stopServiceAndClearSnapshot() {
+        getPlayer().ifPresent(Player::markSnapshotCleared);
+        PlayQueueSnapshotStore.getInstance(getCommonContext()).clearAsync();
+        stopService();
     }
 
     class PlayerServiceConnection implements ServiceConnection {
