@@ -28,6 +28,15 @@ public final class SinglePlayQueue extends PlayQueue {
         super(index, playQueueItemsOf(items));
     }
 
+    private SinglePlayQueue(final int index, @NonNull final List<PlayQueueItem> items) {
+        super(index, items);
+    }
+
+    public static SinglePlayQueue fromItems(@NonNull final List<PlayQueueItem> items,
+                                            final int index) {
+        return new SinglePlayQueue(index, items);
+    }
+
     private SinglePlayQueue(@NonNull final SinglePlayQueue source) {
         super(source);
     }

@@ -12,6 +12,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueEvent.RecoveryEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.RemoveEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.ReorderEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.SelectEvent;
+import org.schabi.newpipe.util.ArtistSpreadHelper;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -897,41 +898,12 @@ public abstract class PlayQueue implements Serializable {
         if (upcoming <= 1) {
             return 0;
         }
-        final List<PlayQueueItem> remaining =
-                new ArrayList<>(streams.subList(start, size()));
-        final List<PlayQueueItem> spread = new ArrayList<>(upcoming);
-        String previousArtist = getItem() == null ? null
+        final String previousArtist = getItem() == null ? null
                 : artistKey(getItem());
-        while (!remaining.isEmpty()) {
-            PlayQueueItem chosen = null;
-            int chosenCount = -1;
-            for (final PlayQueueItem candidate : remaining) {
-                final String artist = artistKey(candidate);
-                if (artist != null && artist.equals(previousArtist)) {
-                    continue;
-                }
-                int count = 0;
-                for (final PlayQueueItem other : remaining) {
-                    if (artist == null ? other == candidate
-                            : artist.equals(artistKey(other))) {
-                        count++;
-                    }
-                }
-                if (count > chosenCount) {
-                    chosen = candidate;
-                    chosenCount = count;
-                }
-            }
-            if (chosen == null) {
-                // Only the previous artist is left; back-to-back is
-                // unavoidable, so keep the remaining order.
-                spread.addAll(remaining);
-                break;
-            }
-            spread.add(chosen);
-            remaining.remove(chosen);
-            previousArtist = artistKey(chosen);
-        }
+        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
+                streams.subList(start, size()),
+                previousArtist,
+                PlayQueue::artistKey);
         return applyUpcomingOrder(start, spread, true) ? upcoming : 0;
     }
 

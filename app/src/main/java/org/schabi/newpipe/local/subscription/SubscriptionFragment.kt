@@ -15,9 +15,9 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
-import com.evernote.android.state.State
 import com.xwray.groupie.Group
 import com.xwray.groupie.GroupAdapter
 import com.xwray.groupie.Section
@@ -76,11 +76,9 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
     private var filteredSubscriptions: List<Group> = emptyList()
     private var filterBarController: InlineFilterBarController? = null
 
-    @State
     @JvmField
     var itemsListState: Parcelable? = null
 
-    @State
     @JvmField
     var feedGroupsCarouselState: Parcelable? = null
 
@@ -106,6 +104,26 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
         super.onPause()
         itemsListState = binding.itemsList.layoutManager?.onSaveInstanceState()
         feedGroupsCarouselState = feedGroupsCarousel.onSaveInstanceState()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelable(KEY_ITEMS_LIST_STATE, itemsListState)
+        outState.putParcelable(KEY_FEED_GROUPS_CAROUSEL_STATE, feedGroupsCarouselState)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        itemsListState = BundleCompat.getParcelable(
+            savedInstanceState,
+            KEY_ITEMS_LIST_STATE,
+            Parcelable::class.java
+        )
+        feedGroupsCarouselState = BundleCompat.getParcelable(
+            savedInstanceState,
+            KEY_FEED_GROUPS_CAROUSEL_STATE,
+            Parcelable::class.java
+        )
     }
 
     override fun onDestroyView() {
@@ -205,6 +223,37 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
         NavigationHelper.openSubscriptionsImportFragment(fragmentManager, serviceId)
     }
 
+    private fun showImportSubscriptionsDialog() {
+        val ctx = context ?: return
+        val labels = mutableListOf(getString(R.string.previous_export))
+        val actions = mutableListOf<() -> Unit>({ importExportHelper.onImportPreviousSelected() })
+
+        for (service in ServiceList.all()) {
+            val subscriptionExtractor = service.subscriptionExtractor ?: continue
+            if (subscriptionExtractor.supportedSources.isEmpty()) continue
+            labels.add(service.serviceInfo.name)
+            actions.add { onImportFromServiceSelected(service.serviceId) }
+        }
+
+        val dialog = AlertDialog.Builder(ctx)
+            .setTitle(R.string.import_from)
+            .setItems(labels.toTypedArray()) { _, which ->
+                actions[which].invoke()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+        KeyHelper.focusDialogList(dialog, 0)
+    }
+
+    private fun openChannelSearch() {
+        val ctx = context ?: return
+        NavigationHelper.openSearchFragment(
+            fm,
+            ServiceHelper.getSelectedServiceId(ctx),
+            ""
+        )
+    }
+
     private fun openReorderDialog() {
         FeedGroupReorderDialog().show(parentFragmentManager, null)
     }
@@ -297,7 +346,12 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
         feedGroupsTopSection = topSection
         isFeedGroupsSectionAdded = true
 
-        subscriptionsSection.setPlaceholder(ImportSubscriptionsHintPlaceholderItem())
+        subscriptionsSection.setPlaceholder(
+            ImportSubscriptionsHintPlaceholderItem(
+                onImportClicked = ::showImportSubscriptionsDialog,
+                onSearchClicked = ::openChannelSearch
+            )
+        )
         subscriptionsSection.setHideWhenEmpty(true)
 
         groupAdapter.add(
@@ -414,10 +468,15 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
                     itemsListState = null
                 }
 
-                // FlipPipe: subscriptions opened with D-pad focus
-                // nowhere on first load; start on the first item.
+                // FlipPipe: when there are no subscriptions, focus the
+                // Import subscriptions CTA directly; otherwise start on
+                // the first item.
                 if (isResumed) {
-                    KeyHelper.focusFirstItemIfUnfocused(activity, binding.itemsList)
+                    if (result.subscriptions.isEmpty()) {
+                        focusEmptySubscriptionsPrimaryAction()
+                    } else {
+                        KeyHelper.focusFirstItemIfUnfocused(activity, binding.itemsList)
+                    }
                 }
             }
 
@@ -509,6 +568,25 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
     // Contract
     // /////////////////////////////////////////////////////////////////////////
 
+    private fun focusEmptySubscriptionsPrimaryAction() {
+        val list = _binding?.itemsList ?: return
+        list.post {
+            if (!isResumed || _binding == null) {
+                return@post
+            }
+            val root = view
+            if (root != null && root.findFocus() != null) {
+                return@post
+            }
+            val primaryButton = list.findViewById<View>(R.id.empty_state_primary_action)
+            if (primaryButton != null) {
+                KeyHelper.focusViewIfUnfocused(activity, primaryButton)
+            } else {
+                KeyHelper.focusFirstItemIfUnfocused(activity, list)
+            }
+        }
+    }
+
     override fun showLoading() {
         super.showLoading()
         binding.itemsList.animate(false, 100)
@@ -520,6 +598,9 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
     }
 
     companion object {
+        private const val KEY_ITEMS_LIST_STATE = "items_list_state"
+        private const val KEY_FEED_GROUPS_CAROUSEL_STATE = "feed_groups_carousel_state"
+
         val JSON_MIME_TYPE = MimeTypeMap.getSingleton()
             .getMimeTypeFromExtension("json") ?: "application/octet-stream"
     }

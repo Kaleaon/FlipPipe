@@ -6,6 +6,7 @@
 
 package org.schabi.newpipe.database.stream.dao
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.Insert
@@ -15,6 +16,7 @@ import androidx.room3.Transaction
 import androidx.room3.rxjava3.RxDaoReturnTypeConverters
 import io.reactivex.rxjava3.core.Flowable
 import org.schabi.newpipe.database.BasicDAO
+import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.stream.model.StreamStateEntity
 
 @Dao
@@ -34,6 +36,35 @@ interface StreamStateDAO : BasicDAO<StreamStateEntity> {
     @Query("SELECT * FROM " + StreamStateEntity.STREAM_STATE_TABLE + " WHERE " + StreamStateEntity.JOIN_STREAM_ID + " = :streamId")
     fun getState(streamId: Long): Flowable<MutableList<StreamStateEntity>>
 
+    @Query(
+        """
+        SELECT ss.${StreamStateEntity.JOIN_STREAM_ID},
+               ss.${StreamStateEntity.STREAM_PROGRESS_MILLIS}
+        FROM ${StreamStateEntity.STREAM_STATE_TABLE} ss
+        INNER JOIN ${StreamEntity.STREAM_TABLE} s
+            ON s.${StreamEntity.STREAM_ID} = ss.${StreamStateEntity.JOIN_STREAM_ID}
+        WHERE s.${StreamEntity.STREAM_SERVICE_ID} = :serviceId
+            AND s.${StreamEntity.STREAM_URL} = :url
+        LIMIT 1
+        """
+    )
+    fun getStateByServiceAndUrl(serviceId: Int, url: String): StreamStateEntity?
+
+    @Query(
+        """
+        SELECT s.${StreamEntity.STREAM_SERVICE_ID},
+               s.${StreamEntity.STREAM_URL},
+               ss.${StreamStateEntity.JOIN_STREAM_ID},
+               ss.${StreamStateEntity.STREAM_PROGRESS_MILLIS}
+        FROM ${StreamStateEntity.STREAM_STATE_TABLE} ss
+        INNER JOIN ${StreamEntity.STREAM_TABLE} s
+            ON s.${StreamEntity.STREAM_ID} = ss.${StreamStateEntity.JOIN_STREAM_ID}
+        WHERE s.${StreamEntity.STREAM_SERVICE_ID} = :serviceId
+            AND s.${StreamEntity.STREAM_URL} IN (:urls)
+        """
+    )
+    fun getStatesByServiceAndUrls(serviceId: Int, urls: List<String>): List<StreamStateJoinEntry>
+
     @Query("DELETE FROM " + StreamStateEntity.STREAM_STATE_TABLE + " WHERE " + StreamStateEntity.JOIN_STREAM_ID + " = :streamId")
     fun deleteState(streamId: Long): Int
 
@@ -48,4 +79,18 @@ interface StreamStateDAO : BasicDAO<StreamStateEntity> {
         silentInsertInternal(stream)
         return update(stream).toLong()
     }
+
+    data class StreamStateJoinEntry(
+        @ColumnInfo(name = StreamEntity.STREAM_SERVICE_ID)
+        val serviceId: Int,
+
+        @ColumnInfo(name = StreamEntity.STREAM_URL)
+        val url: String,
+
+        @ColumnInfo(name = StreamStateEntity.JOIN_STREAM_ID)
+        val streamUid: Long,
+
+        @ColumnInfo(name = StreamStateEntity.STREAM_PROGRESS_MILLIS)
+        val progressMillis: Long
+    )
 }

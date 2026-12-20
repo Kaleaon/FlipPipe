@@ -15,8 +15,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.os.BundleCompat;
 
-import com.evernote.android.state.State;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.reactivestreams.Subscriber;
@@ -40,6 +40,7 @@ import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.ServiceHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -66,10 +67,10 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_STALE = 4;
     private static final int REMOVE_RECENT = 5;
     private static final int REMOVE_DUPLICATE_TITLES = 6;
+    private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
     private static final Map<Integer, SliceAction> SLICE_ACTIONS = createSliceActions();
 
     private final CompositeDisposable disposables = new CompositeDisposable();
-    @State
     Parcelable itemsListState;
     private StatisticSortMode sortMode = StatisticSortMode.LAST_PLAYED;
 
@@ -143,6 +144,19 @@ public class StatisticsPlaylistFragment
     }
 
     @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putParcelable(KEY_ITEMS_LIST_STATE, itemsListState);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        itemsListState = BundleCompat.getParcelable(
+                savedInstanceState, KEY_ITEMS_LIST_STATE, Parcelable.class);
+    }
+
+    @Override
     public View onCreateView(@NonNull final LayoutInflater inflater,
                              @Nullable final ViewGroup container,
                              @Nullable final Bundle savedInstanceState) {
@@ -174,6 +188,15 @@ public class StatisticsPlaylistFragment
         if (!useAsFrontPage) {
             setTitle(getString(R.string.title_last_played));
         }
+        configureEmptyState(
+                R.string.empty_history_title,
+                R.string.empty_history_hint,
+                R.string.empty_action_search_music,
+                v -> NavigationHelper.openSearchFragment(
+                        getFM(), ServiceHelper.getSelectedServiceId(activity), ""),
+                R.string.empty_action_trending_music,
+                v -> NavigationHelper.openTrendingMusic(getFM(), activity)
+        );
     }
 
     @Override
