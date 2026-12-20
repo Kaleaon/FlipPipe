@@ -38,8 +38,10 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.Spinner;
 
@@ -739,7 +741,10 @@ public class MainActivity extends AppCompatActivity
         if (fragment instanceof OnKeyDownListener
                 && bottomSheetHiddenOrCollapsed()
                 && !mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)
-                && isTransportKey(keyCode)) {
+                && (isTransportKey(keyCode)
+                        || (isPopupShortcutKey(keyCode)
+                                && event.hasNoModifiers()
+                                && !isTextInputFocused()))) {
             return ((OnKeyDownListener) fragment).onKeyDown(keyCode)
                     || super.onKeyDown(keyCode, event);
         }
@@ -1229,6 +1234,27 @@ public class MainActivity extends AppCompatActivity
             default:
                 return false;
         }
+    }
+
+    public static boolean isPopupShortcutKey(final int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_ESCAPE:
+            case KeyEvent.KEYCODE_FORWARD_DEL:
+            case KeyEvent.KEYCODE_P:
+            case KeyEvent.KEYCODE_Z:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private boolean isTextInputFocused() {
+        if (getCurrentFocus() instanceof EditText) {
+            return true;
+        }
+        final InputMethodManager imm =
+                (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        return imm != null && imm.isAcceptingText();
     }
 
     /**

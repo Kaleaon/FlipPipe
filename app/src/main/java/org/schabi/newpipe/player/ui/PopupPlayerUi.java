@@ -164,8 +164,26 @@ public final class PopupPlayerUi extends VideoPlayerUi {
     }
 
     @Override
+    protected void initListeners() {
+        super.initListeners();
+        binding.playerCloseButton.setOnClickListener(makeOnClickListener(this::closePopup));
+        binding.popupPositionButton.setOnClickListener(
+                makeOnClickListener(this::cyclePopupPosition));
+        binding.popupSizeButton.setOnClickListener(makeOnClickListener(this::cyclePopupSize));
+    }
+
+    @Override
+    protected void deinitListeners() {
+        binding.popupPositionButton.setOnClickListener(null);
+        binding.popupSizeButton.setOnClickListener(null);
+        super.deinitListeners();
+    }
+
+    @Override
     protected void setupElementsVisibility() {
         binding.fullScreenButton.setVisibility(View.VISIBLE);
+        binding.popupPositionButton.setVisibility(View.VISIBLE);
+        binding.popupSizeButton.setVisibility(View.VISIBLE);
         binding.screenRotationButton.setVisibility(View.GONE);
         binding.resizeTextView.setVisibility(View.GONE);
         binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.GONE);
@@ -181,7 +199,7 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         binding.playWithKodi.setVisibility(View.GONE);
         binding.openInBrowser.setVisibility(View.GONE);
         binding.switchMute.setVisibility(View.GONE);
-        binding.playerCloseButton.setVisibility(View.GONE);
+        binding.playerCloseButton.setVisibility(View.VISIBLE);
         binding.topControls.bringToFront();
         binding.topControls.setClickable(false);
         binding.topControls.setFocusable(false);
@@ -459,20 +477,25 @@ public final class PopupPlayerUi extends VideoPlayerUi {
             }
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_DEL) {
+        if (keyCode == KeyEvent.KEYCODE_DEL
+                || keyCode == KeyEvent.KEYCODE_FORWARD_DEL
+                || keyCode == KeyEvent.KEYCODE_ESCAPE) {
             closePopup();
             return true;
         }
         // FlipPipe: moving and resizing the popup are drag/pinch-only
-        // upstream. The soft keys cycle presets instead, so browsing
-        // keeps the whole D-pad: left soft key walks the position
-        // (corners, then center), right soft key walks the width
-        // (50/75/100% of the screen). Both save like a drag does.
-        if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+        // upstream. The soft keys (and P / Z on standard keyboards) cycle
+        // presets instead, so browsing keeps the whole D-pad: left soft key
+        // or P walks the position (corners, then center), right soft key or
+        // Z walks the width (50/75/100% of the screen). Both save like a
+        // drag does.
+        if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                || keyCode == KeyEvent.KEYCODE_P) {
             cyclePopupPosition();
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+        if (keyCode == KeyEvent.KEYCODE_SOFT_RIGHT
+                || keyCode == KeyEvent.KEYCODE_Z) {
             cyclePopupSize();
             return true;
         }
