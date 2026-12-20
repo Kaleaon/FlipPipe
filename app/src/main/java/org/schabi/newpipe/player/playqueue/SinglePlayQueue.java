@@ -33,8 +33,8 @@ public final class SinglePlayQueue extends PlayQueue {
     }
 
     @NonNull
-    public static SinglePlayQueue ofPlayQueueItems(@NonNull final List<PlayQueueItem> items,
-                                                   final int index) {
+    public static SinglePlayQueue fromItems(@NonNull final List<PlayQueueItem> items,
+                                            final int index) {
         return new SinglePlayQueue(index, items);
     }
 

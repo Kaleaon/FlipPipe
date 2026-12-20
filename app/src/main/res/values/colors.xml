@@ -12,7 +12,7 @@
     <!-- Light Theme -->
     <color name="light_background_color">#EEEEEE</color>
     <color name="light_dialog_background_color">#EEEEEE</color>
-    <color name="light_settings_accent_color">#e53935</color>
+    <color name="light_settings_accent_color">#C62828</color>
     <color name="light_separator_color">#32000000</color>
     <color name="light_ripple_color">#48868686</color>
     <color name="light_selected_color">#2a868686</color>
@@ -27,7 +27,7 @@
     <!-- Dark Theme -->
     <color name="dark_background_color">#222222</color>
     <color name="dark_dialog_background_color">#424242</color>
-    <color name="dark_settings_accent_color">#ff5252</color>
+    <color name="dark_settings_accent_color">#FF938B</color>
     <color name="dark_separator_color">#0affffff</color>
     <color name="dark_ripple_color">#48ffffff</color>
     <color name="dark_selected_color">#2affffff</color>
@@ -64,6 +64,8 @@
 
     <color name="transparent_background_color">#00000000</color>
     <color name="selected_background_color">#96717171</color>
+    <color name="focus_ring_outer">#000000</color>
+    <color name="focus_ring_inner">#FFFFFF</color>
 
     <!-- GigaGet theme -->
     <color name="bluegray">#607D8B</color>

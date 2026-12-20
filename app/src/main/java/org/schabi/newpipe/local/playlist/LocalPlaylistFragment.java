@@ -31,11 +31,11 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.os.BundleCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.evernote.android.state.State;
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
 import org.schabi.newpipe.NewPipeDatabase;
@@ -84,11 +84,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         implements PlaylistControlViewHolder, DebounceSavable {
 
     private static final int MINIMUM_INITIAL_DRAG_VELOCITY = 12;
-    @State
+    private static final String KEY_PLAYLIST_ID = "playlist_id";
+    private static final String KEY_NAME = "name";
+    private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
+
     protected Long playlistId;
-    @State
     protected String name;
-    @State
     Parcelable itemsListState;
 
     private LocalPlaylistHeaderBinding headerBinding;
@@ -106,6 +107,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private AtomicBoolean isLoadingComplete;
     /** Used to debounce saving playlist edits to disk. */
     private DebounceSaver debounceSaver;
+    /** FlipPipe: adapter position to refocus after an edit and its Room re-emission. */
+    private int pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
 
     /**
      * The pager adapter that the fragment is created from when it is used as frontpage, i.e.
@@ -146,6 +149,27 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         isLoadingComplete = new AtomicBoolean();
         debounceSaver = new DebounceSaver(this);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (playlistId != null) {
+            outState.putLong(KEY_PLAYLIST_ID, playlistId);
+        }
+        outState.putString(KEY_NAME, name);
+        outState.putParcelable(KEY_ITEMS_LIST_STATE, itemsListState);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        if (savedInstanceState.containsKey(KEY_PLAYLIST_ID)) {
+            playlistId = savedInstanceState.getLong(KEY_PLAYLIST_ID);
+        }
+        name = savedInstanceState.getString(KEY_NAME);
+        itemsListState = BundleCompat.getParcelable(
+                savedInstanceState, KEY_ITEMS_LIST_STATE, Parcelable.class);
     }
 
     @Override
@@ -323,6 +347,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         databaseSubscription = null;
         itemTouchHelper = null;
+        pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
     }
 
     @Override
@@ -588,11 +613,23 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     @Override
+    protected boolean shouldFocusFirstItemOnResult() {
+        return pendingFocusAdapterPosition == RecyclerView.NO_POSITION;
+    }
+
+    @Override
     public void handleResult(@NonNull final List<PlaylistStreamEntry> result) {
+        final int targetAdapterPosition = pendingFocusAdapterPosition;
+        final boolean hasPendingFocus = targetAdapterPosition != RecyclerView.NO_POSITION;
         super.handleResult(result);
+        pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
         if (itemListAdapter == null) {
             return;
         }
+
+        final boolean canRestoreFocus = hasPendingFocus
+                && isResumed()
+                && KeyHelper.isFocusInOrUnanchored(activity, itemsList);
 
         itemListAdapter.clearStreamItemList();
 
@@ -611,6 +648,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         PlayButtonHelper.initPlaylistControlClickListener(activity, playlistControlBinding, this);
 
         hideLoading();
+
+        if (canRestoreFocus) {
+            final int headerOffset = itemListAdapter.hasHeader() ? 1 : 0;
+            KeyHelper.focusClampedItem(itemsList, targetAdapterPosition - headerOffset,
+                    result.size(), headerOffset, null);
+        }
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -886,7 +929,20 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
+        final int index = itemListAdapter.getItemsList().indexOf(item);
+        final int headerOffset = itemListAdapter.hasHeader() ? 1 : 0;
+        if (index >= 0) {
+            final int remainingCount = itemListAdapter.getItemsList().size() - 1;
+            pendingFocusAdapterPosition = KeyHelper.clampAdapterPosition(
+                    index, remainingCount, headerOffset);
+        } else {
+            pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
+        }
+
         itemListAdapter.removeItem(item);
+        if (pendingFocusAdapterPosition != RecyclerView.NO_POSITION) {
+            KeyHelper.focusItem(itemsList, pendingFocusAdapterPosition);
+        }
         if (playlistManager.getPlaylistThumbnailStreamId(playlistId) == item.getStreamId()) {
             updateThumbnailUrl();
         }
@@ -1076,10 +1132,19 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
         final int index = itemListAdapter.getItemsList().indexOf(item);
-        if (index >= 0 && itemListAdapter.moveItem(index, index + delta)
-                && debounceSaver != null) {
-            debounceSaver.setHasChangesToSave();
-            saveImmediate();
+        final int targetIndex = index + delta;
+        final int itemCount = itemListAdapter.getItemsList().size();
+        final int headerOffset = itemListAdapter.hasHeader() ? 1 : 0;
+        if (index >= 0 && itemListAdapter.moveItem(index, targetIndex)) {
+            pendingFocusAdapterPosition = KeyHelper.clampAdapterPosition(
+                    targetIndex, itemCount, headerOffset);
+            if (pendingFocusAdapterPosition != RecyclerView.NO_POSITION) {
+                KeyHelper.focusItem(itemsList, pendingFocusAdapterPosition);
+            }
+            if (debounceSaver != null) {
+                debounceSaver.setHasChangesToSave();
+                saveImmediate();
+            }
         }
     }
 

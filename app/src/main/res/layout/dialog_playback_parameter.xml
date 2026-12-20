@@ -22,6 +22,7 @@
             android:layout_alignParentTop="true"
             android:layout_centerHorizontal="true"
             android:gravity="center"
+            android:labelFor="@id/tempoSeekbar"
             android:text="@string/playback_tempo"
             android:textColor="?attr/colorAccent"
             android:textStyle="bold" />
@@ -160,9 +161,9 @@
             android:layout_alignBottom="@id/pitchControlText"
             android:layout_alignParentEnd="true"
             android:clickable="true"
+            android:contentDescription="@string/playback_pitch_control_mode_toggle"
             android:focusable="true"
-            android:src="@drawable/ic_expand_more"
-            tools:ignore="ContentDescription" />
+            android:src="@drawable/ic_expand_more" />
 
         <LinearLayout
             android:id="@+id/pitchControlModeTabs"
@@ -283,6 +284,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_below="@+id/pitchPercentCurrentText"
+                        android:contentDescription="@string/playback_pitch_percent"
                         android:paddingBottom="2dp"
                         tools:progress="50" />
                 </RelativeLayout>
@@ -380,6 +382,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_below="@+id/pitchSemitoneCurrentText"
+                        android:contentDescription="@string/playback_pitch_semitone"
                         android:max="24"
                         android:paddingBottom="2dp"
                         android:progress="12" />

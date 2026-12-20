@@ -427,7 +427,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         items -> {
-                            final PlayQueue queue = SinglePlayQueue.ofPlayQueueItems(items, 0);
+                            final PlayQueue queue = SinglePlayQueue.fromItems(items, 0);
                             if (shuffle) {
                                 KeyHelper.shufflePlayInBackground(appContext, queue);
                             } else {

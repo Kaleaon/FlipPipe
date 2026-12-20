@@ -45,6 +45,7 @@ import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
 import org.schabi.newpipe.settings.tabs.Tab;
 import org.schabi.newpipe.settings.tabs.TabsManager;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.KeypadGuideDialog;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
@@ -186,6 +187,9 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             } catch (final Exception e) {
                 ErrorUtil.showUiErrorSnackbar(this, "Opening search fragment", e);
             }
+            return true;
+        } else if (item.getItemId() == R.id.action_keypad_guide) {
+            KeypadGuideDialog.show(requireContext());
             return true;
         }
         return super.onOptionsItemSelected(item);

@@ -10,8 +10,6 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.evernote.android.state.State;
-
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.channel.ChannelInfo;
@@ -19,19 +17,57 @@ import org.schabi.newpipe.extractor.stream.Description;
 import org.schabi.newpipe.fragments.detail.BaseDescriptionFragment;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.Localization;
+import org.schabi.newpipe.util.StateSaver;
 
 import java.util.List;
+import java.util.Queue;
 
-public class ChannelAboutFragment extends BaseDescriptionFragment {
-    @State
+public class ChannelAboutFragment extends BaseDescriptionFragment implements StateSaver.WriteRead {
     protected ChannelInfo channelInfo;
+    private org.schabi.newpipe.util.SavedState savedState;
 
     ChannelAboutFragment(@NonNull final ChannelInfo channelInfo) {
         this.channelInfo = channelInfo;
     }
 
     public ChannelAboutFragment() {
-        // keep empty constructor for State when resuming fragment from memory
+        // keep empty constructor for fragment recreation
+    }
+
+    @Override
+    public String generateSuffix() {
+        return ".channel_about";
+    }
+
+    @Override
+    public void writeTo(final Queue<Object> objectsToSave) {
+        objectsToSave.add(channelInfo);
+    }
+
+    @Override
+    public void readFrom(@NonNull final Queue<Object> savedObjects) {
+        channelInfo = (ChannelInfo) savedObjects.poll();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (activity != null) {
+            savedState = StateSaver.tryToSave(
+                    activity.isChangingConfigurations(), savedState, outState, this);
+        }
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        savedState = StateSaver.tryToRestore(savedInstanceState, this);
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        StateSaver.onDestroy(savedState);
     }
 
     @Override
