@@ -414,6 +414,7 @@ public final class PopupPlayerUi extends VideoPlayerUi {
                     private void end() {
                         windowManager.removeView(closeOverlayBinding.getRoot());
                         closeOverlayBinding = null;
+                        player.markSnapshotCleared();
                         player.getService().destroyPlayerAndStopService();
                     }
                 }).start();

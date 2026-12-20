@@ -12,7 +12,6 @@ import static org.schabi.newpipe.player.helper.PlayerHelper.MinimizeMode.MINIMIZ
 import static org.schabi.newpipe.player.helper.PlayerHelper.MinimizeMode.MINIMIZE_ON_EXIT_MODE_POPUP;
 import static org.schabi.newpipe.player.helper.PlayerHelper.getMinimizeOnExitAction;
 import static org.schabi.newpipe.player.helper.PlayerHelper.getTimeString;
-import static org.schabi.newpipe.player.helper.PlayerHelper.globalScreenOrientationLocked;
 import static org.schabi.newpipe.player.notification.NotificationConstants.ACTION_PLAY_PAUSE;
 
 import android.app.Activity;
@@ -48,6 +47,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.exoplayer2.ui.SubtitleView;
 import com.google.android.exoplayer2.video.VideoSize;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlayerBinding;
@@ -72,6 +72,8 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -91,6 +93,7 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     private static final int DETAIL_ROOT_MINIMUM_HEIGHT = 85; // dp
     private static final int DETAIL_TITLE_TEXT_SIZE_TV = 16; // sp
     private static final int DETAIL_TITLE_TEXT_SIZE_TABLET = 15; // sp
+    private static final int SPONSORBLOCK_UNDO_DURATION_MS = 5000;
 
     private boolean isFullscreen = false;
     private boolean isVerticalVideo = false;
@@ -161,13 +164,10 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         super.initListeners();
 
         binding.screenRotationButton.setOnClickListener(makeOnClickListener(() -> {
-            // Only if it's not a vertical video or vertical video but in landscape with locked
-            // orientation a screen orientation can be changed automatically
-            if (!isVerticalVideo || (isLandscape() && globalScreenOrientationLocked(context))) {
+            // FlipPipe: always toggle portrait fullscreen in place, matching #.
+            if (!player.isAudioOnly()) {
                 player.getFragmentListener()
                         .ifPresent(PlayerServiceEventListener::onScreenRotationButtonClicked);
-            } else {
-                toggleFullscreen();
             }
         }));
         binding.queueButton.setOnClickListener(v -> onQueueClicked());
@@ -648,8 +648,14 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         showItemsListPanel();
 
         @Nullable final PlayQueue playQueue = player.getPlayQueue();
-        if (playQueue != null) {
-            binding.itemsList.scrollToPosition(playQueue.getIndex());
+        if (playQueue != null && !playQueue.isEmpty()) {
+            final int activeIndex = KeyHelper.clampPosition(
+                    playQueue.getIndex(), playQueue.size());
+            binding.itemsList.scrollToPosition(activeIndex);
+            KeyHelper.focusItem(binding.itemsList, activeIndex, binding.itemsListClose);
+        } else {
+            KeyHelper.focusItem(binding.itemsList, RecyclerView.NO_POSITION,
+                    binding.itemsListClose);
         }
 
         updateQueueTime((int) player.getExoPlayer().getCurrentPosition());
@@ -686,10 +692,19 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
         showItemsListPanel();
 
-        final int adapterPosition = getNearestStreamSegmentPosition(
-                player.getExoPlayer().getCurrentPosition());
-        segmentAdapter.selectSegmentAt(adapterPosition);
-        binding.itemsList.scrollToPosition(adapterPosition);
+        final int segmentCount = segmentAdapter.getItemCount();
+        if (segmentCount > 0) {
+            final int adapterPosition = KeyHelper.clampPosition(
+                    getNearestStreamSegmentPosition(
+                            player.getExoPlayer().getCurrentPosition()),
+                    segmentCount);
+            segmentAdapter.selectSegmentAt(adapterPosition);
+            binding.itemsList.scrollToPosition(adapterPosition);
+            KeyHelper.focusItem(binding.itemsList, adapterPosition, binding.itemsListClose);
+        } else {
+            KeyHelper.focusItem(binding.itemsList, RecyclerView.NO_POSITION,
+                    binding.itemsListClose);
+        }
     }
 
     private void showItemsListPanel() {
@@ -847,7 +862,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
                 @Nullable final AppCompatActivity parentActivity = getParentActivity().orElse(null);
                 if (playQueue != null && parentActivity != null && playQueue.indexOf(item) != -1) {
                     openPopupMenu(player.getPlayQueue(), item, view, true,
-                            parentActivity.getSupportFragmentManager(), context);
+                            parentActivity.getSupportFragmentManager(), context,
+                            binding.itemsList, binding.itemsListClose);
                 }
             }
 
@@ -858,6 +874,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
                     final int index = playQueue.indexOf(item);
                     if (index != -1) {
                         playQueue.remove(index);
+                        KeyHelper.focusClampedItem(binding.itemsList, index,
+                                playQueue.size(), binding.itemsListClose);
                     }
                 }
             }
@@ -1012,9 +1030,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     //region Video size, orientation, fullscreen
 
     private void setupScreenRotationButton() {
-        binding.screenRotationButton.setVisibility(globalScreenOrientationLocked(context)
-                || isVerticalVideo || DeviceUtils.isTablet(context)
-                ? View.VISIBLE : View.GONE);
+        binding.screenRotationButton.setVisibility(
+                player.isAudioOnly() ? View.GONE : View.VISIBLE);
         binding.screenRotationButton.setImageDrawable(AppCompatResources.getDrawable(context,
                 isFullscreen ? R.drawable.ic_fullscreen_exit
                         : R.drawable.ic_fullscreen));
@@ -1024,16 +1041,6 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     public void onVideoSizeChanged(@NonNull final VideoSize videoSize) {
         super.onVideoSizeChanged(videoSize);
         isVerticalVideo = videoSize.width < videoSize.height;
-
-        if (globalScreenOrientationLocked(context)
-                && isFullscreen
-                && isLandscape() == isVerticalVideo
-                && !DeviceUtils.isTv(context)
-                && !DeviceUtils.isTablet(context)) {
-            // set correct orientation
-            player.getFragmentListener().ifPresent(
-                    PlayerServiceEventListener::onScreenRotationButtonClicked);
-        }
 
         setupScreenRotationButton();
     }
@@ -1112,6 +1119,25 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         // DisplayMetrics from activity context knows about MultiWindow feature
         // while DisplayMetrics from app context doesn't
         return DeviceUtils.isLandscape(getParentContext().orElse(player.getService()));
+    }
+
+    @Override
+    public boolean onSponsorBlockSegmentSkipped(@NonNull final SponsorBlockSegment segment) {
+        if (!SponsorBlockSettings.isShowSkipToastEnabled(context)) {
+            return true;
+        }
+        final View root = binding.getRoot();
+        if (!root.isAttachedToWindow() || root.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        final String categoryLabel = context.getString(segment.getCategory().getLabelResId());
+        final String message = context.getString(
+                R.string.sponsorblock_skipped_segment, categoryLabel);
+        final Snackbar snackbar = Snackbar.make(root, message, SPONSORBLOCK_UNDO_DURATION_MS)
+                .setAction(R.string.undo, view -> player.undoLastSkip());
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
+        return true;
     }
     //endregion
 }

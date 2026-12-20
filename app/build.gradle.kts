@@ -8,7 +8,6 @@ import java.util.regex.Pattern
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.android.legacy.kapt)
     alias(libs.plugins.google.ksp)
     alias(libs.plugins.jetbrains.kotlin.parcelize)
     alias(libs.plugins.jetbrains.kotlinx.serialization)
@@ -116,8 +115,8 @@ configure<ApplicationExtension> {
 
     lint {
         lintConfig = file("lint.xml")
-        // Continue the debug build even when errors are found
-        abortOnError = false
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
     }
 
     compileOptions {
@@ -212,7 +211,17 @@ tasks.register<CheckDependenciesOrder>("checkDependenciesOrder") {
     tomlFile = layout.projectDirectory.file("../gradle/libs.versions.toml")
 }
 
+tasks.register<CheckTodoContentDescriptions>("checkTodoContentDescriptions") {
+    resDir = layout.projectDirectory.dir("src/main/res")
+}
+
 afterEvaluate {
+    tasks.named("preBuild").configure {
+        dependsOn("checkTodoContentDescriptions")
+    }
+    tasks.named("check").configure {
+        dependsOn("checkTodoContentDescriptions")
+    }
     tasks.named("preDebugBuild").configure {
         if (!System.getProperties().containsKey("skipFormatKtlint")) {
             dependsOn("formatKtlint")
@@ -273,11 +282,6 @@ dependencies {
 
     // Kotlinx Serialization
     implementation(libs.kotlinx.serialization.json)
-
-    // Third-party libraries
-    implementation(libs.livefront.bridge)
-    implementation(libs.evernote.statesaver.core)
-    kapt(libs.evernote.statesaver.compiler)
 
     // HTML parser
     implementation(libs.jsoup)
@@ -356,8 +360,7 @@ aboutLibraries {
     }
     library {
         exclusionPatterns = listOf(
-            Pattern.compile("^com\\.github\\.TeamNewPipe:NewPipeExtractor$"),
-            Pattern.compile("^com\\.evernote:android-state$")
+            Pattern.compile("^com\\.github\\.TeamNewPipe:NewPipeExtractor$")
         )
     }
 }

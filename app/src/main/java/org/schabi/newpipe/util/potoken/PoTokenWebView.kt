@@ -19,6 +19,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 import java.time.Instant
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.DownloaderImpl
+import org.schabi.newpipe.util.ThemeHelper
 
 class PoTokenWebView private constructor(
     context: Context,
@@ -32,6 +33,7 @@ class PoTokenWebView private constructor(
 
     //region Initialization
     init {
+        ThemeHelper.restoreNightModeAfterWebViewInit(context)
         val webViewSettings = webView.settings
         //noinspection SetJavaScriptEnabled we want to use JavaScript!
         webViewSettings.javaScriptEnabled = true
