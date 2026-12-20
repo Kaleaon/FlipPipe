@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.AppendEvent;
+import org.schabi.newpipe.player.playqueue.PlayQueueEvent.BulkChangeEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.ErrorEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.InitEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.MoveEvent;
@@ -352,17 +353,28 @@ public abstract class PlayQueue implements Serializable {
      *
      * @param items items to add
      */
-    public void enqueueNext(@NonNull final List<PlayQueueItem> items) {
+    public synchronized void enqueueNext(@NonNull final List<PlayQueueItem> items) {
         if (items.isEmpty()) {
             return;
         }
-        final int currentIndex = getIndex();
-        append(items);
-        // The appended block is the last items.size() entries; move it
-        // behind the current stream one entry at a time, in order.
-        for (int i = 0; i < items.size(); i++) {
-            move(size() - items.size() + i, currentIndex + 1 + i);
+        final List<PlayQueueItem> itemList = new ArrayList<>(items);
+        if (isShuffled()) {
+            backup.addAll(itemList);
+            Collections.shuffle(itemList);
         }
+        final int currentIndex = getIndex();
+        if (!streams.isEmpty()
+                && streams.size() - 1 > currentIndex
+                && streams.get(streams.size() - 1).isAutoQueued()
+                && !itemList.get(0).isAutoQueued()) {
+            streams.remove(streams.size() - 1);
+        }
+        for (final PlayQueueItem item : itemList) {
+            item.setAutoQueued(false);
+        }
+        final int insertIndex = Math.min(currentIndex + 1, streams.size());
+        streams.addAll(insertIndex, itemList);
+        broadcast(new BulkChangeEvent(currentIndex, currentIndex, streams.size()));
     }
 
     /**
@@ -423,18 +435,12 @@ public abstract class PlayQueue implements Serializable {
         if (size() <= 1) {
             return;
         }
-        for (int i = size() - 1; i > getIndex(); i--) {
-            remove(i);
+        final int currentIndex = getIndex();
+        final boolean[] removeFlags = new boolean[size()];
+        for (int i = 0; i < removeFlags.length; i++) {
+            removeFlags[i] = i != currentIndex;
         }
-        while (getIndex() > 0) {
-            remove(0);
-        }
-        // The one-by-one removals leave duplicate current entries in
-        // the history; previous() must not "go back" to the same track.
-        history.clear();
-        if (getItem() != null) {
-            history.add(getItem());
-        }
+        removeBulk(removeFlags, true);
     }
 
     /**
@@ -443,9 +449,7 @@ public abstract class PlayQueue implements Serializable {
      * its playlist, the feed twice) filled the queue with repeats, and
      * removing them meant pressing Del on every repeat. The currently
      * playing copy is always the one kept for its stream, even when an
-     * earlier copy exists, so playback is never interrupted. Each
-     * removal emits its own {@link RemoveEvent}, exactly as removing
-     * the items one by one would.
+     * earlier copy exists, so playback is never interrupted.
      *
      * @return how many duplicate items were removed
      */
@@ -459,17 +463,17 @@ public abstract class PlayQueue implements Serializable {
         if (current != null) {
             seen.add(current.getServiceId() + "\n" + current.getUrl());
         }
-        final List<Integer> duplicates = new ArrayList<>();
+        final boolean[] removeFlags = new boolean[size()];
         for (int i = 0; i < size(); i++) {
             if (i == currentIndex) {
                 continue;
             }
             final PlayQueueItem item = streams.get(i);
             if (!seen.add(item.getServiceId() + "\n" + item.getUrl())) {
-                duplicates.add(i);
+                removeFlags[i] = true;
             }
         }
-        return removeIndicesAndCollapseHistory(duplicates);
+        return removeBulk(removeFlags, false);
     }
 
     /**
@@ -478,9 +482,7 @@ public abstract class PlayQueue implements Serializable {
      * through part of a long queue, the already-played tracks sat above
      * the current one and removing them meant pressing Del on each.
      * Safe while the queue is still fetching: fetched tracks append
-     * after the current one, never before it. Each removal emits its
-     * own {@link RemoveEvent}, exactly as removing the items one by
-     * one would.
+     * after the current one, never before it.
      *
      * @return how many played items were removed
      */
@@ -489,17 +491,11 @@ public abstract class PlayQueue implements Serializable {
         if (played <= 0) {
             return 0;
         }
-        while (getIndex() > 0) {
-            remove(0);
+        final boolean[] removeFlags = new boolean[size()];
+        for (int i = 0; i < played; i++) {
+            removeFlags[i] = true;
         }
-        // The one-by-one removals leave duplicate current entries in
-        // the history; previous() must not "go back" to a removed
-        // track or to the track already playing.
-        history.clear();
-        if (getItem() != null) {
-            history.add(getItem());
-        }
-        return played;
+        return removeBulk(removeFlags, true);
     }
 
     /**
@@ -507,22 +503,21 @@ public abstract class PlayQueue implements Serializable {
      * played items and the current track. FlipPipe: ending playback
      * after this track meant pressing Del on every upcoming track, or
      * clearing the whole queue and losing the played history Previous
-     * walks back through. Each removal emits its own
-     * {@link RemoveEvent}, exactly as removing the items one by one
-     * would.
+     * walks back through.
      *
      * @return how many upcoming items were removed
      */
     public synchronized int removeUpcoming() {
-        final int upcoming = size() - getIndex() - 1;
+        final int currentIndex = getIndex();
+        final int upcoming = size() - currentIndex - 1;
         if (upcoming <= 0) {
             return 0;
         }
-        for (int i = size() - 1; i > getIndex(); i--) {
-            remove(i);
+        final boolean[] removeFlags = new boolean[size()];
+        for (int i = currentIndex + 1; i < size(); i++) {
+            removeFlags[i] = true;
         }
-        collapseHistoryRepeats();
-        return upcoming;
+        return removeBulk(removeFlags, false);
     }
 
     /**
@@ -532,8 +527,7 @@ public abstract class PlayQueue implements Serializable {
      * removing them meant pressing Del on each one. Tracks with
      * unknown duration (live streams report none) are kept, and the
      * playing track is never removed, so playback is not
-     * interrupted. Each removal emits its own {@link RemoveEvent},
-     * exactly as removing the items one by one would.
+     * interrupted.
      *
      * @return how many short items were removed
      */
@@ -551,9 +545,7 @@ public abstract class PlayQueue implements Serializable {
      * in with the songs, and removing them meant pressing Del on
      * each one. Tracks with unknown duration (live streams report
      * none) are kept, and the playing track is never removed, so
-     * playback is not interrupted. Each removal emits its own
-     * {@link RemoveEvent}, exactly as removing the items one by
-     * one would.
+     * playback is not interrupted.
      *
      * @return how many long items were removed
      */
@@ -567,9 +559,7 @@ public abstract class PlayQueue implements Serializable {
      * whole channel mixes live streams in with the songs, and a live
      * stream reached in a music queue never ends; removing them
      * meant pressing Del on each one. The playing track is never
-     * removed, so playback is not interrupted. Each removal emits
-     * its own {@link RemoveEvent}, exactly as removing the items
-     * one by one would.
+     * removed, so playback is not interrupted.
      *
      * @return how many live items were removed
      */
@@ -586,8 +576,6 @@ public abstract class PlayQueue implements Serializable {
      * URL when both tracks have one, otherwise by name
      * case-insensitively; when the playing track's artist is
      * unknown nothing is removed, since there is no artist to keep.
-     * Each removal emits its own {@link RemoveEvent}, exactly as
-     * removing the items one by one would.
      *
      * @return how many items by other artists were removed
      */
@@ -608,9 +596,7 @@ public abstract class PlayQueue implements Serializable {
      * their remaining tracks. Artists match by uploader URL when
      * both tracks have one, otherwise by name case-insensitively;
      * when the playing track's artist is unknown nothing is removed,
-     * since there is no artist to remove. Each removal emits its own
-     * {@link RemoveEvent}, exactly as removing the items one by one
-     * would.
+     * since there is no artist to remove.
      *
      * @return how many items by the current artist were removed
      */
@@ -694,7 +680,7 @@ public abstract class PlayQueue implements Serializable {
         final List<PlayQueueItem> ordered =
                 new ArrayList<>(next ? wanted : others);
         ordered.addAll(next ? others : wanted);
-        return applyUpcomingOrder(start, ordered, true) ? wanted.size() : 0;
+        return applyUpcomingOrder(start, ordered) ? wanted.size() : 0;
     }
 
     /**
@@ -702,21 +688,20 @@ public abstract class PlayQueue implements Serializable {
      * which keeps playing where it is. FlipPipe: a newest-first
      * playlist or channel queued whole plays backwards for a music
      * queue, and reversing it by hand meant Move up/down on every
-     * track. Implemented as one {@link #move(int, int)} per item, so
-     * each {@link MoveEvent} keeps the media source playlist and the
-     * queue list in sync exactly as manual moves would. Reversing
-     * again restores the original order.
+     * track. Reversing again restores the original order.
      *
      * @return how many upcoming items were reversed
      */
     public synchronized int reverseUpcoming() {
-        final int upcoming = size() - getIndex() - 1;
+        final int start = getIndex() + 1;
+        final int upcoming = size() - start;
         if (upcoming <= 1) {
             return 0;
         }
-        for (int i = 0; i < upcoming - 1; i++) {
-            move(size() - 1, getIndex() + 1 + i);
-        }
+        final List<PlayQueueItem> reversed =
+                new ArrayList<>(streams.subList(start, size()));
+        Collections.reverse(reversed);
+        replaceUpcoming(start, reversed);
         return upcoming;
     }
 
@@ -854,7 +839,7 @@ public abstract class PlayQueue implements Serializable {
         final List<PlayQueueItem> sorted =
                 new ArrayList<>(streams.subList(start, size()));
         sorted.sort(comparator);
-        return applyUpcomingOrder(start, sorted, true) ? upcoming : 0;
+        return applyUpcomingOrder(start, sorted) ? upcoming : 0;
     }
 
     /**
@@ -864,9 +849,6 @@ public abstract class PlayQueue implements Serializable {
      * list keeps showing the original order, which is hard to follow
      * by D-pad; this one-time shuffle makes the visible queue itself
      * the random order, so what the list shows is what plays next.
-     * Implemented as one {@link #move(int, int)} per misplaced item,
-     * so each {@link MoveEvent} keeps the media source playlist and
-     * the queue list in sync exactly as manual moves would.
      *
      * @return how many upcoming items were shuffled, or 0 when there
      *         were at most one
@@ -891,7 +873,7 @@ public abstract class PlayQueue implements Serializable {
         final List<PlayQueueItem> shuffled =
                 new ArrayList<>(streams.subList(start, size()));
         Collections.shuffle(shuffled, random);
-        applyUpcomingOrder(start, shuffled, false);
+        applyUpcomingOrder(start, shuffled);
         return upcoming;
     }
 
@@ -910,10 +892,7 @@ public abstract class PlayQueue implements Serializable {
      * and keeps each artist's tracks in their relative order.
      * Artists match by uploader URL when a track has one, otherwise
      * by name case-insensitively; tracks with neither are treated as
-     * their own artist. Implemented as one {@link #move(int, int)}
-     * per misplaced item, so each {@link MoveEvent} keeps the media
-     * source playlist and the queue list in sync exactly as manual
-     * moves would.
+     * their own artist.
      *
      * @return how many upcoming items were spread, or 0 when there
      *         were at most one or they were already spread out
@@ -930,7 +909,7 @@ public abstract class PlayQueue implements Serializable {
                 streams.subList(start, size()),
                 previousArtist,
                 PlayQueue::artistKey);
-        return applyUpcomingOrder(start, spread, true) ? upcoming : 0;
+        return applyUpcomingOrder(start, spread) ? upcoming : 0;
     }
 
     /**
@@ -943,9 +922,7 @@ public abstract class PlayQueue implements Serializable {
      * items stay where they are, and tracks with no artist are each
      * treated as their own artist and kept. Artists match by
      * uploader URL when a track has one, otherwise by name
-     * case-insensitively. Each removal emits its own
-     * {@link RemoveEvent}, exactly as removing the items one by one
-     * would.
+     * case-insensitively.
      *
      * @return how many upcoming items were removed
      */
@@ -961,40 +938,12 @@ public abstract class PlayQueue implements Serializable {
      * remove-duplicates does not catch because the streams differ,
      * and removing them meant pressing Del on each repeat. Titles
      * match trimmed and case-insensitively, played items stay where
-     * they are, and tracks with a blank title are all kept. Each
-     * removal emits its own {@link RemoveEvent}, exactly as removing
-     * the items one by one would.
+     * they are, and tracks with a blank title are all kept.
      *
      * @return how many upcoming items were removed
      */
     public synchronized int removeDuplicateTitles() {
         return removeUpcomingDuplicatesByKey(PlayQueue::titleKey);
-    }
-
-    private void collapseHistoryRepeats() {
-        // Each one-by-one removal appends the current item to the
-        // history again; collapse those repeats so previous()
-        // does not "go back" to the track already playing.
-        final List<PlayQueueItem> collapsed = new ArrayList<>();
-        for (final PlayQueueItem item : history) {
-            if (collapsed.isEmpty()
-                    || collapsed.get(collapsed.size() - 1) != item) {
-                collapsed.add(item);
-            }
-        }
-        history.clear();
-        history.addAll(collapsed);
-    }
-
-    private int removeIndicesAndCollapseHistory(
-            @NonNull final List<Integer> indices) {
-        for (int i = indices.size() - 1; i >= 0; i--) {
-            remove(indices.get(i));
-        }
-        if (!indices.isEmpty()) {
-            collapseHistoryRepeats();
-        }
-        return indices.size();
     }
 
     private int removeMatchingExceptCurrent(
@@ -1003,16 +952,16 @@ public abstract class PlayQueue implements Serializable {
             return 0;
         }
         final int currentIndex = getIndex();
-        final List<Integer> toRemove = new ArrayList<>();
+        final boolean[] removeFlags = new boolean[size()];
         for (int i = 0; i < size(); i++) {
             if (i == currentIndex) {
                 continue;
             }
             if (shouldRemove.test(streams.get(i))) {
-                toRemove.add(i);
+                removeFlags[i] = true;
             }
         }
-        return removeIndicesAndCollapseHistory(toRemove);
+        return removeBulk(removeFlags, false);
     }
 
     private int removeUpcomingDuplicatesByKey(
@@ -1027,43 +976,119 @@ public abstract class PlayQueue implements Serializable {
         if (currentKey != null) {
             seen.add(currentKey);
         }
-        final List<Integer> repeats = new ArrayList<>();
+        final boolean[] removeFlags = new boolean[size()];
         for (int i = start; i < size(); i++) {
             final String key = keyExtractor.apply(streams.get(i));
             if (key != null && !seen.add(key)) {
-                repeats.add(i);
+                removeFlags[i] = true;
             }
         }
-        return removeIndicesAndCollapseHistory(repeats);
+        return removeBulk(removeFlags, false);
     }
 
     private boolean applyUpcomingOrder(
             final int start,
-            @NonNull final List<PlayQueueItem> ordered,
-            final boolean skipIfAlreadyOrdered) {
-        if (skipIfAlreadyOrdered) {
-            boolean alreadyOrdered = true;
-            for (int i = 0; i < ordered.size(); i++) {
-                if (streams.get(start + i) != ordered.get(i)) {
-                    alreadyOrdered = false;
-                    break;
-                }
-            }
-            if (alreadyOrdered) {
+            @NonNull final List<PlayQueueItem> ordered) {
+        if (isUpcomingOrderUnchanged(start, ordered)) {
+            return false;
+        }
+        replaceUpcoming(start, ordered);
+        return true;
+    }
+
+    private boolean isUpcomingOrderUnchanged(final int start,
+                                             @NonNull final List<PlayQueueItem> ordered) {
+        for (int i = 0; i < ordered.size(); i++) {
+            if (streams.get(start + i) != ordered.get(i)) {
                 return false;
             }
         }
+        return true;
+    }
+
+    private void replaceUpcoming(final int start,
+                                 @NonNull final List<PlayQueueItem> ordered) {
         for (int i = 0; i < ordered.size(); i++) {
-            final PlayQueueItem wanted = ordered.get(i);
-            int at = start + i;
-            while (streams.get(at) != wanted) {
-                at++;
+            final PlayQueueItem item = ordered.get(i);
+            if (streams.get(start + i) != item) {
+                item.setAutoQueued(false);
             }
-            if (at != start + i) {
-                move(at, start + i);
+            streams.set(start + i, item);
+        }
+        final int currentIndex = getIndex();
+        broadcast(new ReorderEvent(currentIndex, currentIndex));
+    }
+
+    private int removeBulk(@NonNull final boolean[] removeFlags,
+                           final boolean resetHistory) {
+        final int oldSize = streams.size();
+        final int oldIndex = getIndex();
+        int removedCount = 0;
+        for (int i = 0; i < oldSize; i++) {
+            if (i != oldIndex && removeFlags[i]) {
+                removedCount++;
             }
         }
-        return true;
+        if (removedCount == 0) {
+            return 0;
+        }
+
+        final PlayQueueItem currentItem = getItem();
+        final List<PlayQueueItem> kept = new ArrayList<>(oldSize - removedCount);
+        final Set<PlayQueueItem> removedSet =
+                Collections.newSetFromMap(new IdentityHashMap<>(removedCount));
+        int newIndex = 0;
+        for (int i = 0; i < oldSize; i++) {
+            final PlayQueueItem item = streams.get(i);
+            if (i != oldIndex && removeFlags[i]) {
+                removedSet.add(item);
+            } else {
+                if (i == oldIndex) {
+                    newIndex = kept.size();
+                }
+                kept.add(item);
+            }
+        }
+        streams = kept;
+        queueIndex.set(newIndex);
+
+        if (backup != null) {
+            final List<PlayQueueItem> keptBackup = new ArrayList<>(backup.size());
+            for (final PlayQueueItem item : backup) {
+                if (!removedSet.contains(item)) {
+                    keptBackup.add(item);
+                }
+            }
+            backup = keptBackup;
+        }
+
+        if (resetHistory) {
+            history.clear();
+            if (currentItem != null) {
+                history.add(currentItem);
+            }
+        } else {
+            final List<PlayQueueItem> collapsed = new ArrayList<>(history.size());
+            for (final PlayQueueItem item : history) {
+                if (removedSet.contains(item)) {
+                    continue;
+                }
+                if (collapsed.isEmpty()
+                        || collapsed.get(collapsed.size() - 1) != item) {
+                    collapsed.add(item);
+                }
+            }
+            if (currentItem != null
+                    && (collapsed.isEmpty()
+                    || collapsed.get(collapsed.size() - 1) != currentItem)) {
+                collapsed.add(currentItem);
+            }
+            history.clear();
+            history.addAll(collapsed);
+        }
+
+        broadcast(new BulkChangeEvent(oldIndex, newIndex, streams.size()));
+        return removedCount;
     }
 
     private static boolean hasKnownArtist(@Nullable final PlayQueueItem item) {

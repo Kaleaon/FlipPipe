@@ -1,6 +1,7 @@
 package org.schabi.newpipe.player;
 
 import static org.schabi.newpipe.QueueItemMenuUtil.openPopupMenu;
+import static org.schabi.newpipe.QueueItemMenuUtil.toggleFavorite;
 import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 
 import android.content.ComponentName;
@@ -36,6 +37,7 @@ import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.ActivityPlayerQueueControlBinding;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
@@ -44,7 +46,6 @@ import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.player.event.PlayerEventListener;
 import org.schabi.newpipe.player.helper.PlaybackParameterDialog;
 import org.schabi.newpipe.player.helper.PlayerHelper;
-import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueAdapter;
@@ -70,6 +71,8 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
+
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 public final class PlayQueueActivity extends AppCompatActivity
         implements PlayerEventListener, SeekBar.OnSeekBarChangeListener,
@@ -112,6 +115,8 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     @Nullable
     private Snackbar undoSnackbar;
+
+    private final CompositeDisposable disposables = new CompositeDisposable();
 
     ////////////////////////////////////////////////////////////////////////////
     // Activity Lifecycle
@@ -542,6 +547,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     protected void onDestroy() {
         dismissUndoSnackbar();
         super.onDestroy();
+        disposables.dispose();
         unbind();
     }
 
@@ -727,6 +733,11 @@ public final class PlayQueueActivity extends AppCompatActivity
             }
 
             @Override
+            public void favoriteToggled(final PlayQueueItem item, final View view) {
+                disposables.add(toggleFavorite(PlayQueueActivity.this, new StreamEntity(item)));
+            }
+
+            @Override
             public void onStartDrag(final PlayQueueItemHolder viewHolder) {
                 if (itemTouchHelper != null) {
                     itemTouchHelper.startDrag(viewHolder);
@@ -895,16 +906,20 @@ public final class PlayQueueActivity extends AppCompatActivity
             return true;
         }
         if (player != null) {
-            if (keyCode == KeyEvent.KEYCODE_SPACE) {
-                player.playPause();
+            if (KeyHelper.handleTransportKey(player, keyCode)) {
                 return true;
             }
-            if (PlayerTransportKeyDispatcher.dispatch(
-                    player,
-                    keyCode,
-                    PlayerTransportKeyDispatcher.PlayPauseMode.GUARDED_PLAY_PAUSE,
-                    null)) {
-                return true;
+            // FlipPipe: left soft key toggles Favorites for the currently
+            // playing track when focus is outside a queue row (focused
+            // rows claim KEYCODE_SOFT_LEFT first in PlayQueueItemBuilder).
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                final PlayQueue playQueue = player.getPlayQueue();
+                final PlayQueueItem currentItem = playQueue != null
+                        ? playQueue.getItem() : null;
+                if (currentItem != null) {
+                    disposables.add(toggleFavorite(this, new StreamEntity(currentItem)));
+                    return true;
+                }
             }
         }
         return super.onKeyDown(keyCode, event);
