@@ -15,8 +15,9 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
 import androidx.core.os.BundleCompat;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
@@ -135,19 +136,33 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
         return inflater.inflate(R.layout.fragment_kiosk, container, false);
     }
 
+    @Override
+    public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                populateOptionsMenu(menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull final Menu menu) {
+                updateActionBar();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                return handleMenuItemSelected(item);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
     /*//////////////////////////////////////////////////////////////////////////
     // Menu
     //////////////////////////////////////////////////////////////////////////*/
 
-    @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        final ActionBar supportActionBar = activity.getSupportActionBar();
-        if (supportActionBar != null && useAsFrontPage) {
-            supportActionBar.setDisplayHomeAsUpEnabled(false);
-        }
-
+    private void populateOptionsMenu(@NonNull final Menu menu) {
         // FlipPipe: open a two-step keypad-indexed picker for all,
         // shortest 25, or longest 25 kiosk streams by playback mode.
         menu.add(0, MENU_PLAY_QUEUE_KIOSK, 0,
@@ -156,13 +171,12 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+    private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == MENU_PLAY_QUEUE_KIOSK) {
             showKioskPlayQueuePicker();
             return true;
         }
-        return super.onOptionsItemSelected(item);
+        return false;
     }
 
     private void showKioskPlayQueuePicker() {

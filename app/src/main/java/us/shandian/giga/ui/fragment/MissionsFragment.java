@@ -13,6 +13,7 @@ import android.os.Environment;
 import android.os.IBinder;
 import android.view.LayoutInflater;
 import android.view.Menu;
+import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,8 +23,11 @@ import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -141,9 +145,49 @@ public class MissionsFragment extends Fragment {
         });
         mLinearManager = new LinearLayoutManager(getActivity());
 
-        setHasOptionsMenu(true);
-
         return v;
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                // DownloadActivity inflates R.menu.download_menu in onCreateOptionsMenu
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull Menu menu) {
+                mSwitch = menu.findItem(R.id.switch_mode);
+                mClear = menu.findItem(R.id.clear_list);
+                mStart = menu.findItem(R.id.start_downloads);
+                mPause = menu.findItem(R.id.pause_downloads);
+
+                if (mAdapter != null) setAdapterButtons();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                int itemId = item.getItemId();
+                if (itemId == R.id.switch_mode) {
+                    mLinear = !mLinear;
+                    updateList();
+                    return true;
+                } else if (itemId == R.id.clear_list) {
+                    showClearDownloadHistoryPrompt();
+                    return true;
+                } else if (itemId == R.id.start_downloads) {
+                    mBinder.getDownloadManager().startAllMissions();
+                    return true;
+                } else if (itemId == R.id.pause_downloads) {
+                    mBinder.getDownloadManager().pauseAllMissions(false);
+                    mAdapter.refreshMissionItems(); // update items view
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     /**
@@ -184,40 +228,6 @@ public class MissionsFragment extends Fragment {
 
         mBinder = null;
         mAdapter = null;
-    }
-
-    @Override
-    public void onPrepareOptionsMenu(Menu menu) {
-        mSwitch = menu.findItem(R.id.switch_mode);
-        mClear = menu.findItem(R.id.clear_list);
-        mStart = menu.findItem(R.id.start_downloads);
-        mPause = menu.findItem(R.id.pause_downloads);
-
-        if (mAdapter != null) setAdapterButtons();
-
-        super.onPrepareOptionsMenu(menu);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int itemId = item.getItemId();
-        if (itemId == R.id.switch_mode) {
-            mLinear = !mLinear;
-            updateList();
-            return true;
-        } else if (itemId == R.id.clear_list) {
-            showClearDownloadHistoryPrompt();
-            return true;
-        } else if (itemId == R.id.start_downloads) {
-            mBinder.getDownloadManager().startAllMissions();
-            return true;
-        } else if (itemId == R.id.pause_downloads) {
-            mBinder.getDownloadManager().pauseAllMissions(false);
-            mAdapter.refreshMissionItems();// update items view
-
-            return super.onOptionsItemSelected(item);
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     public void showClearDownloadHistoryPrompt() {
