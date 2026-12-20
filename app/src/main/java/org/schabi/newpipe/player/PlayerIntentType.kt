@@ -10,6 +10,7 @@ enum class PlayerIntentType {
     Enqueue,
     EnqueueNext,
     TimestampChange,
+    RestoreSnapshot,
     AllOthers
 }
 

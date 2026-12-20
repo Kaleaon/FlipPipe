@@ -24,7 +24,7 @@
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
-        android:defaultValue="false"
+        android:defaultValue="true"
         android:key="@string/show_hold_to_append_key"
         android:summary="@string/show_hold_to_append_summary"
         android:title="@string/show_hold_to_append_title"

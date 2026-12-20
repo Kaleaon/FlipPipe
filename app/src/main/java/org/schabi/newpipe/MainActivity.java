@@ -89,6 +89,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
 import org.schabi.newpipe.settings.UpdateSettingsFragment;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.Constants;
+import org.schabi.newpipe.util.FirstRunGuideHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.KeypadGuideDialog;
 import org.schabi.newpipe.util.KioskTranslator;
@@ -202,20 +203,28 @@ public class MainActivity extends AppCompatActivity
             // if this is enabled by the user.
             NotificationWorker.initialize(this);
         }
-        if (!UpdateSettingsFragment.wasUserAskedForConsent(this)
-                && !App.getInstance().isFirstRun()) {
-            UpdateSettingsFragment.askForConsentToUpdateChecks(this);
+        final boolean shownFirstRunGuide = FirstRunGuideHelper.consumePending(
+                sharedPreferences, getString(R.string.first_run_guide_pending_key));
+        if (shownFirstRunGuide) {
+            FirstRunGuideHelper.showQuickStartDialog(this, () ->
+                    NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                            ServiceHelper.getSelectedServiceId(this), ""));
+        } else {
+            if (!UpdateSettingsFragment.wasUserAskedForConsent(this)
+                    && !App.getInstance().isFirstRun()) {
+                UpdateSettingsFragment.askForConsentToUpdateChecks(this);
+            }
+
+            final boolean welcomeDialogShown = showWelcomeDialogIfNeeded();
+
+            // We want every release build (nightly, nightly-refactor) to show the popup
+            if (!DEBUG && !welcomeDialogShown) {
+                showKeepAndroidDialog();
+                showApi23RequirementDialog();
+            }
+
+            MigrationManager.showUserInfoIfPresent(this);
         }
-
-        final boolean welcomeDialogShown = showWelcomeDialogIfNeeded();
-
-        // We want every release build (nightly, nightly-refactor) to show the popup
-        if (!DEBUG && !welcomeDialogShown) {
-            showKeepAndroidDialog();
-            showApi23RequirementDialog();
-        }
-
-        MigrationManager.showUserInfoIfPresent(this);
         registerOnBackPressedCallback();
     }
 
@@ -322,12 +331,12 @@ public class MainActivity extends AppCompatActivity
 
         //Settings and About
         drawerLayoutBinding.navigation.getMenu()
+                .add(R.id.menu_options_about_group, ITEM_ID_SETTINGS, ORDER, R.string.settings)
+                .setIcon(R.drawable.ic_settings);
+        drawerLayoutBinding.navigation.getMenu()
                 .add(R.id.menu_options_about_group, ITEM_ID_KEYPAD_GUIDE, ORDER,
                         R.string.keypad_guide_title)
                 .setIcon(R.drawable.ic_help);
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_options_about_group, ITEM_ID_SETTINGS, ORDER, R.string.settings)
-                .setIcon(R.drawable.ic_settings);
         drawerLayoutBinding.navigation.getMenu()
                 .add(R.id.menu_options_about_group, ITEM_ID_DONATION, ORDER,
                         R.string.donation_title)
@@ -404,11 +413,11 @@ public class MainActivity extends AppCompatActivity
 
     private void optionsAboutSelected(final MenuItem item) {
         switch (item.getItemId()) {
-            case ITEM_ID_KEYPAD_GUIDE:
-                KeypadGuideDialog.show(this);
-                break;
             case ITEM_ID_SETTINGS:
                 NavigationHelper.openSettings(this);
+                break;
+            case ITEM_ID_KEYPAD_GUIDE:
+                NavigationHelper.openKeypadGuide(this);
                 break;
             case ITEM_ID_DONATION:
                 ShareUtils.openUrlInBrowser(this, getString(R.string.donation_url));
