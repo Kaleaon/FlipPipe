@@ -175,7 +175,7 @@ class HistoryRecordManagerTest {
     }
 
     @Test
-    fun saveStreamState_existingStream_triggersZeroStreamsInvalidations() = runBlocking {
+    fun saveStreamState_existingStream_triggersZeroStreamsInvalidations(): Unit = runBlocking {
         val info = StreamInfo(
             0,
             "https://example.com/watch?v=existing",
@@ -236,7 +236,7 @@ class HistoryRecordManagerTest {
     }
 
     @Test
-    fun saveStreamState_doesNotReemitPlaylistMetadataOrUnrelatedPlaylistStreams() = runBlocking {
+    fun saveStreamState_doesNotReemitPlaylistMetadataOrUnrelatedPlaylistStreams(): Unit = runBlocking {
         val playingInfo = StreamInfo(
             0,
             "https://example.com/watch?v=playing",
