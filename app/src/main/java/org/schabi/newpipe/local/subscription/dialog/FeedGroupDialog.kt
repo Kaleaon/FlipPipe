@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.getSystemService
+import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
@@ -20,8 +21,6 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.evernote.android.state.State
-import com.livefront.bridge.Bridge
 import com.xwray.groupie.GroupieAdapter
 import com.xwray.groupie.OnItemClickListener
 import com.xwray.groupie.Section
@@ -62,39 +61,30 @@ class FeedGroupDialog : DialogFragment() {
         data object DeleteScreen : ScreenState()
     }
 
-    @State
     @JvmField
     var selectedIcon: FeedGroupIcon? = null
 
-    @State
     @JvmField
     var selectedSubscriptions: HashSet<Long> = HashSet()
 
-    @State
     @JvmField
     var wasSubscriptionSelectionChanged: Boolean = false
 
-    @State
     @JvmField
     var currentScreen: ScreenState = InitialScreen
 
-    @State
     @JvmField
     var subscriptionsListState: Parcelable? = null
 
-    @State
     @JvmField
     var iconsListState: Parcelable? = null
 
-    @State
     @JvmField
     var wasSearchSubscriptionsVisible = false
 
-    @State
     @JvmField
     var subscriptionsCurrentSearchQuery = ""
 
-    @State
     @JvmField
     var subscriptionsShowOnlyUngrouped = false
 
@@ -104,7 +94,47 @@ class FeedGroupDialog : DialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Bridge.restoreInstanceState(this, savedInstanceState)
+        if (savedInstanceState != null) {
+            selectedIcon = BundleCompat.getSerializable(
+                savedInstanceState,
+                KEY_SELECTED_ICON,
+                FeedGroupIcon::class.java
+            )
+            savedInstanceState.getLongArray(KEY_SELECTED_SUBSCRIPTIONS)?.let {
+                selectedSubscriptions = it.toHashSet()
+            }
+            wasSubscriptionSelectionChanged = savedInstanceState.getBoolean(
+                KEY_WAS_SUBSCRIPTION_SELECTION_CHANGED,
+                wasSubscriptionSelectionChanged
+            )
+            currentScreen = BundleCompat.getSerializable(
+                savedInstanceState,
+                KEY_CURRENT_SCREEN,
+                ScreenState::class.java
+            ) ?: InitialScreen
+            subscriptionsListState = BundleCompat.getParcelable(
+                savedInstanceState,
+                KEY_SUBSCRIPTIONS_LIST_STATE,
+                Parcelable::class.java
+            )
+            iconsListState = BundleCompat.getParcelable(
+                savedInstanceState,
+                KEY_ICONS_LIST_STATE,
+                Parcelable::class.java
+            )
+            wasSearchSubscriptionsVisible = savedInstanceState.getBoolean(
+                KEY_WAS_SEARCH_SUBSCRIPTIONS_VISIBLE,
+                wasSearchSubscriptionsVisible
+            )
+            subscriptionsCurrentSearchQuery = savedInstanceState.getString(
+                KEY_SUBSCRIPTIONS_CURRENT_SEARCH_QUERY,
+                subscriptionsCurrentSearchQuery
+            )
+            subscriptionsShowOnlyUngrouped = savedInstanceState.getBoolean(
+                KEY_SUBSCRIPTIONS_SHOW_ONLY_UNGROUPED,
+                subscriptionsShowOnlyUngrouped
+            )
+        }
 
         setStyle(STYLE_NO_TITLE, ThemeHelper.getMinWidthDialogTheme(requireContext()))
         groupId = arguments?.getLong(KEY_GROUP_ID, NO_GROUP_SELECTED) ?: NO_GROUP_SELECTED
@@ -150,7 +180,15 @@ class FeedGroupDialog : DialogFragment() {
         iconsListState = feedGroupCreateBinding.iconSelector.layoutManager?.onSaveInstanceState()
         subscriptionsListState = feedGroupCreateBinding.subscriptionsSelectorList.layoutManager?.onSaveInstanceState()
 
-        Bridge.saveInstanceState(this, outState)
+        outState.putSerializable(KEY_SELECTED_ICON, selectedIcon)
+        outState.putLongArray(KEY_SELECTED_SUBSCRIPTIONS, selectedSubscriptions.toLongArray())
+        outState.putBoolean(KEY_WAS_SUBSCRIPTION_SELECTION_CHANGED, wasSubscriptionSelectionChanged)
+        outState.putSerializable(KEY_CURRENT_SCREEN, currentScreen)
+        outState.putParcelable(KEY_SUBSCRIPTIONS_LIST_STATE, subscriptionsListState)
+        outState.putParcelable(KEY_ICONS_LIST_STATE, iconsListState)
+        outState.putBoolean(KEY_WAS_SEARCH_SUBSCRIPTIONS_VISIBLE, wasSearchSubscriptionsVisible)
+        outState.putString(KEY_SUBSCRIPTIONS_CURRENT_SEARCH_QUERY, subscriptionsCurrentSearchQuery)
+        outState.putBoolean(KEY_SUBSCRIPTIONS_SHOW_ONLY_UNGROUPED, subscriptionsShowOnlyUngrouped)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -540,6 +578,19 @@ class FeedGroupDialog : DialogFragment() {
     companion object {
         private const val KEY_GROUP_ID = "KEY_GROUP_ID"
         private const val NO_GROUP_SELECTED = -1L
+
+        private const val KEY_SELECTED_ICON = "selected_icon"
+        private const val KEY_SELECTED_SUBSCRIPTIONS = "selected_subscriptions"
+        private const val KEY_WAS_SUBSCRIPTION_SELECTION_CHANGED =
+            "was_subscription_selection_changed"
+        private const val KEY_CURRENT_SCREEN = "current_screen"
+        private const val KEY_SUBSCRIPTIONS_LIST_STATE = "subscriptions_list_state"
+        private const val KEY_ICONS_LIST_STATE = "icons_list_state"
+        private const val KEY_WAS_SEARCH_SUBSCRIPTIONS_VISIBLE = "was_search_subscriptions_visible"
+        private const val KEY_SUBSCRIPTIONS_CURRENT_SEARCH_QUERY =
+            "subscriptions_current_search_query"
+        private const val KEY_SUBSCRIPTIONS_SHOW_ONLY_UNGROUPED =
+            "subscriptions_show_only_ungrouped"
 
         fun newInstance(groupId: Long = NO_GROUP_SELECTED): FeedGroupDialog {
             val dialog = FeedGroupDialog()

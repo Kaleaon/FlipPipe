@@ -19,7 +19,7 @@ import net.newpipe.app.Constants.KEY_STREAMING_SERVICE
 import org.koin.compose.koinInject
 
 val youTubeLightScheme = lightColorScheme(
-    primaryContainer = Color(0xFFE53935),
+    primaryContainer = Color(0xFFD32F2F),
     onPrimaryContainer = Color(0xFFFFFFFF)
 )
 
@@ -29,7 +29,7 @@ val youTubeDarkScheme = darkColorScheme(
 )
 
 val soundCloudLightScheme = lightColorScheme(
-    primaryContainer = Color(0xFFF57C00),
+    primaryContainer = Color(0xFFB35900),
     onPrimaryContainer = Color(0xFFFFFFFF)
 )
 
@@ -39,17 +39,17 @@ val soundCloudDarkScheme = darkColorScheme(
 )
 
 val mediaCCCLightScheme = lightColorScheme(
-    primaryContainer = Color(0xFF9E9E9E),
+    primaryContainer = Color(0xFF6E6E6E),
     onPrimaryContainer = Color(0xFFFFFFFF)
 )
 
 val mediaCCCDarkScheme = darkColorScheme(
-    primaryContainer = Color(0xFF878787),
+    primaryContainer = Color(0xFF595959),
     onPrimaryContainer = Color(0xFFFFFFFF)
 )
 
 val peerTubeLightScheme = lightColorScheme(
-    primaryContainer = Color(0xFFFF6F00),
+    primaryContainer = Color(0xFFB84F00),
     onPrimaryContainer = Color(0xFFFFFFFF)
 )
 
@@ -59,12 +59,12 @@ val peerTubeDarkScheme = darkColorScheme(
 )
 
 val bandCampLightScheme = lightColorScheme(
-    primaryContainer = Color(0xFF17A0C4),
+    primaryContainer = Color(0xFF0F7A96),
     onPrimaryContainer = Color(0xFFFFFFFF)
 )
 
 val bandCampDarkScheme = darkColorScheme(
-    primaryContainer = Color(0xFF1383A1),
+    primaryContainer = Color(0xFF0D6E87),
     onPrimaryContainer = Color(0xFFFFFFFF)
 )
 

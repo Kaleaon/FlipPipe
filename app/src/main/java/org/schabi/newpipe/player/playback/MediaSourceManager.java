@@ -10,6 +10,7 @@ import androidx.collection.ArraySet;
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.schabi.newpipe.player.helper.PlaybackRetryController;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.mediasource.FailedMediaSource;
 import org.schabi.newpipe.player.mediasource.LoadedMediaSource;
@@ -25,8 +26,10 @@ import org.schabi.newpipe.player.playqueue.PlayQueueEvent.ReorderEvent;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -117,6 +120,8 @@ public class MediaSourceManager {
     private final CompositeDisposable loaderReactor;
     @NonNull
     private final Set<PlayQueueItem> loadingItems;
+    @NonNull
+    private final Map<PlayQueueItem, Integer> itemFailureCounts = new ConcurrentHashMap<>();
 
     @NonNull
     private final AtomicBoolean isBlocked;
@@ -189,6 +194,7 @@ public class MediaSourceManager {
 
         playQueueReactor.cancel();
         loaderReactor.dispose();
+        itemFailureCounts.clear();
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -442,6 +448,7 @@ public class MediaSourceManager {
                                             final int serviceId = streamInfo.getServiceId();
                                             final long expiration = System.currentTimeMillis()
                                                     + getCacheExpirationMillis(serviceId);
+                                            clearRetryDelay(itemFailureCounts, stream);
                                             return new LoadedMediaSource(source, tag, stream,
                                                     expiration);
                                         })
@@ -461,9 +468,8 @@ public class MediaSourceManager {
                         return FailedMediaSource.of(stream, new StreamInfoLoadException(throwable));
                     }
                     // Non-source related error expected here (e.g. network),
-                    // should allow retry shortly after the error.
-                    final long allowRetryIn = TimeUnit.MILLISECONDS.convert(3,
-                            TimeUnit.SECONDS);
+                    // back off exponentially per failed item.
+                    final long allowRetryIn = nextRetryDelayMillis(itemFailureCounts, stream);
                     return FailedMediaSource.of(stream, new Exception(throwable), allowRetryIn);
                 });
     }
@@ -561,6 +567,7 @@ public class MediaSourceManager {
         if (DEBUG) {
             Log.d(TAG, "resetSources() called.");
         }
+        itemFailureCounts.clear();
         playlist = new ManagedMediaSourcePlaylist();
     }
 
@@ -576,6 +583,19 @@ public class MediaSourceManager {
     /*//////////////////////////////////////////////////////////////////////////
     // Manager Helpers
     //////////////////////////////////////////////////////////////////////////*/
+
+    static long nextRetryDelayMillis(
+            @NonNull final Map<PlayQueueItem, Integer> failureCounts,
+            @NonNull final PlayQueueItem item) {
+        final int attempt = failureCounts.merge(item, 1, Integer::sum);
+        return PlaybackRetryController.computeBackoffDelayMillis(attempt);
+    }
+
+    static void clearRetryDelay(
+            @NonNull final Map<PlayQueueItem, Integer> failureCounts,
+            @NonNull final PlayQueueItem item) {
+        failureCounts.remove(item);
+    }
 
     @Nullable
     private static ItemsToLoad getItemsToLoad(@NonNull final PlayQueue playQueue) {

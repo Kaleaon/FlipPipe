@@ -13,19 +13,16 @@ import org.schabi.newpipe.player.playqueue.PlayQueueEvent.RecoveryEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.RemoveEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.ReorderEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.SelectEvent;
+import org.schabi.newpipe.util.ArtistSpreadHelper;
 
 import java.io.Serializable;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.PriorityQueue;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,6 +68,36 @@ public abstract class PlayQueue implements Serializable {
 
         queueIndex = new AtomicInteger(index);
     }
+
+    protected PlayQueue(@NonNull final PlayQueue source) {
+        synchronized (source) {
+            final IdentityHashMap<PlayQueueItem, PlayQueueItem> itemMap =
+                    new IdentityHashMap<>(source.streams.size());
+            this.queueIndex = new AtomicInteger(source.queueIndex.get());
+            this.streams = copyItemList(source.streams, itemMap);
+            this.backup = source.backup != null
+                    ? copyItemList(source.backup, itemMap) : null;
+            this.history.addAll(copyItemList(source.history, itemMap));
+        }
+    }
+
+    @NonNull
+    private static List<PlayQueueItem> copyItemList(
+            @NonNull final List<PlayQueueItem> sourceList,
+            @NonNull final IdentityHashMap<PlayQueueItem, PlayQueueItem> itemMap) {
+        final List<PlayQueueItem> copied = new ArrayList<>(sourceList.size());
+        for (final PlayQueueItem item : sourceList) {
+            if (item == null) {
+                copied.add(null);
+            } else {
+                copied.add(itemMap.computeIfAbsent(item, PlayQueueItem::snapshotCopy));
+            }
+        }
+        return copied;
+    }
+
+    @NonNull
+    public abstract PlayQueue snapshotCopy();
 
     /*//////////////////////////////////////////////////////////////////////////
     // Playlist actions
@@ -850,57 +877,12 @@ public abstract class PlayQueue implements Serializable {
         if (upcoming <= 1) {
             return 0;
         }
-        final Map<String, ArrayDeque<Integer>> byArtist = new HashMap<>();
-        final List<ArrayDeque<Integer>> allGroups = new ArrayList<>();
-        for (int i = 0; i < upcoming; i++) {
-            final String artist = artistKey(streams.get(start + i));
-            if (artist == null) {
-                final ArrayDeque<Integer> single = new ArrayDeque<>(1);
-                single.add(i);
-                allGroups.add(single);
-            } else {
-                ArrayDeque<Integer> group = byArtist.get(artist);
-                if (group == null) {
-                    group = new ArrayDeque<>();
-                    byArtist.put(artist, group);
-                    allGroups.add(group);
-                }
-                group.add(i);
-            }
-        }
         final String previousArtist = getItem() == null ? null
                 : artistKey(getItem());
-        ArrayDeque<Integer> deferred = previousArtist == null ? null
-                : byArtist.get(previousArtist);
-        final PriorityQueue<ArrayDeque<Integer>> heap = new PriorityQueue<>(
-                (first, second) -> {
-                    final int byCount = Integer.compare(second.size(), first.size());
-                    if (byCount != 0) {
-                        return byCount;
-                    }
-                    return Integer.compare(first.peekFirst(), second.peekFirst());
-                });
-        for (final ArrayDeque<Integer> group : allGroups) {
-            if (group != deferred) {
-                heap.offer(group);
-            }
-        }
-        final List<PlayQueueItem> spread = new ArrayList<>(upcoming);
-        while (!heap.isEmpty()) {
-            final ArrayDeque<Integer> chosen = heap.poll();
-            spread.add(streams.get(start + chosen.pollFirst()));
-            if (deferred != null && !deferred.isEmpty()) {
-                heap.offer(deferred);
-            }
-            deferred = chosen.isEmpty() ? null : chosen;
-        }
-        if (deferred != null) {
-            // Only the previous artist is left; back-to-back is
-            // unavoidable, so keep the remaining order.
-            while (!deferred.isEmpty()) {
-                spread.add(streams.get(start + deferred.pollFirst()));
-            }
-        }
+        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
+                streams.subList(start, size()),
+                previousArtist,
+                PlayQueue::artistKey);
         return applyUpcomingOrder(start, spread) ? upcoming : 0;
     }
 

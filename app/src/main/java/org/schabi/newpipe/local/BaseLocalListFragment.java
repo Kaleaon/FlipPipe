@@ -3,9 +3,6 @@ package org.schabi.newpipe.local;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -64,7 +61,6 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
         PreferenceManager.getDefaultSharedPreferences(activity)
                 .registerOnSharedPreferenceChangeListener(this);
     }
@@ -79,6 +75,7 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onResume() {
         super.onResume();
+        updateActionBar();
         if (updateFlags != 0) {
             if ((updateFlags & LIST_MODE_UPDATE_FLAG) != 0) {
                 refreshItemViewMode();
@@ -155,24 +152,17 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     }
 
     /*//////////////////////////////////////////////////////////////////////////
-    // Lifecycle - Menu
+    // ActionBar
     //////////////////////////////////////////////////////////////////////////*/
 
-    @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        if (DEBUG) {
-            Log.d(TAG, "onCreateOptionsMenu() called with: "
-                    + "menu = [" + menu + "], inflater = [" + inflater + "]");
-        }
-
-        final ActionBar supportActionBar = activity.getSupportActionBar();
-        if (supportActionBar == null) {
+    protected void updateActionBar() {
+        if (activity == null) {
             return;
         }
-
-        supportActionBar.setDisplayShowTitleEnabled(true);
+        final ActionBar supportActionBar = activity.getSupportActionBar();
+        if (supportActionBar != null) {
+            supportActionBar.setDisplayShowTitleEnabled(true);
+        }
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -232,6 +222,10 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
         });
     }
 
+    protected boolean shouldFocusFirstItemOnResult() {
+        return true;
+    }
+
     @Override
     public void handleResult(@NonNull final I result) {
         super.handleResult(result);
@@ -240,7 +234,7 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
         // with D-pad focus nowhere on first load; start on the first
         // item instead. Posted inside the helper, so subclasses that
         // add items after calling super have finished first.
-        if (isResumed()) {
+        if (isResumed() && shouldFocusFirstItemOnResult()) {
             KeyHelper.focusFirstItemIfUnfocused(activity, itemsList);
         }
     }

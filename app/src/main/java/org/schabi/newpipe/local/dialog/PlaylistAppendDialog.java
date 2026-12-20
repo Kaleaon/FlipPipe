@@ -2,7 +2,9 @@ package org.schabi.newpipe.local.dialog;
 
 import static org.schabi.newpipe.database.playlist.model.PlaylistEntity.DEFAULT_THUMBNAIL_ID;
 
+import android.content.Context;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -159,6 +161,35 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
     private void onPlaylistSelected(@NonNull final LocalPlaylistManager manager,
                                     @NonNull final PlaylistDuplicatesEntry playlist,
                                     @NonNull final List<StreamEntity> streams) {
+        if (streams.size() == 1) {
+            if (playlistAdapter != null) {
+                playlistAdapter.unsetSelectedListener();
+            }
+            final Context appContext = requireContext().getApplicationContext();
+            playlistDisposables.add(manager
+                    .toggleStreamInPlaylist(playlist.getUid(), streams.get(0))
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(
+                            added -> {
+                                Toast.makeText(
+                                        appContext,
+                                        added ? R.string.playlist_add_stream_success
+                                                : R.string.playlist_remove_stream_success,
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                                if (getDialog() != null) {
+                                    getDialog().dismiss();
+                                }
+                            },
+                            throwable -> {
+                                Log.e(TAG, "Could not toggle stream in playlist", throwable);
+                                if (getDialog() != null) {
+                                    getDialog().dismiss();
+                                }
+                            }
+                    ));
+            return;
+        }
 
         final String toastText;
         if (playlist.getTimesStreamIsContained() > 0) {
