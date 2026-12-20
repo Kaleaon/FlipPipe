@@ -19,7 +19,8 @@
         android:layout_alignParentLeft="true"
         android:layout_alignParentTop="true"
         android:layout_marginRight="5dp"
-        android:contentDescription="TODO"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
         app:tint="@color/contrastColor"
         tools:ignore="RtlHardcoded" />
 

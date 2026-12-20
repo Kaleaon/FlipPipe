@@ -58,7 +58,6 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
 
-import com.evernote.android.state.State;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.material.appbar.AppBarLayout;
@@ -194,21 +193,23 @@ public final class VideoDetailFragment
                 }
             };
 
-    @State
+    private static final String KEY_SERVICE_ID = "service_id";
+    private static final String KEY_TITLE = "title";
+    private static final String KEY_URL = "url";
+    private static final String KEY_BOTTOM_SHEET_STATE = "bottom_sheet_state";
+    private static final String KEY_LAST_STABLE_BOTTOM_SHEET_STATE =
+            "last_stable_bottom_sheet_state";
+    private static final String KEY_AUTO_PLAY_ENABLED = "auto_play_enabled";
+
     protected int serviceId = Constants.NO_SERVICE_ID;
-    @State
     @NonNull
     protected String title = "";
-    @State
     @Nullable
     protected String url = null;
     @Nullable
     protected PlayQueue playQueue = null;
-    @State
     int bottomSheetState = BottomSheetBehavior.STATE_EXPANDED;
-    @State
     int lastStableBottomSheetState = BottomSheetBehavior.STATE_EXPANDED;
-    @State
     protected boolean autoPlayEnabled = true;
     private boolean forceFullscreen = false;
 
@@ -238,6 +239,29 @@ public final class VideoDetailFragment
     private PlayerService playerService;
     private Player player;
     private final PlayerHolder playerHolder = PlayerHolder.getInstance();
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(KEY_SERVICE_ID, serviceId);
+        outState.putString(KEY_TITLE, title);
+        outState.putString(KEY_URL, url);
+        outState.putInt(KEY_BOTTOM_SHEET_STATE, bottomSheetState);
+        outState.putInt(KEY_LAST_STABLE_BOTTOM_SHEET_STATE, lastStableBottomSheetState);
+        outState.putBoolean(KEY_AUTO_PLAY_ENABLED, autoPlayEnabled);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        serviceId = savedInstanceState.getInt(KEY_SERVICE_ID, serviceId);
+        title = savedInstanceState.getString(KEY_TITLE, title);
+        url = savedInstanceState.getString(KEY_URL);
+        bottomSheetState = savedInstanceState.getInt(KEY_BOTTOM_SHEET_STATE, bottomSheetState);
+        lastStableBottomSheetState = savedInstanceState.getInt(
+                KEY_LAST_STABLE_BOTTOM_SHEET_STATE, lastStableBottomSheetState);
+        autoPlayEnabled = savedInstanceState.getBoolean(KEY_AUTO_PLAY_ENABLED, autoPlayEnabled);
+    }
 
     /*//////////////////////////////////////////////////////////////////////////
     // Service management
@@ -2011,23 +2035,11 @@ public final class VideoDetailFragment
 
     @Override
     public void onScreenRotationButtonClicked() {
-        // On Android TV screen rotation is not supported
-        // In tablet user experience will be better if screen will not be rotated
-        // from landscape to portrait every time.
-        // Just turn on fullscreen mode in landscape orientation
-        // or portrait & unlocked global orientation
-        final boolean isLandscape = DeviceUtils.isLandscape(requireContext());
-        if (DeviceUtils.isTv(activity) || DeviceUtils.isTablet(activity)
-                && (!globalScreenOrientationLocked(activity) || isLandscape)) {
+        // FlipPipe: keep the flip phone in upright portrait orientation;
+        // toggle portrait fullscreen in place instead of rotating the screen.
+        if (isPlayerAvailable()) {
             player.UIs().get(MainPlayerUi.class).ifPresent(MainPlayerUi::toggleFullscreen);
-            return;
         }
-
-        final int newOrientation = isLandscape
-                ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
-
-        activity.setRequestedOrientation(newOrientation);
     }
 
     /*
@@ -2343,7 +2355,7 @@ public final class VideoDetailFragment
         if (currentWorker != null) {
             currentWorker.dispose();
         }
-        playerHolder.stopService();
+        playerHolder.stopServiceAndClearSnapshot();
         setInitialData(0, null, "", null);
         currentInfo = null;
         updateOverlayData(null, null, List.of());

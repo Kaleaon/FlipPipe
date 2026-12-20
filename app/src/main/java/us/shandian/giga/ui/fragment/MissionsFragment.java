@@ -90,6 +90,15 @@ public class MissionsFragment extends Fragment {
             mBinder.enableNotifications(false);
 
             updateList();
+
+            mBinder.getDownloadManager().whenInitialized(() -> {
+                if (mAdapter == null || !isAdded()) {
+                    return;
+                }
+                mAdapter.applyChanges();
+                mAdapter.checkMasterButtonsVisibility();
+                KeyHelper.focusFirstItemIfUnfocused(getActivity(), mList);
+            });
         }
 
         @Override

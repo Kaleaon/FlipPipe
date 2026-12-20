@@ -11,8 +11,6 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.evernote.android.state.State
-import com.livefront.bridge.Bridge
 import com.xwray.groupie.GroupieAdapter
 import com.xwray.groupie.TouchCallback
 import java.util.Collections
@@ -31,7 +29,6 @@ class FeedGroupReorderDialog : DialogFragment() {
 
     private lateinit var viewModel: FeedGroupReorderDialogViewModel
 
-    @State
     @JvmField
     var groupOrderedIdList = ArrayList<Long>()
     private var groupEntities: List<FeedGroupEntity> = emptyList()
@@ -40,7 +37,9 @@ class FeedGroupReorderDialog : DialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Bridge.restoreInstanceState(this, savedInstanceState)
+        savedInstanceState?.getLongArray(KEY_GROUP_ORDERED_ID_LIST)?.let {
+            groupOrderedIdList = ArrayList(it.toList())
+        }
 
         setStyle(STYLE_NO_TITLE, ThemeHelper.getMinWidthDialogTheme(requireContext()))
     }
@@ -81,7 +80,7 @@ class FeedGroupReorderDialog : DialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        Bridge.saveInstanceState(this, outState)
+        outState.putLongArray(KEY_GROUP_ORDERED_ID_LIST, groupOrderedIdList.toLongArray())
     }
 
     private fun handleGroups(list: List<FeedGroupEntity>) {
@@ -181,5 +180,9 @@ class FeedGroupReorderDialog : DialogFragment() {
             override fun isItemViewSwipeEnabled(): Boolean = false
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, swipeDir: Int) {}
         }
+    }
+
+    companion object {
+        private const val KEY_GROUP_ORDERED_ID_LIST = "group_ordered_id_list"
     }
 }

@@ -7,11 +7,13 @@ import android.provider.Settings;
 import android.text.format.DateUtils;
 import android.widget.Toast;
 
+import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 
 import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockCache;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.PermissionHelper;
@@ -28,6 +30,11 @@ public class VideoAudioSettingsFragment extends BasePreferenceFragment {
 
         updateSeekOptions();
         updateResolutionOptions();
+        final EditTextPreference sponsorBlockApiUrl =
+                findPreference(getString(R.string.sponsorblock_api_url_key));
+        if (sponsorBlockApiUrl != null) {
+            sponsorBlockApiUrl.setOnBindEditTextListener(KeyHelper::showKeyboardForced);
+        }
         listener = (sharedPreferences, key) -> {
 
             // on M and above, if user chooses to minimise to popup player on exit
@@ -53,6 +60,8 @@ public class VideoAudioSettingsFragment extends BasePreferenceFragment {
                 updateSeekOptions();
             } else if (getString(R.string.show_higher_resolutions_key).equals(key)) {
                 updateResolutionOptions();
+            } else if (getString(R.string.sponsorblock_api_url_key).equals(key)) {
+                SponsorBlockCache.getInstance().clearCache();
             }
         };
     }

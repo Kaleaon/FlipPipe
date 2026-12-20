@@ -3,36 +3,46 @@
     <!-- YouTube -->
     <color name="light_youtube_primary_color">#d32f2f</color>
     <color name="light_youtube_accent_color">#000000</color>
+    <color name="light_youtube_control_activated_color">#C62828</color>
 
     <color name="dark_youtube_primary_color">#992722</color>
     <color name="dark_youtube_accent_color">#FFFFFF</color>
+    <color name="dark_youtube_control_activated_color">#FF7A75</color>
 
     <!-- SoundCloud -->
     <color name="light_soundcloud_primary_color">#b35900</color>
     <color name="light_soundcloud_accent_color">#000000</color>
+    <color name="light_soundcloud_control_activated_color">#B85500</color>
 
     <color name="dark_soundcloud_primary_color">#a35300</color>
     <color name="dark_soundcloud_accent_color">#FFFFFF</color>
+    <color name="dark_soundcloud_control_activated_color">#FF9E40</color>
 
     <!-- PeerTube -->
     <color name="light_peertube_primary_color">#b84f00</color>
     <color name="light_peertube_accent_color">#000000</color>
+    <color name="light_peertube_control_activated_color">#B84B00</color>
 
     <color name="dark_peertube_primary_color">#a34700</color>
     <color name="dark_peertube_accent_color">#FFFFFF</color>
+    <color name="dark_peertube_control_activated_color">#FFA040</color>
 
     <!-- media.ccc.de -->
     <color name="light_media_ccc_primary_color">#6e6e6e</color>
     <color name="light_media_ccc_accent_color">#000000</color>
+    <color name="light_media_ccc_control_activated_color">#6E6E6E</color>
 
     <color name="dark_media_ccc_primary_color">#595959</color>
     <color name="dark_media_ccc_accent_color">#FFFFFF</color>
+    <color name="dark_media_ccc_control_activated_color">#B0B0B0</color>
 
     <!-- Bandcamp -->
     <color name="light_bandcamp_primary_color">#0f7a96</color>
     <color name="light_bandcamp_accent_color">#000000</color>
+    <color name="light_bandcamp_control_activated_color">#0B728E</color>
 
     <color name="dark_bandcamp_primary_color">#0d6e87</color>
     <color name="dark_bandcamp_accent_color">#FFFFFF</color>
+    <color name="dark_bandcamp_control_activated_color">#4FC3E0</color>
 
 </resources>

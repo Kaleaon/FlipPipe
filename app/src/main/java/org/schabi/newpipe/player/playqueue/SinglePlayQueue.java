@@ -38,6 +38,12 @@ public final class SinglePlayQueue extends PlayQueue {
         return new SinglePlayQueue(index, items);
     }
 
+    @NonNull
+    public static SinglePlayQueue fromItems(@NonNull final List<PlayQueueItem> items,
+                                            final int index) {
+        return new SinglePlayQueue(index, items);
+    }
+
     private SinglePlayQueue(@NonNull final SinglePlayQueue source) {
         super(source);
     }
