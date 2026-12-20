@@ -57,6 +57,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
 import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
 import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
 import org.schabi.newpipe.player.ui.PlaybackControlAccessibilityHelper;
+import org.schabi.newpipe.util.AccessibilityStatusHelper;
 import org.schabi.newpipe.util.ActionPickerDialog;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
@@ -93,8 +94,16 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final int MENU_ID_AUDIO_TRACK = 71;
     private static final int SPONSORBLOCK_UNDO_DURATION_MS = 5000;
 
+    private static final String A11Y_KEY_SEEK = "play_queue_seek";
+    private static final String A11Y_KEY_BUFFERING = "play_queue_buffering";
+    private static final String A11Y_KEY_REPEAT = "play_queue_repeat";
+    private static final String A11Y_KEY_SHUFFLE = "play_queue_shuffle";
+
     private static final Map<Integer, QueueDialogAction> QUEUE_DIALOG_ACTIONS =
             buildQueueDialogActions();
+
+    private final AccessibilityStatusHelper accessibilityStatusHelper =
+            new AccessibilityStatusHelper();
 
     private Player player;
     @Nullable
@@ -142,6 +151,8 @@ public final class PlayQueueActivity extends AppCompatActivity
 
         queueControlBinding = ActivityPlayerQueueControlBinding.inflate(getLayoutInflater());
         setContentView(queueControlBinding.getRoot());
+        accessibilityStatusHelper.attachToLifecycle(this);
+        accessibilityStatusHelper.attachToView(queueControlBinding.getRoot());
         // FlipPipe: visible D-pad focus on the queue screen, as elsewhere.
         FocusOverlayView.setupFocusObserver(this);
 
@@ -657,6 +668,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     protected void onDestroy() {
         dismissUndoSnackbar();
         super.onDestroy();
+        accessibilityStatusHelper.release();
         disposables.dispose();
         unbind();
     }
@@ -1135,6 +1147,7 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
 
         if (view.getId() == queueControlBinding.controlRepeat.getId()) {
+            accessibilityStatusHelper.markUserInitiated(A11Y_KEY_REPEAT);
             player.cycleNextRepeatMode();
         } else if (view.getId() == queueControlBinding.controlBackward.getId()) {
             player.playPrevious();
@@ -1147,6 +1160,7 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (view.getId() == queueControlBinding.controlForward.getId()) {
             player.playNext();
         } else if (view.getId() == queueControlBinding.controlShuffle.getId()) {
+            accessibilityStatusHelper.markUserInitiated(A11Y_KEY_SHUFFLE);
             player.toggleShuffleModeEnabled();
         } else if (view.getId() == queueControlBinding.metadata.getId()) {
             scrollToSelected();
@@ -1186,7 +1200,11 @@ public final class PlayQueueActivity extends AppCompatActivity
         if (fromUser) {
             final String seekTime = Localization.getDurationString(progress / 1000);
             queueControlBinding.currentTime.setText(seekTime);
-            queueControlBinding.seekDisplay.setText(seekTime);
+            accessibilityStatusHelper.updateLiveTextDebounced(
+                    A11Y_KEY_SEEK,
+                    queueControlBinding.seekDisplay,
+                    seekTime,
+                    AccessibilityStatusHelper.DEFAULT_SEEK_DEBOUNCE_MS);
         }
     }
 
@@ -1201,6 +1219,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         if (player != null) {
             player.seekTo(seekBar.getProgress());
         }
+        final String finalSeekTime = Localization.getDurationString(seekBar.getProgress() / 1000);
+        accessibilityStatusHelper.announceLiveTextNow(
+                A11Y_KEY_SEEK, queueControlBinding.seekDisplay, finalSeekTime);
         queueControlBinding.seekDisplay.setVisibility(View.GONE);
         seeking = false;
     }
@@ -1328,6 +1349,8 @@ public final class PlayQueueActivity extends AppCompatActivity
             case Player.STATE_PAUSED:
             case Player.STATE_PLAYING:
             case Player.STATE_COMPLETED:
+                accessibilityStatusHelper.cancelBufferingAnnouncement(
+                        A11Y_KEY_BUFFERING, queueControlBinding.controlProgressBar);
                 queueControlBinding.controlPlayPause.setClickable(true);
                 queueControlBinding.controlPlayPause.setVisibility(View.VISIBLE);
                 queueControlBinding.controlProgressBar.setVisibility(View.GONE);
@@ -1335,6 +1358,11 @@ public final class PlayQueueActivity extends AppCompatActivity
             default:
                 queueControlBinding.controlPlayPause.setClickable(false);
                 queueControlBinding.controlPlayPause.setVisibility(View.INVISIBLE);
+                accessibilityStatusHelper.scheduleBufferingAnnouncement(
+                        A11Y_KEY_BUFFERING,
+                        queueControlBinding.controlProgressBar,
+                        getString(R.string.notification_action_buffering),
+                        AccessibilityStatusHelper.DEFAULT_BUFFERING_DEBOUNCE_MS);
                 queueControlBinding.controlProgressBar.setVisibility(View.VISIBLE);
                 break;
         }
@@ -1343,8 +1371,30 @@ public final class PlayQueueActivity extends AppCompatActivity
     private void onPlayModeChanged(final int repeatMode, final boolean shuffled) {
         PlaybackControlAccessibilityHelper.updateRepeatButton(
                 queueControlBinding.controlRepeat, repeatMode);
+        final int repeatStateResId;
+        switch (repeatMode) {
+            case com.google.android.exoplayer2.Player.REPEAT_MODE_ONE:
+                repeatStateResId = R.string.repeat_mode_one;
+                break;
+            case com.google.android.exoplayer2.Player.REPEAT_MODE_ALL:
+                repeatStateResId = R.string.repeat_mode_all;
+                break;
+            case com.google.android.exoplayer2.Player.REPEAT_MODE_OFF:
+            default:
+                repeatStateResId = R.string.repeat_mode_off;
+                break;
+        }
+        accessibilityStatusHelper.updateModeState(
+                A11Y_KEY_REPEAT,
+                queueControlBinding.controlRepeat,
+                getString(repeatStateResId));
+
         PlaybackControlAccessibilityHelper.updateShuffleButton(
                 queueControlBinding.controlShuffle, shuffled);
+        accessibilityStatusHelper.updateModeState(
+                A11Y_KEY_SHUFFLE,
+                queueControlBinding.controlShuffle,
+                getString(shuffled ? R.string.shuffle_mode_on : R.string.shuffle_mode_off));
     }
 
     private void onPlaybackParameterChanged(@Nullable final PlaybackParameters parameters) {

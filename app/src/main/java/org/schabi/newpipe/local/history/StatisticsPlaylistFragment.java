@@ -59,6 +59,7 @@ import java.util.function.Supplier;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public class StatisticsPlaylistFragment
         extends BaseLocalListFragment<List<StreamStatisticsEntry>, Void>
@@ -91,9 +92,11 @@ public class StatisticsPlaylistFragment
     @Nullable
     private Snackbar pendingDeleteSnackbar;
 
-    private List<StreamStatisticsEntry> processResult(final List<StreamStatisticsEntry> results) {
+    static List<StreamStatisticsEntry> processResult(
+            final List<StreamStatisticsEntry> results,
+            final StatisticSortMode mode) {
         final Comparator<StreamStatisticsEntry> comparator;
-        switch (sortMode) {
+        switch (mode) {
             case LAST_PLAYED:
                 comparator = Comparator.comparing(StreamStatisticsEntry::getLatestAccessDate)
                         .reversed();
@@ -137,10 +140,11 @@ public class StatisticsPlaylistFragment
                                 String.CASE_INSENSITIVE_ORDER);
                 break;
             default:
-                return null;
+                return Collections.emptyList();
         }
-        Collections.sort(results, comparator);
-        return results;
+        final List<StreamStatisticsEntry> sorted = new ArrayList<>(results);
+        Collections.sort(sorted, comparator);
+        return sorted;
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -379,7 +383,11 @@ public class StatisticsPlaylistFragment
     @Override
     public void startLoading(final boolean forceLoad) {
         super.startLoading(forceLoad);
+        final StatisticSortMode currentSortMode = sortMode;
         recordManager.getStreamStatistics()
+                .distinctUntilChanged()
+                .observeOn(Schedulers.computation())
+                .map(results -> processResult(results, currentSortMode))
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getHistoryObserver());
     }
@@ -487,7 +495,7 @@ public class StatisticsPlaylistFragment
             return;
         }
 
-        itemListAdapter.addItems(processResult(visibleResult));
+        itemListAdapter.addItems(visibleResult);
         if (itemsListState != null && itemsList.getLayoutManager() != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;
@@ -878,7 +886,7 @@ public class StatisticsPlaylistFragment
         setTitle(getString(resourceIdOfSortMode));
     }
 
-    private enum StatisticSortMode {
+    enum StatisticSortMode {
         LAST_PLAYED(R.string.title_last_played),
         MOST_PLAYED(R.string.title_most_played),
         TITLE(R.string.title_history_by_title),
