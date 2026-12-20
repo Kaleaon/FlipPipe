@@ -1,12 +1,19 @@
 package org.schabi.newpipe
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
+import android.app.Dialog
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -35,6 +42,7 @@ import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExt
 import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.player.sponsorblock.SponsorBlockCache
 import org.schabi.newpipe.settings.NewPipeSettings
+import org.schabi.newpipe.util.FirstRunGuideHelper
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.McpControl
@@ -44,6 +52,7 @@ import org.schabi.newpipe.util.ThemeHelper
 import org.schabi.newpipe.util.image.ImageStrategy
 import org.schabi.newpipe.util.image.PreferredImageQuality
 import org.schabi.newpipe.util.potoken.PoTokenProviderImpl
+import org.schabi.newpipe.views.FocusOverlayView
 
 /*
  * Copyright (C) Hans-Christoph Steiner 2016 <hans@eds.org>
@@ -93,11 +102,15 @@ open class App :
 
         // check if the last used preference version is set
         // to determine whether this is the first app run
+        val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val lastUsedPrefVersion =
-            PreferenceManager
-                .getDefaultSharedPreferences(this)
-                .getInt(getString(R.string.last_used_preferences_version), -1)
+            defaultPrefs.getInt(getString(R.string.last_used_preferences_version), -1)
         isFirstRun = lastUsedPrefVersion == -1
+        FirstRunGuideHelper.seedIfFirstRun(
+            defaultPrefs,
+            getString(R.string.first_run_guide_pending_key),
+            isFirstRun
+        )
 
         // Initialize settings first because other initializations can use its values
         NewPipeSettings.initSettings(this)
@@ -119,6 +132,10 @@ open class App :
         // settings; init only records locally while it is off).
         McpControl.init(this)
         McpControl.log("app", "started " + BuildConfig.VERSION_NAME)
+
+        // FlipPipe: attach FocusOverlayView to every DialogFragment window so
+        // D-pad navigation reaches dialog toolbars and displays the focus ring.
+        registerActivityLifecycleCallbacks(createDialogFocusActivityLifecycleCallbacks())
 
         StateSaver.init(this)
         initNotificationChannels()
@@ -315,5 +332,49 @@ open class App :
         @JvmStatic
         lateinit var instance: App
             private set
+
+        internal fun createDialogFocusActivityLifecycleCallbacks(
+            onDialogStarted: (Dialog) -> Unit = FocusOverlayView::setupFocusObserver
+        ): ActivityLifecycleCallbacks {
+            val fragmentLifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentStarted(fm: FragmentManager, f: Fragment) {
+                    if (f is DialogFragment) {
+                        val dialog = f.dialog
+                        if (dialog?.window != null) {
+                            onDialogStarted(dialog)
+                        }
+                    }
+                }
+            }
+
+            return object : ActivityLifecycleCallbacks {
+                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                    if (activity is FragmentActivity) {
+                        activity.supportFragmentManager.registerFragmentLifecycleCallbacks(
+                            fragmentLifecycleCallbacks,
+                            true
+                        )
+                    }
+                }
+
+                override fun onActivityStarted(activity: Activity) = Unit
+
+                override fun onActivityResumed(activity: Activity) = Unit
+
+                override fun onActivityPaused(activity: Activity) = Unit
+
+                override fun onActivityStopped(activity: Activity) = Unit
+
+                override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+                override fun onActivityDestroyed(activity: Activity) {
+                    if (activity is FragmentActivity) {
+                        activity.supportFragmentManager.unregisterFragmentLifecycleCallbacks(
+                            fragmentLifecycleCallbacks
+                        )
+                    }
+                }
+            }
+        }
     }
 }

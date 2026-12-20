@@ -1,6 +1,7 @@
 package org.schabi.newpipe.player.playqueue;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
@@ -29,19 +30,35 @@ public final class SinglePlayQueue extends PlayQueue {
     }
 
     public SinglePlayQueue(final int index, @NonNull final List<PlayQueueItem> items) {
+        this(index, items, null);
+    }
+
+    private SinglePlayQueue(final int index,
+                            @NonNull final List<PlayQueueItem> items,
+                            @Nullable final List<PlayQueueItem> backup) {
         super(index, items);
+        if (backup != null) {
+            setBackup(backup);
+        }
     }
 
     @NonNull
     public static SinglePlayQueue fromPlayQueueItems(@NonNull final List<PlayQueueItem> items,
                                                      final int index) {
-        return new SinglePlayQueue(index, items);
+        return fromItems(items, index, null);
     }
 
     @NonNull
     public static SinglePlayQueue fromItems(@NonNull final List<PlayQueueItem> items,
                                             final int index) {
-        return new SinglePlayQueue(index, items);
+        return fromItems(items, index, null);
+    }
+
+    @NonNull
+    public static SinglePlayQueue fromItems(@NonNull final List<PlayQueueItem> items,
+                                            final int index,
+                                            @Nullable final List<PlayQueueItem> backup) {
+        return new SinglePlayQueue(index, items, backup);
     }
 
     private SinglePlayQueue(@NonNull final SinglePlayQueue source) {

@@ -64,6 +64,7 @@ import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -298,6 +299,9 @@ public final class Player implements PlaybackListener, Listener {
     private final SponsorBlockSkipController sponsorBlockController =
             new SponsorBlockSkipController();
 
+    private boolean suppressNextShuffle;
+    private boolean restoringSnapshot;
+
     /*//////////////////////////////////////////////////////////////////////////
     // Utils
     //////////////////////////////////////////////////////////////////////////*/
@@ -425,6 +429,11 @@ public final class Player implements PlaybackListener, Listener {
         if (playerIntentType == null) {
             return;
         }
+        if (playerIntentType == PlayerIntentType.RestoreSnapshot) {
+            restorePlayQueueFromSnapshot();
+            return;
+        }
+
         // TODO: this should be in the second switch below, but I’m not sure whether I
         // can move the initUIs stuff without breaking the setup for edge cases somehow.
         // when playing from a timestamp, keep the current player as-is.
@@ -524,6 +533,10 @@ public final class Player implements PlaybackListener, Listener {
                         }));
                 return;
             }
+            case RestoreSnapshot -> {
+                restorePlayQueueFromSnapshot();
+                return;
+            }
             case AllOthers -> {
                 // fallthrough; TODO: put other intent data in separate cases
             }
@@ -618,6 +631,9 @@ public final class Player implements PlaybackListener, Listener {
 
 
     public void handleIntentPost(final PlayerType oldPlayerType) {
+        if (restoringSnapshot) {
+            return;
+        }
         if (oldPlayerType != playerType && playQueue != null) {
             // If playerType changes from one to another we should reload the player
             // (to disable/enable video stream or to set quality)
@@ -649,7 +665,7 @@ public final class Player implements PlaybackListener, Listener {
     }
 
     public boolean restoreFromSnapshotIfNeeded() {
-        if (playQueue != null) {
+        if (playQueue != null || restoringSnapshot) {
             return false;
         }
         final PlayQueueSnapshotStore.RestoredPlayQueue restored = snapshotStore.loadSync();
@@ -663,7 +679,11 @@ public final class Player implements PlaybackListener, Listener {
         playerType = restoredType;
         initUIsForCurrentPlayerType();
         isAudioOnly = audioPlayerSelected();
+        final boolean shufflePrefEnabled = prefs.getBoolean(
+                context.getString(R.string.shuffle_mode_key), false);
+        suppressNextShuffle = shufflePrefEnabled && restored.getPlayQueue().isShuffled();
         initPlayback(restored.getPlayQueue(), false);
+        suppressNextShuffle = false;
         return true;
     }
 
@@ -1593,7 +1613,9 @@ public final class Player implements PlaybackListener, Listener {
 
         if (playQueue != null) {
             if (shuffleModeEnabled) {
-                playQueue.shuffle();
+                if (!(suppressNextShuffle && playQueue.isShuffled())) {
+                    playQueue.shuffle();
+                }
             } else {
                 playQueue.unshuffle();
             }
@@ -2398,6 +2420,7 @@ public final class Player implements PlaybackListener, Listener {
 
         simpleExoPlayer.pause();
         saveStreamProgressState();
+        persistQueueSnapshotAsync();
     }
 
     public void playPause() {
@@ -2644,6 +2667,47 @@ public final class Player implements PlaybackListener, Listener {
         }
         playQueue.setIndex(index);
         onQueueItemSwitched();
+    }
+
+    private void restorePlayQueueFromSnapshot() {
+        restoringSnapshot = true;
+        streamItemDisposable.add(snapshotStore.loadAsync()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        restored -> {
+                            restoringSnapshot = false;
+                            final PlayerType restoredType = restored.getPlayerType();
+                            playerType = (restoredType == PlayerType.POPUP
+                                    && !Settings.canDrawOverlays(context))
+                                    ? PlayerType.AUDIO
+                                    : restoredType;
+                            initUIsForCurrentPlayerType();
+                            isAudioOnly = audioPlayerSelected();
+
+                            final SinglePlayQueue restoredQueue = restored.getPlayQueue();
+                            final boolean shufflePrefEnabled = prefs.getBoolean(
+                                    context.getString(R.string.shuffle_mode_key), false);
+                            suppressNextShuffle =
+                                    shufflePrefEnabled && restoredQueue.isShuffled();
+                            initPlayback(restoredQueue, false);
+                            suppressNextShuffle = false;
+
+                            UIs.call(PlayerUi::setupAfterIntent);
+                            NavigationHelper.sendPlayerStartedEvent(context);
+                            service.notifyPlayerRestored(this);
+                        },
+                        error -> {
+                            restoringSnapshot = false;
+                            Log.w(TAG, "Failed to restore queue snapshot", error);
+                            service.notifyPlayerRestored(null);
+                            service.destroyPlayerAndStopService();
+                        },
+                        () -> {
+                            restoringSnapshot = false;
+                            service.notifyPlayerRestored(null);
+                            service.destroyPlayerAndStopService();
+                        }
+                ));
     }
 
     @Override
