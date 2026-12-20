@@ -16,6 +16,8 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.BundleCompat
+import androidx.core.view.MenuProvider
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import com.xwray.groupie.Group
@@ -82,10 +84,6 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
     @JvmField
     var feedGroupsCarouselState: Parcelable? = null
 
-    init {
-        setHasOptionsMenu(true)
-    }
-
     // /////////////////////////////////////////////////////////////////////////
     // Fragment LifeCycle
     // /////////////////////////////////////////////////////////////////////////
@@ -98,6 +96,33 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         return inflater.inflate(R.layout.fragment_subscription, container, false)
+    }
+
+    override fun onViewCreated(rootView: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(rootView, savedInstanceState)
+        requireActivity().addMenuProvider(
+            object : MenuProvider {
+                override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                    menuInflater.inflate(R.menu.menu_list_filter, menu)
+                    buildImportExportMenu(menu)
+                }
+
+                override fun onPrepareMenu(menu: Menu) {
+                    activity?.supportActionBar?.setDisplayShowTitleEnabled(true)
+                    activity?.supportActionBar?.setTitle(R.string.tab_subscriptions)
+                }
+
+                override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                    if (menuItem.itemId == R.id.action_filter) {
+                        filterBarController?.open()
+                        return true
+                    }
+                    return false
+                }
+            },
+            viewLifecycleOwner,
+            Lifecycle.State.RESUMED
+        )
     }
 
     override fun onPause() {
@@ -142,24 +167,6 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>(), BackPressab
     // ////////////////////////////////////////////////////////////////////////
     // Menu
     // ////////////////////////////////////////////////////////////////////////
-
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-
-        activity.supportActionBar?.setDisplayShowTitleEnabled(true)
-        activity.supportActionBar?.setTitle(R.string.tab_subscriptions)
-
-        inflater.inflate(R.menu.menu_list_filter, menu)
-        buildImportExportMenu(menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.action_filter) {
-            filterBarController?.open()
-            return true
-        }
-        return super.onOptionsItemSelected(item)
-    }
 
     override fun onBackPressed(): Boolean {
         return filterBarController?.handleBackPressed() == true

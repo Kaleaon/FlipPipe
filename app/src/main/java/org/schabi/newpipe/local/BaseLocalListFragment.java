@@ -3,7 +3,6 @@ package org.schabi.newpipe.local;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -12,7 +11,9 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -70,7 +71,6 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
         PreferenceManager.getDefaultSharedPreferences(activity)
                 .registerOnSharedPreferenceChangeListener(this);
     }
@@ -85,6 +85,7 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onResume() {
         super.onResume();
+        updateActionBar();
         if (updateFlags != 0) {
             if ((updateFlags & LIST_MODE_UPDATE_FLAG) != 0) {
                 refreshItemViewMode();
@@ -171,34 +172,30 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     }
 
     /*//////////////////////////////////////////////////////////////////////////
-    // Lifecycle - Menu
+    // ActionBar
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        if (DEBUG) {
-            Log.d(TAG, "onCreateOptionsMenu() called with: "
-                    + "menu = [" + menu + "], inflater = [" + inflater + "]");
-        }
-
-        final ActionBar supportActionBar = activity.getSupportActionBar();
-        if (supportActionBar != null) {
-            supportActionBar.setDisplayShowTitleEnabled(true);
-        }
+    public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
         if (filterBarController != null) {
-            inflater.inflate(R.menu.menu_list_filter, menu);
-        }
-    }
+            requireActivity().addMenuProvider(new MenuProvider() {
+                @Override
+                public void onCreateMenu(@NonNull final Menu menu,
+                                         @NonNull final MenuInflater inflater) {
+                    inflater.inflate(R.menu.menu_list_filter, menu);
+                }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == R.id.action_filter && filterBarController != null) {
-            filterBarController.open();
-            return true;
+                @Override
+                public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                    if (item.getItemId() == R.id.action_filter && filterBarController != null) {
+                        filterBarController.open();
+                        return true;
+                    }
+                    return false;
+                }
+            }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
         }
-        return super.onOptionsItemSelected(item);
     }
 
     @Override
@@ -225,6 +222,16 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
                 && !itemListAdapter.getItemsList().isEmpty()
                 && itemListAdapter.getDisplayedItemCount() == 0;
         filterBarController.updateEmptyState(showEmptyFilter);
+    }
+
+    protected void updateActionBar() {
+        if (activity == null) {
+            return;
+        }
+        final ActionBar supportActionBar = activity.getSupportActionBar();
+        if (supportActionBar != null) {
+            supportActionBar.setDisplayShowTitleEnabled(true);
+        }
     }
 
     /*//////////////////////////////////////////////////////////////////////////
