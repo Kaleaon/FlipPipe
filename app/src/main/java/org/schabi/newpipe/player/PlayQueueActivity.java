@@ -869,6 +869,9 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             @Override
             public void favoriteToggled(final PlayQueueItem item, final View view) {
+                if (item.isLocal()) {
+                    return;
+                }
                 disposables.add(toggleFavorite(PlayQueueActivity.this, new StreamEntity(item)));
             }
 
@@ -1051,7 +1054,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                 final PlayQueue playQueue = player.getPlayQueue();
                 final PlayQueueItem currentItem = playQueue != null
                         ? playQueue.getItem() : null;
-                if (currentItem != null) {
+                if (currentItem != null && !currentItem.isLocal()) {
                     disposables.add(toggleFavorite(this, new StreamEntity(currentItem)));
                     return true;
                 }
@@ -1231,6 +1234,15 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             scrollToSelected();
         }
+    }
+
+    @Override
+    public void onMetadataUpdate(@NonNull final MediaItemTag tag, final PlayQueue queue) {
+        queueControlBinding.songName.setText(tag.getTitle());
+        queueControlBinding.artistName.setText(tag.getUploaderName());
+        queueControlBinding.liveSync.setVisibility(View.GONE);
+        queueControlBinding.endTime.setVisibility(View.VISIBLE);
+        scrollToSelected();
     }
 
     @Override

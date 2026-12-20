@@ -1338,6 +1338,8 @@
     <string name="feed_group_dialog_select_icon">Select group icon</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
+    <string name="open_externally">Open externally</string>
+    <string name="play_all_audio">Play all audio</string>
     <string name="mute_state_muted">Muted</string>
     <string name="mute_state_unmuted">Unmuted</string>
 </resources>

@@ -29,6 +29,10 @@ public final class SinglePlayQueue extends PlayQueue {
         super(index, playQueueItemsOf(items));
     }
 
+    public SinglePlayQueue(final int index, @NonNull final List<PlayQueueItem> items) {
+        this(index, items, null);
+    }
+
     private SinglePlayQueue(final int index,
                             @NonNull final List<PlayQueueItem> items,
                             @Nullable final List<PlayQueueItem> backup) {
@@ -36,6 +40,12 @@ public final class SinglePlayQueue extends PlayQueue {
         if (backup != null) {
             setBackup(backup);
         }
+    }
+
+    @NonNull
+    public static SinglePlayQueue fromPlayQueueItems(@NonNull final List<PlayQueueItem> items,
+                                                     final int index) {
+        return fromItems(items, index, null);
     }
 
     @NonNull

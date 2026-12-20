@@ -125,12 +125,20 @@ public class Utility {
             //default '?':
         }
 
-        if (file.endsWith(".srt") || file.endsWith(".vtt") || file.endsWith(".ssa")) {
+        if (file == null) {
+            return FileType.UNKNOWN;
+        }
+        final String lowerFile = file.toLowerCase(Locale.ROOT);
+        if (lowerFile.endsWith(".srt") || lowerFile.endsWith(".vtt") || lowerFile.endsWith(".ssa")) {
             return FileType.SUBTITLE;
-        } else if (file.endsWith(".mp3") || file.endsWith(".wav") || file.endsWith(".flac") || file.endsWith(".m4a") || file.endsWith(".opus")) {
+        } else if (lowerFile.endsWith(".mp3") || lowerFile.endsWith(".wav")
+                || lowerFile.endsWith(".flac") || lowerFile.endsWith(".m4a")
+                || lowerFile.endsWith(".opus") || lowerFile.endsWith(".ogg")) {
             return FileType.MUSIC;
-        } else if (file.endsWith(".mp4") || file.endsWith(".mpeg") || file.endsWith(".rm") || file.endsWith(".rmvb")
-                || file.endsWith(".flv") || file.endsWith(".webp") || file.endsWith(".webm")) {
+        } else if (lowerFile.endsWith(".mp4") || lowerFile.endsWith(".mpeg")
+                || lowerFile.endsWith(".rm") || lowerFile.endsWith(".rmvb")
+                || lowerFile.endsWith(".flv") || lowerFile.endsWith(".webp")
+                || lowerFile.endsWith(".webm")) {
             return FileType.VIDEO;
         }
 
