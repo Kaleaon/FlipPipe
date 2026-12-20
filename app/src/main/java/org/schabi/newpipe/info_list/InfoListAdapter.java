@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.schabi.newpipe.database.stream.model.StreamStateEntity;
 import org.schabi.newpipe.databinding.PignateFooterBinding;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
@@ -32,12 +33,25 @@ import org.schabi.newpipe.info_list.holder.StreamGridInfoItemHolder;
 import org.schabi.newpipe.info_list.holder.StreamInfoItemHolder;
 import org.schabi.newpipe.info_list.holder.StreamMiniInfoItemHolder;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.local.history.StreamStateKey;
+import org.schabi.newpipe.util.DependentPreferenceHelper;
 import org.schabi.newpipe.util.FallbackViewHolder;
 import org.schabi.newpipe.util.OnClickGesture;
+import org.schabi.newpipe.util.StreamTypeUtil;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.Disposable;
 
 /*
  * Created by Christian Schabesberger on 01.08.16.
@@ -62,6 +76,7 @@ import java.util.function.Supplier;
 public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final String TAG = InfoListAdapter.class.getSimpleName();
     private static final boolean DEBUG = false;
+    static final Object STREAM_STATE_PAYLOAD = new Object();
 
     private static final int HEADER_TYPE = 0;
     private static final int FOOTER_TYPE = 1;
@@ -84,7 +99,11 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final InfoItemBuilder infoItemBuilder;
     private final List<InfoItem> infoItemList;
     private final HistoryRecordManager recordManager;
+    private final BooleanSupplier positionsInListsEnabledSupplier;
+    private final Map<StreamStateKey, StreamStateEntity> streamStateCache = new HashMap<>();
+    private final CompositeDisposable streamStateDisposables = new CompositeDisposable();
 
+    private boolean positionsInListsEnabled;
     private boolean useMiniVariant = false;
     private boolean showFooter = false;
 
@@ -93,10 +112,27 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private Supplier<View> headerSupplier = null;
 
     public InfoListAdapter(final Context context) {
+        final Context appContext = context.getApplicationContext() != null
+                ? context.getApplicationContext() : context;
         layoutInflater = LayoutInflater.from(context);
         recordManager = new HistoryRecordManager(context);
         infoItemBuilder = new InfoItemBuilder(context);
         infoItemList = new ArrayList<>();
+        positionsInListsEnabledSupplier =
+                () -> DependentPreferenceHelper.getPositionsInListsEnabled(appContext);
+        positionsInListsEnabled = positionsInListsEnabledSupplier.getAsBoolean();
+    }
+
+    InfoListAdapter(@Nullable final LayoutInflater layoutInflater,
+                    @Nullable final InfoItemBuilder infoItemBuilder,
+                    final HistoryRecordManager recordManager,
+                    final BooleanSupplier positionsInListsEnabledSupplier) {
+        this.layoutInflater = layoutInflater;
+        this.infoItemBuilder = infoItemBuilder;
+        this.recordManager = recordManager;
+        this.infoItemList = new ArrayList<>();
+        this.positionsInListsEnabledSupplier = positionsInListsEnabledSupplier;
+        this.positionsInListsEnabled = positionsInListsEnabledSupplier.getAsBoolean();
     }
 
     public void setOnStreamSelectedListener(final OnClickGesture<StreamInfoItem> listener) {
@@ -141,7 +177,7 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                     + "hasHeader = " + hasHeader() + ", "
                     + "showFooter = " + showFooter);
         }
-        notifyItemRangeInserted(offsetStart, data.size());
+        notifyItemsInserted(offsetStart, data.size());
 
         if (showFooter) {
             final int footerNow = sizeConsideringHeaderOffset();
@@ -152,14 +188,164 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                         + " to " + footerNow);
             }
         }
+
+        prefetchStreamStates(data, false);
     }
 
     public void clearStreamItemList() {
+        streamStateDisposables.clear();
+        streamStateCache.clear();
         if (infoItemList.isEmpty()) {
             return;
         }
         infoItemList.clear();
+        notifyDataChanged();
+    }
+
+    public void refreshPositionsInListsEnabled() {
+        final boolean enabled = positionsInListsEnabledSupplier.getAsBoolean();
+        positionsInListsEnabled = enabled;
+        if (!enabled) {
+            clearCachedStreamStatesAndNotify();
+        }
+    }
+
+    public void refreshStreamStates() {
+        final boolean enabled = positionsInListsEnabledSupplier.getAsBoolean();
+        positionsInListsEnabled = enabled;
+        if (!enabled) {
+            clearCachedStreamStatesAndNotify();
+            return;
+        }
+        streamStateDisposables.clear();
+        if (infoItemList.isEmpty()) {
+            return;
+        }
+        prefetchStreamStates(infoItemList, true);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull final RecyclerView recyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView);
+        streamStateDisposables.clear();
+        streamStateCache.clear();
+    }
+
+    private void clearCachedStreamStatesAndNotify() {
+        streamStateDisposables.clear();
+        if (streamStateCache.isEmpty()) {
+            return;
+        }
+        final Set<StreamStateKey> previouslyCached = new HashSet<>(streamStateCache.keySet());
+        streamStateCache.clear();
+        notifyStreamStateChanges(previouslyCached);
+    }
+
+    private void prefetchStreamStates(@Nullable final List<? extends InfoItem> items,
+                                      final boolean fullRefresh) {
+        if (!positionsInListsEnabled || items == null || items.isEmpty()) {
+            return;
+        }
+        if (!hasEligibleStreamItems(items)) {
+            if (fullRefresh && !streamStateCache.isEmpty()) {
+                clearCachedStreamStatesAndNotify();
+            }
+            return;
+        }
+        final List<InfoItem> snapshot = new ArrayList<>(items);
+        final Disposable disposable = recordManager.loadStreamStateBatch(snapshot)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        states -> applyStreamStates(states, fullRefresh),
+                        throwable -> Log.e(TAG, "Failed to load stream states", throwable)
+                );
+        streamStateDisposables.add(disposable);
+    }
+
+    private static boolean hasEligibleStreamItems(final List<? extends InfoItem> items) {
+        for (final InfoItem item : items) {
+            if (item instanceof StreamInfoItem) {
+                final StreamInfoItem streamItem = (StreamInfoItem) item;
+                if (streamItem.getDuration() > 0
+                        && !StreamTypeUtil.isLiveStream(streamItem.getStreamType())
+                        && streamItem.getUrl() != null
+                        && !streamItem.getUrl().isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void applyStreamStates(final Map<StreamStateKey, StreamStateEntity> fetchedStates,
+                                   final boolean fullRefresh) {
+        if (!positionsInListsEnabled) {
+            return;
+        }
+        final Set<StreamStateKey> changedKeys = new HashSet<>();
+        if (fullRefresh) {
+            for (final StreamStateKey existingKey : streamStateCache.keySet()) {
+                if (!fetchedStates.containsKey(existingKey)) {
+                    changedKeys.add(existingKey);
+                }
+            }
+            for (final Map.Entry<StreamStateKey, StreamStateEntity> entry
+                    : fetchedStates.entrySet()) {
+                final StreamStateKey key = entry.getKey();
+                final StreamStateEntity newState = entry.getValue();
+                if (!Objects.equals(streamStateCache.get(key), newState)) {
+                    changedKeys.add(key);
+                }
+            }
+            streamStateCache.clear();
+            streamStateCache.putAll(fetchedStates);
+        } else {
+            for (final Map.Entry<StreamStateKey, StreamStateEntity> entry
+                    : fetchedStates.entrySet()) {
+                final StreamStateKey key = entry.getKey();
+                final StreamStateEntity newState = entry.getValue();
+                if (!Objects.equals(streamStateCache.get(key), newState)) {
+                    streamStateCache.put(key, newState);
+                    changedKeys.add(key);
+                }
+            }
+        }
+        if (!changedKeys.isEmpty()) {
+            notifyStreamStateChanges(changedKeys);
+        }
+    }
+
+    private void notifyStreamStateChanges(final Set<StreamStateKey> changedKeys) {
+        final int headerOffset = hasHeader() ? 1 : 0;
+        for (int i = 0; i < infoItemList.size(); i++) {
+            final InfoItem item = infoItemList.get(i);
+            if (item instanceof StreamInfoItem && item.getUrl() != null) {
+                final StreamStateKey key = new StreamStateKey(item.getServiceId(), item.getUrl());
+                if (changedKeys.contains(key)) {
+                    notifyStreamStateChanged(i + headerOffset);
+                }
+            }
+        }
+    }
+
+    void notifyStreamStateChanged(final int position) {
+        notifyItemChanged(position, STREAM_STATE_PAYLOAD);
+    }
+
+    void notifyItemsInserted(final int positionStart, final int itemCount) {
+        notifyItemRangeInserted(positionStart, itemCount);
+    }
+
+    void notifyDataChanged() {
         notifyDataSetChanged();
+    }
+
+    @Nullable
+    StreamStateEntity getCachedStreamState(final StreamInfoItem item) {
+        if (!positionsInListsEnabled || item.getUrl() == null) {
+            return null;
+        }
+        return streamStateCache.get(new StreamStateKey(item.getServiceId(), item.getUrl()));
     }
 
     public void setHeaderSupplier(@Nullable final Supplier<View> headerSupplier) {
@@ -334,10 +520,42 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                     + "position = [" + position + "]");
         }
         if (holder instanceof InfoItemHolder) {
-            ((InfoItemHolder) holder).updateFromItem(
-                    // If header is present, offset the items by -1
-                    infoItemList.get(hasHeader() ? position - 1 : position), recordManager);
+            final InfoItem item = infoItemList.get(hasHeader() ? position - 1 : position);
+            ((InfoItemHolder) holder).updateFromItem(item, recordManager);
+            if (holder instanceof StreamMiniInfoItemHolder && item instanceof StreamInfoItem) {
+                final StreamInfoItem streamItem = (StreamInfoItem) item;
+                ((StreamMiniInfoItemHolder) holder).bindStreamState(
+                        streamItem, getCachedStreamState(streamItem), false);
+            }
         }
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder,
+                                 final int position,
+                                 @NonNull final List<Object> payloads) {
+        if (!payloads.isEmpty() && holder instanceof StreamMiniInfoItemHolder) {
+            boolean hasStreamStatePayload = false;
+            for (final Object payload : payloads) {
+                if (STREAM_STATE_PAYLOAD.equals(payload)) {
+                    hasStreamStatePayload = true;
+                    break;
+                }
+            }
+            if (hasStreamStatePayload) {
+                final int itemIndex = hasHeader() ? position - 1 : position;
+                if (itemIndex >= 0 && itemIndex < infoItemList.size()) {
+                    final InfoItem item = infoItemList.get(itemIndex);
+                    if (item instanceof StreamInfoItem) {
+                        final StreamInfoItem streamItem = (StreamInfoItem) item;
+                        ((StreamMiniInfoItemHolder) holder).bindStreamState(
+                                streamItem, getCachedStreamState(streamItem), true);
+                    }
+                }
+                return;
+            }
+        }
+        super.onBindViewHolder(holder, position, payloads);
     }
 
     public GridLayoutManager.SpanSizeLookup getSpanSizeLookup(final int spanCount) {

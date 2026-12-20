@@ -1,5 +1,6 @@
 package org.schabi.newpipe.local.history
 
+import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -16,6 +17,7 @@ import org.schabi.newpipe.database.history.model.SearchHistoryEntry
 import org.schabi.newpipe.database.history.model.StreamHistoryEntity
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.stream.model.StreamStateEntity
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.testUtil.TestDatabase
 import org.schabi.newpipe.testUtil.TrampolineSchedulerRule
@@ -163,6 +165,117 @@ class HistoryRecordManagerTest {
         // also make sure that the string comparison is case insensitive
         val searches2 = manager.getRelatedSearches("a", 3, 5).blockingFirst()
         assertThat(searches).isEqualTo(searches2)
+    }
+
+    @Test
+    fun loadStreamState_singleOneShotJoinMatchesContract() {
+        val streamId = database.streamDAO().insert(
+            StreamEntity(
+                serviceId = 0,
+                url = "https://example.com/single",
+                title = "Single",
+                streamType = StreamType.VIDEO_STREAM,
+                duration = 120,
+                uploader = "Uploader"
+            )
+        )
+        // Progress < 5000ms must still be returned to preserve loadStreamState(InfoItem) contract
+        database.streamStateDAO().upsert(StreamStateEntity(streamId, 2_000L))
+
+        val watchedItem = StreamInfoItem(0, "https://example.com/single", "Single", StreamType.VIDEO_STREAM)
+            .apply { duration = 120 }
+        val missingItem = StreamInfoItem(0, "https://example.com/missing", "Missing", StreamType.VIDEO_STREAM)
+            .apply { duration = 120 }
+
+        val loaded = manager.loadStreamState(watchedItem).blockingGet()
+        assertThat(loaded).isEqualTo(StreamStateEntity(streamId, 2_000L))
+        assertThat(manager.loadStreamState(missingItem).blockingGet()).isNull()
+    }
+
+    @Test
+    fun loadStreamStateBatch_chunksAbove500AndBenchmarksAgainstPerRowBlocking() {
+        val seededStreams = 600
+        val watchedCount = 250
+        val streamIds = ArrayList<Long>(seededStreams)
+        for (i in 0 until seededStreams) {
+            val uid = database.streamDAO().insert(
+                StreamEntity(
+                    serviceId = 0,
+                    url = "https://example.com/video/$i",
+                    title = "Video $i",
+                    streamType = StreamType.VIDEO_STREAM,
+                    duration = 300,
+                    uploader = "Channel"
+                )
+            )
+            streamIds.add(uid)
+            if (i < watchedCount) {
+                database.streamStateDAO().upsert(StreamStateEntity(uid, (i + 1) * 1_000L))
+            }
+        }
+
+        // 50 watched rows: compare legacy 2*N Flowable queries vs 1 batch join query
+        val page50 = (0 until 50).map { i ->
+            StreamInfoItem(0, "https://example.com/video/$i", "Video $i", StreamType.VIDEO_STREAM)
+                .apply { duration = 300 }
+        }
+
+        var baselineQueryCount = 0
+        val baselineStartNs = System.nanoTime()
+        val baselineResults = HashMap<StreamStateKey, StreamStateEntity>()
+        for (item in page50) {
+            baselineQueryCount++
+            val stream = database.streamDAO()
+                .getStream(item.serviceId.toLong(), item.url)
+                .blockingFirst()
+                .firstOrNull()
+            if (stream != null) {
+                baselineQueryCount++
+                val state = database.streamStateDAO()
+                    .getState(stream.uid)
+                    .blockingFirst()
+                    .firstOrNull()
+                if (state != null) {
+                    baselineResults[StreamStateKey(item.serviceId, item.url)] = state
+                }
+            }
+        }
+        val baselineElapsedMs = (System.nanoTime() - baselineStartNs) / 1_000_000.0
+
+        var batchQueryCount = 0
+        val batchStartNs = System.nanoTime()
+        val batchResults = HistoryRecordManager.loadStreamStateBatchInternal(page50) { serviceId, urls ->
+            batchQueryCount++
+            database.streamStateDAO().getStatesByServiceAndUrls(serviceId, urls)
+        }
+        val batchElapsedMs = (System.nanoTime() - batchStartNs) / 1_000_000.0
+
+        Log.i(
+            "StreamStateBenchmark",
+            "50 watched rows: baseline=$baselineQueryCount queries (${baselineElapsedMs}ms) " +
+                "vs batch=$batchQueryCount query (${batchElapsedMs}ms)"
+        )
+
+        assertEquals(100, baselineQueryCount)
+        assertEquals(1, batchQueryCount)
+        assertThat(batchResults).isEqualTo(baselineResults)
+
+        // Verify chunking with 600 items triggers 2 batch queries (500 + 100) without hitting SQLite bind limit
+        val all600 = (0 until seededStreams).map { i ->
+            StreamInfoItem(0, "https://example.com/video/$i", "Video $i", StreamType.VIDEO_STREAM)
+                .apply { duration = 300 }
+        }
+        var chunkQueryCount = 0
+        val chunkedResults = HistoryRecordManager.loadStreamStateBatchInternal(all600) { serviceId, urls ->
+            chunkQueryCount++
+            database.streamStateDAO().getStatesByServiceAndUrls(serviceId, urls)
+        }
+        assertEquals(2, chunkQueryCount)
+        assertThat(chunkedResults).hasSize(watchedCount)
+
+        // Also verify public API loadStreamStateBatch returns identical results
+        val publicApiResults = manager.loadStreamStateBatch(all600).blockingGet()
+        assertThat(publicApiResults).isEqualTo(chunkedResults)
     }
 
     private fun insertStreamsWithHistoryAndState(count: Int): List<Long> {
