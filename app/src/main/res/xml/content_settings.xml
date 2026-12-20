@@ -85,6 +85,16 @@
         app:iconSpaceReserved="false" />
 
     <ListPreference
+        android:defaultValue="@string/default_youtube_search_filter_default_value"
+        android:entries="@array/youtube_search_filter_description_list"
+        android:entryValues="@array/youtube_search_filter_value_list"
+        android:key="@string/default_youtube_search_filter_key"
+        android:title="@string/default_youtube_search_filter_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <ListPreference
         android:defaultValue="@string/image_quality_default"
         android:entries="@array/image_quality_description"
         android:entryValues="@array/image_quality_values"

@@ -8,11 +8,14 @@ import android.os.Build;
 import android.os.Environment;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.extractor.ServiceList;
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.DeviceUtils;
 
@@ -168,6 +171,48 @@ public final class NewPipeSettings {
                                                       final SharedPreferences sharedPreferences) {
         return showSearchSuggestions(context, sharedPreferences,
                 R.string.show_remote_search_suggestions_key);
+    }
+
+    @NonNull
+    public static String getDefaultYoutubeSearchFilter(
+            @NonNull final Context context,
+            @NonNull final SharedPreferences sharedPreferences) {
+        final String key = context.getString(R.string.default_youtube_search_filter_key);
+        final String value = sharedPreferences.getString(
+                key, YoutubeSearchQueryHandlerFactory.MUSIC_SONGS);
+        return isNullOrEmpty(value) ? YoutubeSearchQueryHandlerFactory.MUSIC_SONGS : value;
+    }
+
+    @Nullable
+    public static String getSearchContentFilter(
+            @NonNull final Context context,
+            @NonNull final SharedPreferences sharedPreferences,
+            final int serviceId) {
+        final String key = getSearchContentFilterKey(context, serviceId);
+        final String persisted = sharedPreferences.getString(key, null);
+        if (!isNullOrEmpty(persisted)) {
+            return persisted;
+        }
+        if (serviceId == ServiceList.YouTube.getServiceId()) {
+            return getDefaultYoutubeSearchFilter(context, sharedPreferences);
+        }
+        return null;
+    }
+
+    public static void setSearchContentFilter(
+            @NonNull final Context context,
+            @NonNull final SharedPreferences sharedPreferences,
+            final int serviceId,
+            @NonNull final String filter) {
+        sharedPreferences.edit()
+                .putString(getSearchContentFilterKey(context, serviceId), filter)
+                .apply();
+    }
+
+    @NonNull
+    private static String getSearchContentFilterKey(@NonNull final Context context,
+                                                    final int serviceId) {
+        return context.getString(R.string.search_content_filter_key_prefix) + serviceId;
     }
 
     private static void disableMediaTunnelingIfNecessary(@NonNull final Context context) {

@@ -20,10 +20,12 @@
 package org.schabi.newpipe.util;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
 
@@ -31,6 +33,7 @@ import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StyleRes;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -46,7 +49,17 @@ import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.info_list.ItemViewMode;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.UnaryOperator;
+
 public final class ThemeHelper {
+    private static final List<WeakReference<Activity>> LIVE_ACTIVITIES = new ArrayList<>();
+    private static final AtomicBoolean WEBVIEW_NIGHT_MODE_RESTORED = new AtomicBoolean(false);
+
     private ThemeHelper() {
     }
 
@@ -364,6 +377,169 @@ public final class ThemeHelper {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
         } else {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        }
+    }
+
+    /**
+     * Registers a lightweight {@link Application.ActivityLifecycleCallbacks} to track live
+     * {@link Activity} instances via weak references so night mode can be restored lazily after
+     * first-time {@code WebView} initialization.
+     *
+     * @param application the application instance
+     */
+    public static void registerActivityLifecycleCallbacks(
+            @NonNull final Application application) {
+        application.registerActivityLifecycleCallbacks(
+                new Application.ActivityLifecycleCallbacks() {
+                    @Override
+                    public void onActivityCreated(@NonNull final Activity activity,
+                                                  @Nullable final Bundle savedInstanceState) {
+                        trackLiveActivity(activity);
+                    }
+
+                    @Override
+                    public void onActivityStarted(@NonNull final Activity activity) {
+                    }
+
+                    @Override
+                    public void onActivityResumed(@NonNull final Activity activity) {
+                    }
+
+                    @Override
+                    public void onActivityPaused(@NonNull final Activity activity) {
+                    }
+
+                    @Override
+                    public void onActivityStopped(@NonNull final Activity activity) {
+                    }
+
+                    @Override
+                    public void onActivitySaveInstanceState(
+                            @NonNull final Activity activity,
+                            @NonNull final Bundle outState) {
+                    }
+
+                    @Override
+                    public void onActivityDestroyed(@NonNull final Activity activity) {
+                        untrackLiveActivity(activity);
+                    }
+                });
+    }
+
+    /**
+     * Restores {@link Configuration#UI_MODE_NIGHT_YES} on all live {@link Activity} resources
+     * once per process after the first {@code WebView} creation, working around Android resetting
+     * {@code Configuration.uiMode} when WebView assets are loaded for the first time
+     * (see https://issuetracker.google.com/issues/37124582).
+     *
+     * @param context the context used to instantiate or inflate the WebView
+     */
+    public static void restoreNightModeAfterWebViewInit(@NonNull final Context context) {
+        restoreNightModeAfterWebViewInit(context, Configuration::new);
+    }
+
+    @VisibleForTesting
+    static void restoreNightModeAfterWebViewInit(
+            @NonNull final Context context,
+            @NonNull final UnaryOperator<Configuration> configurationCopier) {
+        if (!WEBVIEW_NIGHT_MODE_RESTORED.compareAndSet(false, true)) {
+            return;
+        }
+
+        if (isLightThemeSelected(context)) {
+            return;
+        }
+
+        final List<Activity> activitiesToRestore = snapshotLiveActivities();
+        if (context instanceof Activity) {
+            final Activity activityContext = (Activity) context;
+            if (!activitiesToRestore.contains(activityContext)) {
+                activitiesToRestore.add(activityContext);
+            }
+        }
+
+        for (final Activity activity : activitiesToRestore) {
+            if (!activity.isDestroyed()) {
+                restoreNightModeOnResources(activity.getResources(), configurationCopier);
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void restoreNightModeOnResources(
+            @Nullable final Resources resources,
+            @NonNull final UnaryOperator<Configuration> configurationCopier) {
+        if (resources == null) {
+            return;
+        }
+
+        final Configuration currentConfig = resources.getConfiguration();
+        if (currentConfig == null) {
+            return;
+        }
+
+        if ((currentConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                != Configuration.UI_MODE_NIGHT_YES) {
+            final Configuration updatedConfig = configurationCopier.apply(currentConfig);
+            updatedConfig.uiMode = (updatedConfig.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                    | Configuration.UI_MODE_NIGHT_YES;
+            resources.updateConfiguration(updatedConfig, resources.getDisplayMetrics());
+        }
+    }
+
+    @VisibleForTesting
+    static void trackLiveActivity(@NonNull final Activity activity) {
+        synchronized (LIVE_ACTIVITIES) {
+            boolean alreadyTracked = false;
+            final Iterator<WeakReference<Activity>> iterator = LIVE_ACTIVITIES.iterator();
+            while (iterator.hasNext()) {
+                final Activity existing = iterator.next().get();
+                if (existing == null) {
+                    iterator.remove();
+                } else if (existing == activity) {
+                    alreadyTracked = true;
+                }
+            }
+            if (!alreadyTracked) {
+                LIVE_ACTIVITIES.add(new WeakReference<>(activity));
+            }
+        }
+    }
+
+    @VisibleForTesting
+    static void untrackLiveActivity(@NonNull final Activity activity) {
+        synchronized (LIVE_ACTIVITIES) {
+            final Iterator<WeakReference<Activity>> iterator = LIVE_ACTIVITIES.iterator();
+            while (iterator.hasNext()) {
+                final Activity existing = iterator.next().get();
+                if (existing == null || existing == activity) {
+                    iterator.remove();
+                }
+            }
+        }
+    }
+
+    private static List<Activity> snapshotLiveActivities() {
+        final List<Activity> result = new ArrayList<>();
+        synchronized (LIVE_ACTIVITIES) {
+            final Iterator<WeakReference<Activity>> iterator = LIVE_ACTIVITIES.iterator();
+            while (iterator.hasNext()) {
+                final Activity existing = iterator.next().get();
+                if (existing == null) {
+                    iterator.remove();
+                } else {
+                    result.add(existing);
+                }
+            }
+        }
+        return result;
+    }
+
+    @VisibleForTesting
+    static void resetWebViewNightModeStateForTesting() {
+        WEBVIEW_NIGHT_MODE_RESTORED.set(false);
+        synchronized (LIVE_ACTIVITIES) {
+            LIVE_ACTIVITIES.clear();
         }
     }
 

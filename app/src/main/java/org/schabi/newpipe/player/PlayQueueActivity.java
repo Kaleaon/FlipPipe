@@ -1,6 +1,7 @@
 package org.schabi.newpipe.player;
 
 import static org.schabi.newpipe.QueueItemMenuUtil.openPopupMenu;
+import static org.schabi.newpipe.QueueItemMenuUtil.toggleFavorite;
 import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 
 import android.content.ComponentName;
@@ -22,6 +23,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
@@ -31,8 +33,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.exoplayer2.PlaybackParameters;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.ActivityPlayerQueueControlBinding;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
@@ -49,6 +53,8 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
 import org.schabi.newpipe.player.ui.PlaybackControlAccessibilityHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
@@ -67,6 +73,8 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
+
 public final class PlayQueueActivity extends AppCompatActivity
         implements PlayerEventListener, SeekBar.OnSeekBarChangeListener,
         View.OnClickListener, PlaybackParameterDialog.Callback {
@@ -76,6 +84,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final int SMOOTH_SCROLL_MAXIMUM_DISTANCE = 80;
 
     private static final int MENU_ID_AUDIO_TRACK = 71;
+    private static final int SPONSORBLOCK_UNDO_DURATION_MS = 5000;
 
     private static final Map<Integer, QueueDialogAction> QUEUE_DIALOG_ACTIONS =
             buildQueueDialogActions();
@@ -103,6 +112,8 @@ public final class PlayQueueActivity extends AppCompatActivity
     private ItemTouchHelper itemTouchHelper;
 
     private Menu menu;
+
+    private final CompositeDisposable disposables = new CompositeDisposable();
 
     ////////////////////////////////////////////////////////////////////////////
     // Activity Lifecycle
@@ -526,6 +537,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        disposables.dispose();
         unbind();
     }
 
@@ -689,7 +701,9 @@ public final class PlayQueueActivity extends AppCompatActivity
             public void held(final PlayQueueItem item, final View view) {
                 if (player != null && player.getPlayQueue().indexOf(item) != -1) {
                     openPopupMenu(player.getPlayQueue(), item, view, false,
-                            getSupportFragmentManager(), PlayQueueActivity.this);
+                            getSupportFragmentManager(), PlayQueueActivity.this,
+                            queueControlBinding.playQueue,
+                            queueControlBinding.controlPlayPause);
                 }
             }
 
@@ -699,8 +713,16 @@ public final class PlayQueueActivity extends AppCompatActivity
                     final int index = player.getPlayQueue().indexOf(item);
                     if (index != -1) {
                         player.getPlayQueue().remove(index);
+                        KeyHelper.focusClampedItem(queueControlBinding.playQueue,
+                                index, player.getPlayQueue().size(),
+                                queueControlBinding.controlPlayPause);
                     }
                 }
+            }
+
+            @Override
+            public void favoriteToggled(final PlayQueueItem item, final View view) {
+                disposables.add(toggleFavorite(PlayQueueActivity.this, new StreamEntity(item)));
             }
 
             @Override
@@ -841,6 +863,18 @@ public final class PlayQueueActivity extends AppCompatActivity
                     PlayerTransportKeyDispatcher.PlayPauseMode.GUARDED_PLAY_PAUSE,
                     null)) {
                 return true;
+            }
+            // FlipPipe: left soft key toggles Favorites for the currently
+            // playing track when focus is outside a queue row (focused
+            // rows claim KEYCODE_SOFT_LEFT first in PlayQueueItemBuilder).
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                final PlayQueue playQueue = player.getPlayQueue();
+                final PlayQueueItem currentItem = playQueue != null
+                        ? playQueue.getItem() : null;
+                if (currentItem != null) {
+                    disposables.add(toggleFavorite(this, new StreamEntity(currentItem)));
+                    return true;
+                }
             }
         }
         return super.onKeyDown(keyCode, event);
@@ -1008,6 +1042,28 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             scrollToSelected();
         }
+    }
+
+    @Override
+    public boolean onSponsorBlockSegmentSkipped(@NonNull final SponsorBlockSegment segment) {
+        if (!SponsorBlockSettings.isShowSkipToastEnabled(this)) {
+            return true;
+        }
+        if (player == null || isFinishing() || isDestroyed()) {
+            return false;
+        }
+        final String categoryLabel = getString(segment.getCategory().getLabelResId());
+        final String message = getString(R.string.sponsorblock_skipped_segment, categoryLabel);
+        final Snackbar snackbar = Snackbar.make(
+                queueControlBinding.getRoot(), message, SPONSORBLOCK_UNDO_DURATION_MS)
+                .setAction(R.string.undo, view -> {
+                    if (player != null) {
+                        player.undoLastSkip();
+                    }
+                });
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
+        return true;
     }
 
     @Override

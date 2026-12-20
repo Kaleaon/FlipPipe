@@ -5,8 +5,6 @@
 
 package net.newpipe.app.composable
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.RowScope
@@ -14,34 +12,104 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import net.newpipe.app.theme.focusRingInner
+import net.newpipe.app.theme.focusRingOuter
+
+private val FOCUS_RING_STROKE_WIDTH = 2.dp
+private val FAB_CORNER_RADIUS = 16.dp
+
+private fun DrawScope.drawTwoColorFocusRing(cornerRadius: Dp) {
+    val strokePx = FOCUS_RING_STROKE_WIDTH.toPx()
+    val halfStroke = strokePx / 2f
+    val outerWidth = size.width - strokePx
+    val outerHeight = size.height - strokePx
+    val radiusPx = cornerRadius.toPx()
+
+    if (outerWidth > 0f && outerHeight > 0f) {
+        val outerTopLeft = Offset(halfStroke, halfStroke)
+        val outerSize = Size(outerWidth, outerHeight)
+        if (radiusPx > 0f) {
+            val outerRadius = (radiusPx - halfStroke).coerceAtLeast(0f)
+            drawRoundRect(
+                color = focusRingOuter,
+                topLeft = outerTopLeft,
+                size = outerSize,
+                cornerRadius = CornerRadius(outerRadius, outerRadius),
+                style = Stroke(width = strokePx)
+            )
+        } else {
+            drawRect(
+                color = focusRingOuter,
+                topLeft = outerTopLeft,
+                size = outerSize,
+                style = Stroke(width = strokePx)
+            )
+        }
+    }
+
+    val innerInset = strokePx + halfStroke
+    val innerWidth = size.width - (strokePx * 3f)
+    val innerHeight = size.height - (strokePx * 3f)
+    if (innerWidth > 0f && innerHeight > 0f) {
+        val innerTopLeft = Offset(innerInset, innerInset)
+        val innerSize = Size(innerWidth, innerHeight)
+        if (radiusPx > 0f) {
+            val innerRadius = (radiusPx - innerInset).coerceAtLeast(0f)
+            drawRoundRect(
+                color = focusRingInner,
+                topLeft = innerTopLeft,
+                size = innerSize,
+                cornerRadius = CornerRadius(innerRadius, innerRadius),
+                style = Stroke(width = strokePx)
+            )
+        } else {
+            drawRect(
+                color = focusRingInner,
+                topLeft = innerTopLeft,
+                size = innerSize,
+                style = Stroke(width = strokePx)
+            )
+        }
+    }
+}
 
 /**
- * FlipPipe: visible D-pad focus for Compose rows. The touch ripple never
- * shows for key focus, so a focused row gets a container background
- * instead. Pass the same [interactionSource] to the row's clickable,
- * selectable or toggleable modifier.
+ * FlipPipe: visible D-pad focus for Compose controls. The touch ripple never
+ * shows for key focus, so a focused control gets a two-color concentric ring
+ * (outer 2 dp black stroke, inner 2 dp white stroke) drawn on top of its
+ * content with a transparent interior. This guarantees high contrast across
+ * all themes without obscuring foreground icons or text. Pass the same
+ * [interactionSource] to the control's clickable, selectable or toggleable
+ * modifier.
  */
 @Composable
-fun Modifier.focusHighlight(interactionSource: MutableInteractionSource): Modifier {
+fun Modifier.focusHighlight(
+    interactionSource: MutableInteractionSource,
+    cornerRadius: Dp = 0.dp
+): Modifier {
     val isFocused by interactionSource.collectIsFocusedAsState()
-    return background(
+    return drawWithContent {
+        drawContent()
         if (isFocused) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            Color.Transparent
+            drawTwoColorFocusRing(cornerRadius)
         }
-    )
+    }
 }
 
 /**
@@ -102,9 +170,9 @@ fun FocusIconButton(
 }
 
 /**
- * FlipPipe: [FloatingActionButton] with visible D-pad focus. The button
- * container is opaque, so focus is a border around it instead of the
- * background highlight used for rows and flat buttons.
+ * FlipPipe: [FloatingActionButton] with visible D-pad focus. Uses the shared
+ * two-color focus ring with the FAB's 16 dp corner radius so focus remains
+ * high-contrast against both the opaque FAB container and surrounding surface.
  */
 @Composable
 fun FocusFloatingActionButton(
@@ -113,18 +181,13 @@ fun FocusFloatingActionButton(
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
     FloatingActionButton(
         onClick = onClick,
-        modifier = modifier.border(
-            width = if (isFocused) 3.dp else 0.dp,
-            color = if (isFocused) {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            } else {
-                Color.Transparent
-            },
-            shape = RoundedCornerShape(16.dp)
+        modifier = modifier.focusHighlight(
+            interactionSource = interactionSource,
+            cornerRadius = FAB_CORNER_RADIUS
         ),
+        shape = RoundedCornerShape(FAB_CORNER_RADIUS),
         interactionSource = interactionSource,
         content = content
     )
