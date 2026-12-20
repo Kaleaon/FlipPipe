@@ -5,7 +5,11 @@
 
 package net.newpipe.app.screen.settings
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isToggleable
@@ -16,12 +20,15 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import net.newpipe.app.extensions.onToggleableNodeNextTo
 import net.newpipe.app.extensions.settingsModule
 import net.newpipe.app.extensions.withKoin
 import net.newpipe.app.model.NotificationAction
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.notification_action_0_title
+import newpipe.shared.generated.resources.notification_action_1_title
+import newpipe.shared.generated.resources.notification_action_2_title
 import newpipe.shared.generated.resources.notification_action_3_title
 import newpipe.shared.generated.resources.notification_action_4_title
 import newpipe.shared.generated.resources.notification_action_shuffle
@@ -84,6 +91,33 @@ class PlayerNotificationSettingsScreenTest {
                 onNodeWithText(getString(Res.string.notification_action_4_title)).performScrollTo().performClick()
                 onNodeWithText(getString(Res.string.notification_action_shuffle)).performClick()
                 assertEquals(4 to NotificationAction.SHUFFLE, change)
+            }
+        )
+    }
+
+    @Test
+    fun compactCheckboxesExposeSlotTitleContentDescriptionAndCheckboxRole() = runComposeUiTest {
+        val slotTitleResources = listOf(
+            Res.string.notification_action_0_title,
+            Res.string.notification_action_1_title,
+            Res.string.notification_action_2_title,
+            Res.string.notification_action_3_title,
+            Res.string.notification_action_4_title
+        )
+        withKoin(
+            modules = listOf(settingsModule()),
+            content = { PlayerNotificationSettingsScreenContent() },
+            onContent = {
+                slotTitleResources.forEach { titleRes ->
+                    val slotTitle = getString(titleRes)
+                    val checkbox = onToggleableNodeNextTo(slotTitle)
+                    checkbox.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+                    val descriptions = checkbox.fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
+                    assertTrue(
+                        descriptions.any { it.contains(slotTitle) },
+                        "Checkbox for '$slotTitle' should expose contentDescription containing slot title, got $descriptions"
+                    )
+                }
             }
         )
     }

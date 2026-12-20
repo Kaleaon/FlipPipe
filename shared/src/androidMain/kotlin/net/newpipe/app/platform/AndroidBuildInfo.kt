@@ -13,7 +13,7 @@ import org.koin.core.annotation.Singleton
 class AndroidBuildInfo(private val context: Context) : BuildInfo {
 
     override val isDebug: Boolean
-        get() = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) || !isReleaseApk
+        get() = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
 
     // FlipPipe: upstream gated this on the NewPipe release certificate,
     // which a FlipPipe build can never carry - that hid the Updates

@@ -232,6 +232,10 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
         });
     }
 
+    protected boolean shouldFocusFirstItemOnResult() {
+        return true;
+    }
+
     @Override
     public void handleResult(@NonNull final I result) {
         super.handleResult(result);
@@ -240,7 +244,7 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
         // with D-pad focus nowhere on first load; start on the first
         // item instead. Posted inside the helper, so subclasses that
         // add items after calling super have finished first.
-        if (isResumed()) {
+        if (isResumed() && shouldFocusFirstItemOnResult()) {
             KeyHelper.focusFirstItemIfUnfocused(activity, itemsList);
         }
     }

@@ -33,6 +33,7 @@ import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.math.MathUtils;
+import androidx.core.os.BundleCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -40,9 +41,6 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.preference.PreferenceManager;
-
-import com.evernote.android.state.State;
-import com.livefront.bridge.Bridge;
 
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.ListRadioIconItemBinding;
@@ -101,12 +99,13 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
  * Get the url from the intent and open it in the chosen preferred player.
  */
 public class RouterActivity extends AppCompatActivity {
+    private static final String KEY_CURRENT_SERVICE_ID = "current_service_id";
+    private static final String KEY_CURRENT_LINK_TYPE = "current_link_type";
+    private static final String KEY_SELECTED_RADIO_POSITION = "selected_radio_position";
+
     protected final CompositeDisposable disposables = new CompositeDisposable();
-    @State
     protected int currentServiceId = -1;
-    @State
     protected LinkType currentLinkType;
-    @State
     protected int selectedRadioPosition = -1;
     protected int selectedPreviously = -1;
     protected String currentUrl;
@@ -141,7 +140,13 @@ public class RouterActivity extends AppCompatActivity {
         getWindow().setAttributes(params);
 
         super.onCreate(savedInstanceState);
-        Bridge.restoreInstanceState(this, savedInstanceState);
+        if (savedInstanceState != null) {
+            currentServiceId = savedInstanceState.getInt(KEY_CURRENT_SERVICE_ID, currentServiceId);
+            currentLinkType = BundleCompat.getSerializable(
+                    savedInstanceState, KEY_CURRENT_LINK_TYPE, LinkType.class);
+            selectedRadioPosition = savedInstanceState.getInt(
+                    KEY_SELECTED_RADIO_POSITION, selectedRadioPosition);
+        }
 
         // FragmentManager will take care to recreate (Playlist|Download)Dialog when screen rotates
         // We used to .setOnDismissListener(dialog -> finish()); when creating these DialogFragments
@@ -186,7 +191,9 @@ public class RouterActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
-        Bridge.saveInstanceState(this, outState);
+        outState.putInt(KEY_CURRENT_SERVICE_ID, currentServiceId);
+        outState.putSerializable(KEY_CURRENT_LINK_TYPE, currentLinkType);
+        outState.putInt(KEY_SELECTED_RADIO_POSITION, selectedRadioPosition);
     }
 
     @Override

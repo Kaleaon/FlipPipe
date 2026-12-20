@@ -18,7 +18,6 @@
         <item name="actionColor">@color/white</item>
         <item name="floatingActionButtonStyle">@style/FloatingActionButtonTheme</item>
         <item name="toolbarSearchColor">@color/white</item>
-        <item name="colorControlActivated">?attr/colorPrimary</item>
     </style>
     <style name="Base" parent="Base.V21"/>
 
@@ -27,6 +26,9 @@
         <item name="colorPrimary">@color/light_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
         <item name="colorAccent">@color/light_youtube_accent_color</item>
+        <item name="colorControlActivated">@color/light_youtube_control_activated_color</item>
+        <item name="control_activated_color">@color/light_youtube_control_activated_color</item>
+        <item name="switchStyle">@style/SwitchCompatStyle</item>
         <item name="android:windowBackground">@color/light_background_color</item>
         <item name="windowBackground">@color/light_background_color</item>
 
@@ -54,6 +56,9 @@
         <item name="colorPrimary">@color/dark_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
         <item name="colorAccent">@color/dark_youtube_accent_color</item>
+        <item name="colorControlActivated">@color/dark_youtube_control_activated_color</item>
+        <item name="control_activated_color">@color/dark_youtube_control_activated_color</item>
+        <item name="switchStyle">@style/SwitchCompatStyle</item>
         <item name="android:windowBackground">@color/dark_background_color</item>
         <item name="windowBackground">@color/dark_background_color</item>
 
@@ -97,6 +102,9 @@
         <item name="colorPrimary">@color/light_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
         <item name="colorAccent">@color/light_youtube_accent_color</item>
+        <item name="colorControlActivated">@color/light_youtube_control_activated_color</item>
+        <item name="control_activated_color">@color/light_youtube_control_activated_color</item>
+        <item name="switchStyle">@style/SwitchCompatStyle</item>
         <item name="android:windowBackground">@color/light_dialog_background_color</item>
         <item name="windowBackground">@color/light_dialog_background_color</item>
         <item name="checked_selector">@drawable/selector_checked_light</item>
@@ -110,6 +118,9 @@
         <item name="colorPrimary">@color/dark_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
         <item name="colorAccent">@color/dark_youtube_accent_color</item>
+        <item name="colorControlActivated">@color/dark_youtube_control_activated_color</item>
+        <item name="control_activated_color">@color/dark_youtube_control_activated_color</item>
+        <item name="switchStyle">@style/SwitchCompatStyle</item>
         <item name="android:windowBackground">@color/dark_dialog_background_color</item>
         <item name="windowBackground">@color/dark_dialog_background_color</item>
         <item name="checked_selector">@drawable/selector_checked_dark</item>
@@ -123,6 +134,9 @@
         <item name="colorPrimary">@color/light_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/light_youtube_primary_color</item>
         <item name="colorAccent">@color/light_youtube_accent_color</item>
+        <item name="colorControlActivated">@color/light_youtube_control_activated_color</item>
+        <item name="control_activated_color">@color/light_youtube_control_activated_color</item>
+        <item name="switchStyle">@style/SwitchCompatStyle</item>
         <item name="android:windowBackground">@color/light_dialog_background_color</item>
         <item name="windowBackground">@color/light_dialog_background_color</item>
         <item name="checked_selector">@drawable/selector_checked_light</item>
@@ -136,6 +150,9 @@
         <item name="colorPrimary">@color/dark_youtube_primary_color</item>
         <item name="colorPrimaryDark">@color/dark_youtube_primary_color</item>
         <item name="colorAccent">@color/dark_youtube_accent_color</item>
+        <item name="colorControlActivated">@color/dark_youtube_control_activated_color</item>
+        <item name="control_activated_color">@color/dark_youtube_control_activated_color</item>
+        <item name="switchStyle">@style/SwitchCompatStyle</item>
         <item name="android:windowBackground">@color/dark_dialog_background_color</item>
         <item name="windowBackground">@color/dark_dialog_background_color</item>
         <item name="checked_selector">@drawable/selector_checked_dark</item>
