@@ -67,7 +67,25 @@
             android:layout_height="wrap_content"
             android:focusable="false"
             android:layout_centerVertical="true"
-            android:layout_toLeftOf="@id/handle" />
+            android:layout_toLeftOf="@id/instanceActionsButton" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/instanceActionsButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_centerVertical="true"
+            android:layout_toLeftOf="@id/handle"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/more_options"
+            android:focusable="true"
+            android:foreground="?attr/focused_selector"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_more_vert"
+            tools:ignore="RtlHardcoded" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/handle"

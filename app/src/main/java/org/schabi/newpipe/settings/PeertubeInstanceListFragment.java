@@ -400,6 +400,16 @@ public class PeertubeInstanceListFragment extends Fragment {
                         lastChecked = itemBinding.selectInstanceRB;
                     }
                 });
+                final boolean isCurrentlySelected =
+                        selectedInstance.getUrl().equals(instance.getUrl());
+                final boolean hasActions = getItemCount() > 1 || !isCurrentlySelected;
+                itemBinding.instanceActionsButton.setEnabled(hasActions);
+                itemBinding.instanceActionsButton.setOnClickListener(view -> {
+                    final int currentPosition = getBindingAdapterPosition();
+                    if (currentPosition != RecyclerView.NO_POSITION) {
+                        showReorderPopup(view, currentPosition);
+                    }
+                });
                 // FlipPipe: the row itself is the D-pad target. Center
                 // selects the instance; Menu/* offers the move/remove
                 // actions that were drag-handle and swipe only, and
@@ -425,15 +435,21 @@ public class PeertubeInstanceListFragment extends Fragment {
                         removeItem(currentPosition);
                         return true;
                     }
-                    KeyHelper.showReorderPopup(view,
-                            currentPosition > 0,
-                            currentPosition < getItemCount() - 1,
-                            () -> swapItems(currentPosition, currentPosition - 1),
-                            () -> swapItems(currentPosition, currentPosition + 1),
-                            isSelected ? null : () -> removeItem(currentPosition));
+                    showReorderPopup(view, currentPosition);
                     return true;
                 });
                 itemBinding.instanceIcon.setImageResource(R.drawable.ic_placeholder_peertube);
+            }
+
+            private void showReorderPopup(final View anchor, final int currentPosition) {
+                final boolean isSelected = selectedInstance.getUrl()
+                        .equals(getItem(currentPosition).getUrl());
+                KeyHelper.showReorderPopup(anchor,
+                        currentPosition > 0,
+                        currentPosition < getItemCount() - 1,
+                        () -> swapItems(currentPosition, currentPosition - 1),
+                        () -> swapItems(currentPosition, currentPosition + 1),
+                        isSelected ? null : () -> removeItem(currentPosition));
             }
         }
     }
