@@ -18,8 +18,9 @@ import org.schabi.newpipe.player.mediasource.ManagedMediaSource;
 import org.schabi.newpipe.player.mediasource.ManagedMediaSourcePlaylist;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
-import org.schabi.newpipe.player.playqueue.PlayQueueEvent.MoveEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent;
+import org.schabi.newpipe.player.playqueue.PlayQueueEvent.BulkChangeEvent;
+import org.schabi.newpipe.player.playqueue.PlayQueueEvent.MoveEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.RemoveEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.ReorderEvent;
 
@@ -256,6 +257,18 @@ public class MediaSourceManager {
                 playlist.move(reorderEvent.getFromSelectedIndex(),
                         reorderEvent.getToSelectedIndex());
                 break;
+            case BULK_CHANGE:
+                final BulkChangeEvent bulkEvent = (BulkChangeEvent) event;
+                if (bulkEvent.getNewSize() > playlist.size()
+                        && bulkEvent.getOldSelectedIndex() == bulkEvent.getNewSelectedIndex()) {
+                    playlist.insertPlaceholders(bulkEvent.getNewSelectedIndex() + 1,
+                            bulkEvent.getNewSize() - playlist.size());
+                } else {
+                    playlist.resizeAroundCurrent(bulkEvent.getOldSelectedIndex(),
+                            bulkEvent.getNewSelectedIndex(),
+                            bulkEvent.getNewSize());
+                }
+                break;
             case RECOVERY:
             default:
                 break;
@@ -263,7 +276,7 @@ public class MediaSourceManager {
 
         // Loading and Syncing
         switch (event.type()) {
-            case INIT: case REORDER: case ERROR: case SELECT:
+            case INIT: case REORDER: case ERROR: case SELECT: case BULK_CHANGE:
                 loadImmediate(); // low frequency, critical events
                 break;
             case APPEND: case REMOVE: case MOVE: case RECOVERY:
@@ -274,7 +287,7 @@ public class MediaSourceManager {
 
         // update ui and notification
         switch (event.type()) {
-            case APPEND: case REMOVE: case MOVE: case REORDER:
+            case APPEND: case REMOVE: case MOVE: case REORDER: case BULK_CHANGE:
                 playbackListener.onPlayQueueEdited();
         }
 

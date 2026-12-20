@@ -4,11 +4,13 @@ import static org.schabi.newpipe.util.SparseItemUtil.fetchStreamInfoAndSaveToDat
 import static org.schabi.newpipe.util.external_communication.ShareUtils.shareText;
 
 import android.content.Context;
+import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -16,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.download.DownloadDialog;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
+import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.util.KeyHelper;
@@ -24,8 +27,30 @@ import org.schabi.newpipe.util.SparseItemUtil;
 
 import java.util.List;
 
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.disposables.Disposable;
+
 public final class QueueItemMenuUtil {
+    private static final String TAG = QueueItemMenuUtil.class.getSimpleName();
+
     private QueueItemMenuUtil() {
+    }
+
+    public static Disposable toggleFavorite(@NonNull final Context context,
+                                            @NonNull final StreamEntity stream) {
+        final Context appContext = context.getApplicationContext();
+        return new LocalPlaylistManager(NewPipeDatabase.getInstance(appContext))
+                .toggleFavoriteStream(appContext, stream)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        added -> Toast.makeText(
+                                appContext,
+                                added ? R.string.favorites_add_stream_success
+                                        : R.string.favorites_remove_stream_success,
+                                Toast.LENGTH_SHORT
+                        ).show(),
+                        throwable -> Log.e(TAG, "Could not toggle favorite", throwable)
+                );
     }
 
     public static void openPopupMenu(final PlayQueue playQueue,
@@ -55,6 +80,7 @@ public final class QueueItemMenuUtil {
             popupMenu.getMenu().findItem(R.id.menu_item_details).setVisible(false);
         }
         if (item.isLocal()) {
+            popupMenu.getMenu().findItem(R.id.menu_item_toggle_favorite).setVisible(false);
             popupMenu.getMenu().findItem(R.id.menu_item_append_playlist).setVisible(false);
             popupMenu.getMenu().findItem(R.id.menu_item_channel_details).setVisible(false);
             popupMenu.getMenu().findItem(R.id.menu_item_share).setVisible(false);
@@ -147,6 +173,9 @@ public final class QueueItemMenuUtil {
                 NavigationHelper.openVideoDetail(context, item.getServiceId(),
                         item.getUrl(), item.getTitle(), null,
                         false);
+                return true;
+            } else if (itemId == R.id.menu_item_toggle_favorite) {
+                toggleFavorite(context, new StreamEntity(item));
                 return true;
             } else if (itemId == R.id.menu_item_append_playlist) {
                 PlaylistDialog.createCorrespondingDialog(
