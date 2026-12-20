@@ -220,16 +220,11 @@ abstract class FeedDAO {
     @Query(
         """
         DELETE FROM feed
-        
         WHERE feed.subscription_id = :subscriptionId
-
-        AND feed.stream_id IN (
-            SELECT s.uid FROM streams s
-
-            INNER JOIN feed f
-            ON s.uid = f.stream_id
-
-            WHERE s.stream_type = "LIVE_STREAM" OR s.stream_type = "AUDIO_LIVE_STREAM"
+        AND EXISTS (
+            SELECT 1 FROM streams s
+            WHERE s.uid = feed.stream_id
+            AND (s.stream_type = 'LIVE_STREAM' OR s.stream_type = 'AUDIO_LIVE_STREAM')
         )
         """
     )

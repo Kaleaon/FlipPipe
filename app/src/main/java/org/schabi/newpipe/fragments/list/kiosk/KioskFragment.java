@@ -15,10 +15,9 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.os.BundleCompat;
 import androidx.core.view.MenuProvider;
 import androidx.lifecycle.Lifecycle;
-
-import com.evernote.android.state.State;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
@@ -64,10 +63,11 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     private static final int MENU_ENQUEUE_LONGEST = 1010;
     private static final int MENU_ENQUEUE_NEXT_LONGEST = 1011;
 
-    @State
+    private static final String KEY_KIOSK_ID = "kiosk_id";
+    private static final String KEY_CONTENT_COUNTRY = "content_country";
+
     String kioskId = "";
     String kioskTranslatedName;
-    @State
     ContentCountry contentCountry;
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -106,6 +106,21 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
         kioskTranslatedName = KioskTranslator.getTranslatedKioskName(kioskId, activity);
         name = kioskTranslatedName;
         contentCountry = Localization.getPreferredContentCountry(requireContext());
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_KIOSK_ID, kioskId);
+        outState.putSerializable(KEY_CONTENT_COUNTRY, contentCountry);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        kioskId = savedInstanceState.getString(KEY_KIOSK_ID, kioskId);
+        contentCountry = BundleCompat.getSerializable(
+                savedInstanceState, KEY_CONTENT_COUNTRY, ContentCountry.class);
     }
 
     @Override

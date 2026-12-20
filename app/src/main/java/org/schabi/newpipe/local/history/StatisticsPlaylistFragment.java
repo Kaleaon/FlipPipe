@@ -15,10 +15,10 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.os.BundleCompat;
 import androidx.core.view.MenuProvider;
 import androidx.lifecycle.Lifecycle;
 
-import com.evernote.android.state.State;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.reactivestreams.Subscriber;
@@ -26,7 +26,6 @@ import org.reactivestreams.Subscription;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.LocalItem;
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry;
-import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.PlaylistControlBinding;
 import org.schabi.newpipe.databinding.StatisticPlaylistControlBinding;
 import org.schabi.newpipe.error.ErrorInfo;
@@ -43,6 +42,7 @@ import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.ServiceHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,7 +55,6 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 
@@ -70,10 +69,10 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_STALE = 4;
     private static final int REMOVE_RECENT = 5;
     private static final int REMOVE_DUPLICATE_TITLES = 6;
+    private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
     private static final Map<Integer, SliceAction> SLICE_ACTIONS = createSliceActions();
 
     private final CompositeDisposable disposables = new CompositeDisposable();
-    @State
     Parcelable itemsListState;
     private StatisticSortMode sortMode = StatisticSortMode.LAST_PLAYED;
 
@@ -147,6 +146,19 @@ public class StatisticsPlaylistFragment
     }
 
     @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putParcelable(KEY_ITEMS_LIST_STATE, itemsListState);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        itemsListState = BundleCompat.getParcelable(
+                savedInstanceState, KEY_ITEMS_LIST_STATE, Parcelable.class);
+    }
+
+    @Override
     public View onCreateView(@NonNull final LayoutInflater inflater,
                              @Nullable final ViewGroup container,
                              @Nullable final Bundle savedInstanceState) {
@@ -193,6 +205,15 @@ public class StatisticsPlaylistFragment
         if (!useAsFrontPage) {
             setTitle(getString(R.string.title_last_played));
         }
+        configureEmptyState(
+                R.string.empty_history_title,
+                R.string.empty_history_hint,
+                R.string.empty_action_search_music,
+                v -> NavigationHelper.openSearchFragment(
+                        getFM(), ServiceHelper.getSelectedServiceId(activity), ""),
+                R.string.empty_action_trending_music,
+                v -> NavigationHelper.openTrendingMusic(getFM(), activity)
+        );
     }
 
     @Override
@@ -211,11 +232,13 @@ public class StatisticsPlaylistFragment
         itemListAdapter.setSelectedListener(new OnClickGesture<>() {
             @Override
             public void selected(final LocalItem selectedItem) {
-                if (selectedItem instanceof StreamStatisticsEntry) {
-                    final StreamEntity item =
-                            ((StreamStatisticsEntry) selectedItem).getStreamEntity();
-                    NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
-                            item.getServiceId(), item.getUrl(), item.getTitle(), null, false);
+                if (selectedItem instanceof StreamStatisticsEntry entry) {
+                    NavigationHelper.openStreamByPreferredAction(
+                            requireContext(),
+                            getFM(),
+                            entry.toStreamInfoItem(),
+                            null,
+                            () -> showInfoItemDialog(entry));
                 }
             }
 
@@ -332,6 +355,7 @@ public class StatisticsPlaylistFragment
             databaseSubscription.cancel();
         }
         databaseSubscription = null;
+        disposables.clear();
     }
 
     @Override
@@ -645,7 +669,7 @@ public class StatisticsPlaylistFragment
                 }
             }
         }
-        final List<Completable> deletions = new ArrayList<>();
+        final List<Long> streamIds = new ArrayList<>();
         for (final LocalItem item : itemListAdapter.getItemsList()) {
             if (item instanceof StreamStatisticsEntry) {
                 final StreamStatisticsEntry entry = (StreamStatisticsEntry) item;
@@ -684,26 +708,30 @@ public class StatisticsPlaylistFragment
                     matches = duration > 0 && duration < 60;
                 }
                 if (matches) {
-                    deletions.add(recordManager
-                            .deleteStreamHistoryAndState(entry.getStreamId()));
+                    streamIds.add(entry.getStreamId());
                 }
             }
         }
-        if (deletions.isEmpty()) {
-            Toast.makeText(getContext(),
-                    getString(removedMessage, 0),
-                    Toast.LENGTH_SHORT).show();
+        if (streamIds.isEmpty()) {
+            final Context context = getContext();
+            if (context != null) {
+                Toast.makeText(context,
+                        context.getString(removedMessage, 0),
+                        Toast.LENGTH_SHORT).show();
+            }
             return;
         }
-        disposables.add(Completable.merge(deletions)
+        disposables.add(recordManager.deleteStreamHistoryAndState(streamIds)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         () -> {
-                            Toast.makeText(getContext(),
-                                    getString(removedMessage,
-                                            deletions.size()),
-                                    Toast.LENGTH_SHORT).show();
-                            startLoading(true);
+                            final Context context = getContext();
+                            if (context != null) {
+                                Toast.makeText(context,
+                                        context.getString(removedMessage,
+                                                streamIds.size()),
+                                        Toast.LENGTH_SHORT).show();
+                            }
                         },
                         throwable -> showSnackBarError(new ErrorInfo(throwable,
                                 UserAction.DELETE_FROM_HISTORY, "Deleting items"))));

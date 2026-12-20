@@ -28,12 +28,13 @@ import androidx.appcompat.app.ActionBar;
 import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentStatePagerAdapterMenuWorkaround;
 import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
-import androidx.viewpager.widget.ViewPager;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 
 import org.schabi.newpipe.BaseFragment;
 import org.schabi.newpipe.R;
@@ -45,6 +46,7 @@ import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
 import org.schabi.newpipe.settings.tabs.Tab;
 import org.schabi.newpipe.settings.tabs.TabsManager;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.KeypadGuideDialog;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
@@ -56,6 +58,7 @@ import java.util.List;
 public class MainFragment extends BaseFragment implements TabLayout.OnTabSelectedListener {
     private FragmentMainBinding binding;
     private SelectedTabsPagerAdapter pagerAdapter;
+    private TabLayoutMediator tabLayoutMediator;
 
     private final List<Tab> tabsList = new ArrayList<>();
     private TabsManager tabsManager;
@@ -136,6 +139,9 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
                                 MainFragment.this, "Opening search fragment", e);
                     }
                     return true;
+                } else if (item.getItemId() == R.id.action_keypad_guide) {
+                    KeypadGuideDialog.show(requireContext());
+                    return true;
                 }
                 return false;
             }
@@ -148,7 +154,6 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
 
         binding = FragmentMainBinding.bind(rootView);
 
-        binding.mainTabLayout.setupWithViewPager(binding.pager);
         binding.mainTabLayout.addOnTabSelectedListener(this);
 
         setupTabs();
@@ -186,7 +191,14 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        binding = null;
+        if (tabLayoutMediator != null) {
+            tabLayoutMediator.detach();
+            tabLayoutMediator = null;
+        }
+        if (binding != null) {
+            binding.pager.setAdapter(null);
+            binding = null;
+        }
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -199,27 +211,23 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
 
         if (pagerAdapter == null || !pagerAdapter.sameTabs(tabsList)) {
             pagerAdapter = new SelectedTabsPagerAdapter(requireContext(),
-                    getChildFragmentManager(), tabsList);
+                    getChildFragmentManager(), getLifecycle(), tabsList);
         }
 
+        if (tabLayoutMediator != null) {
+            tabLayoutMediator.detach();
+        }
         binding.pager.setAdapter(null);
         binding.pager.setAdapter(pagerAdapter);
 
-        updateTabsIconAndDescription();
-        updateTitleForTab(binding.pager.getCurrentItem());
+        tabLayoutMediator = new TabLayoutMediator(binding.mainTabLayout, binding.pager,
+                (tab, position) -> {
+                    final Tab tabModel = tabsList.get(position);
+                    tab.setIcon(tabModel.getTabIconRes(requireContext()));
+                    tab.setContentDescription(tabModel.getTabName(requireContext()));
+                });
+        tabLayoutMediator.attach();
 
-        hasTabsChanged = false;
-    }
-
-    private void updateTabsIconAndDescription() {
-        for (int i = 0; i < tabsList.size(); i++) {
-            final TabLayout.Tab tabToSet = binding.mainTabLayout.getTabAt(i);
-            if (tabToSet != null) {
-                final Tab tab = tabsList.get(i);
-                tabToSet.setIcon(tab.getTabIconRes(requireContext()));
-                tabToSet.setContentDescription(tab.getTabName(requireContext()));
-            }
-        }
         // FlipPipe: main tabs must show D-pad focus (see ThemeHelper).
         ThemeHelper.applyTabKeyFocus(binding.mainTabLayout);
         // FlipPipe: the key toward the page list (Down, or Up when
@@ -228,21 +236,31 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         // cycled the tab row without reaching a video.
         KeyHelper.installTabListKeys(binding.mainTabLayout, binding.pager,
                 !mainTabsPositionBottom, null);
+
+        if (!tabsList.isEmpty()) {
+            updateTitleForTab(binding.pager.getCurrentItem());
+        }
+
+        hasTabsChanged = false;
     }
 
     private void updateTitleForTab(final int tabPosition) {
-        setTitle(tabsList.get(tabPosition).getTabName(requireContext()));
+        if (tabPosition >= 0 && tabPosition < tabsList.size()) {
+            setTitle(tabsList.get(tabPosition).getTabName(requireContext()));
+        }
     }
 
     public void commitPlaylistTabs() {
-        pagerAdapter.getLocalPlaylistFragments()
-                .stream()
-                .forEach(LocalPlaylistFragment::saveImmediate);
+        if (pagerAdapter != null) {
+            pagerAdapter.getLocalPlaylistFragments()
+                    .stream()
+                    .forEach(LocalPlaylistFragment::saveImmediate);
+        }
     }
 
     private void updateTabLayoutPosition() {
         final ScrollableTabLayout tabLayout = binding.mainTabLayout;
-        final ViewPager viewPager = binding.pager;
+        final ViewPager2 viewPager = binding.pager;
         final boolean bottom = mainTabsPositionBottom;
 
         // change layout params to make the tab layout appear either at the top or at the bottom
@@ -295,7 +313,7 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
     }
 
     public static final class SelectedTabsPagerAdapter
-            extends FragmentStatePagerAdapterMenuWorkaround {
+            extends FragmentStateAdapter {
         private final Context context;
         private final List<Tab> internalTabsList;
         /**
@@ -309,15 +327,16 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
 
         private SelectedTabsPagerAdapter(final Context context,
                                          final FragmentManager fragmentManager,
+                                         final Lifecycle lifecycle,
                                          final List<Tab> tabsList) {
-            super(fragmentManager, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT);
+            super(fragmentManager, lifecycle);
             this.context = context;
             this.internalTabsList = new ArrayList<>(tabsList);
         }
 
         @NonNull
         @Override
-        public Fragment getItem(final int position) {
+        public Fragment createFragment(final int position) {
             final Tab tab = internalTabsList.get(position);
 
             final Fragment fragment;
@@ -333,7 +352,10 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             }
 
             if (fragment instanceof LocalPlaylistFragment) {
-                localPlaylistFragments.add((LocalPlaylistFragment) fragment);
+                final LocalPlaylistFragment localPlaylistFragment =
+                        (LocalPlaylistFragment) fragment;
+                localPlaylistFragment.setTabsPagerAdapter(this);
+                localPlaylistFragments.add(localPlaylistFragment);
             }
 
             return fragment;
@@ -344,14 +366,7 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
         }
 
         @Override
-        public int getItemPosition(@NonNull final Object object) {
-            // Causes adapter to reload all Fragments when
-            // notifyDataSetChanged is called
-            return POSITION_NONE;
-        }
-
-        @Override
-        public int getCount() {
+        public int getItemCount() {
             return internalTabsList.size();
         }
 
