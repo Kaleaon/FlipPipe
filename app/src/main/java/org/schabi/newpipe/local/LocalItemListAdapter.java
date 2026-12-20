@@ -244,7 +244,7 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         this.footer = view;
     }
 
-    protected boolean hasHeader() {
+    public boolean hasHeader() {
         return this.headerSupplier != null;
     }
 

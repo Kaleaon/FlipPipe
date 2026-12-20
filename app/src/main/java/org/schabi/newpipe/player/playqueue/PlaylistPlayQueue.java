@@ -1,5 +1,7 @@
 package org.schabi.newpipe.player.playqueue;
 
+import androidx.annotation.NonNull;
+
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
@@ -26,6 +28,16 @@ public final class PlaylistPlayQueue extends AbstractInfoPlayQueue<PlaylistInfo>
                              final List<StreamInfoItem> streams,
                              final int index) {
         super(serviceId, url, nextPage, streams, index);
+    }
+
+    private PlaylistPlayQueue(@NonNull final PlaylistPlayQueue source) {
+        super(source);
+    }
+
+    @NonNull
+    @Override
+    public PlaylistPlayQueue snapshotCopy() {
+        return new PlaylistPlayQueue(this);
     }
 
     @Override

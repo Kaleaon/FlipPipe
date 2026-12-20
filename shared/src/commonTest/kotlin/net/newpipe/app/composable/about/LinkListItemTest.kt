@@ -5,7 +5,10 @@
 
 package net.newpipe.app.composable.about
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,8 +36,12 @@ class LinkListItemTest {
             )
         }
 
-        onNodeWithText(link.title).assertIsDisplayed()
-        onNodeWithText(link.description).assertIsDisplayed()
+        onNodeWithText(link.title)
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        onNodeWithText(link.description)
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Heading))
         onNodeWithText(link.action).apply {
             assertIsDisplayed()
             performClick()

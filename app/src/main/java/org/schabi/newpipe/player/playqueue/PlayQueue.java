@@ -12,12 +12,14 @@ import org.schabi.newpipe.player.playqueue.PlayQueueEvent.RecoveryEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.RemoveEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.ReorderEvent;
 import org.schabi.newpipe.player.playqueue.PlayQueueEvent.SelectEvent;
+import org.schabi.newpipe.util.ArtistSpreadHelper;
 
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -65,6 +67,36 @@ public abstract class PlayQueue implements Serializable {
 
         queueIndex = new AtomicInteger(index);
     }
+
+    protected PlayQueue(@NonNull final PlayQueue source) {
+        synchronized (source) {
+            final IdentityHashMap<PlayQueueItem, PlayQueueItem> itemMap =
+                    new IdentityHashMap<>(source.streams.size());
+            this.queueIndex = new AtomicInteger(source.queueIndex.get());
+            this.streams = copyItemList(source.streams, itemMap);
+            this.backup = source.backup != null
+                    ? copyItemList(source.backup, itemMap) : null;
+            this.history.addAll(copyItemList(source.history, itemMap));
+        }
+    }
+
+    @NonNull
+    private static List<PlayQueueItem> copyItemList(
+            @NonNull final List<PlayQueueItem> sourceList,
+            @NonNull final IdentityHashMap<PlayQueueItem, PlayQueueItem> itemMap) {
+        final List<PlayQueueItem> copied = new ArrayList<>(sourceList.size());
+        for (final PlayQueueItem item : sourceList) {
+            if (item == null) {
+                copied.add(null);
+            } else {
+                copied.add(itemMap.computeIfAbsent(item, PlayQueueItem::snapshotCopy));
+            }
+        }
+        return copied;
+    }
+
+    @NonNull
+    public abstract PlayQueue snapshotCopy();
 
     /*//////////////////////////////////////////////////////////////////////////
     // Playlist actions
@@ -892,41 +924,12 @@ public abstract class PlayQueue implements Serializable {
         if (upcoming <= 1) {
             return 0;
         }
-        final List<PlayQueueItem> remaining =
-                new ArrayList<>(streams.subList(start, size()));
-        final List<PlayQueueItem> spread = new ArrayList<>(upcoming);
-        String previousArtist = getItem() == null ? null
+        final String previousArtist = getItem() == null ? null
                 : artistKey(getItem());
-        while (!remaining.isEmpty()) {
-            PlayQueueItem chosen = null;
-            int chosenCount = -1;
-            for (final PlayQueueItem candidate : remaining) {
-                final String artist = artistKey(candidate);
-                if (artist != null && artist.equals(previousArtist)) {
-                    continue;
-                }
-                int count = 0;
-                for (final PlayQueueItem other : remaining) {
-                    if (artist == null ? other == candidate
-                            : artist.equals(artistKey(other))) {
-                        count++;
-                    }
-                }
-                if (count > chosenCount) {
-                    chosen = candidate;
-                    chosenCount = count;
-                }
-            }
-            if (chosen == null) {
-                // Only the previous artist is left; back-to-back is
-                // unavoidable, so keep the remaining order.
-                spread.addAll(remaining);
-                break;
-            }
-            spread.add(chosen);
-            remaining.remove(chosen);
-            previousArtist = artistKey(chosen);
-        }
+        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
+                streams.subList(start, size()),
+                previousArtist,
+                PlayQueue::artistKey);
         return applyUpcomingOrder(start, spread, true) ? upcoming : 0;
     }
 

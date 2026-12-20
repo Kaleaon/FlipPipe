@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<org.schabi.newpipe.views.NewPipeTextView xmlns:android="http://schemas.android.com/apk/res/android"
+<org.schabi.newpipe.views.HeadingTextView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/title"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:accessibilityHeading="true"
     android:gravity="start|center_vertical"
     android:paddingLeft="16dp"
     android:paddingTop="16dp"
@@ -11,4 +12,5 @@
     android:textColor="?android:attr/textColorPrimary"
     android:textSize="14sp"
     android:textStyle="bold"
+    tools:targetApi="p"
     tools:text="Header" />

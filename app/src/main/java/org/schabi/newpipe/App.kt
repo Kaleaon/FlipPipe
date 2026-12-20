@@ -33,13 +33,14 @@ import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 import org.schabi.newpipe.ktx.hasAssignableCause
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockCache
 import org.schabi.newpipe.settings.NewPipeSettings
-import org.schabi.newpipe.util.BridgeStateSaverInitializer
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.McpControl
 import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.StateSaver
+import org.schabi.newpipe.util.ThemeHelper
 import org.schabi.newpipe.util.image.ImageStrategy
 import org.schabi.newpipe.util.image.PreferredImageQuality
 import org.schabi.newpipe.util.potoken.PoTokenProviderImpl
@@ -88,6 +89,8 @@ open class App :
             return
         }
 
+        ThemeHelper.registerActivityLifecycleCallbacks(this)
+
         // check if the last used preference version is set
         // to determine whether this is the first app run
         val lastUsedPrefVersion =
@@ -117,7 +120,6 @@ open class App :
         McpControl.init(this)
         McpControl.log("app", "started " + BuildConfig.VERSION_NAME)
 
-        BridgeStateSaverInitializer.init(this)
         StateSaver.init(this)
         initNotificationChannels()
 
@@ -148,6 +150,16 @@ open class App :
         .components {
             add(OkHttpNetworkFetcherFactory(callFactory = DownloaderImpl.getInstance().client))
         }.build()
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        SponsorBlockCache.getInstance().trimCache()
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        SponsorBlockCache.getInstance().clearCache()
+    }
 
     protected open fun getDownloader(): Downloader {
         val downloader = DownloaderImpl.init(null)
