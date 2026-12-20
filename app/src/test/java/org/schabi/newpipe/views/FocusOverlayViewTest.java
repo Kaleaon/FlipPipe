@@ -1,5 +1,6 @@
 package org.schabi.newpipe.views;
 
+import android.app.Dialog;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
@@ -19,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -100,6 +102,98 @@ public class FocusOverlayViewTest {
             return true;
         });
         return view;
+    }
+
+    @Test
+    public void setupFocusObserverReturnsSafelyWhenDialogIsNull() {
+        FocusOverlayView.setupFocusObserver((Dialog) null);
+    }
+
+    @Test
+    public void setupFocusObserverReturnsSafelyWhenWindowIsNull() {
+        final Dialog dialog = mock(Dialog.class);
+        when(dialog.getWindow()).thenReturn(null);
+
+        FocusOverlayView.setupFocusObserver(dialog);
+
+        verify(dialog).getWindow();
+        verify(dialog, never()).getContext();
+    }
+
+    @Test
+    public void setupOverlayIsIdempotentAcrossRepeatedStartCyclesAndClearsTagOnDetach() {
+        final AtomicReference<Object> tagHolder = new AtomicReference<>();
+        when(decor.getTag()).thenAnswer(invocation -> tagHolder.get());
+        doAnswer(invocation -> {
+            tagHolder.set(invocation.getArgument(0));
+            return null;
+        }).when(decor).setTag(any());
+
+        // First attachment (initial DialogFragment.onStart)
+        FocusOverlayView.setupOverlay(window, overlay);
+        // Second attachment (repeated onStart after stop/start while still attached)
+        FocusOverlayView.setupOverlay(window, overlay);
+
+        verify(viewGroupOverlay, times(1)).add(overlay);
+        verify(observer, times(1)).addOnScrollChangedListener(overlay);
+        verify(observer, times(1)).addOnGlobalFocusChangeListener(overlay);
+        verify(observer, times(1)).addOnGlobalLayoutListener(overlay);
+        verify(observer, times(1)).addOnTouchModeChangeListener(overlay);
+        verify(observer, never()).addOnDrawListener(any());
+        verify(window, times(1)).setCallback(any(SimpleWindowCallback.class));
+
+        final ArgumentCaptor<View.OnAttachStateChangeListener> attachCaptor =
+                ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
+        verify(decor, times(1)).addOnAttachStateChangeListener(attachCaptor.capture());
+
+        // setupFocusObserver(Dialog) should also short-circuit before touching dialog context
+        final Dialog dialog = mock(Dialog.class);
+        when(dialog.getWindow()).thenReturn(window);
+        FocusOverlayView.setupFocusObserver(dialog);
+
+        verify(dialog, never()).getContext();
+        verify(decor, never()).getWindowVisibleDisplayFrame(any());
+
+        // Detaching the decor view clears the tag so a later re-attachment can set up a new overlay
+        attachCaptor.getValue().onViewDetachedFromWindow(decor);
+        final FocusOverlayView replacementOverlay =
+                spy(new FocusOverlayView(rectPaint, focusRect, handler));
+        doNothing().when(replacementOverlay).invalidateSelf();
+        doReturn(boundsRect).when(replacementOverlay).getBounds();
+        FocusOverlayView.setupOverlay(window, replacementOverlay);
+
+        verify(viewGroupOverlay, times(1)).add(replacementOverlay);
+    }
+
+    @Test
+    public void clearFocusObstaclesContinuesTraversingChildrenOfKeyboardNavigationCluster() {
+        final ViewGroup appBarLayout = mock(ViewGroup.class);
+        final ViewGroup toolbar = mock(ViewGroup.class);
+        final ViewGroup actionMenuView = mock(ViewGroup.class);
+        final View menuItemView = mock(View.class);
+
+        when(appBarLayout.isKeyboardNavigationCluster()).thenReturn(true);
+        when(appBarLayout.getChildCount()).thenReturn(1);
+        when(appBarLayout.getChildAt(0)).thenReturn(toolbar);
+
+        when(toolbar.isKeyboardNavigationCluster()).thenReturn(true);
+        when(toolbar.getChildCount()).thenReturn(1);
+        when(toolbar.getChildAt(0)).thenReturn(actionMenuView);
+
+        when(actionMenuView.isKeyboardNavigationCluster()).thenReturn(false);
+        when(actionMenuView.getChildCount()).thenReturn(1);
+        when(actionMenuView.getChildAt(0)).thenReturn(menuItemView);
+
+        FocusOverlayView.clearFocusObstacles(appBarLayout);
+
+        verify(appBarLayout).setTouchscreenBlocksFocus(false);
+        verify(appBarLayout).setKeyboardNavigationCluster(false);
+
+        verify(toolbar).setTouchscreenBlocksFocus(false);
+        verify(toolbar).setKeyboardNavigationCluster(false);
+
+        verify(actionMenuView).setTouchscreenBlocksFocus(false);
+        verify(actionMenuView, never()).setKeyboardNavigationCluster(false);
     }
 
     @Test
