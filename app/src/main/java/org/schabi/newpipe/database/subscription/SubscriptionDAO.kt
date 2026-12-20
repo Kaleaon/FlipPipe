@@ -1,5 +1,6 @@
 package org.schabi.newpipe.database.subscription
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.Insert
@@ -86,15 +87,29 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     @Query("DELETE FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
     abstract fun deleteSubscription(serviceId: Int, url: String): Int
 
-    @Query("SELECT uid FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
-    internal abstract fun getSubscriptionIdInternal(serviceId: Int, url: String): Long?
+    @Query(
+        """
+        SELECT uid, url FROM subscriptions
+        WHERE service_id = :serviceId AND url IN (:urls)
+        """
+    )
+    internal abstract fun getSubscriptionIdsByServiceAndUrls(
+        serviceId: Int,
+        urls: List<String>
+    ): List<SubscriptionIdAndUrl>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     internal abstract fun silentInsertAllInternal(entities: List<SubscriptionEntity>): List<Long>
 
     @Transaction
     open fun upsertAll(entities: List<SubscriptionEntity>): List<SubscriptionEntity> {
+        if (entities.isEmpty()) {
+            return entities
+        }
+
         val insertUidList = silentInsertAllInternal(entities)
+        val collidedEntities = ArrayList<SubscriptionEntity>()
+        val collidedUrlsByService = HashMap<Int, MutableSet<String>>()
 
         insertUidList.forEachIndexed { index: Int, uidFromInsert: Long ->
             val entity = entities[index]
@@ -102,14 +117,45 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
             if (uidFromInsert != -1L) {
                 entity.uid = uidFromInsert
             } else {
-                val subscriptionIdFromDb = getSubscriptionIdInternal(entity.serviceId, entity.url!!)
-                    ?: error("Subscription cannot be null just after insertion.")
-                entity.uid = subscriptionIdFromDb
-
-                update(entity)
+                collidedEntities.add(entity)
+                collidedUrlsByService.getOrPut(entity.serviceId) { LinkedHashSet() }
+                    .add(entity.url!!)
             }
         }
 
+        if (collidedEntities.isNotEmpty()) {
+            val uidByKey = HashMap<Pair<Int, String>, Long>(collidedEntities.size)
+            for ((serviceId, urls) in collidedUrlsByService) {
+                for (urlChunk in urls.chunked(SQLITE_IN_CLAUSE_CHUNK_SIZE)) {
+                    for (row in getSubscriptionIdsByServiceAndUrls(serviceId, urlChunk)) {
+                        row.url?.let { url ->
+                            uidByKey[serviceId to url] = row.uid
+                        }
+                    }
+                }
+            }
+
+            for (entity in collidedEntities) {
+                val subscriptionIdFromDb = uidByKey[entity.serviceId to entity.url!!]
+                    ?: error("Subscription cannot be null just after insertion.")
+                entity.uid = subscriptionIdFromDb
+            }
+
+            update(collidedEntities)
+        }
+
         return entities
+    }
+
+    internal data class SubscriptionIdAndUrl(
+        @ColumnInfo(name = SubscriptionEntity.SUBSCRIPTION_UID)
+        val uid: Long,
+
+        @ColumnInfo(name = SubscriptionEntity.SUBSCRIPTION_URL)
+        val url: String?
+    )
+
+    companion object {
+        internal const val SQLITE_IN_CLAUSE_CHUNK_SIZE = 900
     }
 }
