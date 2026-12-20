@@ -114,6 +114,14 @@ public final class NavigationHelper {
     }
 
     @NonNull
+    public static Intent getRestorePlayQueueIntent(@NonNull final Context context) {
+        return new Intent(context, PlayerService.class)
+                .putExtra(PlayerService.SHOULD_START_FOREGROUND_EXTRA, true)
+                .putExtra(Player.PLAYER_INTENT_TYPE, PlayerIntentType.RestoreSnapshot)
+                .putExtra(Player.PLAY_WHEN_READY, false);
+    }
+
+    @NonNull
     public static <T> Intent getPlayerEnqueueNextIntent(@NonNull final Context context,
                                                         @NonNull final Class<T> targetClazz,
                                                         @Nullable final PlayQueue playQueue) {
@@ -885,6 +893,10 @@ public final class NavigationHelper {
 
     public static void openAbout(final Context context) {
         ContextKt.navigateTo(context, Destination.About.INSTANCE);
+    }
+
+    public static void openKeypadGuide(final Context context) {
+        ContextKt.navigateTo(context, Destination.KeypadGuide.INSTANCE);
     }
 
     public static void openSettings(final Context context) {

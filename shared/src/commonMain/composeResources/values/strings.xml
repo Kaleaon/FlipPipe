@@ -15,7 +15,61 @@
     <string name="tab_licenses">Licenses</string>
     <string name="app_description">FlipPipe is a flip-phone music player forked from NewPipe, the libre lightweight streaming app for Android. FlipPipe is not affiliated with the NewPipe project.</string>
     <string name="keypad_controls_title">Keypad controls</string>
-    <string name="keypad_controls">D-pad moves, Center selects, Back goes back.\nMenu or * opens the context menu for the focused item.\nDel removes or deletes the focused item.\nSoft-left enqueues the focused item, soft-right plays it next.\n# opens search; in the player it goes fullscreen, then cycles brightness.\nWhile playing: 1 previous, 3 next, 4/6 seek, 5 play/pause.\nThe green Call key also toggles play/pause and the red End key pauses, while a player is open.\n2/8 slower/faster, 7 repeat, 9 shuffle, 0 sleep timer.\n9 on a playlist or channel play button shuffle-plays it in the background; Menu or * on a play button enqueues the whole list instead of replacing the queue.\nFeed, search, trending, channel, playlist and history menus can play, enqueue, enqueue next or shuffle the whole list in the background; related streams have Play/Enqueue/Enqueue next/Shuffle buttons above the list.\n* expands the player; in the expanded player it cycles resize mode.\nIn the expanded player, soft-left adds to a playlist and soft-right downloads.\nIn the popup player, soft keys move and resize the popup; Del closes it.\nDel hides the collapsed mini-player.\nThe play-queue menu can jump to the playing track, clear the queue keeping the current track, remove played, upcoming, duplicate, short, long or live tracks, keep or remove the current artist, play the current artist next or last, spread artists, keep one track per artist, remove duplicate titles, and reverse, shuffle or sort the upcoming tracks by title, artist or duration.\nHistory can sort by last played, most played, title, artist or duration. Bookmarks and feed groups can sort by name, and a local playlist can sort by title, artist or duration, shuffle, spread artists, reverse, or drop short, long, live or duplicate tracks.\nMenu opens the navigation drawer (Menu again there opens the options menu), or the options menu on screens without a drawer.</string>
+    <string name="keypad_guide_title">Keypad guide</string>
+    <string name="keypad_section_navigation">Navigation</string>
+    <string name="keypad_section_browsing_queue">Browsing and queue</string>
+    <string name="keypad_section_search_forms">Search and forms</string>
+    <string name="keypad_section_playback">Playback controls</string>
+    <string name="keypad_section_mini_popup">Mini-player and popup</string>
+
+    <string name="keypad_key_dpad_center_back">D-pad / Center / Back</string>
+    <string name="keypad_action_dpad_center_back">Move focus, select the focused item, or go back.</string>
+    <string name="keypad_key_menu_nav">Menu</string>
+    <string name="keypad_action_menu_nav">Open the navigation drawer (press Menu again there to open the options menu), or open the options menu on screens without a drawer.</string>
+    <string name="keypad_key_hash_search"># / Search</string>
+    <string name="keypad_action_hash_search">Open Search from any browsing screen when no text field is focused.</string>
+
+    <string name="keypad_key_context_menu">Menu / *</string>
+    <string name="keypad_action_context_menu">Open the context menu on a focused item; on a play button, enqueue the whole list instead of replacing the queue; in reorderable lists (play queue, local playlists, tabs, feed groups), open Move up / Move down / Remove.</string>
+    <string name="keypad_key_soft_enqueue">Soft Left / Soft Right</string>
+    <string name="keypad_action_soft_enqueue">Enqueue the focused item, or play it next.</string>
+    <string name="keypad_key_del_item">Del</string>
+    <string name="keypad_action_del_item">Remove or delete the focused item.</string>
+    <string name="keypad_key_shuffle_button">9 (on Play button)</string>
+    <string name="keypad_action_shuffle_button">Shuffle-play a playlist or channel in the background.</string>
+    <string name="keypad_key_list_menus">List menus</string>
+    <string name="keypad_action_list_menus">Feed, Search, Channel, Playlist, and History menus can play, enqueue, enqueue next, or shuffle the whole list in the background. Play queue, History, Bookmarks, Feed groups, and local playlists also offer sort and queue-cleanup options.</string>
+
+    <string name="keypad_key_multitap">0–9 (in text fields)</string>
+    <string name="keypad_action_multitap">Multi-tap text entry fallback in Search and text fields when no keypad IME is active.</string>
+    <string name="keypad_key_search_submit">Center / Enter</string>
+    <string name="keypad_action_search_submit">Run the search when the query field is not empty.</string>
+    <string name="keypad_key_spinner_step">D-pad Left / Right</string>
+    <string name="keypad_action_spinner_step">Step a focused dropdown spinner directly; Center opens the full dropdown.</string>
+
+    <string name="keypad_key_play_pause">5 / Space</string>
+    <string name="keypad_action_play_pause">Toggle play/pause (5 everywhere while playing; Space in the expanded player and play queue).</string>
+    <string name="keypad_key_prev_next">1 / 3</string>
+    <string name="keypad_action_prev_next">Previous or next track.</string>
+    <string name="keypad_key_seek">4 / 6</string>
+    <string name="keypad_action_seek">Seek backward or forward (hold to keep seeking).</string>
+    <string name="keypad_key_speed">2 / 8</string>
+    <string name="keypad_action_speed">Decrease or increase playback speed (hold to step).</string>
+    <string name="keypad_key_modes">7 / 9 / 0</string>
+    <string name="keypad_action_modes">Cycle repeat mode (7), toggle shuffle (9), or set sleep timer (0).</string>
+    <string name="keypad_key_call_end">Call / End</string>
+    <string name="keypad_action_call_end">Green Call toggles play/pause and red End pauses while a player is open.</string>
+    <string name="keypad_key_cross_screen">Other screens</string>
+    <string name="keypad_action_cross_screen">1/3/4/5/6, Call, and End control the running player from Downloads, Settings, About, and other screens (unless typing in a text field).</string>
+
+    <string name="keypad_key_star_player">*</string>
+    <string name="keypad_action_star_player">Expand the collapsed mini-player or popup player; in the expanded player, cycle resize mode.</string>
+    <string name="keypad_key_hash_player"># (in player)</string>
+    <string name="keypad_action_hash_player">Enter fullscreen in the expanded player, then cycle screen brightness.</string>
+    <string name="keypad_key_soft_player">Soft Left / Soft Right</string>
+    <string name="keypad_action_soft_player">In the expanded player: add to playlist or download. In the popup player: move or resize the popup.</string>
+    <string name="keypad_key_del_player">Del</string>
+    <string name="keypad_action_del_player">Hide the collapsed mini-player or close the popup player.</string>
     <string name="contribution_title">Contribute</string>
     <string name="contribution_encouragement">Whether you have ideas of; translation, design changes, code cleaning, or real heavy code changes—help is always welcome. The more is done the better it gets!</string>
     <string name="view_on_github">View on GitHub</string>

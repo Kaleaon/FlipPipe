@@ -144,8 +144,8 @@
 
     <include
         android:id="@+id/empty_state_view"
-        layout="@layout/list_empty_view"
-        android:layout_width="wrap_content"
+        layout="@layout/feed_empty_view"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
         android:layout_marginTop="50dp"

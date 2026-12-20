@@ -185,6 +185,47 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         }
     }
 
+    /**
+     * FlipPipe: re-insert an item at its original list index (clamped to bounds),
+     * used when undoing a deferred single-item deletion.
+     *
+     * @param index list index in {@link #getItemsList()} to insert at
+     * @param data  the item to re-insert
+     * @return the actual list index where the item was inserted
+     */
+    public int insertItem(final int index, final LocalItem data) {
+        final int clampedIndex = Math.max(0, Math.min(index, localItems.size()));
+        localItems.add(clampedIndex, data);
+        if (isFilterActive()) {
+            refreshFilter();
+        } else {
+            displayedItems.add(clampedIndex, data);
+            notifyItemInserted(getAdapterPositionForItemIndex(clampedIndex));
+        }
+        return clampedIndex;
+    }
+
+    /**
+     * Convert an index in {@link #getItemsList()} to its adapter position,
+     * accounting for the optional header and any active filter.
+     *
+     * @param listIndex index in {@link #getItemsList()}
+     * @return corresponding RecyclerView adapter position, or {@link RecyclerView#NO_POSITION}
+     *         if hidden by the active filter or out of bounds
+     */
+    public int getAdapterPositionForItemIndex(final int listIndex) {
+        if (!isFilterActive()) {
+            return listIndex + (hasHeader() ? 1 : 0);
+        }
+        if (listIndex < 0 || listIndex >= localItems.size()) {
+            return RecyclerView.NO_POSITION;
+        }
+        final int displayIndex = displayedItems.indexOf(localItems.get(listIndex));
+        return displayIndex == -1
+                ? RecyclerView.NO_POSITION
+                : displayIndex + (hasHeader() ? 1 : 0);
+    }
+
     public boolean swapItems(final int fromAdapterPosition, final int toAdapterPosition) {
         if (isFilterActive()) {
             return false;
