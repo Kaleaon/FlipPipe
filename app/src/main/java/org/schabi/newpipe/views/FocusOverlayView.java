@@ -56,6 +56,8 @@ public final class FocusOverlayView extends Drawable implements
     private static final long DELAY_LAYOUT_MS = 1000;
     private static final long DELAY_KEY_MS = 100;
 
+    private static final Object FOCUS_OVERLAY_TAG = new Object();
+
     private boolean isInTouchMode;
     private boolean detached;
 
@@ -249,13 +251,22 @@ public final class FocusOverlayView extends Drawable implements
         return focusedView == null || focusedRect.equals(getBounds());
     }
 
-    public static void setupFocusObserver(final Dialog dialog) {
-        final Rect displayRect = new Rect();
+    public static void setupFocusObserver(@Nullable final Dialog dialog) {
+        if (dialog == null) {
+            return;
+        }
 
         final Window window = dialog.getWindow();
-        assert window != null;
+        if (window == null) {
+            return;
+        }
 
         final View decor = window.getDecorView();
+        if (FOCUS_OVERLAY_TAG.equals(decor.getTag())) {
+            return;
+        }
+
+        final Rect displayRect = new Rect();
         decor.getWindowVisibleDisplayFrame(displayRect);
 
         final FocusOverlayView overlay = new FocusOverlayView(dialog.getContext());
@@ -280,6 +291,10 @@ public final class FocusOverlayView extends Drawable implements
     @VisibleForTesting
     static void setupOverlay(final Window window, final FocusOverlayView overlay) {
         final ViewGroup decor = (ViewGroup) window.getDecorView();
+        if (FOCUS_OVERLAY_TAG.equals(decor.getTag())) {
+            return;
+        }
+
         decor.getOverlay().add(overlay);
 
         fixFocusHierarchy(decor);
@@ -317,6 +332,8 @@ public final class FocusOverlayView extends Drawable implements
             window.setCallback(wrappedCallback);
         }
 
+        decor.setTag(FOCUS_OVERLAY_TAG);
+
         decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(@NonNull final View v) {
@@ -343,6 +360,10 @@ public final class FocusOverlayView extends Drawable implements
 
                 if (wrappedCallback != null && window.getCallback() == wrappedCallback) {
                     window.setCallback(baseCallback);
+                }
+
+                if (FOCUS_OVERLAY_TAG.equals(decor.getTag())) {
+                    decor.setTag(null);
                 }
 
                 decor.removeOnAttachStateChangeListener(this);
@@ -380,13 +401,11 @@ public final class FocusOverlayView extends Drawable implements
     }
 
     @RequiresApi(api = Build.VERSION_CODES.O)
-    private static void clearFocusObstacles(final ViewGroup viewGroup) {
+    static void clearFocusObstacles(final ViewGroup viewGroup) {
         viewGroup.setTouchscreenBlocksFocus(false);
 
         if (viewGroup.isKeyboardNavigationCluster()) {
             viewGroup.setKeyboardNavigationCluster(false);
-
-            return; // clusters aren't supposed to nest
         }
 
         final int childCount = viewGroup.getChildCount();
