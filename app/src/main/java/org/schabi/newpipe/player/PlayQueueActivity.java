@@ -46,7 +46,6 @@ import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.player.event.PlayerEventListener;
 import org.schabi.newpipe.player.helper.PlaybackParameterDialog;
 import org.schabi.newpipe.player.helper.PlayerHelper;
-import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueAdapter;
@@ -847,15 +846,7 @@ public final class PlayQueueActivity extends AppCompatActivity
             return true;
         }
         if (player != null) {
-            if (keyCode == KeyEvent.KEYCODE_SPACE) {
-                player.playPause();
-                return true;
-            }
-            if (PlayerTransportKeyDispatcher.dispatch(
-                    player,
-                    keyCode,
-                    PlayerTransportKeyDispatcher.PlayPauseMode.GUARDED_PLAY_PAUSE,
-                    null)) {
+            if (KeyHelper.handleTransportKey(player, keyCode)) {
                 return true;
             }
             // FlipPipe: left soft key toggles Favorites for the currently
