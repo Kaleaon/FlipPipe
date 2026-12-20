@@ -79,7 +79,6 @@ import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.gesture.BasePlayerGestureListener;
 import org.schabi.newpipe.player.gesture.DisplayPortion;
 import org.schabi.newpipe.player.helper.PlayerHelper;
-import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playback.SurfaceHolderCallback;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -87,7 +86,6 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHelper;
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder;
 import org.schabi.newpipe.util.AccessibilityStatusHelper;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -1681,15 +1679,19 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // those surfaces keep their keys. Volume stays on the hardware
         // volume keys, which Android routes to the music stream.
         if (!isAnyListViewOpen() && !isSomePopupMenuVisible
-                && PlayerTransportKeyDispatcher.dispatch(player, keyCode,
-                        () -> binding.playbackSpeed.setText(
-                                formatSpeed(player.getPlaybackSpeed())))) {
+                && KeyHelper.handleTransportKey(player, keyCode)) {
+            if (keyCode == KeyEvent.KEYCODE_2 || keyCode == KeyEvent.KEYCODE_8) {
+                binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+            }
             showControlsThenHide();
             return true;
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:
-                if (DeviceUtils.isTv(context) && isControlsVisible()) {
+                // FlipPipe: Back hides visible player controls on every
+                // device, not just TV, before falling through to exit
+                // fullscreen or leave the player.
+                if (isControlsVisible()) {
                     hideControls(0, 0);
                     return true;
                 }
@@ -1699,8 +1701,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
             case KeyEvent.KEYCODE_DPAD_CENTER:
-                if ((binding.getRoot().hasFocus() && !binding.playbackControlRoot.hasFocus())
-                        || isAnyListViewOpen()) {
+                if (isAnyListViewOpen()) {
+                    if (!binding.itemsListPanel.hasFocus()) {
+                        binding.itemsListPanel.requestFocus();
+                        return true;
+                    }
+                    // do not interfere with focus in playlist and play queue etc.
+                    break;
+                }
+                if (binding.getRoot().hasFocus() && !binding.playbackControlRoot.hasFocus()) {
                     // do not interfere with focus in playlist and play queue etc.
                     break;
                 }

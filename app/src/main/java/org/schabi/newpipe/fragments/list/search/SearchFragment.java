@@ -47,12 +47,12 @@ import androidx.appcompat.widget.TooltipCompat;
 import androidx.collection.SparseArrayCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.text.HtmlCompat;
+import androidx.core.view.MenuProvider;
 import androidx.core.view.SoftwareKeyboardControllerCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.evernote.android.state.State;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.FragmentSearchBinding;
@@ -140,40 +140,40 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private static final int MENU_ENQUEUE_NEXT_LONGEST_RESULTS = 1011;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
-    @State
+    private static final String KEY_FILTER_ITEM_CHECKED_ID = "filter_item_checked_id";
+    private static final String KEY_SERVICE_ID = "service_id";
+    private static final String KEY_SEARCH_STRING = "search_string";
+    private static final String KEY_CONTENT_FILTER = "content_filter";
+    private static final String KEY_SORT_FILTER = "sort_filter";
+    private static final String KEY_LAST_SEARCHED_STRING = "last_searched_string";
+    private static final String KEY_SEARCH_SUGGESTION = "search_suggestion";
+    private static final String KEY_IS_CORRECTED_SEARCH = "is_corrected_search";
+    private static final String KEY_WAS_SEARCH_FOCUSED = "was_search_focused";
+
     int filterItemCheckedId = -1;
 
-    @State
     protected int serviceId = Constants.NO_SERVICE_ID;
 
     // these three represents the current search query
-    @State
     String searchString;
 
     /**
      * No content filter should add like contentFilter = all
      * be aware of this when implementing an extractor.
      */
-    @State
     String[] contentFilter = new String[0];
 
-    @State
     String sortFilter;
 
     // these represents the last search
-    @State
     String lastSearchedString;
 
-    @State
     String searchSuggestion;
 
-    @State
     boolean isCorrectedSearch;
 
-    @State
     MetaInfo[] metaInfo;
 
-    @State
     boolean wasSearchFocused = false;
 
     private final SparseArrayCompat<String> menuItemToFilterName = new SparseArrayCompat<>();
@@ -283,6 +283,23 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         updateSearchHint();
         showSearchOnStart();
         initSearchListeners();
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                populateOptionsMenu(menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull final Menu menu) {
+                updateActionBar();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                return handleMenuItemSelected(item);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
         McpControl.setCurrentScreen("SearchFragment");
         McpControl.log("search", "opened, query=\""
                 + String.valueOf(searchString) + "\"");
@@ -450,12 +467,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     public void writeTo(final Queue<Object> objectsToSave) {
         super.writeTo(objectsToSave);
         objectsToSave.add(nextPage);
+        objectsToSave.add(metaInfo);
     }
 
     @Override
     public void readFrom(@NonNull final Queue<Object> savedObjects) throws Exception {
         super.readFrom(savedObjects);
         nextPage = (Page) savedObjects.poll();
+        metaInfo = (MetaInfo[]) savedObjects.poll();
     }
 
     @Override
@@ -464,6 +483,35 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 ? getSearchEditString().trim()
                 : searchString;
         super.onSaveInstanceState(bundle);
+        bundle.putInt(KEY_FILTER_ITEM_CHECKED_ID, filterItemCheckedId);
+        bundle.putInt(KEY_SERVICE_ID, serviceId);
+        bundle.putString(KEY_SEARCH_STRING, searchString);
+        bundle.putStringArray(KEY_CONTENT_FILTER, contentFilter);
+        bundle.putString(KEY_SORT_FILTER, sortFilter);
+        bundle.putString(KEY_LAST_SEARCHED_STRING, lastSearchedString);
+        bundle.putString(KEY_SEARCH_SUGGESTION, searchSuggestion);
+        bundle.putBoolean(KEY_IS_CORRECTED_SEARCH, isCorrectedSearch);
+        bundle.putBoolean(KEY_WAS_SEARCH_FOCUSED, wasSearchFocused);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        filterItemCheckedId = savedInstanceState.getInt(
+                KEY_FILTER_ITEM_CHECKED_ID, filterItemCheckedId);
+        serviceId = savedInstanceState.getInt(KEY_SERVICE_ID, serviceId);
+        searchString = savedInstanceState.getString(KEY_SEARCH_STRING);
+        final String[] restoredContentFilter =
+                savedInstanceState.getStringArray(KEY_CONTENT_FILTER);
+        if (restoredContentFilter != null) {
+            contentFilter = restoredContentFilter;
+        }
+        sortFilter = savedInstanceState.getString(KEY_SORT_FILTER);
+        lastSearchedString = savedInstanceState.getString(KEY_LAST_SEARCHED_STRING);
+        searchSuggestion = savedInstanceState.getString(KEY_SEARCH_SUGGESTION);
+        isCorrectedSearch = savedInstanceState.getBoolean(
+                KEY_IS_CORRECTED_SEARCH, isCorrectedSearch);
+        wasSearchFocused = savedInstanceState.getBoolean(KEY_WAS_SEARCH_FOCUSED, wasSearchFocused);
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -491,16 +539,18 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-
+    protected void updateActionBar() {
+        if (activity == null) {
+            return;
+        }
         final ActionBar supportActionBar = activity.getSupportActionBar();
         if (supportActionBar != null) {
             supportActionBar.setDisplayShowTitleEnabled(false);
             supportActionBar.setDisplayHomeAsUpEnabled(true);
         }
+    }
 
+    private void populateOptionsMenu(@NonNull final Menu menu) {
         // FlipPipe: play every loaded search result as a background
         // queue, like Play All on a playlist; results could only be
         // opened one at a time before.
@@ -580,7 +630,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         final Context c = getContext();
 
         if (service == null) {
-            Log.w(TAG, "onCreateOptionsMenu() called with null service");
+            Log.w(TAG, "onCreateMenu() called with null service");
             updateService();
         }
         if (service == null) {
@@ -641,8 +691,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         return styledTitle;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+    private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND
                 || item.getItemId() == MENU_ENQUEUE_RESULTS
                 || item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS
@@ -715,11 +764,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             return true;
         }
         final String filterName = menuItemToFilterName.get(item.getItemId());
-        if (filterName != null) {
-            filterItemCheckedId = item.getItemId();
-            item.setChecked(true);
-            selectContentFilter(filterName, true);
+        if (filterName == null) {
+            return false;
         }
+        filterItemCheckedId = item.getItemId();
+        item.setChecked(true);
+        selectContentFilter(filterName, true);
         return true;
     }
 

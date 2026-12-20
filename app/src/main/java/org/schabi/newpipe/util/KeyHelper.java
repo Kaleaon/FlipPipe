@@ -3,7 +3,6 @@ package org.schabi.newpipe.util;
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.media.AudioManager;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -20,11 +19,12 @@ import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.viewpager.widget.ViewPager;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
@@ -39,6 +39,7 @@ import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
+import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
@@ -159,7 +160,14 @@ public final class KeyHelper {
                 && keyCode == KeyEvent.KEYCODE_DEL;
     }
 
-    private static boolean isTransportKey(final int keyCode) {
+    /**
+     * Whether a key code belongs to FlipPipe's canonical keypad and media
+     * transport key set.
+     *
+     * @param keyCode the key code from a key listener
+     * @return true if the key code is a playback transport key
+     */
+    public static boolean isTransportKey(final int keyCode) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_0:
             case KeyEvent.KEYCODE_1:
@@ -171,8 +179,16 @@ public final class KeyHelper {
             case KeyEvent.KEYCODE_7:
             case KeyEvent.KEYCODE_8:
             case KeyEvent.KEYCODE_9:
+            case KeyEvent.KEYCODE_SPACE:
             case KeyEvent.KEYCODE_CALL:
             case KeyEvent.KEYCODE_ENDCALL:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
                 return true;
             default:
                 return false;
@@ -180,16 +196,79 @@ public final class KeyHelper {
     }
 
     /**
-     * Route a keypad transport key (0-9, Call, End) to the running
-     * player from a screen that has no player sheet of its own, such as
-     * Downloads or Settings, so music stays controllable while the
-     * user is there. Keys 1/3/4/5/6/Call/End are re-dispatched as media
-     * button events handled by the player's media session; 2/8 (speed),
-     * 7 (repeat), 9 (shuffle) and 0 (sleep timer) delegate directly to
-     * {@link PlayerHolder}. Nothing happens when no player is open
-     * (another app's playback is never touched) or while a text field
-     * has focus (digits are typing, while Call/End still control
-     * playback).
+     * Execute a canonical keypad or media transport key directly against
+     * the given {@link Player} instance.
+     *
+     * @param player  the active player, or null if none is open
+     * @param keyCode the key code from onKeyDown
+     * @return true if the key code matched a transport action and was run
+     */
+    public static boolean handleTransportKey(@Nullable final Player player,
+                                             final int keyCode) {
+        if (player == null) {
+            return false;
+        }
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_5:
+            case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            // FlipPipe: green Call toggles, red End pauses, across every
+            // player surface; with no player these keys keep phone behaviour.
+            case KeyEvent.KEYCODE_CALL:
+                player.playPause();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                player.play();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_ENDCALL:
+                player.pause();
+                return true;
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                player.fastRewind();
+                return true;
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                player.fastForward();
+                return true;
+            case KeyEvent.KEYCODE_1:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                player.playPrevious();
+                return true;
+            case KeyEvent.KEYCODE_3:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                player.playNext();
+                return true;
+            case KeyEvent.KEYCODE_7:
+                player.cycleNextRepeatMode();
+                return true;
+            case KeyEvent.KEYCODE_9:
+                player.toggleShuffleModeEnabled();
+                return true;
+            case KeyEvent.KEYCODE_2:
+                player.stepPlaybackSpeed(false);
+                return true;
+            case KeyEvent.KEYCODE_8:
+                player.stepPlaybackSpeed(true);
+                return true;
+            case KeyEvent.KEYCODE_0:
+                player.cycleSleepTimer();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Route a keypad or media transport key to the running player from a
+     * screen that has no player sheet of its own, such as Downloads,
+     * Settings, Error, ReCaptcha, File Picker, Update, or Compose screens,
+     * so playback stays controllable everywhere with the same key map as
+     * primary player screens. Nothing happens for non-transport keys,
+     * when no player is open (another app's playback is never touched),
+     * or while a text field has focus (digits and Space stay typing;
+     * Call/End still control playback).
      *
      * @param activity the foreground activity
      * @param keyCode  the key code from onKeyDown
@@ -199,11 +278,10 @@ public final class KeyHelper {
     public static boolean dispatchTransportKey(final Activity activity,
                                                final int keyCode,
                                                final KeyEvent event) {
-        if (event.getAction() != KeyEvent.ACTION_DOWN || !isTransportKey(keyCode)) {
-            return false;
-        }
-        final PlayerHolder playerHolder = PlayerHolder.getInstance();
-        if (!playerHolder.isPlayerOpen()) {
+        if (event == null
+                || event.getAction() != KeyEvent.ACTION_DOWN
+                || !isTransportKey(keyCode)
+                || !PlayerHolder.getInstance().isPlayerOpen()) {
             return false;
         }
         final View focused = activity.getCurrentFocus();
@@ -215,68 +293,20 @@ public final class KeyHelper {
             return false;
         }
         // Compose text fields are not EditText views, so also stand
-        // down while any input method is accepting text (digits are
-        // typing there, not transport).
+        // down while any input method is accepting text (digits and
+        // Space are typing there, not transport).
         final InputMethodManager imm = (InputMethodManager)
                 activity.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (!callKey && imm != null && imm.isAcceptingText()) {
             return false;
         }
-        // FlipPipe: held 1/3/5/7/9/0/Call/End must not skip/toggle
-        // repeatedly; held 2/8/4/6 keep stepping speed or seeking.
-        // Swallow the repeat so it goes no further.
+        // FlipPipe: held toggle/one-shot transport keys must not fire
+        // repeatedly; held seek (4/6/rewind/fast-forward) and speed-step
+        // (2/8) keys keep repeating. Swallow ignored repeats here.
         if (isRepeatToIgnore(keyCode, event)) {
             return true;
         }
-        final int mediaKey;
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_1:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
-                break;
-            case KeyEvent.KEYCODE_2:
-                playerHolder.stepPlaybackSpeed(false);
-                return true;
-            case KeyEvent.KEYCODE_3:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_NEXT;
-                break;
-            case KeyEvent.KEYCODE_4:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_REWIND;
-                break;
-            case KeyEvent.KEYCODE_5:
-            // FlipPipe: green Call toggles, red End pauses, on the
-            // screens that route transport through here as well.
-            case KeyEvent.KEYCODE_CALL:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-                break;
-            case KeyEvent.KEYCODE_ENDCALL:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_PAUSE;
-                break;
-            case KeyEvent.KEYCODE_6:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
-                break;
-            case KeyEvent.KEYCODE_7:
-                playerHolder.cycleNextRepeatMode();
-                return true;
-            case KeyEvent.KEYCODE_8:
-                playerHolder.stepPlaybackSpeed(true);
-                return true;
-            case KeyEvent.KEYCODE_9:
-                playerHolder.toggleShuffleModeEnabled();
-                return true;
-            case KeyEvent.KEYCODE_0:
-                playerHolder.cycleSleepTimer();
-                return true;
-            default:
-                return false;
-        }
-        final AudioManager audio = (AudioManager)
-                activity.getSystemService(Context.AUDIO_SERVICE);
-        if (audio == null) {
-            return false;
-        }
-        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, mediaKey));
-        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, mediaKey));
-        return true;
+        return PlayerHolder.getInstance().dispatchTransportKey(keyCode);
     }
 
     /**
@@ -517,6 +547,68 @@ public final class KeyHelper {
         focusItem(recyclerView, 0);
     }
 
+    private static final int MAX_PENDING_LAYOUT_RETRIES = 2;
+
+    /**
+     * Clamp a 0-based item index after an edit (such as deleting or
+     * moving a row) to {@code [0, itemCount - 1]}, or
+     * {@link RecyclerView#NO_POSITION} when no items remain.
+     *
+     * @param targetPosition the desired 0-based item index
+     * @param itemCount      the number of items remaining in the list
+     * @return the clamped index, or {@link RecyclerView#NO_POSITION}
+     */
+    public static int clampPosition(final int targetPosition, final int itemCount) {
+        if (itemCount <= 0) {
+            return RecyclerView.NO_POSITION;
+        }
+        return Math.max(0, Math.min(targetPosition, itemCount - 1));
+    }
+
+    /**
+     * Clamp a 0-based item index and convert it to a RecyclerView
+     * adapter position by adding any leading header offset.
+     *
+     * @param targetIndex  the desired 0-based item index
+     * @param itemCount    the number of items remaining in the list
+     * @param headerOffset number of leading header items (0 or 1)
+     * @return the clamped adapter position, or
+     *         {@link RecyclerView#NO_POSITION} when no items remain
+     */
+    public static int clampAdapterPosition(final int targetIndex,
+                                           final int itemCount,
+                                           final int headerOffset) {
+        final int clamped = clampPosition(targetIndex, itemCount);
+        if (clamped == RecyclerView.NO_POSITION) {
+            return RecyclerView.NO_POSITION;
+        }
+        return clamped + Math.max(0, headerOffset);
+    }
+
+    /**
+     * Whether D-pad focus currently sits inside {@code recyclerView} or
+     * is unanchored (null or on a container). Returns {@code false}
+     * when a leaf control outside the list (toolbar button, player
+     * control, dialog view) holds focus so background updates do not
+     * steal it.
+     *
+     * @param activity     the hosting activity, for its current focus
+     * @param recyclerView the list being updated
+     * @return true if restoring focus into the list is safe
+     */
+    public static boolean isFocusInOrUnanchored(@Nullable final Activity activity,
+                                                @Nullable final RecyclerView recyclerView) {
+        if (recyclerView != null
+                && (recyclerView.getFocusedChild() != null || recyclerView.hasFocus())) {
+            return true;
+        }
+        if (activity == null) {
+            return false;
+        }
+        final View focused = activity.getCurrentFocus();
+        return focused == null || focused instanceof ViewGroup;
+    }
+
     /**
      * Put D-pad focus on a given item of a list, scrolling it into
      * view first when it has no holder yet (the play queue's current
@@ -526,33 +618,127 @@ public final class KeyHelper {
      * @param recyclerView the list whose item should take focus
      * @param position     the adapter position to focus
      */
-    public static void focusItem(final RecyclerView recyclerView, final int position) {
+    public static void focusItem(@Nullable final RecyclerView recyclerView,
+                                 final int position) {
+        focusItem(recyclerView, position, null);
+    }
+
+    /**
+     * Put D-pad focus on a given adapter position of a list after
+     * layout settles, scrolling it into view when off-screen and
+     * falling back to {@code fallback} when the list is empty or the
+     * target position is invalid.
+     *
+     * @param recyclerView the list whose item should take focus
+     * @param position     the adapter position to focus
+     * @param fallback     view to focus if the list is empty or the
+     *                     position cannot be focused, or null
+     */
+    public static void focusItem(@Nullable final RecyclerView recyclerView,
+                                 final int position,
+                                 @Nullable final View fallback) {
         if (recyclerView == null || position < 0) {
+            focusView(fallback);
             return;
         }
-        recyclerView.post(() -> {
-            final RecyclerView.ViewHolder holder =
-                    recyclerView.findViewHolderForAdapterPosition(position);
-            if (holder != null && holder.itemView.isFocusable()) {
-                holder.itemView.requestFocus();
-            } else if (holder != null && recyclerView.getAdapter() != null
-                    && position + 1 < recyclerView.getAdapter().getItemCount()) {
-                // A non-focusable row (e.g. the downloads section
-                // header at position 0): start on the next item.
-                focusItem(recyclerView, position + 1);
-            } else if (recyclerView.getVisibility() == View.VISIBLE
-                    && recyclerView.getAdapter() != null
-                    && position < recyclerView.getAdapter().getItemCount()) {
-                recyclerView.scrollToPosition(position);
-                recyclerView.post(() -> {
-                    final RecyclerView.ViewHolder retry =
-                            recyclerView.findViewHolderForAdapterPosition(position);
-                    if (retry != null && retry.itemView.isFocusable()) {
-                        retry.itemView.requestFocus();
-                    } else if (retry != null) {
-                        focusItem(recyclerView, position + 1);
-                    }
-                });
+        recyclerView.post(() -> focusItemInternal(
+                recyclerView, position, fallback, MAX_PENDING_LAYOUT_RETRIES));
+    }
+
+    /**
+     * Clamp a target item index after a list edit and put D-pad focus
+     * on the surviving or moved row, or on {@code fallback} when no
+     * items remain.
+     *
+     * @param recyclerView the list whose item should take focus
+     * @param targetIndex  the desired 0-based item index
+     * @param itemCount    the number of data items remaining
+     * @param fallback     view to focus when no items remain, or null
+     */
+    public static void focusClampedItem(@Nullable final RecyclerView recyclerView,
+                                        final int targetIndex,
+                                        final int itemCount,
+                                        @Nullable final View fallback) {
+        focusClampedItem(recyclerView, targetIndex, itemCount, 0, fallback);
+    }
+
+    /**
+     * Clamp a target item index after a list edit, offset by any
+     * leading header rows, and put D-pad focus on the surviving or
+     * moved row, or on {@code fallback} when no items remain.
+     *
+     * @param recyclerView the list whose item should take focus
+     * @param targetIndex  the desired 0-based item index
+     * @param itemCount    the number of data items remaining
+     * @param headerOffset number of leading header items (0 or 1)
+     * @param fallback     view to focus when no items remain, or null
+     */
+    public static void focusClampedItem(@Nullable final RecyclerView recyclerView,
+                                        final int targetIndex,
+                                        final int itemCount,
+                                        final int headerOffset,
+                                        @Nullable final View fallback) {
+        final int adapterPosition = clampAdapterPosition(
+                targetIndex, itemCount, headerOffset);
+        if (adapterPosition == RecyclerView.NO_POSITION) {
+            focusView(fallback);
+            return;
+        }
+        focusItem(recyclerView, adapterPosition, fallback);
+    }
+
+    private static void focusItemInternal(final RecyclerView recyclerView,
+                                          final int position,
+                                          @Nullable final View fallback,
+                                          final int retriesRemaining) {
+        if (retriesRemaining > 0 && recyclerView.hasPendingAdapterUpdates()) {
+            recyclerView.postOnAnimation(() -> focusItemInternal(
+                    recyclerView, position, fallback, retriesRemaining - 1));
+            return;
+        }
+        final RecyclerView.Adapter<?> adapter = recyclerView.getAdapter();
+        if (adapter == null || position < 0 || position >= adapter.getItemCount()) {
+            focusView(fallback);
+            return;
+        }
+        final RecyclerView.ViewHolder holder =
+                recyclerView.findViewHolderForAdapterPosition(position);
+        if (holder != null && holder.itemView.isFocusable()) {
+            holder.itemView.requestFocus();
+        } else if (holder != null && position + 1 < adapter.getItemCount()) {
+            // A non-focusable row (e.g. the downloads section
+            // header at position 0): start on the next item.
+            focusItem(recyclerView, position + 1, fallback);
+        } else if (recyclerView.getVisibility() == View.VISIBLE) {
+            recyclerView.scrollToPosition(position);
+            recyclerView.post(() -> {
+                final RecyclerView.Adapter<?> retryAdapter = recyclerView.getAdapter();
+                if (retryAdapter == null || position >= retryAdapter.getItemCount()) {
+                    focusView(fallback);
+                    return;
+                }
+                final RecyclerView.ViewHolder retry =
+                        recyclerView.findViewHolderForAdapterPosition(position);
+                if (retry != null && retry.itemView.isFocusable()) {
+                    retry.itemView.requestFocus();
+                } else if (retry != null && position + 1 < retryAdapter.getItemCount()) {
+                    focusItem(recyclerView, position + 1, fallback);
+                } else {
+                    focusView(fallback);
+                }
+            });
+        } else {
+            focusView(fallback);
+        }
+    }
+
+    private static void focusView(@Nullable final View view) {
+        if (view == null) {
+            return;
+        }
+        view.post(() -> {
+            if (view.isShown() && view.isFocusable()) {
+                view.requestFocus();
             }
         });
     }
@@ -626,12 +812,15 @@ public final class KeyHelper {
      *                      or null to leave that key to focus search
      */
     public static void installTabListKeys(final TabLayout tabLayout,
-                                          final ViewPager pager,
+                                          final ViewPager2 pager,
                                           final boolean listBelowTabs,
                                           final View aboveTabs) {
         // The pager container itself must never take D-pad focus;
         // only its pages' items may.
         pager.setFocusable(false);
+        if (pager.getChildCount() > 0 && pager.getChildAt(0) instanceof RecyclerView) {
+            pager.getChildAt(0).setFocusable(false);
+        }
         final int toListKey = listBelowTabs
                 ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP;
         final int awayKey = listBelowTabs
@@ -674,26 +863,81 @@ public final class KeyHelper {
     }
 
     /**
-     * Focus the first item of the pager's current page list. The
+     * Put D-pad focus on a target view (such as an empty-state primary
+     * action button) when no meaningful view holds focus yet. Leaves
+     * focus alone when a leaf control or a TabLayout tab already has
+     * focus, so tab navigation and focused inputs are not disrupted.
+     *
+     * @param activity the hosting activity, for its current focus
+     * @param target   the view that should take focus
+     */
+    public static void focusViewIfUnfocused(final Activity activity,
+                                            final View target) {
+        if (activity == null || target == null) {
+            return;
+        }
+        target.post(() -> {
+            if (!target.isShown() || !target.isFocusable()) {
+                return;
+            }
+            final View focused = activity.getCurrentFocus();
+            if (focused == null
+                    || (focused instanceof ViewGroup
+                    && !(focused instanceof TabLayout.TabView))) {
+                target.requestFocus();
+            }
+        });
+    }
+
+    /**
+     * Focus the first item of the pager's current page list, or the
+     * empty-state primary action button when the page is empty. The
      * pager keeps neighbouring pages attached and visible but
      * translated off-screen, so the current page is the one whose
-     * list actually intersects the pager's own bounds.
+     * list or empty-state view actually intersects the pager's own bounds.
      *
      * @param pager the pager holding one list per tab
-     * @return true if a list with items took the key
+     * @return true if a list item or empty-state action took the key
      */
-    private static boolean focusCurrentPageFirstItem(final ViewPager pager) {
+    private static boolean focusCurrentPageFirstItem(final ViewPager2 pager) {
         final Rect pagerRect = new Rect();
         if (!pager.getGlobalVisibleRect(pagerRect)) {
             return false;
         }
         final RecyclerView list = findCurrentPageList(pager, pagerRect);
-        if (list == null || list.getAdapter() == null
-                || list.getAdapter().getItemCount() == 0) {
-            return false;
+        if (list != null && list.getAdapter() != null
+                && list.getAdapter().getItemCount() > 0) {
+            focusFirstItem(list);
+            return true;
         }
-        focusFirstItem(list);
-        return true;
+        final View emptyAction = findCurrentPageEmptyAction(pager, pagerRect);
+        if (emptyAction != null) {
+            return emptyAction.requestFocus();
+        }
+        return false;
+    }
+
+    private static View findCurrentPageEmptyAction(final View view,
+                                                   final Rect pagerRect) {
+        if (view.getId() == R.id.empty_state_primary_action
+                && view.isShown() && view.isFocusable()) {
+            final Rect actionRect = new Rect();
+            if (view.getGlobalVisibleRect(actionRect)
+                    && Rect.intersects(actionRect, pagerRect)) {
+                return view;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                final View found = findCurrentPageEmptyAction(
+                        group.getChildAt(i), pagerRect);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static RecyclerView findCurrentPageList(final View view,

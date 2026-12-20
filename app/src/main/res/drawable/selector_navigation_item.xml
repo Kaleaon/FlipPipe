@@ -2,7 +2,7 @@
 <!-- FlipPipe: navigation drawer item background with a visible D-pad
      focused state; the checked (current destination) tint stays lighter. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/selected_background_color" android:state_focused="true" />
+    <item android:drawable="@drawable/bg_focus_ring" android:state_focused="true" />
     <item android:drawable="@color/light_selected_color" android:state_checked="true" />
     <item android:drawable="@color/transparent_background_color" />
 </selector>
