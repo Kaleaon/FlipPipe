@@ -52,6 +52,12 @@ data class FeedGroupReorderItem(
 
     override fun bind(viewHolder: GroupieViewHolder<FeedGroupReorderItemBinding>, position: Int, payloads: MutableList<Any>) {
         super.bind(viewHolder, position, payloads)
+        viewHolder.itemView.setOnClickListener { view ->
+            val adapterPosition = viewHolder.bindingAdapterPosition
+            if (adapterPosition != RecyclerView.NO_POSITION) {
+                onContextKey(view, adapterPosition)
+            }
+        }
         viewHolder.itemView.setOnKeyListener { view, keyCode, event ->
             if (KeyHelper.isContextKey(keyCode, event)) {
                 val adapterPosition = viewHolder.bindingAdapterPosition

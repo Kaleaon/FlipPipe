@@ -64,6 +64,7 @@ import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
@@ -96,6 +97,7 @@ import com.google.android.exoplayer2.video.VideoSize;
 
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.database.stream.model.StreamStateEntity;
 import org.schabi.newpipe.databinding.PlayerBinding;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
@@ -157,6 +159,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.LongSupplier;
 import java.util.stream.IntStream;
 
 import coil3.target.Target;
@@ -203,6 +206,7 @@ public final class Player implements PlaybackListener, Listener {
 
     public static final int PLAY_PREV_ACTIVATION_LIMIT_MILLIS = 5000; // 5 seconds
     public static final int PROGRESS_LOOP_INTERVAL_MILLIS = 1000; // 1 second
+    public static final long PROGRESS_SAVE_INTERVAL_MILLIS = 15_000L; // 15 seconds
     private static final int QUEUE_SNAPSHOT_DEBOUNCE_MILLIS = 500;
     private static final int QUEUE_SNAPSHOT_PERIODIC_INTERVAL_TICKS = 15;
 
@@ -286,6 +290,8 @@ public final class Player implements PlaybackListener, Listener {
     @NonNull
     private final SerialDisposable progressUpdateDisposable = new SerialDisposable();
     @NonNull
+    private final SerialDisposable progressSaveDisposable = new SerialDisposable();
+    @NonNull
     private final SerialDisposable queueSnapshotDisposable = new SerialDisposable();
     @NonNull
     private final CompositeDisposable databaseUpdateDisposable = new CompositeDisposable();
@@ -298,6 +304,15 @@ public final class Player implements PlaybackListener, Listener {
     @NonNull
     private final SponsorBlockSkipController sponsorBlockController =
             new SponsorBlockSkipController();
+
+    private final Object streamUidLock = new Object();
+    @Nullable
+    private String lastSavedStreamKey = null;
+    private long lastSavedStreamUid = -1L;
+    private long lastSavedProgressMillis = -1L;
+    private long lastProgressSaveElapsedMs = 0L;
+    @NonNull
+    LongSupplier elapsedRealtimeSupplier = SystemClock::elapsedRealtime;
 
     private boolean suppressNextShuffle;
     private boolean restoringSnapshot;
@@ -859,6 +874,7 @@ public final class Player implements PlaybackListener, Listener {
         unregisterBroadcastReceiver();
 
         databaseUpdateDisposable.clear();
+        progressSaveDisposable.set(null);
         progressUpdateDisposable.set(null);
         queueSnapshotDisposable.set(null);
         streamItemDisposable.clear();
@@ -1326,7 +1342,7 @@ public final class Player implements PlaybackListener, Listener {
                 .subscribe(ignored -> {
                     triggerProgressUpdate();
                     if (isPlaying()) {
-                        saveStreamProgressState(simpleExoPlayer.getCurrentPosition());
+                        maybeSavePeriodicProgressState(simpleExoPlayer.getCurrentPosition());
                         progressSnapshotTickCount++;
                         if (progressSnapshotTickCount >= QUEUE_SNAPSHOT_PERIODIC_INTERVAL_TICKS) {
                             progressSnapshotTickCount = 0;
@@ -1334,6 +1350,31 @@ public final class Player implements PlaybackListener, Listener {
                         }
                     }
                 }, error -> Log.e(TAG, "Progress update failure: ", error));
+    }
+
+    void maybeSavePeriodicProgressState(final long progressMillis) {
+        getCurrentStreamInfo().ifPresent(info -> {
+            final long now = elapsedRealtimeSupplier.getAsLong();
+            final String streamKey = getStreamKey(info);
+            synchronized (streamUidLock) {
+                if (!streamKey.equals(lastSavedStreamKey)) {
+                    lastSavedStreamKey = streamKey;
+                    lastSavedStreamUid = -1L;
+                    lastSavedProgressMillis = -1L;
+                    lastProgressSaveElapsedMs = now;
+                    return;
+                }
+            }
+            if (lastProgressSaveElapsedMs == 0L) {
+                lastProgressSaveElapsedMs = now;
+                return;
+            }
+            if (now - lastProgressSaveElapsedMs < PROGRESS_SAVE_INTERVAL_MILLIS
+                    || progressMillis == lastSavedProgressMillis) {
+                return;
+            }
+            saveStreamProgressState(progressMillis);
+        });
     }
 
     //endregion
@@ -2503,9 +2544,26 @@ public final class Player implements PlaybackListener, Listener {
                 .add(recordManager.onViewed(info).onErrorComplete().subscribe()));
     }
 
+    private static String getStreamKey(@NonNull final StreamInfo info) {
+        return info.getServiceId() + ":" + info.getUrl();
+    }
+
+    private void resetProgressSaveTracking(@Nullable final StreamInfo info) {
+        final long now = elapsedRealtimeSupplier.getAsLong();
+        synchronized (streamUidLock) {
+            lastSavedStreamKey = info == null ? null : getStreamKey(info);
+            lastSavedStreamUid = -1L;
+            lastSavedProgressMillis = -1L;
+            lastProgressSaveElapsedMs = info == null ? 0L : now;
+        }
+    }
+
     private void saveStreamProgressState(final long progressMillis) {
         getCurrentStreamInfo().ifPresent(info -> {
             if (!prefs.getBoolean(context.getString(R.string.enable_watch_history_key), true)) {
+                return;
+            }
+            if (!new StreamStateEntity(0, progressMillis).isValid(info.getDuration())) {
                 return;
             }
             if (DEBUG) {
@@ -2513,15 +2571,48 @@ public final class Player implements PlaybackListener, Listener {
                         + ", currentMetadata=[" + info.getName() + "]");
             }
 
-            databaseUpdateDisposable.add(recordManager.saveStreamState(info, progressMillis)
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .doOnError(e -> {
-                        if (DEBUG) {
-                            Log.e(TAG, "Failed to save stream progress state", e);
-                        }
-                    })
-                    .onErrorComplete()
-                    .subscribe());
+            final String streamKey = getStreamKey(info);
+            final long cachedUid;
+            synchronized (streamUidLock) {
+                if (!streamKey.equals(lastSavedStreamKey)) {
+                    lastSavedStreamKey = streamKey;
+                    lastSavedStreamUid = -1L;
+                }
+                cachedUid = lastSavedStreamUid;
+                lastSavedProgressMillis = progressMillis;
+                lastProgressSaveElapsedMs = elapsedRealtimeSupplier.getAsLong();
+            }
+
+            final Disposable saveDisposable;
+            if (cachedUid > 0) {
+                saveDisposable = recordManager
+                        .saveStreamState(cachedUid, info.getDuration(), progressMillis)
+                        .doOnError(e -> {
+                            if (DEBUG) {
+                                Log.e(TAG, "Failed to save stream progress state", e);
+                            }
+                        })
+                        .onErrorComplete()
+                        .subscribe();
+            } else {
+                saveDisposable = recordManager
+                        .saveStreamStateReturningId(info, progressMillis)
+                        .doOnSuccess(streamId -> {
+                            synchronized (streamUidLock) {
+                                if (streamKey.equals(lastSavedStreamKey)) {
+                                    lastSavedStreamUid = streamId;
+                                }
+                            }
+                        })
+                        .doOnError(e -> {
+                            if (DEBUG) {
+                                Log.e(TAG, "Failed to save stream progress state", e);
+                            }
+                        })
+                        .onErrorComplete()
+                        .subscribe();
+            }
+            progressSaveDisposable.set(saveDisposable);
         });
     }
 
@@ -2564,6 +2655,7 @@ public final class Player implements PlaybackListener, Listener {
         maybeAutoQueueNextStream(info);
         loadSponsorBlockSegments(info);
 
+        resetProgressSaveTracking(info);
         loadCurrentThumbnail(info.getThumbnails());
         registerStreamViewed();
 
@@ -2583,6 +2675,7 @@ public final class Player implements PlaybackListener, Listener {
 
         // Clear any SponsorBlock state and thumbnail from a previous online track
         clearSponsorBlockState();
+        resetProgressSaveTracking(null);
         loadCurrentThumbnail(Collections.emptyList());
 
         notifyMetadataUpdateToListeners();

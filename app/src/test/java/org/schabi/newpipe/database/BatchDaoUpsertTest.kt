@@ -215,6 +215,10 @@ class BatchDaoUpsertTest {
             return byKey.containsKey(serviceId to url)
         }
 
+        override fun getStreamId(serviceId: Int, url: String): Long? {
+            return byKey[serviceId to url]?.uid
+        }
+
         override fun getStreamsByServiceAndUrls(serviceId: Int, urls: List<String>): List<StreamEntity> {
             lookupBatchSizes.add(urls.size)
             return urls.mapNotNull { url -> byKey[serviceId to url]?.copy() }
