@@ -6,7 +6,9 @@
 
 package org.schabi.newpipe.database.playlist
 
+import io.reactivex.rxjava3.core.Flowable
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
@@ -98,5 +100,42 @@ class PlaylistLocalItemTest {
         assertEquals("name2", (mergedPlaylists[2] as PlaylistRemoteEntity).orderingName)
         assertTrue(mergedPlaylists[3] is PlaylistMetadataEntry)
         assertEquals("name2", (mergedPlaylists[3] as PlaylistMetadataEntry).orderingName)
+    }
+
+    @Test
+    fun playlistMetadataEntryEqualityAndHashCode() {
+        val entry1 = PlaylistMetadataEntry(1, "Mix", "thumb.jpg", 0, false, 10L, 5)
+        val entry2 = PlaylistMetadataEntry(1, "Mix", "thumb.jpg", 0, false, 10L, 5)
+        val entryDifferentCount = PlaylistMetadataEntry(1, "Mix", "thumb.jpg", 0, false, 10L, 6)
+        val duplicateSub = PlaylistDuplicatesEntry(1, "thumb.jpg", false, 10L, 0, 5, "Mix", 1)
+
+        assertEquals(entry1, entry2)
+        assertEquals(entry1.hashCode(), entry2.hashCode())
+        assertNotEquals(entry1, entryDifferentCount)
+        assertNotEquals(entry1, duplicateSub)
+        assertNotEquals(duplicateSub, entry1)
+    }
+
+    @Test
+    fun mergedPlaylistsDeduplicatedByDistinctUntilChanged() {
+        val emission1 = MergedPlaylistManager.merge(
+            listOf(PlaylistMetadataEntry(1, "Local", "thumb.jpg", 0, false, 10L, 3)),
+            listOf(PlaylistRemoteEntity(2, 0, "Remote", "https://example.com/p", "", "Up", 1, 8))
+        )
+        val emission2 = MergedPlaylistManager.merge(
+            listOf(PlaylistMetadataEntry(1, "Local", "thumb.jpg", 0, false, 10L, 3)),
+            listOf(PlaylistRemoteEntity(2, 0, "Remote", "https://example.com/p", "", "Up", 1, 8))
+        )
+        val emission3 = MergedPlaylistManager.merge(
+            listOf(PlaylistMetadataEntry(1, "Local", "thumb.jpg", 0, false, 10L, 4)),
+            listOf(PlaylistRemoteEntity(2, 0, "Remote", "https://example.com/p", "", "Up", 1, 8))
+        )
+
+        val distinct = Flowable.just(emission1, emission2, emission3)
+            .distinctUntilChanged()
+            .toList()
+            .blockingGet()
+
+        assertEquals(2, distinct.size)
     }
 }

@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.ktx.animate
+import org.schabi.newpipe.util.AccessibilityStatusHelper
 import org.schabi.newpipe.util.external_communication.ShareUtils
 import org.schabi.newpipe.util.text.setTextWithLinks
 
@@ -43,8 +44,15 @@ class ErrorPanelHelper(
 
     private var errorDisposable: Disposable? = null
     private var retryShouldBeShown: Boolean = (onRetry != null)
+    private val accessibilityStatusHelper = AccessibilityStatusHelper()
 
     init {
+        accessibilityStatusHelper.attachToView(errorPanelRoot)
+        try {
+            accessibilityStatusHelper.attachToLifecycle(fragment.viewLifecycleOwner)
+        } catch (_: IllegalStateException) {
+            // Fragment view lifecycle may not be initialized yet; view detach listener handles cleanup.
+        }
         if (onRetry != null) {
             errorDisposable = errorRetryButton.clicks()
                 .debounce(300, TimeUnit.MILLISECONDS)
@@ -117,6 +125,20 @@ class ErrorPanelHelper(
 
     private fun setRootVisible() {
         errorPanelRoot.animate(true, 300)
+        val combinedErrorMessage = AccessibilityStatusHelper.combineStatusParts(
+            errorTextView.text,
+            if (errorServiceInfoTextView.isVisible) errorServiceInfoTextView.text else null,
+            if (errorServiceExplanationTextView.isVisible) {
+                errorServiceExplanationTextView.text
+            } else {
+                null
+            }
+        )
+        accessibilityStatusHelper.announcePolite(
+            KEY_ERROR_STATUS,
+            errorTextView,
+            combinedErrorMessage
+        )
         // FlipPipe: the panel replaces the (now hidden) content, so
         // D-pad focus would be lost and Retry unreachable without
         // hunting. Land focus on the primary recovery action.
@@ -130,6 +152,7 @@ class ErrorPanelHelper(
     }
 
     fun hide() {
+        accessibilityStatusHelper.cancel(KEY_ERROR_STATUS)
         errorActionButton.setOnClickListener(null)
         errorPanelRoot.animate(false, 150)
     }
@@ -139,12 +162,14 @@ class ErrorPanelHelper(
     }
 
     fun dispose() {
+        accessibilityStatusHelper.release()
         errorActionButton.setOnClickListener(null)
         errorRetryButton.setOnClickListener(null)
         errorDisposable?.dispose()
     }
 
     companion object {
+        private const val KEY_ERROR_STATUS = "error_panel_status"
         val TAG: String = ErrorPanelHelper::class.simpleName!!
         val DEBUG: Boolean = MainActivity.DEBUG
     }

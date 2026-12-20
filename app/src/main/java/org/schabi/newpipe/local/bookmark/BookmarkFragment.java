@@ -504,6 +504,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
         getMergedOrderedPlaylists(localPlaylistManager, remotePlaylistManager)
                 .onBackpressureLatest()
+                .distinctUntilChanged()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getPlaylistsSubscriber());
     }

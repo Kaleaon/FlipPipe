@@ -594,6 +594,8 @@
     <string name="popup_position_bottom_left">Popup: bottom left</string>
     <string name="popup_position_center">Popup: center</string>
     <string name="popup_size_percent">Popup size: %1$d%%</string>
+    <string name="popup_cycle_position">Move popup</string>
+    <string name="popup_cycle_size">Resize popup</string>
     <string name="remove">Remove</string>
     <string name="play_queue_stream_detail">Details</string>
     <string name="play_queue_audio_settings">Audio Settings</string>
@@ -1336,6 +1338,8 @@
     <string name="feed_group_dialog_select_icon">Select group icon</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
+    <string name="mute_state_muted">Muted</string>
+    <string name="mute_state_unmuted">Unmuted</string>
 
     <!-- FlipPipe: D-pad picker dialogs for grouped menu and header actions -->
     <string name="queue_options">Queue options…</string>

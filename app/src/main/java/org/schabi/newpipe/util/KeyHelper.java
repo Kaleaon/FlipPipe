@@ -101,7 +101,8 @@ public final class KeyHelper {
         return event.getAction() == KeyEvent.ACTION_DOWN
                 && event.getRepeatCount() == 0
                 && (keyCode == KeyEvent.KEYCODE_MENU
-                || keyCode == KeyEvent.KEYCODE_STAR);
+                || keyCode == KeyEvent.KEYCODE_STAR
+                || (keyCode == KeyEvent.KEYCODE_F10 && event.isShiftPressed()));
     }
 
     /**
@@ -156,7 +157,8 @@ public final class KeyHelper {
         // next item, and the next, as focus moves up the list.
         return event.getAction() == KeyEvent.ACTION_DOWN
                 && event.getRepeatCount() == 0
-                && keyCode == KeyEvent.KEYCODE_DEL;
+                && (keyCode == KeyEvent.KEYCODE_DEL
+                || keyCode == KeyEvent.KEYCODE_FORWARD_DEL);
     }
 
     /**
@@ -1118,6 +1120,9 @@ public final class KeyHelper {
                                         final Runnable moveUp,
                                         final Runnable moveDown,
                                         final Runnable remove) {
+        if (!canMoveUp && !canMoveDown && remove == null) {
+            return;
+        }
         final PopupMenu popupMenu = new PopupMenu(anchor.getContext(), anchor);
         if (canMoveUp) {
             popupMenu.getMenu().add(0, MENU_MOVE_UP, 0, R.string.move_up);

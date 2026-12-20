@@ -40,6 +40,9 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
     @Query("SELECT COUNT(*) != 0 FROM streams WHERE url = :url AND service_id = :serviceId")
     internal abstract fun exists(serviceId: Int, url: String): Boolean
 
+    @Query("SELECT uid FROM streams WHERE url = :url AND service_id = :serviceId")
+    abstract fun getStreamId(serviceId: Int, url: String): Long?
+
     @Query("SELECT * FROM streams WHERE service_id = :serviceId AND url IN (:urls)")
     internal abstract fun getStreamsByServiceAndUrls(
         serviceId: Int,

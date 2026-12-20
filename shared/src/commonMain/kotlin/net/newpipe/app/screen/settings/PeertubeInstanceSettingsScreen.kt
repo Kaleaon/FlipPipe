@@ -67,6 +67,7 @@ import net.newpipe.app.composable.FocusFloatingActionButton
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.ForceKeyboardEffect
+import net.newpipe.app.composable.ReorderMenuButton
 import net.newpipe.app.composable.ReorderableDismissibleRow
 import net.newpipe.app.composable.ReorderableItem
 import net.newpipe.app.composable.RestoreDefaultsDialog
@@ -324,6 +325,9 @@ private fun PeertubeInstanceRow(
     handleModifier: Modifier,
     modifier: Modifier = Modifier
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+    val hasActions = canMoveUp || canMoveDown || !selected
+
     ReorderableDismissibleRow(
         canMoveUp = canMoveUp,
         canMoveDown = canMoveDown,
@@ -358,11 +362,27 @@ private fun PeertubeInstanceRow(
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(selected = selected, onClick = null)
+                ReorderMenuButton(
+                    expanded = showMenu,
+                    onOpenMenu = { showMenu = true },
+                    onDismissRequest = { showMenu = false },
+                    canMoveUp = canMoveUp,
+                    canMoveDown = canMoveDown,
+                    onMoveUp = onMoveUp,
+                    onMoveDown = onMoveDown,
+                    canRemove = !selected,
+                    onRemove = onRemove
+                )
                 Icon(
                     painter = painterResource(Res.drawable.ic_drag_handle),
                     contentDescription = null,
-                    modifier = handleModifier.padding(start = 16.dp)
+                    modifier = handleModifier.padding(start = 8.dp)
                 )
+            }
+        },
+        onOpenMenu = {
+            if (hasActions) {
+                showMenu = true
             }
         }
     )
