@@ -79,7 +79,7 @@ abstract class BasePlayerGestureListener(
         if (playerUi.isControlsVisible && player.currentState == Player.STATE_PLAYING) {
             playerUi.hideControls(
                 VideoPlayerUi.DEFAULT_CONTROLS_DURATION,
-                VideoPlayerUi.DEFAULT_CONTROLS_HIDE_TIME
+                playerUi.controlsHideTime()
             )
         }
     }

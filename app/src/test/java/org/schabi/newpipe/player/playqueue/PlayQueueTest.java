@@ -3,9 +3,13 @@ package org.schabi.newpipe.player.playqueue;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.schabi.newpipe.extractor.Image;
+import org.schabi.newpipe.extractor.Page;
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -14,8 +18,14 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 
+import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.disposables.Disposable;
+import io.reactivex.rxjava3.subjects.PublishSubject;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -34,6 +44,11 @@ public class PlayQueueTest {
 
             @Override
             public void fetch() {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public PlayQueue snapshotCopy() {
                 throw new UnsupportedOperationException();
             }
         };
@@ -749,6 +764,86 @@ public class PlayQueueTest {
             assertEquals(0, queue.spreadUpcomingArtists());
             assertEquals(2, queue.size());
         }
+
+        @Test
+        public void tieBreakingAfterPartialConsumptionUsesCurrentHead() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "Playing", "Artist Z"),
+                    makeItemWithArtist("URL_A1", "A1", "Artist A"),
+                    makeItemWithArtist("URL_B1", "B1", "Artist B"),
+                    makeItemWithArtist("URL_C1", "C1", "Artist C"),
+                    makeItemWithArtist("URL_B2", "B2", "Artist B"),
+                    makeItemWithArtist("URL_A2", "A2", "Artist A"),
+                    makeItemWithArtist("URL_A3", "A3", "Artist A")));
+            assertEquals(6, queue.spreadUpcomingArtists());
+            assertEquals("URL_A1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_B1",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_A2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_C1",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_B2",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+            assertEquals("URL_A3",
+                    Objects.requireNonNull(queue.getItem(6)).getUrl());
+        }
+
+        @Test
+        public void consecutiveUnknownArtistsStaySeparate() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "Playing", "Artist A"),
+                    makeItemWithUrl("URL_U1"),
+                    makeItemWithUrl("URL_U2"),
+                    makeItemWithArtist("URL_A1", "A1", "Artist A")));
+            assertEquals(0, queue.spreadUpcomingArtists());
+            assertEquals("URL_U1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_U2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_A1",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void dominantArtistTailDrainsInOrder() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithArtist("URL_0", "Playing", "Artist A"),
+                    makeItemWithArtist("URL_A1", "A1", "Artist A"),
+                    makeItemWithArtist("URL_A2", "A2", "Artist A"),
+                    makeItemWithArtist("URL_A3", "A3", "Artist A"),
+                    makeItemWithArtist("URL_B1", "B1", "Artist B")));
+            assertEquals(4, queue.spreadUpcomingArtists());
+            assertEquals("URL_B1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_A1",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_A2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_A3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void spreadsFiveHundredTracksAcrossTenArtists() {
+            final List<PlayQueueItem> items = new ArrayList<>(501);
+            items.add(makeItemWithArtist("URL_PLAYING", "Playing", "Artist 0"));
+            for (int i = 0; i < 500; i++) {
+                items.add(makeItemWithArtist(
+                        "URL_" + i, "Track " + i, "Artist " + (i / 50)));
+            }
+            final PlayQueue queue = makePlayQueue(0, items);
+            assertEquals(500, queue.spreadUpcomingArtists());
+            for (int i = 1; i < queue.size(); i++) {
+                final String prev = Objects.requireNonNull(queue.getItem(i - 1))
+                        .getUploader();
+                final String curr = Objects.requireNonNull(queue.getItem(i))
+                        .getUploader();
+                assertFalse("Adjacent tracks at " + i + " share artist " + curr,
+                        prev.equals(curr));
+            }
+        }
     }
 
     public static class KeepOneTrackPerArtistTests {
@@ -1425,6 +1520,224 @@ public class PlayQueueTest {
             final PlayQueue queue1 = makePlayQueue(0, streams1);
             final PlayQueue queue2 = makePlayQueue(0, streams2);
             assertFalse(queue1.equalStreams(queue2));
+        }
+    }
+
+    public static class SnapshotCopyTests {
+        private static StreamInfoItem makeStreamInfoItem(final int index) {
+            final StreamInfoItem infoItem = new StreamInfoItem(
+                    0, "https://example.com/watch?v=" + index, "Title " + index,
+                    StreamType.VIDEO_STREAM);
+            infoItem.setUploaderName("Uploader " + index);
+            infoItem.setUploaderUrl("https://example.com/channel/" + index);
+            infoItem.setDuration(120L + index);
+            infoItem.setThumbnails(List.of(new Image(
+                    "https://example.com/thumb/" + index + ".jpg",
+                    Image.HEIGHT_UNKNOWN, Image.WIDTH_UNKNOWN,
+                    Image.ResolutionLevel.MEDIUM)));
+            return infoItem;
+        }
+
+        private static List<StreamInfoItem> makeStreamInfoItems(final int count) {
+            final List<StreamInfoItem> items = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                items.add(makeStreamInfoItem(i));
+            }
+            return items;
+        }
+
+        private static void setField(final Class<?> clazz,
+                                     final Object target,
+                                     final String fieldName,
+                                     final Object value) throws Exception {
+            final Field field = clazz.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            field.set(target, value);
+        }
+
+        private static Object getField(final Class<?> clazz,
+                                       final Object target,
+                                       final String fieldName) throws Exception {
+            final Field field = clazz.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            return field.get(target);
+        }
+
+        @Test
+        public void playQueueItemSnapshotCopyPreservesStateAndReusesImmutables() throws Exception {
+            final PlayQueueItem original = new PlayQueueItem(makeStreamInfoItem(1));
+            final RuntimeException expectedError = new RuntimeException("boom");
+            original.setRecoveryPosition(42_000L);
+            original.setAutoQueued(true);
+            setField(PlayQueueItem.class, original, "error", expectedError);
+
+            final PlayQueueItem copy = original.snapshotCopy();
+
+            assertNotSame(original, copy);
+            assertSame(original.getTitle(), copy.getTitle());
+            assertSame(original.getUrl(), copy.getUrl());
+            assertSame(original.getThumbnails(), copy.getThumbnails());
+            assertSame(original.getUploader(), copy.getUploader());
+            assertSame(original.getUploaderUrl(), copy.getUploaderUrl());
+            assertSame(original.getStreamType(), copy.getStreamType());
+            assertEquals(original.getServiceId(), copy.getServiceId());
+            assertEquals(original.getDuration(), copy.getDuration());
+            assertEquals(42_000L, copy.getRecoveryPosition());
+            assertTrue(copy.isAutoQueued());
+            assertSame(expectedError, copy.getError());
+
+            // Post-snapshot mutations on original must not affect copy
+            original.setRecoveryPosition(99_000L);
+            original.setAutoQueued(false);
+            setField(PlayQueueItem.class, original, "error", null);
+
+            assertEquals(42_000L, copy.getRecoveryPosition());
+            assertTrue(copy.isAutoQueued());
+            assertSame(expectedError, copy.getError());
+        }
+
+        @Test
+        public void snapshotCopyIsolatesMutationsAndPreservesEqualStreamsAndIndex() {
+            final SinglePlayQueue original = new SinglePlayQueue(makeStreamInfoItems(5), 2);
+            original.setRecovery(2, 15_000L);
+            Objects.requireNonNull(original.getItem(2)).setAutoQueued(true);
+
+            final SinglePlayQueue copy = original.snapshotCopy();
+
+            assertNotSame(original, copy);
+            assertTrue(original.equalStreamsAndIndex(copy));
+            assertFalse(copy.isShuffled());
+
+            for (int i = 0; i < original.size(); i++) {
+                assertNotSame(original.getItem(i), copy.getItem(i));
+            }
+
+            // Mutate original heavily after snapshot
+            original.setRecovery(2, 88_000L);
+            Objects.requireNonNull(original.getItem(2)).setAutoQueued(false);
+            original.setIndex(4);
+            original.remove(0);
+            original.append(List.of(makeItemWithUrl("https://example.com/watch?v=extra")));
+            original.dispose();
+
+            assertEquals(5, copy.size());
+            assertEquals(2, copy.getIndex());
+            assertEquals("https://example.com/watch?v=2",
+                    Objects.requireNonNull(copy.getItem()).getUrl());
+            assertEquals(15_000L, Objects.requireNonNull(copy.getItem()).getRecoveryPosition());
+            assertTrue(Objects.requireNonNull(copy.getItem()).isAutoQueued());
+            assertFalse(copy.isDisposed());
+        }
+
+        @Test
+        public void snapshotCopyPreservesIdentityForUnshuffle() {
+            final SinglePlayQueue original = new SinglePlayQueue(makeStreamInfoItems(6), 1);
+            original.shuffle();
+            original.setIndex(3);
+            final String currentUrlBeforeUnshuffle =
+                    Objects.requireNonNull(original.getItem()).getUrl();
+
+            final SinglePlayQueue copy = original.snapshotCopy();
+            assertTrue(copy.isShuffled());
+            assertEquals(currentUrlBeforeUnshuffle,
+                    Objects.requireNonNull(copy.getItem()).getUrl());
+
+            copy.unshuffle();
+
+            assertFalse(copy.isShuffled());
+            assertEquals(6, copy.size());
+            assertEquals(currentUrlBeforeUnshuffle,
+                    Objects.requireNonNull(copy.getItem()).getUrl());
+            for (int i = 0; i < 6; i++) {
+                assertEquals("https://example.com/watch?v=" + i,
+                        Objects.requireNonNull(copy.getItem(i)).getUrl());
+            }
+        }
+
+        @Test
+        public void snapshotCopyPreservesIdentityForPrevious() {
+            final SinglePlayQueue original = new SinglePlayQueue(makeStreamInfoItems(5), 0);
+            original.setIndex(3);
+            original.setIndex(1);
+
+            final SinglePlayQueue copy = original.snapshotCopy();
+            // Mutate original history to ensure isolation
+            original.setIndex(4);
+
+            assertEquals(1, copy.getIndex());
+            assertTrue(copy.previous());
+            assertEquals(3, copy.getIndex());
+            assertTrue(copy.previous());
+            assertEquals(0, copy.getIndex());
+            assertFalse(copy.previous());
+        }
+
+        @Test
+        public void snapshotCopyResetsTransientFields() throws Exception {
+            final PlaylistPlayQueue original = new PlaylistPlayQueue(
+                    0, "https://example.com/playlist",
+                    new Page("https://example.com/playlist?page=2"),
+                    makeStreamInfoItems(3), 1);
+
+            final PublishSubject<PlayQueueEvent> subject = PublishSubject.create();
+            setField(PlayQueue.class, original, "eventBroadcast", subject);
+            setField(PlayQueue.class, original, "broadcastReceiver",
+                    Flowable.<PlayQueueEvent>empty());
+            setField(PlayQueue.class, original, "disposed", true);
+            setField(AbstractInfoPlayQueue.class, original, "fetchReactor",
+                    Disposable.empty());
+
+            final PlaylistPlayQueue copy = original.snapshotCopy();
+
+            assertNull(getField(PlayQueue.class, copy, "eventBroadcast"));
+            assertNull(copy.getBroadcastReceiver());
+            assertFalse(copy.isDisposed());
+            assertNull(getField(AbstractInfoPlayQueue.class, copy, "fetchReactor"));
+        }
+
+        @Test
+        public void snapshotCopyPreservesSubclassFields() {
+            final Page nextPage = new Page("https://example.com/next");
+
+            final PlaylistPlayQueue playlistQueue = new PlaylistPlayQueue(
+                    2, "https://example.com/playlist", nextPage,
+                    makeStreamInfoItems(3), 1);
+            final PlaylistPlayQueue playlistCopy = playlistQueue.snapshotCopy();
+            assertEquals(2, playlistCopy.serviceId);
+            assertEquals("https://example.com/playlist", playlistCopy.baseUrl);
+            assertSame(nextPage, playlistCopy.nextPage);
+            assertFalse(playlistCopy.isInitial);
+            assertFalse(playlistCopy.isComplete());
+
+            final PlaylistPlayQueue initialPlaylist = new PlaylistPlayQueue(
+                    2, "https://example.com/empty", null,
+                    Collections.emptyList(), 0);
+            final PlaylistPlayQueue initialCopy = initialPlaylist.snapshotCopy();
+            assertTrue(initialCopy.isInitial);
+            assertFalse(initialCopy.isComplete());
+
+            final PlaylistPlayQueue completePlaylist = new PlaylistPlayQueue(
+                    2, "https://example.com/done", null,
+                    makeStreamInfoItems(2), 0);
+            final PlaylistPlayQueue completeCopy = completePlaylist.snapshotCopy();
+            assertFalse(completeCopy.isInitial);
+            assertTrue(completeCopy.isComplete());
+
+            final ListLinkHandler linkHandler = new ListLinkHandler(
+                    "https://example.com/channel/videos",
+                    "https://example.com/channel/videos",
+                    "channel_id", Collections.emptyList(), "");
+            final ChannelTabPlayQueue channelQueue = new ChannelTabPlayQueue(
+                    3, linkHandler, nextPage, makeStreamInfoItems(4), 2);
+            final ChannelTabPlayQueue channelCopy = channelQueue.snapshotCopy();
+            assertNotNull(channelCopy);
+            assertEquals(3, channelCopy.serviceId);
+            assertEquals("https://example.com/channel/videos", channelCopy.baseUrl);
+            assertSame(linkHandler, channelCopy.linkHandler);
+            assertSame(nextPage, channelCopy.nextPage);
+            assertEquals(2, channelCopy.getIndex());
+            assertFalse(channelCopy.isInitial);
+            assertFalse(channelCopy.isComplete());
         }
     }
 }

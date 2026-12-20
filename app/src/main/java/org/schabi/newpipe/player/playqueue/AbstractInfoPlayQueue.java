@@ -58,6 +58,17 @@ abstract class AbstractInfoPlayQueue<T extends ListInfo<? extends InfoItem>>
         this.isComplete = !isInitial && !Page.isValid(nextPage);
     }
 
+    protected AbstractInfoPlayQueue(@NonNull final AbstractInfoPlayQueue<T> source) {
+        super(source);
+        synchronized (source) {
+            this.isInitial = source.isInitial;
+            this.isComplete = source.isComplete;
+            this.serviceId = source.serviceId;
+            this.baseUrl = source.baseUrl;
+            this.nextPage = source.nextPage;
+        }
+    }
+
     protected abstract String getTag();
 
     @Override

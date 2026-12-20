@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -100,6 +102,7 @@ fun AboutPageContent(
                 )
                 Spacer(modifier = Modifier.height(spaceXSmall))
                 Text(
+                    modifier = Modifier.semantics { heading() },
                     text = BuildConfig.APP_NAME,
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
@@ -125,6 +128,7 @@ fun AboutPageContent(
                 modifier = Modifier
                     .padding(horizontal = spaceLarge)
                     .fillMaxWidth()
+                    .semantics { heading() }
             )
         }
         keypadGuideItems(requestFirstItemFocus = false)

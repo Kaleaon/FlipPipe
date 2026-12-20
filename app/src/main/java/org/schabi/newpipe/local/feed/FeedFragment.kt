@@ -38,13 +38,13 @@ import android.view.ViewGroup
 import android.widget.Button
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
+import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.evernote.android.state.State
 import com.xwray.groupie.GroupieAdapter
 import com.xwray.groupie.Item
 import com.xwray.groupie.OnItemClickListener
@@ -95,7 +95,6 @@ class FeedFragment : BaseStateFragment<FeedState>() {
 
     private lateinit var viewModel: FeedViewModel
 
-    @State
     @JvmField
     var listState: Parcelable? = null
 
@@ -169,6 +168,20 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     override fun onPause() {
         super.onPause()
         listState = feedBinding.itemsList.layoutManager?.onSaveInstanceState()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelable(KEY_LIST_STATE, listState)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        listState = BundleCompat.getParcelable(
+            savedInstanceState,
+            KEY_LIST_STATE,
+            Parcelable::class.java
+        )
     }
 
     override fun onResume() {
@@ -529,16 +542,13 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     private val listenerStreamItem = object : OnItemClickListener, OnItemLongClickListener {
         override fun onItemClick(item: Item<*>, view: View) {
             if (item is StreamItem && !isRefreshing) {
-                val stream = item.streamWithState.stream
-                NavigationHelper.openVideoDetailFragment(
+                val streamInfoItem = item.streamWithState.stream.toStreamInfoItem()
+                NavigationHelper.openStreamByPreferredAction(
                     requireContext(),
                     fm,
-                    stream.serviceId,
-                    stream.url,
-                    stream.title,
-                    null,
-                    false
-                )
+                    streamInfoItem,
+                    null
+                ) { showInfoItemDialog(streamInfoItem) }
             }
         }
 
@@ -836,6 +846,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     companion object {
         const val KEY_GROUP_ID = "ARG_GROUP_ID"
         const val KEY_GROUP_NAME = "ARG_GROUP_NAME"
+        private const val KEY_LIST_STATE = "list_state"
 
         @JvmStatic
         fun newInstance(groupId: Long = FeedGroupEntity.GROUP_ALL_ID, groupName: String? = null): FeedFragment {

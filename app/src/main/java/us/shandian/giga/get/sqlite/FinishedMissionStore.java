@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 import us.shandian.giga.get.DownloadMission;
@@ -180,18 +181,18 @@ public class FinishedMissionStore extends SQLiteOpenHelper {
 
     public ArrayList<FinishedMission> loadFinishedMissions() {
         SQLiteDatabase database = getReadableDatabase();
-        Cursor cursor = database.query(FINISHED_TABLE_NAME, null, null,
-                null, null, null, KEY_TIMESTAMP + " DESC");
+        try (Cursor cursor = database.query(FINISHED_TABLE_NAME, null, null,
+                null, null, null, KEY_TIMESTAMP + " DESC")) {
+            int count = cursor.getCount();
+            if (count == 0) return new ArrayList<>(1);
 
-        int count = cursor.getCount();
-        if (count == 0) return new ArrayList<>(1);
+            ArrayList<FinishedMission> result = new ArrayList<>(count);
+            while (cursor.moveToNext()) {
+                result.add(getMissionFromCursor(cursor));
+            }
 
-        ArrayList<FinishedMission> result = new ArrayList<>(count);
-        while (cursor.moveToNext()) {
-            result.add(getMissionFromCursor(cursor));
+            return result;
         }
-
-        return result;
     }
 
     public void addFinishedMission(DownloadMission downloadMission) {
@@ -201,9 +202,27 @@ public class FinishedMissionStore extends SQLiteOpenHelper {
     }
 
     public void deleteMission(Mission mission) {
-        String ts = String.valueOf(Objects.requireNonNull(mission).timestamp);
+        SQLiteDatabase database = getWritableDatabase();
+        deleteMissionInternal(database, mission);
+    }
+
+    public void deleteMissions(@NonNull List<? extends Mission> missions) {
+        if (missions.isEmpty()) return;
 
         SQLiteDatabase database = getWritableDatabase();
+        database.beginTransaction();
+        try {
+            for (Mission mission : missions) {
+                deleteMissionInternal(database, mission);
+            }
+            database.setTransactionSuccessful();
+        } finally {
+            database.endTransaction();
+        }
+    }
+
+    private void deleteMissionInternal(SQLiteDatabase database, Mission mission) {
+        String ts = String.valueOf(Objects.requireNonNull(mission).timestamp);
 
         if (mission instanceof FinishedMission) {
             if (mission.storage.isInvalid()) {

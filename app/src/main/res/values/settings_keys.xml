@@ -54,6 +54,25 @@
         <item>30000</item>
     </string-array>
 
+    <string name="controls_hide_timeout_key">controls_hide_timeout</string>
+    <string name="controls_hide_timeout_default_value">0</string>
+    <string-array name="controls_hide_timeout_description">
+        <item>@string/controls_hide_timeout_default</item>
+        <item>@string/controls_hide_timeout_10s</item>
+        <item>@string/controls_hide_timeout_20s</item>
+        <item>@string/controls_hide_timeout_30s</item>
+        <item>@string/controls_hide_timeout_70s</item>
+        <item>@string/never</item>
+    </string-array>
+    <string-array name="controls_hide_timeout_value">
+        <item>0</item>
+        <item>10000</item>
+        <item>20000</item>
+        <item>30000</item>
+        <item>70000</item>
+        <item>-1</item>
+    </string-array>
+
     <string name="progressive_load_interval_key">progressive_load_interval</string>
     <string name="progressive_load_interval_default_value">16</string>
     <string name="progressive_load_interval_exoplayer_default_value">exoplayer_default</string>
@@ -237,7 +256,18 @@
     <string name="prefer_descriptive_audio_key">prefer_descriptive_audio</string>
     <string name="last_resize_mode">last_resize_mode</string>
 
+    <!-- SPONSORBLOCK -->
+    <string name="sponsorblock_enabled_key">sponsorblock_enabled</string>
+    <string name="sponsorblock_category_sponsor_key">sponsorblock_category_sponsor</string>
+    <string name="sponsorblock_category_music_offtopic_key">sponsorblock_category_music_offtopic</string>
+    <string name="sponsorblock_category_intro_key">sponsorblock_category_intro</string>
+    <string name="sponsorblock_category_outro_key">sponsorblock_category_outro</string>
+    <string name="sponsorblock_show_toast_key">sponsorblock_show_toast</string>
+    <string name="sponsorblock_api_url_key">sponsorblock_api_url</string>
+    <string name="sponsorblock_api_url_default">https://sponsor.ajay.app</string>
+
     <string name="reset_settings">reset_settings</string>
+    <string name="welcome_dialog_shown_key">welcome_dialog_shown</string>
 
     <!-- MCP CONTROLS -->
     <string name="mcp_controls_enabled_key">mcp_controls_enabled</string>
@@ -358,6 +388,31 @@
     <string-array name="show_search_suggestions_description_list">
         <item>@string/local_search_suggestions</item>
         <item>@string/remote_search_suggestions</item>
+    </string-array>
+    <string name="search_content_filter_key_prefix">search_content_filter_</string>
+    <string name="default_youtube_search_filter_key">default_youtube_search_filter</string>
+    <string name="default_youtube_search_filter_default_value">music_songs</string>
+    <string-array name="youtube_search_filter_value_list">
+        <item>music_songs</item>
+        <item>music_albums</item>
+        <item>music_artists</item>
+        <item>music_playlists</item>
+        <item>all</item>
+        <item>videos</item>
+        <item>channels</item>
+        <item>playlists</item>
+        <item>music_videos</item>
+    </string-array>
+    <string-array name="youtube_search_filter_description_list">
+        <item>@string/youtube_search_filter_music_songs</item>
+        <item>@string/youtube_search_filter_music_albums</item>
+        <item>@string/youtube_search_filter_music_artists</item>
+        <item>@string/youtube_search_filter_music_playlists</item>
+        <item>@string/all</item>
+        <item>@string/videos_string</item>
+        <item>@string/channels</item>
+        <item>@string/playlists</item>
+        <item>@string/youtube_search_filter_music_videos</item>
     </string-array>
     <string name="playback_adjust_by_semitones_key">playback_adjust_by_semitones_key</string>
     <string name="show_play_with_kodi_key">show_play_with_kodi</string>
@@ -514,7 +569,7 @@
 
     <string name="default_download_threads">default_download_threads</string>
 
-    <!-- Preferred action on open (open from external app) -->
+    <!-- Preferred action on open (in-app stream selection and external links) -->
     <string name="preferred_open_action_key">preferred_open_action_key</string>
     <string name="preferred_open_action_default">@string/background_player_key</string>
     <string name="preferred_open_action_last_selected_key">preferred_open_action_last_selected</string>

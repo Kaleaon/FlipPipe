@@ -8,8 +8,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import com.evernote.android.state.State;
+import androidx.core.os.BundleCompat;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlaylistControlBinding;
@@ -38,11 +37,10 @@ import io.reactivex.rxjava3.core.Single;
 
 public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTabInfo>
         implements PlaylistControlViewHolder {
+    private static final String KEY_TAB_HANDLER = "tab_handler";
+    private static final String KEY_CHANNEL_NAME = "channel_name";
 
-    // states must be protected and not private for State being able to access them
-    @State
     protected ListLinkHandler tabHandler;
-    @State
     protected String channelName;
 
     private PlaylistControlBinding playlistControlBinding;
@@ -78,6 +76,21 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setHasOptionsMenu(false);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putSerializable(KEY_TAB_HANDLER, tabHandler);
+        outState.putString(KEY_CHANNEL_NAME, channelName);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        tabHandler = BundleCompat.getSerializable(
+                savedInstanceState, KEY_TAB_HANDLER, ListLinkHandler.class);
+        channelName = savedInstanceState.getString(KEY_CHANNEL_NAME);
     }
 
     @Override
@@ -198,6 +211,6 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
                 .collect(Collectors.toList());
 
         return new ChannelTabPlayQueue(currentInfo.getServiceId(), tabHandler,
-                currentInfo.getNextPage(), streamItems, 0);
+                currentNextPage, streamItems, 0);
     }
 }
