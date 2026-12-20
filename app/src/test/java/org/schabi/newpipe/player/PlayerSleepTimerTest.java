@@ -27,6 +27,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
+import org.schabi.newpipe.player.helper.PlaybackRetryController;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 
 import java.lang.reflect.Field;
@@ -39,10 +40,13 @@ public class PlayerSleepTimerTest {
     private MockedStatic<Log> mockedLog;
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
         mockedLog = mockStatic(Log.class);
         nowMs = new AtomicLong(10_000L);
         player = mock(Player.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+        final Field retryControllerField = Player.class.getDeclaredField("retryController");
+        retryControllerField.setAccessible(true);
+        retryControllerField.set(player, new PlaybackRetryController());
         doAnswer(invocation -> nowMs.get()).when(player).getSleepTimerNowMs();
         doNothing().when(player).scheduleSleepTimerCallback(anyLong());
         doNothing().when(player).cancelSleepTimerCallback();

@@ -86,7 +86,6 @@ import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHelper;
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -1667,7 +1666,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:
-                if (DeviceUtils.isTv(context) && isControlsVisible()) {
+                // FlipPipe: Back hides visible player controls on every
+                // device, not just TV, before falling through to exit
+                // fullscreen or leave the player.
+                if (isControlsVisible()) {
                     hideControls(0, 0);
                     return true;
                 }
@@ -1677,8 +1679,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
             case KeyEvent.KEYCODE_DPAD_CENTER:
-                if ((binding.getRoot().hasFocus() && !binding.playbackControlRoot.hasFocus())
-                        || isAnyListViewOpen()) {
+                if (isAnyListViewOpen()) {
+                    if (!binding.itemsListPanel.hasFocus()) {
+                        binding.itemsListPanel.requestFocus();
+                        return true;
+                    }
+                    // do not interfere with focus in playlist and play queue etc.
+                    break;
+                }
+                if (binding.getRoot().hasFocus() && !binding.playbackControlRoot.hasFocus()) {
                     // do not interfere with focus in playlist and play queue etc.
                     break;
                 }

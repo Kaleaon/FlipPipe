@@ -10,16 +10,14 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
-import com.evernote.android.state.State;
-import com.livefront.bridge.Bridge;
-
 
 public abstract class BaseFragment extends Fragment {
+    private static final String KEY_USE_AS_FRONT_PAGE = "use_as_front_page";
+
     protected final String TAG = getClass().getSimpleName() + "@" + Integer.toHexString(hashCode());
     protected static final boolean DEBUG = MainActivity.DEBUG;
     protected AppCompatActivity activity;
     //These values are used for controlling fragments when they are part of the frontpage
-    @State
     protected boolean useAsFrontPage = false;
 
     public void useAsFrontPage(final boolean value) {
@@ -49,7 +47,6 @@ public abstract class BaseFragment extends Fragment {
                     + "savedInstanceState = [" + savedInstanceState + "]");
         }
         super.onCreate(savedInstanceState);
-        Bridge.restoreInstanceState(this, savedInstanceState);
         if (savedInstanceState != null) {
             onRestoreInstanceState(savedInstanceState);
         }
@@ -71,10 +68,11 @@ public abstract class BaseFragment extends Fragment {
     @Override
     public void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
-        Bridge.saveInstanceState(this, outState);
+        outState.putBoolean(KEY_USE_AS_FRONT_PAGE, useAsFrontPage);
     }
 
     protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        useAsFrontPage = savedInstanceState.getBoolean(KEY_USE_AS_FRONT_PAGE, useAsFrontPage);
     }
 
     /*//////////////////////////////////////////////////////////////////////////

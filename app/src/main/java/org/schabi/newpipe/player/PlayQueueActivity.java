@@ -1,6 +1,7 @@
 package org.schabi.newpipe.player;
 
 import static org.schabi.newpipe.QueueItemMenuUtil.openPopupMenu;
+import static org.schabi.newpipe.QueueItemMenuUtil.toggleFavorite;
 import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 
 import android.content.ComponentName;
@@ -25,7 +26,9 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -33,8 +36,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.exoplayer2.PlaybackParameters;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.ActivityPlayerQueueControlBinding;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
@@ -51,6 +56,8 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -59,8 +66,16 @@ import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.FocusOverlayView;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
+
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 public final class PlayQueueActivity extends AppCompatActivity
         implements PlayerEventListener, SeekBar.OnSeekBarChangeListener,
@@ -71,6 +86,10 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final int SMOOTH_SCROLL_MAXIMUM_DISTANCE = 80;
 
     private static final int MENU_ID_AUDIO_TRACK = 71;
+    private static final int SPONSORBLOCK_UNDO_DURATION_MS = 5000;
+
+    private static final Map<Integer, QueueDialogAction> QUEUE_DIALOG_ACTIONS =
+            buildQueueDialogActions();
 
     private static final int[] SLEEP_TIMER_PRESETS_MINUTES = {15, 30, 45, 60, 90};
     private static final long SLEEP_TIMER_REFRESH_INTERVAL_MS = 1000L;
@@ -110,6 +129,8 @@ public final class PlayQueueActivity extends AppCompatActivity
     private ItemTouchHelper itemTouchHelper;
 
     private Menu menu;
+
+    private final CompositeDisposable disposables = new CompositeDisposable();
 
     ////////////////////////////////////////////////////////////////////////////
     // Activity Lifecycle
@@ -178,71 +199,8 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_jump_to_playing) {
             jumpToPlaying();
             return true;
-        } else if (itemId == R.id.action_clear_queue) {
-            openClearQueueDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_duplicates) {
-            openRemoveDuplicatesDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_played) {
-            openRemovePlayedDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_upcoming) {
-            openRemoveUpcomingDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_short_tracks) {
-            openRemoveShortTracksDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_long_tracks) {
-            openRemoveLongTracksDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_live_tracks) {
-            openRemoveLiveTracksDialog();
-            return true;
-        } else if (itemId == R.id.action_keep_current_artist) {
-            openKeepCurrentArtistDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_current_artist) {
-            openRemoveCurrentArtistDialog();
-            return true;
-        } else if (itemId == R.id.action_current_artist_next) {
-            openCurrentArtistMoveDialog(true);
-            return true;
-        } else if (itemId == R.id.action_current_artist_last) {
-            openCurrentArtistMoveDialog(false);
-            return true;
-        } else if (itemId == R.id.action_spread_upcoming_artists) {
-            openSpreadUpcomingArtistsDialog();
-            return true;
-        } else if (itemId == R.id.action_keep_one_per_artist) {
-            openKeepOnePerArtistDialog();
-            return true;
-        } else if (itemId == R.id.action_remove_duplicate_titles) {
-            openRemoveDuplicateTitlesDialog();
-            return true;
         } else if (itemId == R.id.action_reverse_upcoming) {
             reverseUpcoming();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming) {
-            openSortUpcomingDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_title_desc) {
-            openSortUpcomingByTitleDescendingDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_artist) {
-            openSortUpcomingByArtistDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_artist_desc) {
-            openSortUpcomingByArtistDescendingDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_duration) {
-            openSortUpcomingByDurationDialog();
-            return true;
-        } else if (itemId == R.id.action_sort_upcoming_duration_desc) {
-            openSortUpcomingByDurationDescendingDialog();
-            return true;
-        } else if (itemId == R.id.action_shuffle_upcoming) {
-            openShuffleUpcomingDialog();
             return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
@@ -269,6 +227,12 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_switch_background) {
             this.player.setRecovery();
             NavigationHelper.playOnBackgroundPlayer(this, player.getPlayQueue(), true);
+            return true;
+        }
+
+        final QueueDialogAction dialogAction = QUEUE_DIALOG_ACTIONS.get(itemId);
+        if (dialogAction != null) {
+            openQueueActionDialog(dialogAction);
             return true;
         }
 
@@ -327,438 +291,218 @@ public final class PlayQueueActivity extends AppCompatActivity
                 .show();
     }
 
-    private void openClearQueueDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().size() <= 1) {
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Clearing a queue that is still fetching its playlist
-            // would only clear the loaded part; the rest would be
-            // appended again as it arrives.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot clear the queue
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.clear_queue_keep_current)
-                .setMessage(R.string.clear_queue_keep_current_message)
-                .setPositiveButton(R.string.clear,
-                        (dialog, i) -> player.getPlayQueue()
-                                .removeAllExceptCurrent())
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
+    private static Map<Integer, QueueDialogAction> buildQueueDialogActions() {
+        final Map<Integer, QueueDialogAction> actions = new HashMap<>();
+        addQueueFilterActions(actions);
+        addQueueReorderActions(actions);
+        return Collections.unmodifiableMap(actions);
     }
 
-    private void openRemoveDuplicatesDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().size() <= 1) {
+    private static void addQueueFilterActions(final Map<Integer, QueueDialogAction> actions) {
+        final Predicate<PlayQueue> hasMultipleTracks = queue -> queue.size() > 1;
+        actions.put(R.id.action_clear_queue, new QueueDialogAction(
+                R.string.clear_queue_keep_current,
+                R.string.clear_queue_keep_current_message,
+                R.string.clear,
+                PlayQueue::removeAllExceptCurrent)
+                .requireQueue(hasMultipleTracks, false));
+        actions.put(R.id.action_remove_duplicates, new QueueDialogAction(
+                R.string.remove_duplicates,
+                R.string.remove_duplicates_queue_message,
+                R.string.remove,
+                R.string.duplicates_removed,
+                R.string.no_duplicates_in_queue,
+                PlayQueue::removeDuplicates)
+                .requireQueue(hasMultipleTracks, false));
+        // No still-loading guard: fetched tracks append after the current one,
+        // so trimming what is before it cannot race the unloaded part.
+        actions.put(R.id.action_remove_played, new QueueDialogAction(
+                R.string.remove_played,
+                R.string.remove_played_message,
+                R.string.remove,
+                R.string.played_removed,
+                R.string.no_played_in_queue,
+                PlayQueue::removePlayed)
+                .requireQueue(queue -> queue.getIndex() > 0, true)
+                .allowIncomplete());
+        actions.put(R.id.action_remove_upcoming, new QueueDialogAction(
+                R.string.remove_upcoming,
+                R.string.remove_upcoming_message,
+                R.string.remove,
+                R.string.upcoming_removed,
+                R.string.no_upcoming_in_queue,
+                PlayQueue::removeUpcoming)
+                .requireQueue(queue -> queue.getIndex() < queue.size() - 1, true));
+        actions.put(R.id.action_remove_short_tracks, new QueueDialogAction(
+                R.string.remove_short_tracks,
+                R.string.remove_short_tracks_message,
+                R.string.remove,
+                R.string.short_tracks_removed,
+                R.string.no_short_tracks_in_queue,
+                PlayQueue::removeShortTracks)
+                .requireQueue(hasMultipleTracks, true));
+        actions.put(R.id.action_remove_long_tracks, new QueueDialogAction(
+                R.string.remove_long_tracks,
+                R.string.remove_long_tracks_message,
+                R.string.remove,
+                R.string.long_tracks_removed,
+                R.string.no_long_tracks_in_queue,
+                PlayQueue::removeLongTracks)
+                .requireQueue(hasMultipleTracks, true));
+        actions.put(R.id.action_remove_live_tracks, new QueueDialogAction(
+                R.string.remove_live_tracks,
+                R.string.remove_live_tracks_message,
+                R.string.remove,
+                R.string.live_tracks_removed,
+                R.string.no_live_tracks_in_queue,
+                PlayQueue::removeLiveTracks)
+                .requireQueue(hasMultipleTracks, true));
+        actions.put(R.id.action_keep_current_artist, new QueueDialogAction(
+                R.string.keep_current_artist,
+                R.string.keep_current_artist_message,
+                R.string.remove,
+                R.string.other_artists_removed,
+                R.string.no_other_artists_in_queue,
+                PlayQueue::keepOnlyCurrentArtist)
+                .requireQueue(hasMultipleTracks, true));
+        actions.put(R.id.action_remove_current_artist, new QueueDialogAction(
+                R.string.remove_current_artist,
+                R.string.remove_current_artist_message,
+                R.string.remove,
+                R.string.current_artist_removed,
+                R.string.no_current_artist_in_queue,
+                PlayQueue::removeCurrentArtist)
+                .requireQueue(hasMultipleTracks, true));
+        actions.put(R.id.action_keep_one_per_artist, new QueueDialogAction(
+                R.string.keep_one_per_artist,
+                R.string.keep_one_per_artist_message,
+                R.string.remove,
+                R.string.one_per_artist_removed,
+                R.string.already_one_per_artist,
+                PlayQueue::keepOneTrackPerArtist));
+        actions.put(R.id.action_remove_duplicate_titles, new QueueDialogAction(
+                R.string.remove_duplicate_titles,
+                R.string.remove_duplicate_titles_message,
+                R.string.remove,
+                R.string.duplicate_titles_removed,
+                R.string.no_duplicate_titles_in_queue,
+                PlayQueue::removeDuplicateTitles));
+    }
+
+    private static void addQueueReorderActions(final Map<Integer, QueueDialogAction> actions) {
+        final Predicate<PlayQueue> hasMultipleTracks = queue -> queue.size() > 1;
+        actions.put(R.id.action_current_artist_next, new QueueDialogAction(
+                R.string.current_artist_next,
+                R.string.current_artist_next_message,
+                R.string.move,
+                R.string.current_artist_moved_next,
+                R.string.no_current_artist_next,
+                PlayQueue::moveCurrentArtistNext)
+                .requireQueue(hasMultipleTracks, true));
+        actions.put(R.id.action_current_artist_last, new QueueDialogAction(
+                R.string.current_artist_last,
+                R.string.current_artist_last_message,
+                R.string.move,
+                R.string.current_artist_moved_last,
+                R.string.no_current_artist_last,
+                PlayQueue::moveCurrentArtistLast)
+                .requireQueue(hasMultipleTracks, true));
+        actions.put(R.id.action_spread_upcoming_artists, new QueueDialogAction(
+                R.string.spread_upcoming_artists,
+                R.string.spread_upcoming_artists_message,
+                R.string.move,
+                R.string.upcoming_artists_spread,
+                R.string.upcoming_artists_already_spread,
+                PlayQueue::spreadUpcomingArtists));
+        actions.put(R.id.action_sort_upcoming, new QueueDialogAction(
+                R.string.sort_upcoming,
+                R.string.sort_upcoming_message,
+                R.string.sort,
+                R.string.upcoming_sorted,
+                R.string.upcoming_already_sorted,
+                PlayQueue::sortUpcomingByTitle));
+        actions.put(R.id.action_sort_upcoming_title_desc, new QueueDialogAction(
+                R.string.sort_upcoming_title_desc,
+                R.string.sort_upcoming_title_desc_message,
+                R.string.sort,
+                R.string.upcoming_sorted,
+                R.string.upcoming_already_sorted,
+                PlayQueue::sortUpcomingByTitleDescending));
+        actions.put(R.id.action_sort_upcoming_artist, new QueueDialogAction(
+                R.string.sort_upcoming_artist,
+                R.string.sort_upcoming_artist_message,
+                R.string.sort,
+                R.string.upcoming_sorted_artist,
+                R.string.upcoming_already_sorted,
+                PlayQueue::sortUpcomingByArtist));
+        actions.put(R.id.action_sort_upcoming_artist_desc, new QueueDialogAction(
+                R.string.sort_upcoming_artist_desc,
+                R.string.sort_upcoming_artist_desc_message,
+                R.string.sort,
+                R.string.upcoming_sorted_artist,
+                R.string.upcoming_already_sorted,
+                PlayQueue::sortUpcomingByArtistDescending));
+        actions.put(R.id.action_sort_upcoming_duration, new QueueDialogAction(
+                R.string.sort_upcoming_duration,
+                R.string.sort_upcoming_duration_message,
+                R.string.sort,
+                R.string.upcoming_sorted_duration,
+                R.string.upcoming_already_sorted,
+                PlayQueue::sortUpcomingByDuration));
+        actions.put(R.id.action_sort_upcoming_duration_desc, new QueueDialogAction(
+                R.string.sort_upcoming_duration_desc,
+                R.string.sort_upcoming_duration_desc_message,
+                R.string.sort,
+                R.string.upcoming_sorted_duration,
+                R.string.upcoming_already_sorted,
+                PlayQueue::sortUpcomingByDurationDescending));
+        actions.put(R.id.action_shuffle_upcoming, new QueueDialogAction(
+                R.string.shuffle_upcoming,
+                R.string.shuffle_upcoming_message,
+                R.string.shuffle,
+                R.string.upcoming_shuffled,
+                R.string.no_upcoming_to_shuffle,
+                PlayQueue::shuffleUpcoming));
+    }
+
+    private void openQueueActionDialog(final QueueDialogAction action) {
+        final PlayQueue queue = player == null ? null : player.getPlayQueue();
+        if (queue == null || (action.precondition != null && !action.precondition.test(queue))) {
+            if (action.toastOnPreconditionFailure && action.emptyToastRes != 0) {
+                Toast.makeText(this, action.emptyToastRes, Toast.LENGTH_SHORT).show();
+            }
             return;
         }
-        if (!player.getPlayQueue().isComplete()) {
-            // Deduplicating a queue that is still fetching its playlist
-            // would miss the part that has not arrived yet.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
+        if (action.requireComplete && !queue.isComplete()) {
+            Toast.makeText(this, R.string.queue_still_loading, Toast.LENGTH_SHORT).show();
             return;
         }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks
-        // by accident.
+        // FlipPipe: focus Cancel, so Center cannot modify the queue by accident.
         KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.remove_duplicates)
-                .setMessage(R.string.remove_duplicates_queue_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .removeDuplicates();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(R.string.duplicates_removed,
-                                            removed)
-                                    : getString(
-                                            R.string.no_duplicates_in_queue),
-                            Toast.LENGTH_SHORT).show();
+                .setTitle(action.titleRes)
+                .setMessage(action.messageRes)
+                .setPositiveButton(action.positiveButtonRes, (dialog, i) -> {
+                    final PlayQueue currentQueue = player == null ? null : player.getPlayQueue();
+                    if (currentQueue == null) {
+                        return;
+                    }
+                    final int count = action.mutation.applyAsInt(currentQueue);
+                    if (action.successToastRes != 0) {
+                        showQueueActionResultToast(
+                                count, action.successToastRes, action.emptyToastRes);
+                    }
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
-    private void openRemovePlayedDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().getIndex() <= 0) {
-            Toast.makeText(this, R.string.no_played_in_queue,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // No still-loading guard: fetched tracks append after the
-        // current one, so trimming what is before it cannot race the
-        // part of the queue that has not arrived yet.
-        // FlipPipe: focus Cancel, so Center cannot remove tracks
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.remove_played)
-                .setMessage(R.string.remove_played_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .removePlayed();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(R.string.played_removed,
-                                            removed)
-                                    : getString(
-                                            R.string.no_played_in_queue),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openRemoveUpcomingDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().getIndex()
-                        >= player.getPlayQueue().size() - 1) {
-            Toast.makeText(this, R.string.no_upcoming_in_queue,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Removing the upcoming part of a queue that is still
-            // fetching its playlist would only remove the loaded
-            // part; the rest would be appended again as it arrives.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.remove_upcoming)
-                .setMessage(R.string.remove_upcoming_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .removeUpcoming();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(R.string.upcoming_removed,
-                                            removed)
-                                    : getString(
-                                            R.string.no_upcoming_in_queue),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openRemoveShortTracksDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().size() <= 1) {
-            Toast.makeText(this, R.string.no_short_tracks_in_queue,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Removing short tracks from a queue that is still
-            // fetching its playlist would miss the part that has
-            // not arrived yet.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.remove_short_tracks)
-                .setMessage(R.string.remove_short_tracks_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .removeShortTracks();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(
-                                            R.string.short_tracks_removed,
-                                            removed)
-                                    : getString(
-                                            R.string.no_short_tracks_in_queue),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openRemoveLongTracksDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().size() <= 1) {
-            Toast.makeText(this, R.string.no_long_tracks_in_queue,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Removing long tracks from a queue that is still
-            // fetching its playlist would miss the part that has
-            // not arrived yet.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.remove_long_tracks)
-                .setMessage(R.string.remove_long_tracks_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .removeLongTracks();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(
-                                            R.string.long_tracks_removed,
-                                            removed)
-                                    : getString(
-                                            R.string.no_long_tracks_in_queue),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openRemoveLiveTracksDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().size() <= 1) {
-            Toast.makeText(this, R.string.no_live_tracks_in_queue,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Removing live tracks from a queue that is still
-            // fetching its playlist would miss the part that has
-            // not arrived yet.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.remove_live_tracks)
-                .setMessage(R.string.remove_live_tracks_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .removeLiveTracks();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(
-                                            R.string.live_tracks_removed,
-                                            removed)
-                                    : getString(
-                                            R.string.no_live_tracks_in_queue),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openKeepCurrentArtistDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().size() <= 1) {
-            Toast.makeText(this, R.string.no_other_artists_in_queue,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Trimming a queue that is still fetching its playlist
-            // would miss the part that has not arrived yet.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.keep_current_artist)
-                .setMessage(R.string.keep_current_artist_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .keepOnlyCurrentArtist();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(
-                                            R.string.other_artists_removed,
-                                            removed)
-                                    : getString(
-                                            R.string.no_other_artists_in_queue),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openRemoveCurrentArtistDialog() {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().size() <= 1) {
-            Toast.makeText(this, R.string.no_current_artist_in_queue,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Trimming a queue that is still fetching its playlist
-            // would miss the part that has not arrived yet.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks
-        // by accident.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.remove_current_artist)
-                .setMessage(R.string.remove_current_artist_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .removeCurrentArtist();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(
-                                            R.string.current_artist_removed,
-                                            removed)
-                                    : getString(
-                                            R.string.no_current_artist_in_queue),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openCurrentArtistMoveDialog(final boolean next) {
-        if (player == null || player.getPlayQueue() == null
-                || player.getPlayQueue().size() <= 1) {
-            Toast.makeText(this, next ? R.string.no_current_artist_next
-                            : R.string.no_current_artist_last,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Reordering a queue that is still fetching its playlist
-            // would only reorder the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; moving tracks next or last cannot be
-        // undone by doing it again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(next ? R.string.current_artist_next
-                        : R.string.current_artist_last)
-                .setMessage(next ? R.string.current_artist_next_message
-                        : R.string.current_artist_last_message)
-                .setPositiveButton(R.string.move, (dialog, i) -> {
-                    final int moved = next
-                            ? player.getPlayQueue().moveCurrentArtistNext()
-                            : player.getPlayQueue().moveCurrentArtistLast();
-                    Toast.makeText(this, moved > 0
-                                    ? getString(next
-                                                    ? R.string
-                                                            .current_artist_moved_next
-                                                    : R.string
-                                                            .current_artist_moved_last,
-                                            moved)
-                                    : getString(next
-                                            ? R.string.no_current_artist_next
-                                            : R.string.no_current_artist_last),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openSpreadUpcomingArtistsDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Spreading a queue that is still fetching its playlist
-            // would only spread the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; spreading cannot be undone by doing it
-        // again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.spread_upcoming_artists)
-                .setMessage(R.string.spread_upcoming_artists_message)
-                .setPositiveButton(R.string.move, (dialog, i) -> {
-                    final int spread = player.getPlayQueue()
-                            .spreadUpcomingArtists();
-                    Toast.makeText(this, spread > 0
-                                    ? getString(
-                                            R.string.upcoming_artists_spread,
-                                            spread)
-                                    : getString(R.string
-                                            .upcoming_artists_already_spread),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openKeepOnePerArtistDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Thinning a queue that is still fetching its playlist
-            // would only thin the loaded part; the rest would be
-            // appended after it with repeats intact.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks by
-        // accident; removed tracks cannot be restored.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.keep_one_per_artist)
-                .setMessage(R.string.keep_one_per_artist_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .keepOneTrackPerArtist();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(R.string
-                                                    .one_per_artist_removed,
-                                            removed)
-                                    : getString(R.string
-                                            .already_one_per_artist),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openRemoveDuplicateTitlesDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Thinning a queue that is still fetching its playlist
-            // would only thin the loaded part; the rest would be
-            // appended after it with repeats intact.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot remove tracks by
-        // accident; removed tracks cannot be restored.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.remove_duplicate_titles)
-                .setMessage(R.string.remove_duplicate_titles_message)
-                .setPositiveButton(R.string.remove, (dialog, i) -> {
-                    final int removed = player.getPlayQueue()
-                            .removeDuplicateTitles();
-                    Toast.makeText(this, removed > 0
-                                    ? getString(R.string
-                                                    .duplicate_titles_removed,
-                                            removed)
-                                    : getString(R.string
-                                            .no_duplicate_titles_in_queue),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
+    private void showQueueActionResultToast(final int count,
+                                            @StringRes final int successToastRes,
+                                            @StringRes final int emptyToastRes) {
+        Toast.makeText(this, count > 0
+                        ? getString(successToastRes, count)
+                        : getString(emptyToastRes),
+                Toast.LENGTH_SHORT).show();
     }
 
     private void reverseUpcoming() {
@@ -775,238 +519,86 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
         // No confirmation: reversing again restores the order.
         final int reversed = player.getPlayQueue().reverseUpcoming();
-        Toast.makeText(this, reversed > 0
-                        ? getString(R.string.upcoming_reversed, reversed)
-                        : getString(R.string.no_upcoming_to_reverse),
-                Toast.LENGTH_SHORT).show();
+        showQueueActionResultToast(reversed, R.string.upcoming_reversed,
+                R.string.no_upcoming_to_reverse);
     }
 
-    private void openSortUpcomingDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Sorting a queue that is still fetching its playlist
-            // would only sort the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; unlike reversing, sorting cannot be
-        // undone by doing it again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.sort_upcoming)
-                .setMessage(R.string.sort_upcoming_message)
-                .setPositiveButton(R.string.sort, (dialog, i) -> {
-                    final int sorted = player.getPlayQueue()
-                            .sortUpcomingByTitle();
-                    Toast.makeText(this, sorted > 0
-                                    ? getString(R.string.upcoming_sorted,
-                                            sorted)
-                                    : getString(
-                                            R.string.upcoming_already_sorted),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
+    private static final class QueueDialogAction {
+        @StringRes
+        private final int titleRes;
+        @StringRes
+        private final int messageRes;
+        @StringRes
+        private final int positiveButtonRes;
+        private final int successToastRes;
+        private final int emptyToastRes;
+        private final ToIntFunction<PlayQueue> mutation;
+        private final boolean requireComplete;
+        @Nullable
+        private final Predicate<PlayQueue> precondition;
+        private final boolean toastOnPreconditionFailure;
 
-    private void openSortUpcomingByTitleDescendingDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
+        private QueueDialogAction(
+                @StringRes final int titleRes,
+                @StringRes final int messageRes,
+                @StringRes final int positiveButtonRes,
+                final Consumer<PlayQueue> mutation) {
+            this.titleRes = titleRes;
+            this.messageRes = messageRes;
+            this.positiveButtonRes = positiveButtonRes;
+            this.successToastRes = 0;
+            this.emptyToastRes = 0;
+            this.mutation = queue -> {
+                mutation.accept(queue);
+                return 0;
+            };
+            this.requireComplete = true;
+            this.precondition = null;
+            this.toastOnPreconditionFailure = false;
         }
-        if (!player.getPlayQueue().isComplete()) {
-            // Sorting a queue that is still fetching its playlist
-            // would only sort the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; unlike reversing, sorting cannot be
-        // undone by doing it again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.sort_upcoming_title_desc)
-                .setMessage(R.string.sort_upcoming_title_desc_message)
-                .setPositiveButton(R.string.sort, (dialog, i) -> {
-                    final int sorted = player.getPlayQueue()
-                            .sortUpcomingByTitleDescending();
-                    Toast.makeText(this, sorted > 0
-                                    ? getString(R.string.upcoming_sorted,
-                                            sorted)
-                                    : getString(
-                                            R.string.upcoming_already_sorted),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
 
-    private void openSortUpcomingByArtistDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
+        private QueueDialogAction(
+                @StringRes final int titleRes,
+                @StringRes final int messageRes,
+                @StringRes final int positiveButtonRes,
+                @StringRes final int successToastRes,
+                @StringRes final int emptyToastRes,
+                final ToIntFunction<PlayQueue> mutation) {
+            this.titleRes = titleRes;
+            this.messageRes = messageRes;
+            this.positiveButtonRes = positiveButtonRes;
+            this.successToastRes = successToastRes;
+            this.emptyToastRes = emptyToastRes;
+            this.mutation = mutation;
+            this.requireComplete = true;
+            this.precondition = null;
+            this.toastOnPreconditionFailure = false;
         }
-        if (!player.getPlayQueue().isComplete()) {
-            // Sorting a queue that is still fetching its playlist
-            // would only sort the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; unlike reversing, sorting cannot be
-        // undone by doing it again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.sort_upcoming_artist)
-                .setMessage(R.string.sort_upcoming_artist_message)
-                .setPositiveButton(R.string.sort, (dialog, i) -> {
-                    final int sorted = player.getPlayQueue()
-                            .sortUpcomingByArtist();
-                    Toast.makeText(this, sorted > 0
-                                    ? getString(
-                                            R.string.upcoming_sorted_artist,
-                                            sorted)
-                                    : getString(
-                                            R.string.upcoming_already_sorted),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
 
-    private void openSortUpcomingByArtistDescendingDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
+        private QueueDialogAction(
+                final QueueDialogAction base,
+                final boolean requireComplete,
+                @Nullable final Predicate<PlayQueue> precondition,
+                final boolean toastOnPreconditionFailure) {
+            this.titleRes = base.titleRes;
+            this.messageRes = base.messageRes;
+            this.positiveButtonRes = base.positiveButtonRes;
+            this.successToastRes = base.successToastRes;
+            this.emptyToastRes = base.emptyToastRes;
+            this.mutation = base.mutation;
+            this.requireComplete = requireComplete;
+            this.precondition = precondition;
+            this.toastOnPreconditionFailure = toastOnPreconditionFailure;
         }
-        if (!player.getPlayQueue().isComplete()) {
-            // Sorting a queue that is still fetching its playlist
-            // would only sort the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; unlike reversing, sorting cannot be
-        // undone by doing it again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.sort_upcoming_artist_desc)
-                .setMessage(R.string.sort_upcoming_artist_desc_message)
-                .setPositiveButton(R.string.sort, (dialog, i) -> {
-                    final int sorted = player.getPlayQueue()
-                            .sortUpcomingByArtistDescending();
-                    Toast.makeText(this, sorted > 0
-                                    ? getString(
-                                            R.string.upcoming_sorted_artist,
-                                            sorted)
-                                    : getString(
-                                            R.string.upcoming_already_sorted),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
 
-    private void openSortUpcomingByDurationDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
+        private QueueDialogAction requireQueue(final Predicate<PlayQueue> queuePrecondition,
+                                               final boolean showEmptyToast) {
+            return new QueueDialogAction(this, requireComplete, queuePrecondition, showEmptyToast);
         }
-        if (!player.getPlayQueue().isComplete()) {
-            // Sorting a queue that is still fetching its playlist
-            // would only sort the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; unlike reversing, sorting cannot be
-        // undone by doing it again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.sort_upcoming_duration)
-                .setMessage(R.string.sort_upcoming_duration_message)
-                .setPositiveButton(R.string.sort, (dialog, i) -> {
-                    final int sorted = player.getPlayQueue()
-                            .sortUpcomingByDuration();
-                    Toast.makeText(this, sorted > 0
-                                    ? getString(
-                                            R.string.upcoming_sorted_duration,
-                                            sorted)
-                                    : getString(
-                                            R.string.upcoming_already_sorted),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
 
-    private void openSortUpcomingByDurationDescendingDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
+        private QueueDialogAction allowIncomplete() {
+            return new QueueDialogAction(this, false, precondition, toastOnPreconditionFailure);
         }
-        if (!player.getPlayQueue().isComplete()) {
-            // Sorting a queue that is still fetching its playlist
-            // would only sort the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; unlike reversing, sorting cannot be
-        // undone by doing it again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.sort_upcoming_duration_desc)
-                .setMessage(R.string.sort_upcoming_duration_desc_message)
-                .setPositiveButton(R.string.sort, (dialog, i) -> {
-                    final int sorted = player.getPlayQueue()
-                            .sortUpcomingByDurationDescending();
-                    Toast.makeText(this, sorted > 0
-                                    ? getString(
-                                            R.string.upcoming_sorted_duration,
-                                            sorted)
-                                    : getString(
-                                            R.string.upcoming_already_sorted),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
-    }
-
-    private void openShuffleUpcomingDialog() {
-        if (player == null || player.getPlayQueue() == null) {
-            return;
-        }
-        if (!player.getPlayQueue().isComplete()) {
-            // Shuffling a queue that is still fetching its playlist
-            // would only shuffle the loaded part; the rest would be
-            // appended after it in the original order.
-            Toast.makeText(this, R.string.queue_still_loading,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // FlipPipe: focus Cancel, so Center cannot lose the queue
-        // order by accident; unlike reversing, shuffling cannot be
-        // undone by doing it again.
-        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
-                .setTitle(R.string.shuffle_upcoming)
-                .setMessage(R.string.shuffle_upcoming_message)
-                .setPositiveButton(R.string.shuffle, (dialog, i) -> {
-                    final int shuffled = player.getPlayQueue()
-                            .shuffleUpcoming();
-                    Toast.makeText(this, shuffled > 0
-                                    ? getString(R.string.upcoming_shuffled,
-                                            shuffled)
-                                    : getString(
-                                            R.string.no_upcoming_to_shuffle),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     @Override
@@ -1028,6 +620,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     protected void onDestroy() {
         sleepTimerUiHandler.removeCallbacks(sleepTimerUiRunnable);
         super.onDestroy();
+        disposables.dispose();
         unbind();
     }
 
@@ -1188,7 +781,9 @@ public final class PlayQueueActivity extends AppCompatActivity
             public void held(final PlayQueueItem item, final View view) {
                 if (player != null && player.getPlayQueue().indexOf(item) != -1) {
                     openPopupMenu(player.getPlayQueue(), item, view, false,
-                            getSupportFragmentManager(), PlayQueueActivity.this);
+                            getSupportFragmentManager(), PlayQueueActivity.this,
+                            queueControlBinding.playQueue,
+                            queueControlBinding.controlPlayPause);
                 }
             }
 
@@ -1198,8 +793,16 @@ public final class PlayQueueActivity extends AppCompatActivity
                     final int index = player.getPlayQueue().indexOf(item);
                     if (index != -1) {
                         player.getPlayQueue().remove(index);
+                        KeyHelper.focusClampedItem(queueControlBinding.playQueue,
+                                index, player.getPlayQueue().size(),
+                                queueControlBinding.controlPlayPause);
                     }
                 }
+            }
+
+            @Override
+            public void favoriteToggled(final PlayQueueItem item, final View view) {
+                disposables.add(toggleFavorite(PlayQueueActivity.this, new StreamEntity(item)));
             }
 
             @Override
@@ -1376,6 +979,18 @@ public final class PlayQueueActivity extends AppCompatActivity
                 }
                 return true;
             }
+            // FlipPipe: left soft key toggles Favorites for the currently
+            // playing track when focus is outside a queue row (focused
+            // rows claim KEYCODE_SOFT_LEFT first in PlayQueueItemBuilder).
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                final PlayQueue playQueue = player.getPlayQueue();
+                final PlayQueueItem currentItem = playQueue != null
+                        ? playQueue.getItem() : null;
+                if (currentItem != null) {
+                    disposables.add(toggleFavorite(this, new StreamEntity(currentItem)));
+                    return true;
+                }
+            }
         }
         return super.onKeyDown(keyCode, event);
     }
@@ -1545,6 +1160,28 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             scrollToSelected();
         }
+    }
+
+    @Override
+    public boolean onSponsorBlockSegmentSkipped(@NonNull final SponsorBlockSegment segment) {
+        if (!SponsorBlockSettings.isShowSkipToastEnabled(this)) {
+            return true;
+        }
+        if (player == null || isFinishing() || isDestroyed()) {
+            return false;
+        }
+        final String categoryLabel = getString(segment.getCategory().getLabelResId());
+        final String message = getString(R.string.sponsorblock_skipped_segment, categoryLabel);
+        final Snackbar snackbar = Snackbar.make(
+                queueControlBinding.getRoot(), message, SPONSORBLOCK_UNDO_DURATION_MS)
+                .setAction(R.string.undo, view -> {
+                    if (player != null) {
+                        player.undoLastSkip();
+                    }
+                });
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
+        return true;
     }
 
     @Override

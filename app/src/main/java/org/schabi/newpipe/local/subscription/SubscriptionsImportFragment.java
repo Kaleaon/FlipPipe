@@ -23,8 +23,6 @@ import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
 import androidx.core.text.util.LinkifyCompat;
 
-import com.evernote.android.state.State;
-
 import org.schabi.newpipe.BaseFragment;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
@@ -44,7 +42,8 @@ import java.util.Collections;
 import java.util.List;
 
 public class SubscriptionsImportFragment extends BaseFragment {
-    @State
+    private static final String KEY_CURRENT_SERVICE_ID = "current_service_id";
+
     int currentServiceId = Constants.NO_SERVICE_ID;
 
     private List<SubscriptionExtractor.ContentSource> supportedSources;
@@ -91,6 +90,18 @@ public class SubscriptionsImportFragment extends BaseFragment {
                             R.string.general_error));
             activity.finish();
         }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(KEY_CURRENT_SERVICE_ID, currentServiceId);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        currentServiceId = savedInstanceState.getInt(KEY_CURRENT_SERVICE_ID, currentServiceId);
     }
 
     @Override

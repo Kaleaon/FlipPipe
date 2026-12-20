@@ -38,13 +38,15 @@ import android.view.ViewGroup
 import android.widget.Button
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
+import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.evernote.android.state.State
 import com.xwray.groupie.GroupieAdapter
 import com.xwray.groupie.Item
 import com.xwray.groupie.OnItemClickListener
@@ -81,6 +83,7 @@ import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
+import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountStreams
 import org.schabi.newpipe.util.ThemeHelper.getItemViewMode
 import org.schabi.newpipe.util.ThemeHelper.resolveDrawable
@@ -94,7 +97,6 @@ class FeedFragment : BaseStateFragment<FeedState>() {
 
     private lateinit var viewModel: FeedViewModel
 
-    @State
     @JvmField
     var listState: Parcelable? = null
 
@@ -109,10 +111,6 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     private var isRefreshing = false
 
     private var lastNewItemsCount = 0
-
-    init {
-        setHasOptionsMenu(true)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -163,11 +161,60 @@ class FeedFragment : BaseStateFragment<FeedState>() {
 
         feedBinding.itemsList.adapter = groupAdapter
         setupListViewMode()
+        requireActivity().addMenuProvider(
+            object : MenuProvider {
+                override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                    menuInflater.inflate(R.menu.menu_feed_fragment, menu)
+                }
+
+                override fun onPrepareMenu(menu: Menu) {
+                    activity?.supportActionBar?.setDisplayShowTitleEnabled(true)
+                    activity?.supportActionBar?.setTitle(R.string.fragment_feed_title)
+                    activity?.supportActionBar?.subtitle = groupName
+                }
+
+                override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                    return handleMenuItemSelected(menuItem)
+                }
+            },
+            viewLifecycleOwner,
+            Lifecycle.State.RESUMED
+        )
+        configureEmptyState(
+            R.string.empty_feed_title,
+            R.string.empty_feed_hint,
+            R.string.empty_action_search_music,
+            {
+                NavigationHelper.openSearchFragment(
+                    fm,
+                    ServiceHelper.getSelectedServiceId(requireContext()),
+                    ""
+                )
+            },
+            R.string.empty_action_trending_music,
+            {
+                NavigationHelper.openTrendingMusic(fm, requireContext())
+            }
+        )
     }
 
     override fun onPause() {
         super.onPause()
         listState = feedBinding.itemsList.layoutManager?.onSaveInstanceState()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelable(KEY_LIST_STATE, listState)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        listState = BundleCompat.getParcelable(
+            savedInstanceState,
+            KEY_LIST_STATE,
+            Parcelable::class.java
+        )
     }
 
     override fun onResume() {
@@ -220,17 +267,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     // Menu
     // /////////////////////////////////////////////////////////////////////////
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-
-        activity.supportActionBar?.setDisplayShowTitleEnabled(true)
-        activity.supportActionBar?.setTitle(R.string.fragment_feed_title)
-        activity.supportActionBar?.subtitle = groupName
-
-        inflater.inflate(R.menu.menu_feed_fragment, menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+    private fun handleMenuItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.menu_item_feed_help) {
             val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
 
@@ -267,6 +304,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             return true
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
+            return true
         } else if (item.itemId == R.id.menu_item_feed_play_all_background ||
             item.itemId == R.id.menu_item_feed_enqueue_all ||
             item.itemId == R.id.menu_item_feed_enqueue_next ||
@@ -370,7 +408,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             return true
         }
 
-        return super.onOptionsItemSelected(item)
+        return false
     }
 
     private fun showStreamVisibilityDialog() {
@@ -514,16 +552,13 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     private val listenerStreamItem = object : OnItemClickListener, OnItemLongClickListener {
         override fun onItemClick(item: Item<*>, view: View) {
             if (item is StreamItem && !isRefreshing) {
-                val stream = item.streamWithState.stream
-                NavigationHelper.openVideoDetailFragment(
+                val streamInfoItem = item.streamWithState.stream.toStreamInfoItem()
+                NavigationHelper.openStreamByPreferredAction(
                     requireContext(),
                     fm,
-                    stream.serviceId,
-                    stream.url,
-                    stream.title,
-                    null,
-                    false
-                )
+                    streamInfoItem,
+                    null
+                ) { showInfoItemDialog(streamInfoItem) }
             }
         }
 
@@ -821,6 +856,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     companion object {
         const val KEY_GROUP_ID = "ARG_GROUP_ID"
         const val KEY_GROUP_NAME = "ARG_GROUP_NAME"
+        private const val KEY_LIST_STATE = "list_state"
 
         @JvmStatic
         fun newInstance(groupId: Long = FeedGroupEntity.GROUP_ALL_ID, groupName: String? = null): FeedFragment {

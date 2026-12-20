@@ -43,6 +43,7 @@
         android:layout_marginRight="16dp"
         android:layout_marginBottom="16dp"
         android:clickable="true"
+        android:contentDescription="@string/peertube_instance_add_title"
         android:focusable="true"
         android:foreground="?attr/focused_selector"
         android:src="@drawable/ic_add"
