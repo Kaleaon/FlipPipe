@@ -44,113 +44,18 @@
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_clear_queue"
-        android:title="@string/clear_queue_keep_current"
+        android:id="@+id/action_sort_upcoming_picker"
+        android:title="@string/sort_upcoming_picker_menu"
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_remove_duplicates"
-        android:title="@string/remove_duplicates"
+        android:id="@+id/action_clean_up_queue_picker"
+        android:title="@string/clean_up_queue_picker_menu"
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_remove_played"
-        android:title="@string/remove_played"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_remove_upcoming"
-        android:title="@string/remove_upcoming"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_remove_short_tracks"
-        android:title="@string/remove_short_tracks"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_remove_long_tracks"
-        android:title="@string/remove_long_tracks"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_remove_live_tracks"
-        android:title="@string/remove_live_tracks"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_keep_current_artist"
-        android:title="@string/keep_current_artist"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_remove_current_artist"
-        android:title="@string/remove_current_artist"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_current_artist_next"
-        android:title="@string/current_artist_next"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_current_artist_last"
-        android:title="@string/current_artist_last"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_spread_upcoming_artists"
-        android:title="@string/spread_upcoming_artists"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_keep_one_per_artist"
-        android:title="@string/keep_one_per_artist"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_remove_duplicate_titles"
-        android:title="@string/remove_duplicate_titles"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_reverse_upcoming"
-        android:title="@string/reverse_upcoming"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_sort_upcoming"
-        android:title="@string/sort_upcoming"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_sort_upcoming_title_desc"
-        android:title="@string/sort_upcoming_title_desc"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_sort_upcoming_artist"
-        android:title="@string/sort_upcoming_artist"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_sort_upcoming_artist_desc"
-        android:title="@string/sort_upcoming_artist_desc"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_sort_upcoming_duration"
-        android:title="@string/sort_upcoming_duration"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_sort_upcoming_duration_desc"
-        android:title="@string/sort_upcoming_duration_desc"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_shuffle_upcoming"
-        android:title="@string/shuffle_upcoming"
+        android:id="@+id/action_reorder_upcoming_picker"
+        android:title="@string/reorder_upcoming_picker_menu"
         app:showAsAction="never" />
 
     <item

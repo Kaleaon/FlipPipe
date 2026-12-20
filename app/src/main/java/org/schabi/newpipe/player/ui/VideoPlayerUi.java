@@ -1223,6 +1223,18 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.currentChapterTitle.setVisibility(View.GONE);
     }
 
+    @Override
+    public void onMetadataChanged(@NonNull final MediaItemTag tag) {
+        super.onMetadataChanged(tag);
+        binding.titleTextView.setText(tag.getTitle());
+        binding.channelTextView.setText(tag.getUploaderName());
+        currentChapters = Collections.emptyList();
+        lastChapterForHaptic = null;
+        ((ChaptersSeekBar) binding.playbackSeekBar)
+                .setChapters(currentChapters, tag.getDurationSeconds());
+        binding.currentChapterTitle.setVisibility(View.GONE);
+    }
+
     private void updateStreamRelatedViews() {
         player.getCurrentStreamInfo().ifPresent(info -> {
             binding.qualityTextView.setVisibility(View.GONE);

@@ -439,6 +439,26 @@ public class MediaSourceManager {
     }
 
     private Single<ManagedMediaSource> getLoadedMediaSource(@NonNull final PlayQueueItem stream) {
+        if (stream.isLocal()) {
+            return Single.fromCallable(() -> Optional
+                            .ofNullable(playbackListener.sourceOf(stream))
+                            .<ManagedMediaSource>flatMap(source ->
+                                    MediaItemTag.from(source.getMediaItem())
+                                            .map(tag -> new LoadedMediaSource(
+                                                    source, tag, stream, Long.MAX_VALUE))
+                            )
+                            .orElseGet(() -> FailedMediaSource.of(stream,
+                                    new MediaSourceResolutionException(
+                                            "Unable to resolve local audio source. URL: "
+                                                    + stream.getUrl()))))
+                    .subscribeOn(Schedulers.io())
+                    .onErrorReturn(throwable -> FailedMediaSource.of(
+                            stream,
+                            new MediaSourceResolutionException(
+                                    "Unable to resolve local audio source. URL: "
+                                            + stream.getUrl() + ": " + throwable.getMessage())));
+        }
+
         return stream.getStream()
                 .map(streamInfo -> Optional
                         .ofNullable(playbackListener.sourceOf(stream, streamInfo))

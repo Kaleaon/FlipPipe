@@ -3,9 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- FlipPipe: play or enqueue the whole playlist from the menu,
-         reachable deep in the list; the header play buttons are a
-         long D-pad walk away from there. -->
+    <!-- FlipPipe: Play all or open the two-step D-pad queue picker. -->
     <item
         android:id="@+id/menu_item_playlist_play_all_background"
         android:icon="@drawable/ic_playlist_play"
@@ -14,108 +12,23 @@
         app:showAsAction="ifRoom" />
 
     <item
-        android:id="@+id/menu_item_playlist_enqueue_all"
+        android:id="@+id/menu_item_playlist_queue_options"
         android:icon="@drawable/ic_playlist_add"
         android:orderInCategory="1"
-        android:title="@string/playlist_enqueue_all"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: insert the whole list right after the current
-         track instead of appending it. -->
-    <item
-        android:id="@+id/menu_item_playlist_enqueue_next"
-        android:icon="@drawable/ic_playlist_add"
-        android:orderInCategory="2"
-        android:title="@string/playlist_enqueue_next"
-        app:showAsAction="ifRoom" />
-
-<!-- FlipPipe: shuffle-play the whole list in the background,
-         like 9 on a play button. -->
-    <item
-        android:id="@+id/menu_item_playlist_shuffle_background"
-        android:icon="@drawable/ic_shuffle"
-        android:orderInCategory="3"
-        android:title="@string/playlist_shuffle_background"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: the twenty-five shortest loaded streams,
-         shortest first, for a quick listen. -->
-    <item
-        android:id="@+id/menu_item_playlist_play_shortest"
-        android:icon="@drawable/ic_playlist_play"
-        android:orderInCategory="4"
-        android:title="@string/playlist_play_shortest"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: that same twenty-five shortest set, shuffled. -->
-    <item
-        android:id="@+id/menu_item_playlist_shuffle_shortest"
-        android:icon="@drawable/ic_shuffle"
-        android:orderInCategory="5"
-        android:title="@string/playlist_shuffle_shortest"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: that same twenty-five shortest set, appended
-         to the current queue instead of replacing it. -->
-    <item
-        android:id="@+id/menu_item_playlist_enqueue_shortest"
-        android:icon="@drawable/ic_playlist_add"
-        android:orderInCategory="6"
-        android:title="@string/playlist_enqueue_shortest"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: that same set, inserted after the current track. -->
-    <item
-        android:id="@+id/menu_item_playlist_enqueue_shortest_next"
-        android:icon="@drawable/ic_playlist_add"
-        android:orderInCategory="7"
-        android:title="@string/playlist_enqueue_shortest_next"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: the twenty-five longest loaded streams,
-         longest first, for a long listen. -->
-    <item
-        android:id="@+id/menu_item_playlist_play_longest"
-        android:icon="@drawable/ic_playlist_play"
-        android:orderInCategory="8"
-        android:title="@string/playlist_play_longest"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: that same longest set, shuffled. -->
-    <item
-        android:id="@+id/menu_item_playlist_shuffle_longest"
-        android:icon="@drawable/ic_playlist_play"
-        android:orderInCategory="8"
-        android:title="@string/playlist_shuffle_longest"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: that same twenty-five longest set, appended
-         to the current queue instead of replacing it. -->
-    <item
-        android:id="@+id/menu_item_playlist_enqueue_longest"
-        android:icon="@drawable/ic_playlist_add"
-        android:orderInCategory="9"
-        android:title="@string/playlist_enqueue_longest"
-        app:showAsAction="ifRoom" />
-
-    <!-- FlipPipe: that same twenty-five longest set, inserted
-         after the current track. -->
-    <item
-        android:id="@+id/menu_item_playlist_enqueue_longest_next"
-        android:icon="@drawable/ic_playlist_add"
-        android:orderInCategory="9"
-        android:title="@string/playlist_enqueue_longest_next"
+        android:title="@string/queue_options"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_item_share"
         android:icon="@drawable/ic_share"
+        android:orderInCategory="2"
         android:title="@string/share"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_item_bookmark"
         android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="3"
         android:title="@string/bookmark_playlist"
         android:visible="true"
         app:showAsAction="ifRoom"
@@ -123,19 +36,19 @@
 
     <item
         android:id="@+id/action_settings"
-        android:orderInCategory="1"
+        android:orderInCategory="4"
         android:title="@string/settings"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_item_openInBrowser"
-        android:orderInCategory="2"
+        android:orderInCategory="5"
         android:title="@string/open_in_browser"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/menu_item_append_playlist"
-        android:orderInCategory="3"
+        android:orderInCategory="6"
         android:title="@string/add_to_playlist"
         app:showAsAction="never" />
 </menu>
