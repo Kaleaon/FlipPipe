@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import androidx.collection.LruCache;
 
 import org.schabi.newpipe.MainActivity;
+import org.schabi.newpipe.player.playqueue.PlayQueue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -64,15 +65,17 @@ public final class SerializedCache {
         if (DEBUG) {
             Log.d(TAG, "put() called with: key = [" + key + "], item = [" + item + "]");
         }
-        synchronized (LRU_CACHE) {
-            try {
-                LRU_CACHE.put(key, new CacheData<>(clone(item, type), type));
-                return true;
-            } catch (final Exception error) {
-                Log.e(TAG, "Serialization failed for: ", error);
-            }
+        final T clonedItem;
+        try {
+            clonedItem = clone(item, type);
+        } catch (final Exception error) {
+            Log.e(TAG, "Serialization failed for: ", error);
+            return false;
         }
-        return false;
+        synchronized (LRU_CACHE) {
+            LRU_CACHE.put(key, new CacheData<>(clonedItem, type));
+        }
+        return true;
     }
 
     public void clear() {
@@ -98,6 +101,9 @@ public final class SerializedCache {
     @NonNull
     private <T extends Serializable> T clone(@NonNull final T item,
                                              @NonNull final Class<T> type) throws Exception {
+        if (item instanceof PlayQueue) {
+            return type.cast(((PlayQueue) item).snapshotCopy());
+        }
         final ByteArrayOutputStream bytesOutput = new ByteArrayOutputStream();
         try (ObjectOutputStream objectOutput = new ObjectOutputStream(bytesOutput)) {
             objectOutput.writeObject(item);

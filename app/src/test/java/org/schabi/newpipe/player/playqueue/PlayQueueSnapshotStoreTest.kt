@@ -5,6 +5,7 @@
 
 package org.schabi.newpipe.player.playqueue
 
+import io.reactivex.rxjava3.schedulers.TestScheduler
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,7 +16,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.schabi.newpipe.extractor.Image
-import org.schabi.newpipe.extractor.Image.ResolutionLevel
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.player.PlayerType
 
@@ -24,227 +24,317 @@ class PlayQueueSnapshotStoreTest {
     val tempFolder = TemporaryFolder()
 
     private fun makeItem(
-        serviceId: Int = 0,
-        url: String = "https://example.com/watch?v=1",
-        title: String = "Track 1",
-        duration: Long = 180L,
-        uploader: String = "Artist 1",
-        uploaderUrl: String? = "https://example.com/channel/1",
-        streamType: StreamType = StreamType.VIDEO_STREAM,
-        thumbnailUrl: String? = "https://example.com/thumb1.jpg",
+        index: Int,
+        streamType: StreamType = StreamType.AUDIO_STREAM,
         isAutoQueued: Boolean = false,
         recoveryPosition: Long = PlayQueueItem.RECOVERY_UNSET
     ): PlayQueueItem {
-        val thumbnails = if (thumbnailUrl != null) {
-            listOf(Image(thumbnailUrl, 720, 1280, ResolutionLevel.MEDIUM))
-        } else {
-            emptyList()
-        }
-        return PlayQueueItem.fromSnapshot(
-            title,
-            url,
-            serviceId,
-            duration,
+        val thumbnails = listOf(
+            Image(
+                "https://example.com/thumb_$index.jpg",
+                360,
+                480,
+                Image.ResolutionLevel.MEDIUM
+            )
+        )
+        val item = PlayQueueItem.fromSnapshot(
+            "Track $index",
+            "https://example.com/watch?v=$index",
+            index % 3,
+            180L + index,
             thumbnails,
-            uploader,
-            uploaderUrl,
-            streamType,
-            isAutoQueued,
-            recoveryPosition
+            "Artist $index",
+            "https://example.com/channel/$index",
+            streamType
         )
+        item.isAutoQueued = isAutoQueued
+        if (recoveryPosition != PlayQueueItem.RECOVERY_UNSET) {
+            item.setRecoveryPosition(recoveryPosition)
+        }
+        return item
     }
 
     @Test
-    fun roundTripSerializationPreservesAllFieldsAndBackupOrder() {
-        val store = PlayQueueSnapshotStore(tempFolder.root)
-        val itemA = makeItem(
-            serviceId = 0,
-            url = "https://example.com/watch?v=a",
-            title = "Alpha",
-            duration = 215L,
-            uploader = "Uploader A",
-            uploaderUrl = "https://example.com/u/a",
-            streamType = StreamType.VIDEO_STREAM,
-            thumbnailUrl = "https://example.com/a.jpg",
-            isAutoQueued = false,
-            recoveryPosition = 12_345L
-        )
-        val itemB = makeItem(
-            serviceId = 1,
-            url = "https://example.com/watch?v=b",
-            title = "Beta",
-            duration = 320L,
-            uploader = "Uploader B",
-            uploaderUrl = null,
-            streamType = StreamType.AUDIO_STREAM,
-            thumbnailUrl = "https://example.com/b.jpg",
-            isAutoQueued = true,
-            recoveryPosition = PlayQueueItem.RECOVERY_UNSET
-        )
-        val itemC = makeItem(
-            serviceId = 0,
-            url = "https://example.com/watch?v=c",
-            title = "Gamma",
-            duration = 95L,
-            uploader = "Uploader C",
-            uploaderUrl = "https://example.com/u/c",
-            streamType = StreamType.LIVE_STREAM,
-            thumbnailUrl = null,
-            isAutoQueued = false,
-            recoveryPosition = 5_000L
-        )
+    fun roundTripPreservesAllFieldsAndMetadata() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val store = PlayQueueSnapshotStore(snapshotFile)
 
-        // Shuffled order: [itemB, itemC, itemA], unshuffled backup: [itemA, itemB, itemC]
-        val queue = SinglePlayQueue.fromItems(
-            listOf(itemB, itemC, itemA),
-            1,
-            listOf(itemA, itemB, itemC)
+        val items = listOf(
+            makeItem(0, StreamType.VIDEO_STREAM, isAutoQueued = false),
+            makeItem(1, StreamType.AUDIO_STREAM, isAutoQueued = false, recoveryPosition = 42_500L),
+            makeItem(2, StreamType.AUDIO_LIVE_STREAM, isAutoQueued = true)
         )
+        val queue = SinglePlayQueue.fromItems(items, 1)
 
-        val snapshot = PlayQueueSnapshot.from(queue, 45_678L, PlayerType.AUDIO)
+        val snapshot = store.createSnapshot(
+            playQueue = queue,
+            recoveryPosition = 42_500L,
+            playerType = PlayerType.AUDIO,
+            shuffled = true
+        )
         assertNotNull(snapshot)
+        assertTrue(store.saveSync(snapshot!!))
+        assertTrue(snapshotFile.exists())
 
-        store.save(snapshot!!)
-        assertTrue(store.snapshotFile.exists())
-        assertFalse(store.tempFile.exists())
+        val restored = store.loadSync()
+        assertNotNull(restored)
+        assertEquals(PlayerType.AUDIO, restored!!.playerType)
+        assertTrue(restored.shuffled)
+        assertEquals(42_500L, restored.recoveryPosition)
 
-        val loaded = store.load()
-        assertNotNull(loaded)
-        assertEquals(PlayQueueSnapshot.CURRENT_SCHEMA_VERSION, loaded!!.schemaVersion)
-        assertEquals(1, loaded.queueIndex)
-        assertEquals(45_678L, loaded.playbackPositionMs)
-        assertEquals(PlayerType.AUDIO, loaded.toPlayerType())
-        assertEquals(3, loaded.items.size)
-        assertEquals(3, loaded.backup?.size)
+        val restoredQueue = restored.playQueue
+        assertTrue(restoredQueue.isComplete)
+        assertEquals(3, restoredQueue.size())
+        assertEquals(1, restoredQueue.index)
 
-        val first = loaded.items[0]
-        assertEquals(1, first.serviceId)
-        assertEquals("https://example.com/watch?v=b", first.url)
-        assertEquals("Beta", first.title)
-        assertEquals(320L, first.duration)
-        assertEquals("Uploader B", first.uploader)
-        assertNull(first.uploaderUrl)
-        assertEquals(StreamType.AUDIO_STREAM.name, first.streamType)
-        assertEquals("https://example.com/b.jpg", first.thumbnailUrl)
-        assertTrue(first.isAutoQueued)
-        assertEquals(PlayQueueItem.RECOVERY_UNSET, first.recoveryPosition)
+        val restoredActive = restoredQueue.item
+        assertNotNull(restoredActive)
+        assertEquals("Track 1", restoredActive!!.title)
+        assertEquals("https://example.com/watch?v=1", restoredActive.url)
+        assertEquals(1, restoredActive.serviceId)
+        assertEquals(181L, restoredActive.duration)
+        assertEquals("Artist 1", restoredActive.uploader)
+        assertEquals("https://example.com/channel/1", restoredActive.uploaderUrl)
+        assertEquals(StreamType.AUDIO_STREAM, restoredActive.streamType)
+        assertFalse(restoredActive.isAutoQueued)
+        assertEquals(42_500L, restoredActive.recoveryPosition)
+        assertEquals(1, restoredActive.thumbnails.size)
+        assertEquals("https://example.com/thumb_1.jpg", restoredActive.thumbnails[0].url)
+        assertEquals(360, restoredActive.thumbnails[0].height)
+        assertEquals(480, restoredActive.thumbnails[0].width)
+        assertEquals(
+            Image.ResolutionLevel.MEDIUM,
+            restoredActive.thumbnails[0].estimatedResolutionLevel
+        )
 
-        val third = loaded.items[2]
-        assertEquals(12_345L, third.recoveryPosition)
-        assertEquals("https://example.com/u/a", third.uploaderUrl)
+        val restoredTail = restoredQueue.getItem(2)
+        assertNotNull(restoredTail)
+        assertTrue(restoredTail!!.isAutoQueued)
+        assertEquals(StreamType.AUDIO_LIVE_STREAM, restoredTail.streamType)
     }
 
     @Test
-    fun singlePlayQueueReconstructionPreservesOrderRecoveryAndUnshuffle() {
-        val store = PlayQueueSnapshotStore(tempFolder.root)
-        val itemA = makeItem(url = "https://example.com/a", title = "A")
-        val itemB = makeItem(url = "https://example.com/b", title = "B")
-        val itemC = makeItem(url = "https://example.com/c", title = "C")
+    fun roundTripPreservesShuffledBackupAndUnshuffleOrder() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val scheduler = TestScheduler()
+        val store = PlayQueueSnapshotStore(snapshotFile, ioScheduler = scheduler)
+
+        val itemA = makeItem(0)
+        val itemB = makeItem(1)
+        val itemC = makeItem(2)
 
         val original = SinglePlayQueue.fromItems(
             listOf(itemC, itemA, itemB),
             1,
             listOf(itemA, itemB, itemC)
         )
-        val snapshot = PlayQueueSnapshot.from(original, 91_000L, PlayerType.MAIN)!!
-        store.save(snapshot)
+        val snapshot = store.createSnapshot(original, 91_000L, PlayerType.MAIN, true)!!
+        assertEquals(3, snapshot.backup?.size)
+        assertTrue(store.saveSync(snapshot))
 
-        val restored = store.load()!!.toSinglePlayQueue()
-        assertTrue(restored.isComplete)
-        assertTrue(restored.isShuffled)
-        assertEquals(3, restored.size())
-        assertEquals(1, restored.index)
-        assertEquals("https://example.com/a", restored.item?.url)
-        assertEquals(91_000L, restored.item?.recoveryPosition)
+        val testObserver = store.loadAsync().test()
+        scheduler.triggerActions()
+        testObserver.assertComplete()
+        val restored = testObserver.values().single()
+        val restoredQueue = restored.playQueue
+
+        assertTrue(restoredQueue.isComplete)
+        assertTrue(restoredQueue.isShuffled)
+        assertEquals(3, restoredQueue.size())
+        assertEquals(1, restoredQueue.index)
+        assertEquals("https://example.com/watch?v=0", restoredQueue.item?.url)
+        assertEquals(91_000L, restoredQueue.item?.recoveryPosition)
         assertEquals(
-            listOf("https://example.com/c", "https://example.com/a", "https://example.com/b"),
-            restored.streams.map { it.url }
+            listOf(
+                "https://example.com/watch?v=2",
+                "https://example.com/watch?v=0",
+                "https://example.com/watch?v=1"
+            ),
+            restoredQueue.streams.map { it.url }
         )
 
-        // Unshuffling restores original backup order and tracks current item (itemA -> index 0)
-        restored.unshuffle()
-        assertFalse(restored.isShuffled)
+        restoredQueue.unshuffle()
+        assertFalse(restoredQueue.isShuffled)
         assertEquals(
-            listOf("https://example.com/a", "https://example.com/b", "https://example.com/c"),
-            restored.streams.map { it.url }
+            listOf(
+                "https://example.com/watch?v=0",
+                "https://example.com/watch?v=1",
+                "https://example.com/watch?v=2"
+            ),
+            restoredQueue.streams.map { it.url }
         )
-        assertEquals(0, restored.index)
-        assertEquals("https://example.com/a", restored.item?.url)
+        assertEquals(0, restoredQueue.index)
+        assertEquals("https://example.com/watch?v=0", restoredQueue.item?.url)
     }
 
     @Test
-    fun schemaVersionMismatchDeletesFileAndReturnsNull() {
-        val store = PlayQueueSnapshotStore(tempFolder.root)
-        val futureJson = """
+    fun atomicReplacementOverwritesCleanlyWithoutTempFileLeftover() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val tempFile = File(tempFolder.root, "${PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME}.tmp")
+        val store = PlayQueueSnapshotStore(snapshotFile)
+
+        val firstQueue = SinglePlayQueue.fromItems(listOf(makeItem(0), makeItem(1)), 0)
+        val firstSnapshot = store.createSnapshot(firstQueue, 1_000L, PlayerType.MAIN, false)!!
+        assertTrue(store.saveSync(firstSnapshot))
+        assertTrue(snapshotFile.exists())
+        assertFalse(tempFile.exists())
+
+        val secondQueue = SinglePlayQueue.fromItems(
+            listOf(makeItem(10), makeItem(11), makeItem(12)),
+            2
+        )
+        val secondSnapshot = store.createSnapshot(secondQueue, 99_000L, PlayerType.AUDIO, true)!!
+        assertTrue(store.saveSync(secondSnapshot))
+        assertTrue(snapshotFile.exists())
+        assertFalse(tempFile.exists())
+
+        val restored = store.loadSync()
+        assertNotNull(restored)
+        assertEquals(3, restored!!.playQueue.size())
+        assertEquals(2, restored.playQueue.index)
+        assertEquals("Track 12", restored.playQueue.item!!.title)
+        assertEquals(99_000L, restored.recoveryPosition)
+        assertEquals(PlayerType.AUDIO, restored.playerType)
+    }
+
+    @Test
+    fun queueCapEnforcedWhenIndexWithinHead() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val store = PlayQueueSnapshotStore(snapshotFile, maxItems = 10)
+
+        val items = (0 until 25).map { makeItem(it) }
+        val queue = SinglePlayQueue.fromItems(items, 4)
+
+        val snapshot = store.createSnapshot(queue, 12_345L, PlayerType.AUDIO, false)!!
+        assertEquals(10, snapshot.items.size)
+        assertEquals(4, snapshot.queueIndex)
+        assertTrue(store.saveSync(snapshot))
+
+        val restored = store.loadSync()!!
+        assertEquals(10, restored.playQueue.size())
+        assertEquals(4, restored.playQueue.index)
+        assertEquals("Track 4", restored.playQueue.item!!.title)
+        assertEquals(12_345L, restored.playQueue.item!!.recoveryPosition)
+    }
+
+    @Test
+    fun queueCapPreservesActiveTrackWhenIndexExceedsCap() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val store = PlayQueueSnapshotStore(snapshotFile, maxItems = 10)
+
+        val items = (0 until 25).map { makeItem(it) }
+        val queue = SinglePlayQueue.fromItems(items, 20)
+
+        val snapshot = store.createSnapshot(queue, 55_000L, PlayerType.AUDIO, false)!!
+        assertEquals(10, snapshot.items.size)
+        assertTrue(snapshot.queueIndex in 0 until 10)
+        assertEquals("Track 20", snapshot.items[snapshot.queueIndex].title)
+        assertTrue(store.saveSync(snapshot))
+
+        val restored = store.loadSync()!!
+        assertEquals(10, restored.playQueue.size())
+        assertEquals("Track 20", restored.playQueue.item!!.title)
+        assertEquals(55_000L, restored.playQueue.item!!.recoveryPosition)
+    }
+
+    @Test
+    fun corruptTruncatedAndEmptyFilesRecoverGracefully() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val warnings = mutableListOf<String>()
+        val store = PlayQueueSnapshotStore(
+            snapshotFile = snapshotFile,
+            warningLogger = { msg, _ -> warnings.add(msg) }
+        )
+
+        // Corrupt JSON
+        snapshotFile.writeText("{not valid json!!!", Charsets.UTF_8)
+        assertNull(store.loadSync())
+        assertFalse(snapshotFile.exists())
+        assertEquals(1, warnings.size)
+
+        // Truncated JSON
+        snapshotFile.writeText("""{"version":1,"items":[{"title":"Track 1","url":""", Charsets.UTF_8)
+        assertNull(store.loadSync())
+        assertFalse(snapshotFile.exists())
+        assertEquals(2, warnings.size)
+
+        // Empty file
+        snapshotFile.writeText("   ", Charsets.UTF_8)
+        assertNull(store.loadSync())
+        assertFalse(snapshotFile.exists())
+        assertEquals(3, warnings.size)
+
+        // Valid JSON with empty items list
+        snapshotFile.writeText("""{"version":1,"items":[],"queueIndex":0}""", Charsets.UTF_8)
+        assertNull(store.loadSync())
+        assertFalse(snapshotFile.exists())
+        assertEquals(4, warnings.size)
+    }
+
+    @Test
+    fun clearRemovesSnapshotFileAndSupersedesPendingAsyncSave() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val scheduler = TestScheduler()
+        val store = PlayQueueSnapshotStore(snapshotFile, ioScheduler = scheduler)
+
+        val queue = SinglePlayQueue.fromItems(listOf(makeItem(0)), 0)
+        val snapshot = store.createSnapshot(queue, 5_000L, PlayerType.AUDIO, false)!!
+
+        // Enqueue an async save, then immediately clear before the save executes.
+        store.saveAsync(snapshot)
+        store.clearAsync()
+
+        scheduler.triggerActions()
+
+        assertFalse(snapshotFile.exists())
+        assertNull(store.loadSync())
+    }
+
+    @Test
+    fun unknownEnumValuesAndExtraJsonKeysFallbackSafely() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val store = PlayQueueSnapshotStore(snapshotFile)
+
+        snapshotFile.writeText(
+            """
             {
-              "schemaVersion": 999,
+              "version": 99,
+              "futureField": "ignored",
               "queueIndex": 0,
-              "playbackPositionMs": 1000,
-              "playerType": "AUDIO",
+              "recoveryPosition": 7000,
+              "playerType": "FUTURE_PLAYER",
+              "shuffled": false,
               "items": [
                 {
-                  "serviceId": 0,
-                  "url": "https://example.com/1",
                   "title": "Future Track",
-                  "duration": 60,
-                  "uploader": "Uploader",
-                  "streamType": "VIDEO_STREAM"
+                  "url": "https://example.com/future",
+                  "serviceId": 0,
+                  "duration": 120,
+                  "uploader": "Future Artist",
+                  "streamType": "FUTURE_STREAM",
+                  "thumbnails": [
+                    {
+                      "url": "https://example.com/img.png",
+                      "height": -1,
+                      "width": -1,
+                      "estimatedResolutionLevel": "FUTURE_RES"
+                    }
+                  ]
                 }
               ]
             }
-        """.trimIndent()
-        store.snapshotFile.writeText(futureJson, Charsets.UTF_8)
-        assertTrue(store.snapshotFile.exists())
-
-        val loaded = store.load()
-        assertNull(loaded)
-        assertFalse(store.snapshotFile.exists())
-    }
-
-    @Test
-    fun malformedJsonDeletesFileAndReturnsNullWithoutCrashing() {
-        val store = PlayQueueSnapshotStore(tempFolder.root)
-        store.snapshotFile.writeText("{not valid json!!!", Charsets.UTF_8)
-        assertTrue(store.snapshotFile.exists())
-
-        val loaded = store.load()
-        assertNull(loaded)
-        assertFalse(store.snapshotFile.exists())
-    }
-
-    @Test
-    fun atomicSaveReplacesExistingFileAndLeavesNoTempFile() {
-        val store = PlayQueueSnapshotStore(tempFolder.root)
-        val firstQueue = SinglePlayQueue(makeItem(url = "https://example.com/1", title = "First"))
-        val secondQueue = SinglePlayQueue(makeItem(url = "https://example.com/2", title = "Second"))
-
-        store.save(PlayQueueSnapshot.from(firstQueue, 1_000L, PlayerType.AUDIO)!!)
-        assertEquals("First", store.load()!!.items.single().title)
-        assertFalse(store.tempFile.exists())
-
-        store.save(PlayQueueSnapshot.from(secondQueue, 2_000L, PlayerType.MAIN)!!)
-        val loaded = store.load()
-        assertNotNull(loaded)
-        assertEquals("Second", loaded!!.items.single().title)
-        assertEquals(2_000L, loaded.playbackPositionMs)
-        assertEquals(PlayerType.MAIN, loaded.toPlayerType())
-        assertFalse(store.tempFile.exists())
-        assertEquals(
-            listOf(PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME),
-            tempFolder.root.listFiles()?.map(File::getName)
+            """.trimIndent(),
+            Charsets.UTF_8
         )
-    }
 
-    @Test
-    fun deleteRemovesSnapshotAndTempFiles() {
-        val store = PlayQueueSnapshotStore(tempFolder.root)
-        val queue = SinglePlayQueue(makeItem())
-        store.save(PlayQueueSnapshot.from(queue, 5_000L, PlayerType.AUDIO)!!)
-        store.tempFile.writeText("stale temp", Charsets.UTF_8)
-
-        store.delete()
-        assertFalse(store.snapshotFile.exists())
-        assertFalse(store.tempFile.exists())
-        assertNull(store.load())
+        val restored = store.loadSync()
+        assertNotNull(restored)
+        assertEquals(PlayerType.AUDIO, restored!!.playerType)
+        assertEquals(StreamType.VIDEO_STREAM, restored.playQueue.item!!.streamType)
+        assertEquals(
+            Image.ResolutionLevel.UNKNOWN,
+            restored.playQueue.item!!.thumbnails[0].estimatedResolutionLevel
+        )
+        assertEquals(7_000L, restored.playQueue.item!!.recoveryPosition)
     }
 }

@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.exoplayer2.PlaybackParameters;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ActivityPlayerQueueControlBinding;
@@ -53,6 +54,8 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
 import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -82,6 +85,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final int SMOOTH_SCROLL_MAXIMUM_DISTANCE = 80;
 
     private static final int MENU_ID_AUDIO_TRACK = 71;
+    private static final int SPONSORBLOCK_UNDO_DURATION_MS = 5000;
 
     private static final Map<Integer, QueueDialogAction> QUEUE_DIALOG_ACTIONS =
             buildQueueDialogActions();
@@ -247,7 +251,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                 R.string.clear,
                 PlayQueue::removeAllExceptCurrent)
                 .requireQueue(hasMultipleTracks, false)
-                .afterMutation(Player::clearQueueSnapshot));
+                .afterMutation(Player::markSnapshotCleared));
         actions.put(R.id.action_remove_duplicates, new QueueDialogAction(
                 R.string.remove_duplicates,
                 R.string.remove_duplicates_queue_message,
@@ -636,7 +640,7 @@ public final class PlayQueueActivity extends AppCompatActivity
         if (restoreCheckDisposable != null) {
             restoreCheckDisposable.dispose();
         }
-        final PlayQueueSnapshotStore snapshotStore = new PlayQueueSnapshotStore(this);
+        final PlayQueueSnapshotStore snapshotStore = PlayQueueSnapshotStore.getInstance(this);
         restoreCheckDisposable = snapshotStore.loadAsync()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
@@ -802,7 +806,9 @@ public final class PlayQueueActivity extends AppCompatActivity
             public void held(final PlayQueueItem item, final View view) {
                 if (player != null && player.getPlayQueue().indexOf(item) != -1) {
                     openPopupMenu(player.getPlayQueue(), item, view, false,
-                            getSupportFragmentManager(), PlayQueueActivity.this);
+                            getSupportFragmentManager(), PlayQueueActivity.this,
+                            queueControlBinding.playQueue,
+                            queueControlBinding.controlPlayPause);
                 }
             }
 
@@ -812,6 +818,9 @@ public final class PlayQueueActivity extends AppCompatActivity
                     final int index = player.getPlayQueue().indexOf(item);
                     if (index != -1) {
                         player.getPlayQueue().remove(index);
+                        KeyHelper.focusClampedItem(queueControlBinding.playQueue,
+                                index, player.getPlayQueue().size(),
+                                queueControlBinding.controlPlayPause);
                     }
                 }
             }
@@ -1121,6 +1130,28 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             scrollToSelected();
         }
+    }
+
+    @Override
+    public boolean onSponsorBlockSegmentSkipped(@NonNull final SponsorBlockSegment segment) {
+        if (!SponsorBlockSettings.isShowSkipToastEnabled(this)) {
+            return true;
+        }
+        if (player == null || isFinishing() || isDestroyed()) {
+            return false;
+        }
+        final String categoryLabel = getString(segment.getCategory().getLabelResId());
+        final String message = getString(R.string.sponsorblock_skipped_segment, categoryLabel);
+        final Snackbar snackbar = Snackbar.make(
+                queueControlBinding.getRoot(), message, SPONSORBLOCK_UNDO_DURATION_MS)
+                .setAction(R.string.undo, view -> {
+                    if (player != null) {
+                        player.undoLastSkip();
+                    }
+                });
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
+        return true;
     }
 
     @Override

@@ -40,9 +40,25 @@ public final class SinglePlayQueue extends PlayQueue {
 
     @NonNull
     public static SinglePlayQueue fromItems(@NonNull final List<PlayQueueItem> items,
+                                            final int index) {
+        return fromItems(items, index, null);
+    }
+
+    @NonNull
+    public static SinglePlayQueue fromItems(@NonNull final List<PlayQueueItem> items,
                                             final int index,
                                             @Nullable final List<PlayQueueItem> backup) {
         return new SinglePlayQueue(index, items, backup);
+    }
+
+    private SinglePlayQueue(@NonNull final SinglePlayQueue source) {
+        super(source);
+    }
+
+    @NonNull
+    @Override
+    public SinglePlayQueue snapshotCopy() {
+        return new SinglePlayQueue(this);
     }
 
     private static List<PlayQueueItem> playQueueItemsOf(@NonNull final List<StreamInfoItem> items) {

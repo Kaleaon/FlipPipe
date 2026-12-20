@@ -16,6 +16,7 @@
         android:layout_marginTop="12dp"
         android:layout_marginRight="24dp"
         android:layout_marginBottom="6dp"
+        android:labelFor="@id/file_name"
         android:text="@string/msg_name" />
 
     <org.schabi.newpipe.views.NewPipeEditText
@@ -73,6 +74,7 @@
         android:layout_marginLeft="20dp"
         android:layout_marginRight="20dp"
         android:layout_marginBottom="12dp"
+        android:contentDescription="@string/video"
         android:minWidth="150dp"
         tools:listitem="@layout/stream_quality_item" />
 
@@ -85,6 +87,7 @@
         android:layout_marginLeft="20dp"
         android:layout_marginRight="20dp"
         android:layout_marginBottom="12dp"
+        android:contentDescription="@string/audio_track"
         android:minWidth="150dp"
         tools:visibility="gone" />
 
@@ -97,6 +100,7 @@
         android:layout_marginLeft="20dp"
         android:layout_marginRight="20dp"
         android:layout_marginBottom="12dp"
+        android:contentDescription="@string/audio"
         android:minWidth="150dp"
         tools:visibility="gone" />
 
@@ -120,6 +124,7 @@
         android:layout_marginLeft="24dp"
         android:layout_marginRight="24dp"
         android:layout_marginBottom="6dp"
+        android:labelFor="@id/threads"
         android:text="@string/msg_threads" />
 
     <LinearLayout
