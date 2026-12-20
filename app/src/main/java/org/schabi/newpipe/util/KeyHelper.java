@@ -3,7 +3,6 @@ package org.schabi.newpipe.util;
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.media.AudioManager;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -21,6 +20,7 @@ import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
@@ -40,6 +40,7 @@ import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
+import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
@@ -160,7 +161,14 @@ public final class KeyHelper {
                 && keyCode == KeyEvent.KEYCODE_DEL;
     }
 
-    private static boolean isTransportKey(final int keyCode) {
+    /**
+     * Whether a key code belongs to FlipPipe's canonical keypad and media
+     * transport key set.
+     *
+     * @param keyCode the key code from a key listener
+     * @return true if the key code is a playback transport key
+     */
+    public static boolean isTransportKey(final int keyCode) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_0:
             case KeyEvent.KEYCODE_1:
@@ -172,8 +180,16 @@ public final class KeyHelper {
             case KeyEvent.KEYCODE_7:
             case KeyEvent.KEYCODE_8:
             case KeyEvent.KEYCODE_9:
+            case KeyEvent.KEYCODE_SPACE:
             case KeyEvent.KEYCODE_CALL:
             case KeyEvent.KEYCODE_ENDCALL:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
                 return true;
             default:
                 return false;
@@ -181,16 +197,79 @@ public final class KeyHelper {
     }
 
     /**
-     * Route a keypad transport key (0-9, Call, End) to the running
-     * player from a screen that has no player sheet of its own, such as
-     * Downloads or Settings, so music stays controllable while the
-     * user is there. Keys 1/3/4/5/6/Call/End are re-dispatched as media
-     * button events handled by the player's media session; 2/8 (speed),
-     * 7 (repeat), 9 (shuffle) and 0 (sleep timer) delegate directly to
-     * {@link PlayerHolder}. Nothing happens when no player is open
-     * (another app's playback is never touched) or while a text field
-     * has focus (digits are typing, while Call/End still control
-     * playback).
+     * Execute a canonical keypad or media transport key directly against
+     * the given {@link Player} instance.
+     *
+     * @param player  the active player, or null if none is open
+     * @param keyCode the key code from onKeyDown
+     * @return true if the key code matched a transport action and was run
+     */
+    public static boolean handleTransportKey(@Nullable final Player player,
+                                             final int keyCode) {
+        if (player == null) {
+            return false;
+        }
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_5:
+            case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            // FlipPipe: green Call toggles, red End pauses, across every
+            // player surface; with no player these keys keep phone behaviour.
+            case KeyEvent.KEYCODE_CALL:
+                player.playPause();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                player.play();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_ENDCALL:
+                player.pause();
+                return true;
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                player.fastRewind();
+                return true;
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                player.fastForward();
+                return true;
+            case KeyEvent.KEYCODE_1:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                player.playPrevious();
+                return true;
+            case KeyEvent.KEYCODE_3:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                player.playNext();
+                return true;
+            case KeyEvent.KEYCODE_7:
+                player.cycleNextRepeatMode();
+                return true;
+            case KeyEvent.KEYCODE_9:
+                player.toggleShuffleModeEnabled();
+                return true;
+            case KeyEvent.KEYCODE_2:
+                player.stepPlaybackSpeed(false);
+                return true;
+            case KeyEvent.KEYCODE_8:
+                player.stepPlaybackSpeed(true);
+                return true;
+            case KeyEvent.KEYCODE_0:
+                player.cycleSleepTimer();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Route a keypad or media transport key to the running player from a
+     * screen that has no player sheet of its own, such as Downloads,
+     * Settings, Error, ReCaptcha, File Picker, Update, or Compose screens,
+     * so playback stays controllable everywhere with the same key map as
+     * primary player screens. Nothing happens for non-transport keys,
+     * when no player is open (another app's playback is never touched),
+     * or while a text field has focus (digits and Space stay typing;
+     * Call/End still control playback).
      *
      * @param activity the foreground activity
      * @param keyCode  the key code from onKeyDown
@@ -200,11 +279,10 @@ public final class KeyHelper {
     public static boolean dispatchTransportKey(final Activity activity,
                                                final int keyCode,
                                                final KeyEvent event) {
-        if (event.getAction() != KeyEvent.ACTION_DOWN || !isTransportKey(keyCode)) {
-            return false;
-        }
-        final PlayerHolder playerHolder = PlayerHolder.getInstance();
-        if (!playerHolder.isPlayerOpen()) {
+        if (event == null
+                || event.getAction() != KeyEvent.ACTION_DOWN
+                || !isTransportKey(keyCode)
+                || !PlayerHolder.getInstance().isPlayerOpen()) {
             return false;
         }
         final View focused = activity.getCurrentFocus();
@@ -216,68 +294,20 @@ public final class KeyHelper {
             return false;
         }
         // Compose text fields are not EditText views, so also stand
-        // down while any input method is accepting text (digits are
-        // typing there, not transport).
+        // down while any input method is accepting text (digits and
+        // Space are typing there, not transport).
         final InputMethodManager imm = (InputMethodManager)
                 activity.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (!callKey && imm != null && imm.isAcceptingText()) {
             return false;
         }
-        // FlipPipe: held 1/3/5/7/9/0/Call/End must not skip/toggle
-        // repeatedly; held 2/8/4/6 keep stepping speed or seeking.
-        // Swallow the repeat so it goes no further.
+        // FlipPipe: held toggle/one-shot transport keys must not fire
+        // repeatedly; held seek (4/6/rewind/fast-forward) and speed-step
+        // (2/8) keys keep repeating. Swallow ignored repeats here.
         if (isRepeatToIgnore(keyCode, event)) {
             return true;
         }
-        final int mediaKey;
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_1:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
-                break;
-            case KeyEvent.KEYCODE_2:
-                playerHolder.stepPlaybackSpeed(false);
-                return true;
-            case KeyEvent.KEYCODE_3:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_NEXT;
-                break;
-            case KeyEvent.KEYCODE_4:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_REWIND;
-                break;
-            case KeyEvent.KEYCODE_5:
-            // FlipPipe: green Call toggles, red End pauses, on the
-            // screens that route transport through here as well.
-            case KeyEvent.KEYCODE_CALL:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-                break;
-            case KeyEvent.KEYCODE_ENDCALL:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_PAUSE;
-                break;
-            case KeyEvent.KEYCODE_6:
-                mediaKey = KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
-                break;
-            case KeyEvent.KEYCODE_7:
-                playerHolder.cycleNextRepeatMode();
-                return true;
-            case KeyEvent.KEYCODE_8:
-                playerHolder.stepPlaybackSpeed(true);
-                return true;
-            case KeyEvent.KEYCODE_9:
-                playerHolder.toggleShuffleModeEnabled();
-                return true;
-            case KeyEvent.KEYCODE_0:
-                playerHolder.cycleSleepTimer();
-                return true;
-            default:
-                return false;
-        }
-        final AudioManager audio = (AudioManager)
-                activity.getSystemService(Context.AUDIO_SERVICE);
-        if (audio == null) {
-            return false;
-        }
-        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, mediaKey));
-        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, mediaKey));
-        return true;
+        return PlayerHolder.getInstance().dispatchTransportKey(keyCode);
     }
 
     /**
@@ -978,6 +1008,61 @@ public final class KeyHelper {
         if (button != null) {
             button.post(button::requestFocus);
         }
+    }
+
+    /**
+     * Show a confirmation dialog whose safe Cancel button sits in
+     * {@link DialogInterface#BUTTON_NEGATIVE} and receives initial D-pad
+     * focus, paired with an action-verb positive button.
+     *
+     * @param context          the context used to create the dialog
+     * @param titleRes         dialog title string resource
+     * @param messageRes       dialog message string resource
+     * @param positiveLabelRes action-verb label for the positive button
+     * @param onConfirm        listener invoked when the user confirms
+     * @return the shown dialog
+     */
+    public static AlertDialog showConfirmationDialog(
+            final Context context,
+            @StringRes final int titleRes,
+            @StringRes final int messageRes,
+            @StringRes final int positiveLabelRes,
+            final DialogInterface.OnClickListener onConfirm) {
+        return showConfirmationDialog(
+                context, titleRes, messageRes, null, positiveLabelRes, onConfirm);
+    }
+
+    /**
+     * Show a confirmation dialog with an optional custom view whose safe
+     * Cancel button sits in {@link DialogInterface#BUTTON_NEGATIVE} and
+     * receives initial D-pad focus, paired with an action-verb positive button.
+     *
+     * @param context          the context used to create the dialog
+     * @param titleRes         dialog title string resource
+     * @param messageRes       dialog message string resource
+     * @param customView       optional custom content view, or null
+     * @param positiveLabelRes action-verb label for the positive button
+     * @param onConfirm        listener invoked when the user confirms
+     * @return the shown dialog
+     */
+    public static AlertDialog showConfirmationDialog(
+            final Context context,
+            @StringRes final int titleRes,
+            @StringRes final int messageRes,
+            @Nullable final View customView,
+            @StringRes final int positiveLabelRes,
+            final DialogInterface.OnClickListener onConfirm) {
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context)
+                .setTitle(titleRes)
+                .setMessage(messageRes)
+                .setPositiveButton(positiveLabelRes, onConfirm)
+                .setNegativeButton(R.string.cancel, null);
+        if (customView != null) {
+            builder.setView(customView);
+        }
+        final AlertDialog dialog = builder.show();
+        focusDialogButton(dialog, DialogInterface.BUTTON_NEGATIVE);
+        return dialog;
     }
 
     /**

@@ -58,12 +58,13 @@ public class PlayQueueItemBuilder {
             if (event.getAction() != KeyEvent.ACTION_DOWN) {
                 return false;
             }
-            // FlipPipe: first press only - holding Menu/*/Del must not
-            // reopen the popup or remove the next queue item per repeat.
+            // FlipPipe: first press only - holding Menu/*/Del/Soft-Left must
+            // not reopen the popup, remove the next item, or flap Favorites.
             if (event.getRepeatCount() > 0
                     && (keyCode == KeyEvent.KEYCODE_MENU
                     || keyCode == KeyEvent.KEYCODE_STAR
-                    || keyCode == KeyEvent.KEYCODE_DEL)) {
+                    || keyCode == KeyEvent.KEYCODE_DEL
+                    || keyCode == KeyEvent.KEYCODE_SOFT_LEFT)) {
                 return true;
             }
             if (keyCode == KeyEvent.KEYCODE_MENU
@@ -73,6 +74,11 @@ public class PlayQueueItemBuilder {
             if (keyCode == KeyEvent.KEYCODE_DEL
                     && onItemClickListener != null) {
                 onItemClickListener.removed(item, view);
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                    && onItemClickListener != null) {
+                onItemClickListener.favoriteToggled(item, view);
                 return true;
             }
             return false;
@@ -98,6 +104,9 @@ public class PlayQueueItemBuilder {
         void held(PlayQueueItem item, View view);
 
         void removed(PlayQueueItem item, View view);
+
+        default void favoriteToggled(final PlayQueueItem item, final View view) {
+        }
 
         void onStartDrag(PlayQueueItemHolder viewHolder);
     }

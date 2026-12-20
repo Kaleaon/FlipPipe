@@ -16,6 +16,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.os.BundleCompat;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 
 import com.google.android.material.snackbar.Snackbar;
 
@@ -68,6 +70,7 @@ public class StatisticsPlaylistFragment
     private static final int REMOVE_STALE = 4;
     private static final int REMOVE_RECENT = 5;
     private static final int REMOVE_DUPLICATE_TITLES = 6;
+    private static final int UNDO_SNACKBAR_DURATION_MS = 5000;
     private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
     private static final Map<Integer, SliceAction> SLICE_ACTIONS = createSliceActions();
 
@@ -81,6 +84,12 @@ public class StatisticsPlaylistFragment
     /* Used for independent events */
     private Subscription databaseSubscription;
     private HistoryRecordManager recordManager;
+
+    @Nullable
+    private StreamStatisticsEntry pendingDeletedEntry;
+    private int pendingDeletedIndex = -1;
+    @Nullable
+    private Snackbar pendingDeleteSnackbar;
 
     static List<StreamStatisticsEntry> processResult(
             final List<StreamStatisticsEntry> results,
@@ -168,18 +177,33 @@ public class StatisticsPlaylistFragment
     }
 
     @Override
+    public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                inflater.inflate(R.menu.menu_history, menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull final Menu menu) {
+                updateActionBar();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                return handleMenuItemSelected(item);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         if (activity != null) {
             displaySortMode(sortMode);
         }
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.menu_history, menu);
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -252,8 +276,7 @@ public class StatisticsPlaylistFragment
         });
     }
 
-    @Override
-    public boolean onOptionsItemSelected(final MenuItem item) {
+    private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == R.id.menu_item_history_play_all_background
                 || item.getItemId() == R.id.menu_item_history_enqueue_all
                 || item.getItemId() == R.id.menu_item_history_enqueue_next
@@ -301,7 +324,7 @@ public class StatisticsPlaylistFragment
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
         } else {
-            return super.onOptionsItemSelected(item);
+            return false;
         }
         return true;
     }
@@ -329,11 +352,13 @@ public class StatisticsPlaylistFragment
     @Override
     public void onPause() {
         super.onPause();
+        commitPendingDeletion();
         itemsListState = Objects.requireNonNull(itemsList.getLayoutManager()).onSaveInstanceState();
     }
 
     @Override
     public void onDestroyView() {
+        commitPendingDeletion();
         super.onDestroyView();
 
         if (itemListAdapter != null) {
@@ -405,12 +430,25 @@ public class StatisticsPlaylistFragment
 
         itemListAdapter.clearStreamItemList();
 
-        if (result.isEmpty()) {
+        final List<StreamStatisticsEntry> visibleResult;
+        if (pendingDeletedEntry != null) {
+            final long pendingId = pendingDeletedEntry.getStreamId();
+            visibleResult = new ArrayList<>(result.size());
+            for (final StreamStatisticsEntry entry : result) {
+                if (entry.getStreamId() != pendingId) {
+                    visibleResult.add(entry);
+                }
+            }
+        } else {
+            visibleResult = result;
+        }
+
+        if (visibleResult.isEmpty()) {
             showEmptyState();
             return;
         }
 
-        itemListAdapter.addItems(result);
+        itemListAdapter.addItems(visibleResult);
         if (itemsListState != null && itemsList.getLayoutManager() != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;
@@ -440,6 +478,7 @@ public class StatisticsPlaylistFragment
     //////////////////////////////////////////////////////////////////////////*/
 
     private void toggleSortMode() {
+        commitPendingDeletion();
         // FlipPipe: the sort button cycles Last Played -> Most Played ->
         // By Title -> By Artist -> By Duration; its label names the
         // next mode.
@@ -713,6 +752,7 @@ public class StatisticsPlaylistFragment
             }
             return;
         }
+        commitPendingDeletion();
         disposables.add(recordManager.deleteStreamHistoryAndState(streamIds)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
@@ -730,28 +770,100 @@ public class StatisticsPlaylistFragment
     }
 
     private void deleteEntry(final int index) {
-        final LocalItem infoItem = itemListAdapter.getItemsList().get(index);
-        if (infoItem instanceof StreamStatisticsEntry) {
-            final StreamStatisticsEntry entry = (StreamStatisticsEntry) infoItem;
-            final Disposable onDelete = recordManager
-                    .deleteStreamHistoryAndState(entry.getStreamId())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(
-                            () -> {
-                                if (getView() != null) {
-                                    Snackbar.make(getView(), R.string.one_item_deleted,
-                                            Snackbar.LENGTH_SHORT).show();
-                                } else {
-                                    Toast.makeText(getContext(),
-                                            R.string.one_item_deleted,
-                                            Toast.LENGTH_SHORT).show();
-                                }
-                            },
-                            throwable -> showSnackBarError(new ErrorInfo(throwable,
-                                    UserAction.DELETE_FROM_HISTORY, "Deleting item")));
-
-            disposables.add(onDelete);
+        if (itemListAdapter == null) {
+            return;
         }
+        // FlipPipe: commit any previous pending deletion before starting a new one.
+        commitPendingDeletion();
+
+        final List<LocalItem> items = itemListAdapter.getItemsList();
+        if (index < 0 || index >= items.size()) {
+            return;
+        }
+        final LocalItem infoItem = items.get(index);
+        if (!(infoItem instanceof StreamStatisticsEntry)) {
+            return;
+        }
+        final StreamStatisticsEntry entry = (StreamStatisticsEntry) infoItem;
+        itemListAdapter.removeItem(entry);
+
+        final View rootView = getView();
+        if (rootView == null) {
+            commitEntryDeletion(entry);
+            return;
+        }
+
+        pendingDeletedEntry = entry;
+        pendingDeletedIndex = index;
+
+        final Snackbar snackbar = Snackbar.make(
+                rootView, R.string.one_item_deleted, UNDO_SNACKBAR_DURATION_MS);
+        snackbar.setAction(R.string.undo, v -> undoPendingDeletion());
+        snackbar.addCallback(new Snackbar.Callback() {
+            @Override
+            public void onDismissed(final Snackbar transientBottomBar, final int event) {
+                if (pendingDeleteSnackbar == transientBottomBar) {
+                    pendingDeleteSnackbar = null;
+                    if (pendingDeletedEntry != null) {
+                        commitPendingDeletion();
+                    }
+                }
+            }
+        });
+        pendingDeleteSnackbar = snackbar;
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
+    }
+
+    private void undoPendingDeletion() {
+        final StreamStatisticsEntry entry = pendingDeletedEntry;
+        final int index = pendingDeletedIndex;
+        pendingDeletedEntry = null;
+        pendingDeletedIndex = -1;
+        pendingDeleteSnackbar = null;
+
+        if (entry == null || itemListAdapter == null) {
+            return;
+        }
+        final int restoredIndex = itemListAdapter.insertItem(index, entry);
+        if (itemsList != null) {
+            KeyHelper.focusItem(
+                    itemsList, itemListAdapter.getAdapterPositionForItemIndex(restoredIndex));
+        }
+    }
+
+    private void commitPendingDeletion() {
+        final StreamStatisticsEntry entryToCommit = pendingDeletedEntry;
+        final Snackbar snackbarToDismiss = pendingDeleteSnackbar;
+        pendingDeletedEntry = null;
+        pendingDeletedIndex = -1;
+        pendingDeleteSnackbar = null;
+
+        if (snackbarToDismiss != null) {
+            snackbarToDismiss.dismiss();
+        }
+        if (entryToCommit != null) {
+            commitEntryDeletion(entryToCommit);
+        }
+    }
+
+    private void commitEntryDeletion(@NonNull final StreamStatisticsEntry entry) {
+        if (recordManager == null) {
+            return;
+        }
+        final Disposable onDelete = recordManager
+                .deleteStreamHistoryAndState(entry.getStreamId())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                        () -> { },
+                        throwable -> {
+                            if (isAdded()) {
+                                showSnackBarError(new ErrorInfo(throwable,
+                                        UserAction.DELETE_FROM_HISTORY, "Deleting item"));
+                            }
+                        });
+
+        disposables.add(onDelete);
     }
 
     @Override

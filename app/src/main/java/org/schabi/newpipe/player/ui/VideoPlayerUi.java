@@ -1,7 +1,5 @@
 package org.schabi.newpipe.player.ui;
 
-import static com.google.android.exoplayer2.Player.REPEAT_MODE_ALL;
-import static com.google.android.exoplayer2.Player.REPEAT_MODE_ONE;
 import static org.schabi.newpipe.MainActivity.DEBUG;
 import static org.schabi.newpipe.ktx.ViewUtils.animate;
 import static org.schabi.newpipe.ktx.ViewUtils.animateRotation;
@@ -42,9 +40,7 @@ import android.widget.SeekBar;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.view.ContextThemeWrapper;
-import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.BitmapCompat;
@@ -79,7 +75,6 @@ import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.gesture.BasePlayerGestureListener;
 import org.schabi.newpipe.player.gesture.DisplayPortion;
 import org.schabi.newpipe.player.helper.PlayerHelper;
-import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playback.SurfaceHolderCallback;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -899,21 +894,13 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      * @param action the action that is performed when the play/pause button is clicked
      */
     private void updatePlayPauseButton(final PlayButtonAction action) {
-        final AppCompatImageButton button = binding.playPauseButton;
-        switch (action) {
-            case PLAY:
-                button.setContentDescription(context.getString(R.string.play));
-                button.setImageResource(R.drawable.ic_play_arrow);
-                break;
-            case PAUSE:
-                button.setContentDescription(context.getString(R.string.pause));
-                button.setImageResource(R.drawable.ic_pause);
-                break;
-            case REPLAY:
-                button.setContentDescription(context.getString(R.string.replay));
-                button.setImageResource(R.drawable.ic_replay);
-                break;
-        }
+        final PlaybackControlAccessibilityHelper.PlayPauseAction helperAction = switch (action) {
+            case PLAY -> PlaybackControlAccessibilityHelper.PlayPauseAction.PLAY;
+            case PAUSE -> PlaybackControlAccessibilityHelper.PlayPauseAction.PAUSE;
+            case REPLAY -> PlaybackControlAccessibilityHelper.PlayPauseAction.REPLAY;
+        };
+        PlaybackControlAccessibilityHelper.updatePlayPauseButton(
+                binding.playPauseButton, helperAction);
     }
     //endregion
 
@@ -1083,17 +1070,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     @Override
     public void onRepeatModeChanged(@RepeatMode final int repeatMode) {
         super.onRepeatModeChanged(repeatMode);
-
-        if (repeatMode == REPEAT_MODE_ALL) {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_all);
-        } else if (repeatMode == REPEAT_MODE_ONE) {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_one);
-        } else /* repeatMode == REPEAT_MODE_OFF */ {
-            binding.repeatButton.setImageResource(
-                    com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_off);
-        }
+        setRepeatButton(repeatMode);
     }
 
     @Override
@@ -1109,23 +1086,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
 
     private void setMuteButton(final boolean isMuted) {
-        binding.switchMute.setImageDrawable(AppCompatResources.getDrawable(context, isMuted
-                ? R.drawable.ic_volume_off : R.drawable.ic_volume_up));
+        PlaybackControlAccessibilityHelper.updateMuteButton(binding.switchMute, isMuted);
     }
 
     private void setShuffleButton(final boolean shuffled) {
-        binding.shuffleButton.setImageAlpha(shuffled ? 255 : 77);
+        PlaybackControlAccessibilityHelper.updateShuffleButton(binding.shuffleButton, shuffled);
     }
 
     private void setRepeatButton(final int repeatMode) {
-        final int resId = switch (repeatMode) {
-            case REPEAT_MODE_ALL
-                    -> com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_all;
-            case REPEAT_MODE_ONE
-                    -> com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_one;
-            default -> com.google.android.exoplayer2.ui.R.drawable.exo_controls_repeat_off;
-        };
-        binding.repeatButton.setImageResource(resId);
+        PlaybackControlAccessibilityHelper.updateRepeatButton(binding.repeatButton, repeatMode);
     }
 
     //endregion
@@ -1632,9 +1601,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // those surfaces keep their keys. Volume stays on the hardware
         // volume keys, which Android routes to the music stream.
         if (!isAnyListViewOpen() && !isSomePopupMenuVisible
-                && PlayerTransportKeyDispatcher.dispatch(player, keyCode,
-                        () -> binding.playbackSpeed.setText(
-                                formatSpeed(player.getPlaybackSpeed())))) {
+                && KeyHelper.handleTransportKey(player, keyCode)) {
+            if (keyCode == KeyEvent.KEYCODE_2 || keyCode == KeyEvent.KEYCODE_8) {
+                binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+            }
             showControlsThenHide();
             return true;
         }

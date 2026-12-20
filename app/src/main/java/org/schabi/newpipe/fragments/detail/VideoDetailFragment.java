@@ -65,6 +65,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayoutMediator;
 
 import org.schabi.newpipe.App;
+import org.schabi.newpipe.QueueItemMenuUtil;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.FragmentVideoDetailBinding;
@@ -101,11 +102,11 @@ import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.helper.PlayerHolder;
-import org.schabi.newpipe.player.helper.PlayerTransportKeyDispatcher;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.player.ui.MainPlayerUi;
+import org.schabi.newpipe.player.ui.PlaybackControlAccessibilityHelper;
 import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.Constants;
@@ -779,11 +780,12 @@ public final class VideoDetailFragment
             }
         }
         // FlipPipe: with the sheet expanded, the soft keys act on the
-        // current stream - left adds it to a playlist, right opens the
-        // download dialog - the same actions as the detail control row,
-        // without a D-pad walk to reach them. While browsing they stay
-        // with the focused item (enqueue) and the popup player keeps
-        // its own soft-key presets, so both are excluded here.
+        // current stream - left toggles Favorites in one press (while
+        // detailControlsPlaylistAppend stays on the control row for
+        // choosing other playlists), right opens the download dialog.
+        // While browsing they stay with the focused item (enqueue) and
+        // the popup player keeps its own soft-key presets, so both are
+        // excluded here.
         if ((keyCode == KeyEvent.KEYCODE_SOFT_LEFT
                 || keyCode == KeyEvent.KEYCODE_SOFT_RIGHT)
                 && binding != null
@@ -792,11 +794,25 @@ public final class VideoDetailFragment
                         == BottomSheetBehavior.STATE_EXPANDED
                 && !player.UIs().get(VideoPlayerUi.class)
                         .filter(ui -> ui instanceof PopupPlayerUi).isPresent()) {
-            final View control = keyCode == KeyEvent.KEYCODE_SOFT_LEFT
-                    ? binding.detailControlsPlaylistAppend
-                    : binding.detailControlsDownload;
-            if (control.getVisibility() == View.VISIBLE) {
-                return control.performClick();
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                if (!isLoading.get() && currentInfo != null) {
+                    if (getFM() != null) {
+                        final Fragment fragment = getParentFragmentManager()
+                                .findFragmentById(R.id.fragment_holder);
+                        if (fragment instanceof LocalPlaylistFragment) {
+                            ((LocalPlaylistFragment) fragment).saveImmediate();
+                        } else if (fragment instanceof MainFragment) {
+                            ((MainFragment) fragment).commitPlaylistTabs();
+                        }
+                    }
+                    disposables.add(QueueItemMenuUtil.toggleFavorite(
+                            requireContext(), new StreamEntity(currentInfo)));
+                    return true;
+                }
+                return false;
+            }
+            if (binding.detailControlsDownload.getVisibility() == View.VISIBLE) {
+                return binding.detailControlsDownload.performClick();
             }
             return false;
         }
@@ -806,7 +822,11 @@ public final class VideoDetailFragment
                 // VideoPlayerUi, so transport keys would otherwise do
                 // nothing in FlipPipe's primary music mode. Drive the
                 // player directly with the same key map.
-                .orElseGet(() -> PlayerTransportKeyDispatcher.dispatch(player, keyCode));
+                .orElseGet(() -> onTransportKeyDown(keyCode));
+    }
+
+    private boolean onTransportKeyDown(final int keyCode) {
+        return KeyHelper.handleTransportKey(player, keyCode);
     }
 
     @Override
@@ -2574,10 +2594,8 @@ public final class VideoDetailFragment
     }
 
     private void setOverlayPlayPauseImage(final boolean playerIsPlaying) {
-        final int drawable = playerIsPlaying
-                ? R.drawable.ic_pause
-                : R.drawable.ic_play_arrow;
-        binding.overlayPlayPauseButton.setImageResource(drawable);
+        PlaybackControlAccessibilityHelper.updatePlayPauseButton(
+                binding.overlayPlayPauseButton, playerIsPlaying);
     }
 
     private void setOverlayLook(final AppBarLayout appBar,

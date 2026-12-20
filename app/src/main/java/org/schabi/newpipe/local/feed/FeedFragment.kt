@@ -40,7 +40,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
@@ -110,10 +112,6 @@ class FeedFragment : BaseStateFragment<FeedState>() {
 
     private var lastNewItemsCount = 0
 
-    init {
-        setHasOptionsMenu(true)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -163,21 +161,24 @@ class FeedFragment : BaseStateFragment<FeedState>() {
 
         feedBinding.itemsList.adapter = groupAdapter
         setupListViewMode()
-        configureEmptyState(
-            R.string.empty_feed_title,
-            R.string.empty_feed_hint,
-            R.string.empty_action_search_music,
-            {
-                NavigationHelper.openSearchFragment(
-                    fm,
-                    ServiceHelper.getSelectedServiceId(requireContext()),
-                    ""
-                )
+        requireActivity().addMenuProvider(
+            object : MenuProvider {
+                override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                    menuInflater.inflate(R.menu.menu_feed_fragment, menu)
+                }
+
+                override fun onPrepareMenu(menu: Menu) {
+                    activity?.supportActionBar?.setDisplayShowTitleEnabled(true)
+                    activity?.supportActionBar?.setTitle(R.string.fragment_feed_title)
+                    activity?.supportActionBar?.subtitle = groupName
+                }
+
+                override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                    return handleMenuItemSelected(menuItem)
+                }
             },
-            R.string.empty_action_trending_music,
-            {
-                NavigationHelper.openTrendingMusic(fm, requireContext())
-            }
+            viewLifecycleOwner,
+            Lifecycle.State.RESUMED
         )
     }
 
@@ -244,23 +245,20 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             hideNewItemsLoaded(true)
             feedBinding.itemsList.scrollToPosition(0)
         }
+        feedBinding.emptyStateView.emptyStateSearchButton.setOnClickListener {
+            NavigationHelper.openSearchFragment(
+                fm,
+                ServiceHelper.getSelectedServiceId(requireContext()),
+                ""
+            )
+        }
     }
 
     // /////////////////////////////////////////////////////////////////////////
     // Menu
     // /////////////////////////////////////////////////////////////////////////
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-
-        activity.supportActionBar?.setDisplayShowTitleEnabled(true)
-        activity.supportActionBar?.setTitle(R.string.fragment_feed_title)
-        activity.supportActionBar?.subtitle = groupName
-
-        inflater.inflate(R.menu.menu_feed_fragment, menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+    private fun handleMenuItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.menu_item_feed_help) {
             val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
 
@@ -297,6 +295,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             return true
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
+            return true
         } else if (item.itemId == R.id.menu_item_feed_play_all_background ||
             item.itemId == R.id.menu_item_feed_enqueue_all ||
             item.itemId == R.id.menu_item_feed_enqueue_next ||
@@ -400,7 +399,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             return true
         }
 
-        return super.onOptionsItemSelected(item)
+        return false
     }
 
     private fun showStreamVisibilityDialog() {
@@ -491,6 +490,13 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         feedBinding.refreshRootView.animate(true, 200)
         feedBinding.loadingProgressText.animate(false, 0)
         feedBinding.swipeRefreshLayout.isRefreshing = false
+        if (isResumed && activity?.currentFocus == null) {
+            feedBinding.emptyStateView.emptyStateSearchButton.post {
+                if (_feedBinding != null && isResumed && activity?.currentFocus == null) {
+                    feedBinding.emptyStateView.emptyStateSearchButton.requestFocus()
+                }
+            }
+        }
     }
 
     override fun handleResult(result: FeedState) {
