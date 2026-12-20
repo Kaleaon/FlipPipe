@@ -109,6 +109,7 @@ public class PlayQueueAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
                 break;
             case INIT:
             case REORDER:
+            case BULK_CHANGE:
             default:
                 notifyDataSetChanged();
                 break;

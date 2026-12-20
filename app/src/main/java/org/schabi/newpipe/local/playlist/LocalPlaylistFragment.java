@@ -32,6 +32,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.os.BundleCompat;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
@@ -179,6 +181,32 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         return inflater.inflate(R.layout.fragment_playlist, container, false);
     }
 
+    @Override
+    public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                if (DEBUG) {
+                    Log.d(TAG, "onCreateMenu() called with: "
+                            + "menu = [" + menu + "], inflater = [" + inflater + "]");
+                }
+                inflater.inflate(R.menu.menu_local_playlist, menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull final Menu menu) {
+                updateActionBar();
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                return handleMenuItemSelected(item);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
     ///////////////////////////////////////////////////////////////////////////
     // Fragment Lifecycle - Views
     ///////////////////////////////////////////////////////////////////////////
@@ -316,17 +344,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        if (DEBUG) {
-            Log.d(TAG, "onCreateOptionsMenu() called with: "
-                    + "menu = [" + menu + "], inflater = [" + inflater + "]");
-        }
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.menu_local_playlist, menu);
-    }
-
-    @Override
     public void onDestroyView() {
         super.onDestroyView();
 
@@ -413,8 +430,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         };
     }
 
-    @Override
-    public boolean onOptionsItemSelected(final MenuItem item) {
+    private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
         final int itemId = item.getItemId();
         if (itemId == R.id.menu_item_playlist_play_all_background) {
             QueuePickerHelper.executeQueueAction(requireContext(),
@@ -432,7 +448,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         } else if (itemId == R.id.menu_item_playlist_reorder) {
             openReorderPicker();
         } else {
-            return super.onOptionsItemSelected(item);
+            return false;
         }
         return true;
     }

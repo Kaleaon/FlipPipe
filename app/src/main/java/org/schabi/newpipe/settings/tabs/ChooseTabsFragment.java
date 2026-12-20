@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,7 +21,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.AppCompatImageView;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -60,8 +63,6 @@ public class ChooseTabsFragment extends Fragment {
 
         tabsManager = TabsManager.getManager(requireContext());
         updateTabList();
-
-        setHasOptionsMenu(true);
     }
 
     @Override
@@ -87,6 +88,23 @@ public class ChooseTabsFragment extends Fragment {
         listSelectedTabs.setAdapter(selectedTabsAdapter);
         // FlipPipe: start D-pad focus on the first tab, not nowhere.
         KeyHelper.focusFirstItemIfUnfocused(getActivity(), listSelectedTabs);
+
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull final Menu menu,
+                                     @NonNull final MenuInflater inflater) {
+                inflater.inflate(R.menu.menu_chooser_fragment, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                if (item.getItemId() == R.id.menu_item_restore_default) {
+                    restoreDefaults();
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     @Override
@@ -100,21 +118,6 @@ public class ChooseTabsFragment extends Fragment {
     public void onPause() {
         super.onPause();
         saveChanges();
-    }
-
-    /*//////////////////////////////////////////////////////////////////////////
-    // Menu
-    //////////////////////////////////////////////////////////////////////////*/
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.menu_chooser_fragment, menu);
-        menu.findItem(R.id.menu_item_restore_default).setOnMenuItemClickListener(item -> {
-            restoreDefaults();
-            return true;
-        });
     }
 
     /*//////////////////////////////////////////////////////////////////////////
