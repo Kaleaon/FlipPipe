@@ -35,8 +35,8 @@ public class PlayQueueItemBuilder {
                 item.getUploader(), sourceLabel));
 
         if (item.getDuration() > 0) {
-            holder.itemDurationView.setVisibility(View.VISIBLE);
             holder.itemDurationView.setText(Localization.getDurationString(item.getDuration()));
+            holder.itemDurationView.setVisibility(View.VISIBLE);
         } else {
             holder.itemDurationView.setVisibility(View.GONE);
         }

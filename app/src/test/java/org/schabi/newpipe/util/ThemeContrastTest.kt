@@ -208,17 +208,35 @@ class ThemeContrastTest {
     }
 
     @Test
-    fun `service primary colors are preserved unchanged`() {
-        assertEquals("#e53935", colors["light_youtube_primary_color"])
-        assertEquals("#992722", colors["dark_youtube_primary_color"])
-        assertEquals("#f57c00", colors["light_soundcloud_primary_color"])
-        assertEquals("#a35300", colors["dark_soundcloud_primary_color"])
-        assertEquals("#ff6f00", colors["light_peertube_primary_color"])
-        assertEquals("#a34700", colors["dark_peertube_primary_color"])
-        assertEquals("#9e9e9e", colors["light_media_ccc_primary_color"])
-        assertEquals("#878787", colors["dark_media_ccc_primary_color"])
-        assertEquals("#17a0c4", colors["light_bandcamp_primary_color"])
-        assertEquals("#1383a1", colors["dark_bandcamp_primary_color"])
+    fun `service primary colors are the WCAG-darkened tokens`() {
+        // These primaries carry white text (onPrimaryContainer in
+        // ServiceTheme.kt, colorPrimaryDark toolbars), so they were
+        // deliberately darkened in 98a7acd5 until white-on-primary
+        // met WCAG AA 4.5:1. The previous exact-value pin predated
+        // that change on a parallel branch and pinned the old,
+        // failing values (#e53935 = 4.23:1, #f57c00 = 2.70:1, ...).
+        // Pin the darkened tokens exactly, and assert the contrast
+        // property they were darkened for, so neither can regress.
+        val expected = mapOf(
+            "light_youtube_primary_color" to "#d32f2f",
+            "dark_youtube_primary_color" to "#992722",
+            "light_soundcloud_primary_color" to "#b35900",
+            "dark_soundcloud_primary_color" to "#a35300",
+            "light_peertube_primary_color" to "#b84f00",
+            "dark_peertube_primary_color" to "#a34700",
+            "light_media_ccc_primary_color" to "#6e6e6e",
+            "dark_media_ccc_primary_color" to "#595959",
+            "light_bandcamp_primary_color" to "#0f7a96",
+            "dark_bandcamp_primary_color" to "#0d6e87"
+        )
+        expected.forEach { (name, value) ->
+            assertEquals(value, colors[name])
+            val ratio = contrastRatio("#FFFFFF", value)
+            assertTrue(
+                "white on $name ($value) contrast $ratio must be >= 4.5",
+                ratio >= 4.5
+            )
+        }
     }
 
     private fun resolveStyleColor(styleName: String, attrName: String): String {

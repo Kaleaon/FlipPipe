@@ -49,6 +49,7 @@ import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
+import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.StateSaver;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -97,20 +98,10 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private TabAdapter tabAdapter;
     private TabLayoutMediator tabLayoutMediator;
 
-    // FlipPipe: fixed id for the play-channel menu item; activity
-    // items use R.id values, so this cannot collide with them.
+    // FlipPipe: fixed ids for Play all and Queue options; activity
+    // items use R.id values, so these cannot collide with them.
     private static final int MENU_PLAY_CHANNEL_BACKGROUND = 1001;
-    private static final int MENU_ENQUEUE_CHANNEL = 1002;
-    private static final int MENU_SHUFFLE_CHANNEL = 1003;
-    private static final int MENU_ENQUEUE_NEXT_CHANNEL = 1004;
-    private static final int MENU_PLAY_SHORTEST_CHANNEL = 1005;
-    private static final int MENU_SHUFFLE_SHORTEST_CHANNEL = 1006;
-    private static final int MENU_ENQUEUE_SHORTEST_CHANNEL = 1007;
-    private static final int MENU_ENQUEUE_NEXT_SHORTEST_CHANNEL = 1008;
-    private static final int MENU_PLAY_LONGEST_CHANNEL = 1009;
-    private static final int MENU_SHUFFLE_LONGEST_CHANNEL = 1010;
-    private static final int MENU_ENQUEUE_LONGEST_CHANNEL = 1011;
-    private static final int MENU_ENQUEUE_NEXT_LONGEST_CHANNEL = 1012;
+    private static final int MENU_QUEUE_OPTIONS_CHANNEL = 1002;
 
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
@@ -158,78 +149,13 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                          @NonNull final MenuInflater inflater) {
                     inflater.inflate(R.menu.menu_channel, menu);
 
-                    // FlipPipe: play the channel's latest streams as a
-                    // background queue, like Play All on a playlist;
-                    // a channel could only be opened one stream at a
-                    // time from its own page before.
+                    // FlipPipe: Play all or open the two-step D-pad queue picker.
                     menu.add(0, MENU_PLAY_CHANNEL_BACKGROUND, 0,
                                     R.string.channel_play_all_background)
                             .setIcon(R.drawable.ic_playlist_play)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or append the channel's latest streams
-                    // to the current queue instead of replacing it.
-                    menu.add(0, MENU_ENQUEUE_CHANNEL, 1,
-                                    R.string.channel_enqueue_all)
-                            .setIcon(R.drawable.ic_playlist_add)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or insert the channel's latest
-                    // streams right after the current track.
-                    menu.add(0, MENU_ENQUEUE_NEXT_CHANNEL, 2,
-                                    R.string.channel_enqueue_next)
-                            .setIcon(R.drawable.ic_playlist_add)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or shuffle-play the channel's latest
-                    // streams, like 9 on a play button.
-                    menu.add(0, MENU_SHUFFLE_CHANNEL, 3,
-                                    R.string.channel_shuffle_background)
-                            .setIcon(R.drawable.ic_shuffle)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or play the channel's twenty-five
-                    // shortest streams, shortest first, for a quick
-                    // listen; live/unknown durations are left out.
-                    menu.add(0, MENU_PLAY_SHORTEST_CHANNEL, 4,
-                                    R.string.channel_play_shortest)
-                            .setIcon(R.drawable.ic_playlist_play)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or shuffle that same shortest set.
-                    menu.add(0, MENU_SHUFFLE_SHORTEST_CHANNEL, 5,
-                                    R.string.channel_shuffle_shortest)
-                            .setIcon(R.drawable.ic_shuffle)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or append that same shortest set to
-                    // the current queue instead of replacing it.
-                    menu.add(0, MENU_ENQUEUE_SHORTEST_CHANNEL, 6,
-                                    R.string.channel_enqueue_shortest)
-                            .setIcon(R.drawable.ic_playlist_add)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or insert that same shortest set
-                    // right after the current track.
-                    menu.add(0, MENU_ENQUEUE_NEXT_SHORTEST_CHANNEL, 7,
-                                    R.string.channel_enqueue_next_shortest)
-                            .setIcon(R.drawable.ic_playlist_add)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or play the channel's twenty-five
-                    // longest streams, longest first, for a long
-                    // listen; live/unknown durations are left out.
-                    menu.add(0, MENU_PLAY_LONGEST_CHANNEL, 8,
-                                    R.string.channel_play_longest)
-                            .setIcon(R.drawable.ic_playlist_play)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or shuffle that same longest set.
-                    menu.add(0, MENU_SHUFFLE_LONGEST_CHANNEL, 9,
-                                    R.string.channel_shuffle_longest)
-                            .setIcon(R.drawable.ic_shuffle)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or append that same longest set to
-                    // the current queue instead of replacing it.
-                    menu.add(0, MENU_ENQUEUE_LONGEST_CHANNEL, 10,
-                                    R.string.channel_enqueue_longest)
-                            .setIcon(R.drawable.ic_playlist_add)
-                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                    // FlipPipe: or slot that same longest set in
-                    // right after the track that is playing now.
-                    menu.add(0, MENU_ENQUEUE_NEXT_LONGEST_CHANNEL, 11,
-                                    R.string.channel_enqueue_next_longest)
+                    menu.add(0, MENU_QUEUE_OPTIONS_CHANNEL, 0,
+                                    R.string.queue_options)
                             .setIcon(R.drawable.ic_playlist_add)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
@@ -258,39 +184,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                     } else if (itemId == MENU_PLAY_CHANNEL_BACKGROUND) {
                         KeyHelper.playChannelInBackground(requireContext(),
                                 serviceId, url);
-                    } else if (itemId == MENU_ENQUEUE_CHANNEL) {
-                        KeyHelper.enqueueChannel(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_ENQUEUE_NEXT_CHANNEL) {
-                        KeyHelper.enqueueChannelNext(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_SHUFFLE_CHANNEL) {
-                        KeyHelper.shuffleChannelInBackground(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_PLAY_SHORTEST_CHANNEL) {
-                        KeyHelper.playChannelShortestInBackground(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_SHUFFLE_SHORTEST_CHANNEL) {
-                        KeyHelper.shuffleChannelShortestInBackground(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_ENQUEUE_SHORTEST_CHANNEL) {
-                        KeyHelper.enqueueChannelShortest(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_ENQUEUE_NEXT_SHORTEST_CHANNEL) {
-                        KeyHelper.enqueueChannelShortestNext(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_PLAY_LONGEST_CHANNEL) {
-                        KeyHelper.playChannelLongestInBackground(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_SHUFFLE_LONGEST_CHANNEL) {
-                        KeyHelper.shuffleChannelLongestInBackground(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_ENQUEUE_LONGEST_CHANNEL) {
-                        KeyHelper.enqueueChannelLongest(requireContext(),
-                                serviceId, url);
-                    } else if (itemId == MENU_ENQUEUE_NEXT_LONGEST_CHANNEL) {
-                        KeyHelper.enqueueChannelLongestNext(requireContext(),
-                                serviceId, url);
+                    } else if (itemId == MENU_QUEUE_OPTIONS_CHANNEL) {
+                        QueuePickerHelper.showStandardDurationSlicePicker(
+                                requireContext(),
+                                R.string.queue_options_title,
+                                (slice, action) -> KeyHelper.queueChannelStreams(
+                                        requireContext(), serviceId, url, slice, action));
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());
                     } else if (itemId == R.id.menu_item_rss) {

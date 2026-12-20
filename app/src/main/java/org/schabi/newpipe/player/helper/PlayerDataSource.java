@@ -161,7 +161,7 @@ public class PlayerDataSource {
                 .setContinueLoadingCheckIntervalBytes(progressiveLoadIntervalBytes);
     }
 
-    public ProgressiveMediaSource.Factory getLocalMediaSourceFactory() {
+    public ProgressiveMediaSource.Factory getLocalProgressiveMediaSourceFactory() {
         return new ProgressiveMediaSource.Factory(cachelessDataSourceFactory)
                 .setContinueLoadingCheckIntervalBytes(progressiveLoadIntervalBytes);
     }

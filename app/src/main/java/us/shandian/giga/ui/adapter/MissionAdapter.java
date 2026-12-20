@@ -45,6 +45,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.NotificationCompat;
@@ -516,10 +517,25 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     }
 
     private boolean checkInvalidFile(@NonNull Mission mission) {
-        if (mission.storage.existsAsFile()) return false;
+        if (mission.storage != null && mission.storage.existsAsFile()) return false;
 
         Toast.makeText(mContext, R.string.missing_file, Toast.LENGTH_SHORT).show();
         return true;
+    }
+
+    public static boolean isAudioMission(@Nullable final Mission mission) {
+        return LocalAudioHelper.isAudioMission(mission);
+    }
+
+    @NonNull
+    public static PlayQueueItem toLocalPlayQueueItem(@NonNull final Mission mission) {
+        return PlayQueueItem.fromLocalAudio(
+                mission.storage.getUri().toString(),
+                mission.storage.getName());
+    }
+
+    public void playAllAudioMissions() {
+        playAllFinishedAudio(false);
     }
 
     private ViewHolderItem getViewHolder(Object mission) {

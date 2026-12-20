@@ -77,6 +77,58 @@ public class PlayQueueItem implements Serializable {
                 Collections.emptyList(), artist, EMPTY_STRING, StreamType.AUDIO_STREAM, true);
     }
 
+    /**
+     * Creates a {@link PlayQueueItem} representing a local audio file on device storage.
+     *
+     * @param localUri storage URI ({@code file://} or {@code content://})
+     * @param filename file name used to derive the display title
+     * @return a local audio {@link PlayQueueItem}
+     */
+    @NonNull
+    public static PlayQueueItem fromLocalAudio(@NonNull final String localUri,
+                                               @Nullable final String filename) {
+        return fromLocalAudio(localUri, filename, EMPTY_STRING, 0);
+    }
+
+    /**
+     * Creates a {@link PlayQueueItem} representing a local audio file on device storage
+     * with optional uploader/artist and duration metadata.
+     *
+     * @param localUri storage URI ({@code file://} or {@code content://})
+     * @param filename file name used to derive the display title
+     * @param uploader optional artist or uploader name
+     * @param duration duration in seconds, or 0 if unknown
+     * @return a local audio {@link PlayQueueItem}
+     */
+    @NonNull
+    public static PlayQueueItem fromLocalAudio(@NonNull final String localUri,
+                                               @Nullable final String filename,
+                                               @Nullable final String uploader,
+                                               final long duration) {
+        return new PlayQueueItem(
+                deriveLocalTitle(filename),
+                localUri,
+                Constants.NO_SERVICE_ID,
+                duration,
+                Collections.emptyList(),
+                uploader,
+                EMPTY_STRING,
+                StreamType.AUDIO_STREAM,
+                true);
+    }
+
+    @NonNull
+    public static String deriveLocalTitle(@Nullable final String filename) {
+        if (filename == null || filename.isEmpty()) {
+            return EMPTY_STRING;
+        }
+        final int dotIndex = filename.lastIndexOf('.');
+        if (dotIndex > 0) {
+            return filename.substring(0, dotIndex);
+        }
+        return filename;
+    }
+
     @SuppressWarnings("ParameterNumber")
     static PlayQueueItem fromSnapshot(@Nullable final String name, @Nullable final String url,
                                       final int serviceId, final long duration,
@@ -148,8 +200,8 @@ public class PlayQueueItem implements Serializable {
             final boolean isAutoQueued,
             final long recoveryPosition) {
         final PlayQueueItem item = new PlayQueueItem(
-                name, url, serviceId, duration, thumbnails, uploader, uploaderUrl,
-                streamType, false);
+                name, url, serviceId, duration, thumbnails, uploader, uploaderUrl, streamType,
+                false);
         item.setAutoQueued(isAutoQueued);
         item.setRecoveryPosition(recoveryPosition);
         return item;
