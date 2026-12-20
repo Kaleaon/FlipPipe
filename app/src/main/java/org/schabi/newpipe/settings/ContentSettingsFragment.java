@@ -12,10 +12,12 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.DownloaderImpl;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.image.ImageStrategy;
@@ -36,6 +38,7 @@ public class ContentSettingsFragment extends BasePreferenceFragment {
 
         setupAppLanguagePreferences();
         setupImageQualityPref();
+        setupDefaultYoutubeSearchFilterPref();
     }
 
     private void setupAppLanguagePreferences() {
@@ -82,6 +85,19 @@ public class ContentSettingsFragment extends BasePreferenceFragment {
                         .show();
                 return true;
             });
+    }
+
+    private void setupDefaultYoutubeSearchFilterPref() {
+        requirePreference(R.string.default_youtube_search_filter_key)
+                .setOnPreferenceChangeListener((preference, newValue) -> {
+                    final Context context = requireContext();
+                    NewPipeSettings.setSearchContentFilter(
+                            context,
+                            PreferenceManager.getDefaultSharedPreferences(context),
+                            ServiceList.YouTube.getServiceId(),
+                            (String) newValue);
+                    return true;
+                });
     }
 
     @Override

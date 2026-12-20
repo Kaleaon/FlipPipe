@@ -8,8 +8,6 @@ import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -28,6 +26,7 @@ import org.schabi.newpipe.fragments.OnScrollBelowItemsListener;
 import org.schabi.newpipe.info_list.InfoListAdapter;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
+import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
@@ -43,6 +42,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         implements ListViewContract<I, N>, StateSaver.WriteRead,
         SharedPreferences.OnSharedPreferenceChangeListener {
     private static final int LIST_MODE_UPDATE_FLAG = 0x32;
+    private static final int STREAM_STATE_UPDATE_FLAG = 0x40;
     protected org.schabi.newpipe.util.SavedState savedState;
 
     private boolean useDefaultStateSaving = true;
@@ -72,7 +72,6 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
         PreferenceManager.getDefaultSharedPreferences(activity)
                 .registerOnSharedPreferenceChangeListener(this);
     }
@@ -91,11 +90,20 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     public void onResume() {
         super.onResume();
 
+        updateActionBar();
+
         if (updateFlags != 0) {
             if ((updateFlags & LIST_MODE_UPDATE_FLAG) != 0) {
                 refreshItemViewMode();
             }
+            if ((updateFlags & STREAM_STATE_UPDATE_FLAG) != 0 && infoListAdapter != null) {
+                infoListAdapter.refreshPositionsInListsEnabled();
+            }
             updateFlags = 0;
+        }
+
+        if (infoListAdapter != null && !infoListAdapter.getItemsList().isEmpty()) {
+            infoListAdapter.refreshStreamStates();
         }
     }
 
@@ -147,8 +155,8 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
             return;
         }
 
-        infoListAdapter.getItemsList().clear();
-        infoListAdapter.getItemsList().addAll((List<InfoItem>) savedObjects.poll());
+        infoListAdapter.clearStreamItemList();
+        infoListAdapter.addInfoItemList((List<InfoItem>) savedObjects.poll());
         restoreFocus((Integer) savedObjects.poll());
     }
 
@@ -383,11 +391,19 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
     }
 
+    @Nullable
+    protected PlayQueue getPlayQueueForStream(@NonNull final StreamInfoItem selectedItem) {
+        return null;
+    }
+
     private void onStreamSelected(final StreamInfoItem selectedItem) {
         onItemSelected(selectedItem);
-        NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
-                selectedItem.getServiceId(), selectedItem.getUrl(), selectedItem.getName(),
-                null, false);
+        NavigationHelper.openStreamByPreferredAction(
+                requireContext(),
+                getFM(),
+                selectedItem,
+                getPlayQueueForStream(selectedItem),
+                () -> showInfoItemDialog(selectedItem));
     }
 
     protected void onScrollToBottom() {
@@ -405,17 +421,13 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     }
 
     /*//////////////////////////////////////////////////////////////////////////
-    // Menu
+    // ActionBar
     //////////////////////////////////////////////////////////////////////////*/
 
-    @Override
-    public void onCreateOptionsMenu(@NonNull final Menu menu,
-                                    @NonNull final MenuInflater inflater) {
-        if (DEBUG) {
-            Log.d(TAG, "onCreateOptionsMenu() called with: "
-                    + "menu = [" + menu + "], inflater = [" + inflater + "]");
+    protected void updateActionBar() {
+        if (activity == null) {
+            return;
         }
-        super.onCreateOptionsMenu(menu, inflater);
         final ActionBar supportActionBar = activity.getSupportActionBar();
         if (supportActionBar != null) {
             supportActionBar.setDisplayShowTitleEnabled(true);
@@ -498,6 +510,9 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
                                           final String key) {
         if (getString(R.string.list_view_mode_key).equals(key)) {
             updateFlags |= LIST_MODE_UPDATE_FLAG;
+        } else if (getString(R.string.enable_watch_history_key).equals(key)
+                || getString(R.string.enable_playback_state_lists_key).equals(key)) {
+            updateFlags |= STREAM_STATE_UPDATE_FLAG;
         }
     }
 

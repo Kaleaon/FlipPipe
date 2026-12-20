@@ -5,9 +5,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import com.evernote.android.state.State;
+import androidx.core.os.BundleCompat;
 
 import org.schabi.newpipe.BaseFragment;
 import org.schabi.newpipe.R;
@@ -15,8 +15,8 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorPanelHelper;
 
 public class BlankFragment extends BaseFragment {
+    private static final String KEY_ERROR_INFO = "error_info";
 
-    @State
     @Nullable
     ErrorInfo errorInfo;
     @Nullable
@@ -34,6 +34,18 @@ public class BlankFragment extends BaseFragment {
      */
     public BlankFragment(@Nullable final ErrorInfo errorInfo) {
         this.errorInfo = errorInfo;
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putParcelable(KEY_ERROR_INFO, errorInfo);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        errorInfo = BundleCompat.getParcelable(savedInstanceState, KEY_ERROR_INFO, ErrorInfo.class);
     }
 
     @Nullable

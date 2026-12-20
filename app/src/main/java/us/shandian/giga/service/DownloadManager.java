@@ -2,6 +2,7 @@ package us.shandian.giga.service;
 
 import android.content.Context;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -14,6 +15,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import us.shandian.giga.get.DownloadMission;
 import us.shandian.giga.get.FinishedMission;
@@ -43,20 +51,29 @@ public class DownloadManager {
     private final FinishedMissionStore mFinishedMissionStore;
 
     private final ArrayList<DownloadMission> mMissionsPending = new ArrayList<>();
-    private final ArrayList<FinishedMission> mMissionsFinished;
+    private final ArrayList<FinishedMission> mMissionsFinished = new ArrayList<>();
 
     private final Handler mHandler;
-    private final File mPendingMissionsDir;
+    private volatile File mPendingMissionsDir;
 
-    private NetworkState mLastNetworkStatus = NetworkState.Unavailable;
+    private volatile NetworkState mLastNetworkStatus = NetworkState.Unavailable;
 
-    int mPrefMaxRetry;
-    boolean mPrefMeteredDownloads;
-    boolean mPrefQueueLimit;
+    volatile int mPrefMaxRetry;
+    volatile boolean mPrefMeteredDownloads;
+    volatile boolean mPrefQueueLimit;
     private boolean mSelfMissionsControl;
 
-    StoredDirectoryHelper mMainStorageAudio;
-    StoredDirectoryHelper mMainStorageVideo;
+    volatile StoredDirectoryHelper mMainStorageAudio;
+    volatile StoredDirectoryHelper mMainStorageVideo;
+
+    private final ExecutorService mIoExecutor;
+    private volatile Thread mIoThread;
+    private final CompletableFuture<Void> mInitFuture = new CompletableFuture<>();
+    @Nullable
+    private final Supplier<StoredDirectoryHelper> mVideoStorageLoader;
+    @Nullable
+    private final Supplier<StoredDirectoryHelper> mAudioStorageLoader;
+    private final Supplier<File> mPendingDirSupplier;
 
     /**
      * Create a new instance
@@ -64,19 +81,131 @@ public class DownloadManager {
      * @param context Context for the data source for finished downloads
      * @param handler Thread required for Messaging
      */
-    DownloadManager(@NonNull Context context, Handler handler, StoredDirectoryHelper storageVideo, StoredDirectoryHelper storageAudio) {
+    DownloadManager(@NonNull Context context,
+                    Handler handler,
+                    @Nullable Supplier<StoredDirectoryHelper> videoStorageLoader,
+                    @Nullable Supplier<StoredDirectoryHelper> audioStorageLoader) {
+        this(new FinishedMissionStore(context), handler, videoStorageLoader, audioStorageLoader,
+                () -> getPendingDir(context), null);
+    }
+
+    DownloadManager(@NonNull FinishedMissionStore finishedMissionStore,
+                    @Nullable Handler handler,
+                    @Nullable Supplier<StoredDirectoryHelper> videoStorageLoader,
+                    @Nullable Supplier<StoredDirectoryHelper> audioStorageLoader,
+                    @NonNull Supplier<File> pendingDirSupplier,
+                    @Nullable ExecutorService ioExecutor) {
         if (DEBUG) {
             Log.d(TAG, "new DownloadManager instance. 0x" + Integer.toHexString(this.hashCode()));
         }
 
-        mFinishedMissionStore = new FinishedMissionStore(context);
+        mFinishedMissionStore = finishedMissionStore;
         mHandler = handler;
-        mMainStorageAudio = storageAudio;
-        mMainStorageVideo = storageVideo;
-        mMissionsFinished = loadFinishedMissions();
-        mPendingMissionsDir = getPendingDir(context);
+        mVideoStorageLoader = videoStorageLoader;
+        mAudioStorageLoader = audioStorageLoader;
+        mPendingDirSupplier = pendingDirSupplier;
+        mIoExecutor = ioExecutor != null ? ioExecutor : createIoExecutor();
+    }
 
-        loadPendingMissions(context);
+    private ExecutorService createIoExecutor() {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread thread = new Thread(r, "DownloadManager-IO");
+            mIoThread = thread;
+            return thread;
+        });
+    }
+
+    private boolean isOnIoThread() {
+        return mIoThread != null && Thread.currentThread() == mIoThread;
+    }
+
+    void executeIo(@NonNull Runnable task) {
+        if (isOnIoThread()) {
+            task.run();
+            return;
+        }
+        try {
+            mIoExecutor.execute(() -> {
+                if (mIoThread == null) {
+                    mIoThread = Thread.currentThread();
+                }
+                task.run();
+            });
+        } catch (RejectedExecutionException e) {
+            Log.w(TAG, "IO executor rejected task during shutdown", e);
+        }
+    }
+
+    private void postToMainThread(@NonNull Runnable task) {
+        if (mHandler == null) {
+            task.run();
+            return;
+        }
+        if (mHandler.getLooper() == Looper.myLooper()) {
+            task.run();
+        } else {
+            mHandler.post(task);
+        }
+    }
+
+    public CompletableFuture<Void> getInitFuture() {
+        return mInitFuture;
+    }
+
+    public boolean isInitialized() {
+        return mInitFuture.isDone();
+    }
+
+    public void whenInitialized(@NonNull Runnable callback) {
+        if (mInitFuture.isDone()) {
+            postToMainThread(callback);
+            return;
+        }
+        mInitFuture.whenComplete((ignored, error) -> postToMainThread(callback));
+    }
+
+    void startInitialization(@Nullable Context context) {
+        final Context appContext = context != null && context.getApplicationContext() != null
+                ? context.getApplicationContext()
+                : context;
+        executeIo(() -> {
+            try {
+                if (mVideoStorageLoader != null) {
+                    mMainStorageVideo = mVideoStorageLoader.get();
+                }
+                if (mAudioStorageLoader != null) {
+                    mMainStorageAudio = mAudioStorageLoader.get();
+                }
+
+                ArrayList<FinishedMission> finishedMissions = loadFinishedMissions();
+                synchronized (this) {
+                    if (!finishedMissions.isEmpty()) {
+                        mMissionsFinished.addAll(finishedMissions);
+                    }
+                }
+
+                mPendingMissionsDir = mPendingDirSupplier.get();
+                loadPendingMissions(appContext);
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to initialize DownloadManager asynchronously", e);
+            } finally {
+                mInitFuture.complete(null);
+            }
+        });
+    }
+
+    void shutdownAndAwaitTermination(long timeoutMs) {
+        mIoExecutor.shutdown();
+        try {
+            if (!mIoExecutor.awaitTermination(timeoutMs, TimeUnit.MILLISECONDS)) {
+                Log.w(TAG, "Timed out waiting for DownloadManager IO executor to drain");
+                mIoExecutor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            Log.w(TAG, "Interrupted while waiting for DownloadManager IO executor to drain", e);
+            mIoExecutor.shutdownNow();
+        }
     }
 
     private static File getPendingDir(@NonNull Context context) {
@@ -129,7 +258,10 @@ public class DownloadManager {
         return finishedMissions;
     }
 
-    private void loadPendingMissions(Context ctx) {
+    private void loadPendingMissions(@Nullable Context ctx) {
+        if (mPendingMissionsDir == null) {
+            return;
+        }
         File[] subs = mPendingMissionsDir.listFiles();
 
         if (subs == null) {
@@ -143,8 +275,10 @@ public class DownloadManager {
             Log.d(TAG, "Loading pending downloads from directory: " + mPendingMissionsDir.getAbsolutePath());
         }
 
-        File tempDir = pickAvailableTemporalDir(ctx);
+        File tempDir = ctx != null ? pickAvailableTemporalDir(ctx) : mPendingMissionsDir;
         Log.i(TAG, "using '" + tempDir + "' as temporal directory");
+
+        ArrayList<DownloadMission> loadedPending = new ArrayList<>();
 
         for (File sub : subs) {
             if (!sub.isFile()) continue;
@@ -180,8 +314,10 @@ public class DownloadManager {
 
             boolean exists;
             try {
-                mis.storage = StoredFileHelper.deserialize(mis.storage, ctx);
-                exists = !mis.storage.isInvalid() && mis.storage.existsAsFile();
+                if (ctx != null) {
+                    mis.storage = StoredFileHelper.deserialize(mis.storage, ctx);
+                }
+                exists = mis.storage != null && !mis.storage.isInvalid() && mis.storage.existsAsFile();
             } catch (Exception ex) {
                 Log.e(TAG, "Failed to load the file source of " + mis.storage.toString(), ex);
                 // Don't invalidate storage immediately - try to recover first
@@ -215,11 +351,22 @@ public class DownloadManager {
             mis.maxRetry = mPrefMaxRetry;
             mis.mHandler = mHandler;
 
-            mMissionsPending.add(mis);
+            loadedPending.add(mis);
         }
 
-        if (mMissionsPending.size() > 1)
-            Collections.sort(mMissionsPending, Comparator.comparingLong(Mission::getTimestamp));
+        if (loadedPending.isEmpty()) {
+            return;
+        }
+
+        synchronized (this) {
+            for (DownloadMission mis : loadedPending) {
+                mis.maxRetry = mPrefMaxRetry;
+                mMissionsPending.add(mis);
+            }
+            if (mMissionsPending.size() > 1) {
+                Collections.sort(mMissionsPending, Comparator.comparingLong(Mission::getTimestamp));
+            }
+        }
     }
 
     /**
@@ -228,45 +375,70 @@ public class DownloadManager {
      * @param mission the new download mission to add and run (if possible)
      */
     void startMission(DownloadMission mission) {
-        synchronized (this) {
-            mission.timestamp = System.currentTimeMillis();
-            mission.mHandler = mHandler;
-            mission.maxRetry = mPrefMaxRetry;
+        if (!isOnIoThread()) {
+            executeIo(() -> startMissionInternal(mission));
+            return;
+        }
+        startMissionInternal(mission);
+    }
 
-            // create metadata file
-            while (true) {
-                mission.metadata = new File(mPendingMissionsDir, String.valueOf(mission.timestamp));
-                if (!mission.metadata.isFile() && !mission.metadata.exists()) {
-                    try {
-                        if (!mission.metadata.createNewFile())
-                            throw new RuntimeException("Cant create download metadata file");
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                    break;
+    private void startMissionInternal(DownloadMission mission) {
+        File pendingDir = mPendingMissionsDir;
+        if (pendingDir == null) {
+            pendingDir = mPendingDirSupplier.get();
+            mPendingMissionsDir = pendingDir;
+        }
+
+        mission.timestamp = System.currentTimeMillis();
+        mission.mHandler = mHandler;
+        mission.maxRetry = mPrefMaxRetry;
+
+        // create metadata file outside synchronized (this)
+        while (true) {
+            mission.metadata = new File(pendingDir, String.valueOf(mission.timestamp));
+            if (!mission.metadata.isFile() && !mission.metadata.exists()) {
+                try {
+                    if (!mission.metadata.createNewFile())
+                        throw new RuntimeException("Cant create download metadata file");
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
                 }
-                mission.timestamp = System.currentTimeMillis();
+                break;
             }
+            mission.timestamp = System.currentTimeMillis();
+        }
 
+        // Before continue, save the metadata in case the internet connection is not available
+        Utility.writeToFile(mission.metadata, mission);
+
+        if (mission.storage == null) {
+            // nothing to do here
+            mission.errCode = DownloadMission.ERROR_FILE_CREATION;
+            if (mission.errObject != null)
+                mission.errObject = new IOException("DownloadMission.storage == NULL");
+            synchronized (this) {
+                mSelfMissionsControl = true;
+                if (!mission.deleted) {
+                    mMissionsPending.add(mission);
+                }
+            }
+            return;
+        }
+
+        final boolean shouldStart;
+        synchronized (this) {
+            if (mission.deleted) {
+                return;
+            }
             mSelfMissionsControl = true;
             mMissionsPending.add(mission);
 
-            // Before continue, save the metadata in case the internet connection is not available
-            Utility.writeToFile(mission.metadata, mission);
-
-            if (mission.storage == null) {
-                // noting to do here
-                mission.errCode = DownloadMission.ERROR_FILE_CREATION;
-                if (mission.errObject != null)
-                    mission.errObject = new IOException("DownloadMission.storage == NULL");
-                return;
-            }
-
             boolean start = !mPrefQueueLimit || getRunningMissionsCount() < 1;
+            shouldStart = canDownloadInCurrentNetwork() && start;
+        }
 
-            if (canDownloadInCurrentNetwork() && start) {
-                mission.start();
-            }
+        if (shouldStart) {
+            mission.start();
         }
     }
 
@@ -285,35 +457,60 @@ public class DownloadManager {
     }
 
     public void deleteMission(Mission mission, boolean alsoDeleteFile) {
+        final boolean isFinished;
         synchronized (this) {
+            mission.deleted = true;
             if (mission instanceof DownloadMission) {
                 mMissionsPending.remove(mission);
+                isFinished = false;
             } else if (mission instanceof FinishedMission) {
                 mMissionsFinished.remove(mission);
+                isFinished = true;
+            } else {
+                isFinished = false;
+            }
+        }
+
+        executeIo(() -> {
+            if (isFinished) {
                 mFinishedMissionStore.deleteMission(mission);
             }
-
             if (alsoDeleteFile) {
                 mission.delete();
             }
-        }
+        });
     }
 
     public void forgetMission(StoredFileHelper storage) {
+        final Mission mission;
+        final boolean isFinished;
         synchronized (this) {
-            Mission mission = getAnyMission(storage);
-            if (mission == null) return;
+            DownloadMission pending = getPendingMission(storage);
+            if (pending != null) {
+                pending.deleted = true;
+                mMissionsPending.remove(pending);
+                mission = pending;
+                isFinished = false;
+            } else {
+                FinishedMission finished = findFinishedMissionByStorage(storage);
+                if (finished != null) {
+                    finished.deleted = true;
+                    mMissionsFinished.remove(finished);
+                    mission = finished;
+                    isFinished = true;
+                } else {
+                    return;
+                }
+            }
+        }
 
-            if (mission instanceof DownloadMission) {
-                mMissionsPending.remove(mission);
-            } else if (mission instanceof FinishedMission) {
-                mMissionsFinished.remove(mission);
+        executeIo(() -> {
+            if (isFinished) {
                 mFinishedMissionStore.deleteMission(mission);
             }
-
             mission.storage = null;
             mission.delete();
-        }
+        });
     }
 
     public void tryRecover(DownloadMission mission) {
@@ -352,46 +549,14 @@ public class DownloadManager {
         return null;
     }
 
-    /**
-     * Get the index into {@link #mMissionsFinished} of a finished mission by its path, return
-     * {@code -1} if there is no such mission. This function also checks if the matched mission's
-     * file exists, and, if it does not, the related mission is forgotten about (like in {@link
-     * #loadFinishedMissions()}) and {@code -1} is returned.
-     *
-     * @param storage where the file would be stored
-     * @return the mission index or -1 if no such mission exists
-     */
-    private int getFinishedMissionIndex(StoredFileHelper storage) {
+    @Nullable
+    private FinishedMission findFinishedMissionByStorage(StoredFileHelper storage) {
         for (int i = 0; i < mMissionsFinished.size(); i++) {
-            if (mMissionsFinished.get(i).storage.equals(storage)) {
-                // If the file does not exist the mission is not valid anymore. Also checking if
-                // length == 0 since the file picker may create an empty file before yielding it,
-                // but that does not mean the file really belonged to a previous mission.
-                if (!storage.existsAsFile() || storage.length() == 0) {
-                    if (DEBUG) {
-                        Log.d(TAG, "matched downloaded file removed: " + storage.getName());
-                    }
-
-                    mFinishedMissionStore.deleteMission(mMissionsFinished.get(i));
-                    mMissionsFinished.remove(i);
-                    return -1; // finished mission whose associated file was removed
-                }
-                return i;
+            FinishedMission mission = mMissionsFinished.get(i);
+            if (mission.storage != null && mission.storage.equals(storage)) {
+                return mission;
             }
         }
-
-        return -1;
-    }
-
-    private Mission getAnyMission(StoredFileHelper storage) {
-        synchronized (this) {
-            Mission mission = getPendingMission(storage);
-            if (mission != null) return mission;
-
-            int idx = getFinishedMissionIndex(storage);
-            if (idx >= 0) return mMissionsFinished.get(idx);
-        }
-
         return null;
     }
 
@@ -442,8 +607,8 @@ public class DownloadManager {
         synchronized (this) {
             mMissionsPending.remove(mission);
             mMissionsFinished.add(0, new FinishedMission(mission));
-            mFinishedMissionStore.addFinishedMission(mission);
         }
+        executeIo(() -> mFinishedMissionStore.addFinishedMission(mission));
     }
 
     /**
@@ -486,12 +651,15 @@ public class DownloadManager {
      * Forget all finished downloads, but, doesn't delete any file
      */
     public void forgetFinishedDownloads() {
+        final List<FinishedMission> toDelete;
         synchronized (this) {
-            for (FinishedMission mission : mMissionsFinished) {
-                mFinishedMissionStore.deleteMission(mission);
+            if (mMissionsFinished.isEmpty()) {
+                return;
             }
+            toDelete = new ArrayList<>(mMissionsFinished);
             mMissionsFinished.clear();
         }
+        executeIo(() -> mFinishedMissionStore.deleteMissions(toDelete));
     }
 
     private boolean canDownloadInCurrentNetwork() {
@@ -541,21 +709,60 @@ public class DownloadManager {
     }
 
     public MissionState checkForExistingMission(StoredFileHelper storage) {
+        final FinishedMission matchedFinished;
         synchronized (this) {
             DownloadMission pending = getPendingMission(storage);
 
-            if (pending == null) {
-                if (getFinishedMissionIndex(storage) >= 0) return MissionState.Finished;
-            } else {
+            if (pending != null) {
                 if (pending.isFinished()) {
-                    return MissionState.Finished;// this never should happen (race-condition)
+                    return MissionState.Finished; // this never should happen (race-condition)
                 } else {
                     return pending.running ? MissionState.PendingRunning : MissionState.Pending;
                 }
             }
+            matchedFinished = findFinishedMissionByStorage(storage);
         }
 
-        return MissionState.None;
+        if (matchedFinished == null) {
+            return MissionState.None;
+        }
+
+        // If the file does not exist the mission is not valid anymore. Also checking if
+        // length == 0 since the file picker may create an empty file before yielding it,
+        // but that does not mean the file really belonged to a previous mission.
+        if (!storage.existsAsFile() || storage.length() == 0) {
+            if (DEBUG) {
+                Log.d(TAG, "matched downloaded file removed: " + storage.getName());
+            }
+
+            synchronized (this) {
+                mMissionsFinished.remove(matchedFinished);
+            }
+            executeIo(() -> mFinishedMissionStore.deleteMission(matchedFinished));
+            return MissionState.None; // finished mission whose associated file was removed
+        }
+
+        return MissionState.Finished;
+    }
+
+    public CompletableFuture<MissionState> checkForExistingMissionAsync(StoredFileHelper storage) {
+        CompletableFuture<MissionState> future = new CompletableFuture<>();
+        executeIo(() -> {
+            try {
+                future.complete(checkForExistingMission(storage));
+            } catch (Throwable t) {
+                future.completeExceptionally(t);
+            }
+        });
+        return future;
+    }
+
+    public void checkForExistingMissionAsync(StoredFileHelper storage,
+                                             @NonNull Consumer<MissionState> callback) {
+        executeIo(() -> {
+            MissionState state = checkForExistingMission(storage);
+            postToMainThread(() -> callback.accept(state));
+        });
     }
 
     private static boolean isDirectoryAvailable(File directory) {

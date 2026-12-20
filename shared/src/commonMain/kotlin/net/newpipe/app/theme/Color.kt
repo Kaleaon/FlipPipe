@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.Color
 
 val logoBackground = Color(0xFFCD201F)
 
+val focusRingOuter = Color(0xFF000000)
+val focusRingInner = Color(0xFFFFFFFF)
+
 val primaryLight = Color(0xFF904A45)
 val onPrimaryLight = Color(0xFFFFFFFF)
 val primaryContainerLight = Color(0xFFFFDAD6)

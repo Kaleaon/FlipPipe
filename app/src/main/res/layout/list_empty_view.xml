@@ -5,21 +5,60 @@
     android:layout_height="wrap_content"
     android:gravity="center"
     android:minHeight="128dp"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:padding="16dp">
 
     <org.schabi.newpipe.views.NewPipeTextView
+        android:id="@+id/empty_state_message"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="¯\\_(ツ)_/¯"
-        android:textAppearance="?android:attr/textAppearanceLarge"
-        tools:ignore="HardcodedText" />
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:text="@string/empty_list_subtitle"
+        android:textAppearance="?android:attr/textAppearanceMedium"
+        android:textStyle="bold" />
 
     <org.schabi.newpipe.views.NewPipeTextView
+        android:id="@+id/empty_state_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_marginTop="6dp"
         android:gravity="center"
-        android:paddingHorizontal="16dp"
-        android:text="@string/empty_list_subtitle" />
+        android:paddingHorizontal="8dp"
+        android:visibility="gone"
+        tools:text="Press # to search."
+        tools:visibility="visible" />
+
+    <Button
+        android:id="@+id/empty_state_primary_action"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
+        android:textAlignment="center"
+        android:textAllCaps="true"
+        android:textAppearance="@style/TextAppearance.AppCompat.Body1"
+        android:textSize="15sp"
+        android:theme="@style/ServiceColoredButton"
+        android:visibility="gone"
+        tools:text="Search music (#)"
+        tools:visibility="visible" />
+
+    <Button
+        android:id="@+id/empty_state_secondary_action"
+        style="?attr/borderlessButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
+        android:textAlignment="center"
+        android:textAllCaps="true"
+        android:textAppearance="@style/TextAppearance.AppCompat.Body1"
+        android:textSize="14sp"
+        android:visibility="gone"
+        tools:text="Browse trending music"
+        tools:visibility="visible" />
 </LinearLayout>

@@ -22,6 +22,7 @@ import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.event.PlayerServiceEventListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.playqueue.PlayQueueSnapshotStore;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 
@@ -167,6 +168,12 @@ public final class PlayerHolder {
         // destroyPlayerAndStopService() already runs the next line of code, but run it again just
         // to make sure to stop the service even if playerService is null by any chance.
         context.stopService(new Intent(context, PlayerService.class));
+    }
+
+    public void stopServiceAndClearSnapshot() {
+        getPlayer().ifPresent(Player::markSnapshotCleared);
+        PlayQueueSnapshotStore.getInstance(getCommonContext()).clearAsync();
+        stopService();
     }
 
     class PlayerServiceConnection implements ServiceConnection {
