@@ -22,6 +22,7 @@
             android:layout_alignParentTop="true"
             android:layout_centerHorizontal="true"
             android:gravity="center"
+            android:labelFor="@id/tempoSeekbar"
             android:text="@string/playback_tempo"
             android:textColor="?attr/colorAccent"
             android:textStyle="bold" />
@@ -144,58 +145,59 @@
             android:layout_below="@id/separatorPitch"
             android:layout_centerHorizontal="true"
             android:gravity="center"
+            android:minHeight="@dimen/min_touch_target_size"
             android:text="@string/playback_pitch"
             android:textColor="?attr/colorAccent"
             android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/pitchToogleControlModes"
+            style="@style/AccessibleIconButton"
             android:foreground="?attr/focused_selector"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_below="@id/separatorPitch"
+            android:layout_alignTop="@id/pitchControlText"
+            android:layout_alignBottom="@id/pitchControlText"
             android:layout_alignParentEnd="true"
             android:clickable="true"
+            android:contentDescription="@string/playback_pitch_control_mode_toggle"
             android:focusable="true"
-            android:src="@drawable/ic_expand_more"
-            tools:ignore="ContentDescription" />
+            android:src="@drawable/ic_expand_more" />
 
         <LinearLayout
             android:id="@+id/pitchControlModeTabs"
             android:layout_width="match_parent"
-            android:layout_height="22dp"
+            android:layout_height="wrap_content"
             android:layout_below="@id/pitchControlText"
             android:layout_marginStart="22dp"
             android:layout_marginEnd="22dp"
+            android:minHeight="@dimen/min_touch_target_size"
             android:orientation="horizontal"
             android:visibility="gone"
             tools:visibility="visible">
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/pitchControlModePercent"
+                style="@style/DialogCompactTab"
                 android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:text="@string/percent"
-                android:textColor="?attr/colorAccent" />
+                android:text="@string/percent" />
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/pitchControlModeSemitone"
+                style="@style/DialogCompactTab"
                 android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:text="@string/semitone"
-                android:textColor="?attr/colorAccent" />
+                android:text="@string/semitone" />
 
         </LinearLayout>
 
@@ -282,6 +284,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_below="@+id/pitchPercentCurrentText"
+                        android:contentDescription="@string/playback_pitch_percent"
                         android:paddingBottom="2dp"
                         tools:progress="50" />
                 </RelativeLayout>
@@ -379,6 +382,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_below="@+id/pitchSemitoneCurrentText"
+                        android:contentDescription="@string/playback_pitch_semitone"
                         android:max="24"
                         android:paddingBottom="2dp"
                         android:progress="12" />
@@ -418,84 +422,84 @@
         <LinearLayout
             android:id="@+id/stepSizeSelector"
             android:layout_width="match_parent"
-            android:layout_height="30dp"
+            android:layout_height="wrap_content"
             android:layout_below="@id/separatorStepSizeSelector"
+            android:minHeight="@dimen/min_touch_target_size"
             android:orientation="horizontal">
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/playback_step_type"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:layout_weight="1"
                 android:clickable="false"
                 android:gravity="center"
+                android:minHeight="@dimen/min_touch_target_size"
+                android:paddingTop="@dimen/spacing_micro"
+                android:paddingBottom="@dimen/spacing_micro"
                 android:text="@string/playback_step"
                 android:textColor="?attr/colorAccent"
                 android:textStyle="bold" />
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeOnePercent"
+                style="@style/DialogCompactTab"
                 android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:textColor="?attr/colorAccent"
                 tools:text="1%" />
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeFivePercent"
+                style="@style/DialogCompactTab"
                 android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:textColor="?attr/colorAccent"
                 tools:text="5%" />
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeTenPercent"
+                style="@style/DialogCompactTab"
                 android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:textColor="?attr/colorAccent"
                 tools:text="10%" />
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeTwentyFivePercent"
+                style="@style/DialogCompactTab"
                 android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:textColor="?attr/colorAccent"
                 tools:text="25%" />
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeOneHundredPercent"
+                style="@style/DialogCompactTab"
                 android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:textColor="?attr/colorAccent"
                 tools:text="100%" />
         </LinearLayout>
 

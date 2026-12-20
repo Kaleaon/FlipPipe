@@ -69,6 +69,7 @@ public class DownloadManagerService extends Service {
 
     private static final int FOREGROUND_NOTIFICATION_ID = 1000;
     private static final int DOWNLOADS_NOTIFICATION_ID = 1001;
+    private static final long IO_SHUTDOWN_TIMEOUT_MS = 5000L;
 
     private static final String EXTRA_URLS = "DownloadManagerService.extra.urls";
     private static final String EXTRA_KIND = "DownloadManagerService.extra.kind";
@@ -141,7 +142,8 @@ public class DownloadManagerService extends Service {
 
         mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
 
-        mManager = new DownloadManager(this, mHandler, loadMainVideoStorage(), loadMainAudioStorage());
+        mManager = new DownloadManager(this, mHandler,
+                this::loadMainVideoStorage, this::loadMainAudioStorage);
 
         Intent openDownloadListIntent = new Intent(this, DownloadActivity.class)
                 .setAction(Intent.ACTION_MAIN);
@@ -185,6 +187,8 @@ public class DownloadManagerService extends Service {
         handlePreferenceChange(mPrefs, getString(R.string.downloads_maximum_retry));
         handlePreferenceChange(mPrefs, getString(R.string.downloads_queue_limit));
 
+        mManager.startInitialization(this);
+
         mLock = new LockManager(this);
     }
 
@@ -200,7 +204,7 @@ public class DownloadManagerService extends Service {
         String action = intent.getAction();
         if (action != null) {
             if (action.equals(Intent.ACTION_RUN)) {
-                mHandler.post(() -> startMission(intent));
+                mManager.executeIo(() -> startMission(intent));
             } else if (downloadDoneNotification != null) {
                 if (action.equals(ACTION_RESET_DOWNLOAD_FINISHED) || action.equals(ACTION_OPEN_DOWNLOADS_FINISHED)) {
                     downloadDoneCount = 0;
@@ -246,6 +250,7 @@ public class DownloadManagerService extends Service {
 
         mHandler = null;
         mManager.pauseAllMissions(true);
+        mManager.shutdownAndAwaitTermination(IO_SHUTDOWN_TIMEOUT_MS);
     }
 
     @Override
@@ -325,9 +330,9 @@ public class DownloadManagerService extends Service {
         } else if (getString(R.string.downloads_queue_limit).equals(key)) {
             mManager.mPrefQueueLimit = prefs.getBoolean(key, true);
         } else if (getString(R.string.download_path_video_key).equals(key)) {
-            mManager.mMainStorageVideo = loadMainVideoStorage();
+            mManager.executeIo(() -> mManager.mMainStorageVideo = loadMainVideoStorage());
         } else if (getString(R.string.download_path_audio_key).equals(key)) {
-            mManager.mMainStorageAudio = loadMainAudioStorage();
+            mManager.executeIo(() -> mManager.mMainStorageAudio = loadMainAudioStorage());
         }
     }
 
@@ -524,7 +529,11 @@ public class DownloadManagerService extends Service {
             return new StoredDirectoryHelper(this, Uri.parse(path), tag);
         } catch (Exception e) {
             Log.e(TAG, "Failed to load the storage of " + tag + " from " + path, e);
-            Toast.makeText(this, R.string.no_available_dir, Toast.LENGTH_LONG).show();
+            Handler handler = mHandler;
+            if (handler != null) {
+                handler.post(() -> Toast.makeText(
+                        this, R.string.no_available_dir, Toast.LENGTH_LONG).show());
+            }
         }
 
         return null;

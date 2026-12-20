@@ -16,8 +16,6 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.OutOfQuotaPolicy;
 import androidx.work.WorkManager;
 
-import com.livefront.bridge.Bridge;
-
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.local.subscription.workers.SubscriptionImportInput;
 import org.schabi.newpipe.local.subscription.workers.SubscriptionImportWorker;
@@ -68,18 +66,5 @@ public class ImportConfirmationDialog extends DialogFragment {
         dialog.setOnShowListener(
                 shown -> KeyHelper.focusDialogButton(dialog, AlertDialog.BUTTON_NEGATIVE));
         return dialog;
-    }
-
-    @Override
-    public void onCreate(@Nullable final Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        Bridge.restoreInstanceState(this, savedInstanceState);
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull final Bundle outState) {
-        super.onSaveInstanceState(outState);
-        Bridge.saveInstanceState(this, outState);
     }
 }

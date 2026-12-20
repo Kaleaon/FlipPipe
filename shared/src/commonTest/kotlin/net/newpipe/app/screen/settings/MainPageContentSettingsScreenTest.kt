@@ -5,13 +5,18 @@
 
 package net.newpipe.app.screen.settings
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
@@ -28,14 +33,17 @@ import net.newpipe.app.model.SubscribedChannel
 import net.newpipe.app.screen.settings.model.MainPageTabEntry
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.blank_page_summary
+import newpipe.shared.generated.resources.cancel
 import newpipe.shared.generated.resources.channel_page_summary
 import newpipe.shared.generated.resources.feed_group_page_summary
 import newpipe.shared.generated.resources.fragment_feed_title
 import newpipe.shared.generated.resources.kiosk_page_summary
 import newpipe.shared.generated.resources.local
+import newpipe.shared.generated.resources.move_down
 import newpipe.shared.generated.resources.no_channel_subscribed_yet
 import newpipe.shared.generated.resources.ok
 import newpipe.shared.generated.resources.playlist_page_summary
+import newpipe.shared.generated.resources.remove
 import newpipe.shared.generated.resources.restore_defaults
 import newpipe.shared.generated.resources.tab_choose
 import newpipe.shared.generated.resources.tab_subscriptions
@@ -234,6 +242,60 @@ class MainPageContentSettingsScreenTest {
                 assertFalse(restored)
                 onNodeWithText(getString(Res.string.ok)).performClick()
                 assertTrue(restored)
+            }
+        )
+    }
+
+    @Test
+    fun clickingATabRowOpensMoveAndRemoveMenu() = runComposeUiTest {
+        var moved: Pair<Long, Long>? = null
+        withKoin(
+            modules = listOf(emptySettings),
+            content = {
+                MainPageContentSettingsScreenContent(
+                    tabs = entries(MainPageTab.Feed, MainPageTab.Subscriptions),
+                    onMove = { from, to -> moved = from to to }
+                )
+            },
+            onContent = {
+                onNodeWithText(getString(Res.string.fragment_feed_title)).performClick()
+                onNodeWithText(getString(Res.string.remove)).assertIsDisplayed()
+                onNodeWithText(getString(Res.string.move_down)).assertIsDisplayed().performClick()
+                assertEquals(0L to 1L, moved)
+            }
+        )
+    }
+
+    @Test
+    fun backspaceRemovesFocusedTabRow() = runComposeUiTest {
+        var removedKey: Long? = null
+        withKoin(
+            modules = listOf(emptySettings),
+            content = {
+                MainPageContentSettingsScreenContent(
+                    tabs = entries(MainPageTab.Feed, MainPageTab.Subscriptions),
+                    onRemove = { key -> removedKey = key }
+                )
+            },
+            onContent = {
+                onNodeWithText(getString(Res.string.fragment_feed_title)).requestFocus()
+                onNodeWithText(getString(Res.string.fragment_feed_title)).performKeyInput {
+                    pressKey(Key.Backspace)
+                }
+                assertEquals(0L, removedKey)
+            }
+        )
+    }
+
+    @Test
+    fun restoreDefaultsDialogFocusesCancelInitially() = runComposeUiTest {
+        withKoin(
+            modules = listOf(emptySettings),
+            content = { MainPageContentSettingsScreenContent() },
+            onContent = {
+                onNodeWithContentDescription(getString(Res.string.restore_defaults)).performClick()
+                waitForIdle()
+                onNodeWithText(getString(Res.string.cancel)).assertIsFocused()
             }
         )
     }

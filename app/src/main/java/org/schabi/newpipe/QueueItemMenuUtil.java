@@ -11,7 +11,9 @@ import android.widget.PopupMenu;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.download.DownloadDialog;
@@ -19,6 +21,7 @@ import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.SparseItemUtil;
 
@@ -56,6 +59,17 @@ public final class QueueItemMenuUtil {
                                      final boolean hideDetails,
                                      final FragmentManager fragmentManager,
                                      final Context context) {
+        openPopupMenu(playQueue, item, view, hideDetails, fragmentManager, context, null, null);
+    }
+
+    public static void openPopupMenu(final PlayQueue playQueue,
+                                     final PlayQueueItem item,
+                                     final View view,
+                                     final boolean hideDetails,
+                                     final FragmentManager fragmentManager,
+                                     final Context context,
+                                     @Nullable final RecyclerView recyclerView,
+                                     @Nullable final View emptyFallback) {
         final ContextThemeWrapper themeWrapper =
                 new ContextThemeWrapper(context, R.style.DarkPopupMenu);
 
@@ -92,10 +106,18 @@ public final class QueueItemMenuUtil {
         popupMenu.setOnMenuItemClickListener(menuItem -> {
             final int itemId = menuItem.getItemId();
             if (itemId == R.id.menu_item_play_next) {
-                playQueue.moveToPlayNext(playQueue.indexOf(item));
+                final int index = playQueue.indexOf(item);
+                if (playQueue.moveToPlayNext(index)) {
+                    KeyHelper.focusClampedItem(recyclerView, playQueue.getIndex() + 1,
+                            playQueue.size(), emptyFallback);
+                }
                 return true;
             } else if (itemId == R.id.menu_item_move_to_end) {
-                playQueue.moveToEnd(playQueue.indexOf(item));
+                final int index = playQueue.indexOf(item);
+                if (playQueue.moveToEnd(index)) {
+                    KeyHelper.focusClampedItem(recyclerView, playQueue.size() - 1,
+                            playQueue.size(), emptyFallback);
+                }
                 return true;
             } else if (itemId == R.id.menu_item_queue_again) {
                 // FlipPipe: queue a fresh copy at the end so the track
@@ -119,17 +141,25 @@ public final class QueueItemMenuUtil {
                 final int index = playQueue.indexOf(item);
                 if (index > 0) {
                     playQueue.move(index, index - 1);
+                    KeyHelper.focusClampedItem(recyclerView, index - 1,
+                            playQueue.size(), emptyFallback);
                 }
                 return true;
             } else if (itemId == R.id.menu_item_move_down) {
                 final int index = playQueue.indexOf(item);
                 if (index >= 0 && index < playQueue.size() - 1) {
                     playQueue.move(index, index + 1);
+                    KeyHelper.focusClampedItem(recyclerView, index + 1,
+                            playQueue.size(), emptyFallback);
                 }
                 return true;
             } else if (itemId == R.id.menu_item_remove) {
                 final int index = playQueue.indexOf(item);
-                playQueue.remove(index);
+                if (index != -1) {
+                    playQueue.remove(index);
+                    KeyHelper.focusClampedItem(recyclerView, index,
+                            playQueue.size(), emptyFallback);
+                }
                 return true;
             } else if (itemId == R.id.menu_item_details) {
                 // playQueue is null since we don't want any queue change
