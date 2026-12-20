@@ -283,12 +283,45 @@ class HistoryRecordManager(context: Context) {
     }
 
     fun saveStreamState(info: StreamInfo, progressMillis: Long): Completable {
+        if (!StreamStateEntity(0, progressMillis).isValid(info.duration)) {
+            return Completable.complete()
+        }
         return rxCompletable(Dispatchers.IO) {
-            database.withWriteTransaction {
-                val streamId = streamTable.upsert(StreamEntity(info))
-                val state = StreamStateEntity(streamId, progressMillis)
-                if (state.isValid(info.duration)) {
+            withContext(NonCancellable) {
+                database.withWriteTransaction {
+                    val streamId = streamTable.getStreamId(info.serviceId, info.url)
+                        ?: streamTable.upsert(StreamEntity(info))
+                    streamStateTable.upsert(StreamStateEntity(streamId, progressMillis))
+                }
+            }
+        }
+    }
+
+    fun saveStreamState(streamId: Long, duration: Long, progressMillis: Long): Completable {
+        val state = StreamStateEntity(streamId, progressMillis)
+        if (!state.isValid(duration)) {
+            return Completable.complete()
+        }
+        return rxCompletable(Dispatchers.IO) {
+            withContext(NonCancellable) {
+                database.withWriteTransaction {
                     streamStateTable.upsert(state)
+                }
+            }
+        }
+    }
+
+    fun saveStreamStateReturningId(info: StreamInfo, progressMillis: Long): Maybe<Long> {
+        if (!StreamStateEntity(0, progressMillis).isValid(info.duration)) {
+            return Maybe.empty()
+        }
+        return rxMaybe(Dispatchers.IO) {
+            withContext(NonCancellable) {
+                database.withWriteTransaction {
+                    val streamId = streamTable.getStreamId(info.serviceId, info.url)
+                        ?: streamTable.upsert(StreamEntity(info))
+                    streamStateTable.upsert(StreamStateEntity(streamId, progressMillis))
+                    streamId
                 }
             }
         }

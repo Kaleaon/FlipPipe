@@ -373,6 +373,42 @@
                         tools:ignore="RtlHardcoded" />
 
                     <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/popupPositionButton"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginEnd="2dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="@string/popup_cycle_position"
+                        android:focusable="true"
+                        android:minWidth="28dp"
+                        android:minHeight="28dp"
+                        android:padding="2dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_open_with"
+                        android:visibility="gone"
+                        app:tint="@color/white"
+                        tools:ignore="RtlHardcoded" />
+
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/popupSizeButton"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginEnd="2dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="@string/popup_cycle_size"
+                        android:focusable="true"
+                        android:minWidth="28dp"
+                        android:minHeight="28dp"
+                        android:padding="2dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_aspect_ratio"
+                        android:visibility="gone"
+                        app:tint="@color/white"
+                        tools:ignore="RtlHardcoded" />
+
+                    <androidx.appcompat.widget.AppCompatImageButton
                         android:id="@+id/fullScreenButton"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
@@ -430,6 +466,7 @@
                         android:id="@+id/currentDisplaySeek"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
                         android:background="#60000000"
                         android:paddingLeft="5dp"
                         android:paddingRight="5dp"
@@ -719,7 +756,9 @@
             android:id="@+id/loading_panel"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:accessibilityLiveRegion="polite"
             android:background="@android:color/black"
+            android:contentDescription="@string/notification_action_buffering"
             tools:visibility="gone">
 
             <ProgressBar

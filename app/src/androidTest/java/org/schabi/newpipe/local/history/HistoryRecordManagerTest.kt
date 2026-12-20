@@ -6,6 +6,10 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -15,8 +19,11 @@ import org.junit.Test
 import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.history.model.SearchHistoryEntry
 import org.schabi.newpipe.database.history.model.StreamHistoryEntity
+import org.schabi.newpipe.database.playlist.model.PlaylistEntity
+import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.stream.model.StreamStateEntity
+import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.testUtil.TestDatabase
@@ -165,6 +172,130 @@ class HistoryRecordManagerTest {
         // also make sure that the string comparison is case insensitive
         val searches2 = manager.getRelatedSearches("a", 3, 5).blockingFirst()
         assertThat(searches).isEqualTo(searches2)
+    }
+
+    @Test
+    fun saveStreamState_existingStream_triggersZeroStreamsInvalidations() = runBlocking {
+        val info = StreamInfo(
+            0,
+            "https://example.com/watch?v=existing",
+            "https://example.com/watch?v=existing",
+            StreamType.AUDIO_STREAM,
+            "existing",
+            "Existing Track",
+            0
+        ).apply {
+            duration = 180L
+            uploaderName = "Artist"
+        }
+
+        val streamId = database.streamDAO().upsert(StreamEntity(info))
+        assertThat(database.streamDAO().getStreamId(info.serviceId, info.url)).isEqualTo(streamId)
+
+        val streamsInvalidations = AtomicInteger(0)
+        val streamStateInvalidations = AtomicInteger(0)
+        val collector = launch(Dispatchers.IO) {
+            database.invalidationTracker.createFlow(
+                StreamEntity.STREAM_TABLE,
+                StreamStateEntity.STREAM_STATE_TABLE,
+                emitInitialState = false
+            ).collect { tables ->
+                if (StreamEntity.STREAM_TABLE in tables) {
+                    streamsInvalidations.incrementAndGet()
+                }
+                if (StreamStateEntity.STREAM_STATE_TABLE in tables) {
+                    streamStateInvalidations.incrementAndGet()
+                }
+            }
+        }
+
+        try {
+            // Upserting identical metadata should not invalidate streams
+            database.streamDAO().upsert(StreamEntity(info))
+
+            // Repeated saveStreamState calls for an existing stream must only touch stream_state
+            for (progress in listOf(15_000L, 30_000L, 45_000L, 60_000L)) {
+                manager.saveStreamState(info, progress).test().await().assertComplete()
+            }
+            manager.saveStreamState(streamId, info.duration, 60_500L).test().await().assertComplete()
+
+            database.invalidationTracker.refresh(
+                StreamEntity.STREAM_TABLE,
+                StreamStateEntity.STREAM_STATE_TABLE
+            )
+
+            assertThat(streamsInvalidations.get()).isEqualTo(0)
+            assertThat(streamStateInvalidations.get()).isGreaterThan(0)
+
+            val savedState = database.streamStateDAO().getState(streamId).blockingFirst()
+            assertThat(savedState).hasSize(1)
+            assertThat(savedState[0].progressMillis).isEqualTo(60_500L)
+        } finally {
+            collector.cancel()
+        }
+    }
+
+    @Test
+    fun saveStreamState_doesNotReemitPlaylistMetadataOrUnrelatedPlaylistStreams() = runBlocking {
+        val playingInfo = StreamInfo(
+            0,
+            "https://example.com/watch?v=playing",
+            "https://example.com/watch?v=playing",
+            StreamType.AUDIO_STREAM,
+            "playing",
+            "Playing Track",
+            0
+        ).apply {
+            duration = 200L
+            uploaderName = "Artist A"
+        }
+        val otherStream = StreamEntity(
+            serviceId = 0,
+            url = "https://example.com/watch?v=other",
+            title = "Other Track",
+            streamType = StreamType.AUDIO_STREAM,
+            duration = 120L,
+            uploader = "Artist B"
+        )
+        val playingId = database.streamDAO().upsert(StreamEntity(playingInfo))
+        val otherId = database.streamDAO().upsert(otherStream)
+        val playlistId = database.playlistDAO().insert(
+            PlaylistEntity(
+                name = "Unrelated Playlist",
+                isThumbnailPermanent = false,
+                thumbnailStreamId = otherId,
+                displayIndex = 0L
+            )
+        )
+        database.playlistStreamDAO().insert(
+            PlaylistStreamEntity(playlistUid = playlistId, streamUid = otherId, index = 0)
+        )
+
+        val metadataSubscriber = database.playlistStreamDAO().getPlaylistMetadata()
+            .distinctUntilChanged()
+            .test()
+        val playlistSubscriber = database.playlistStreamDAO().getOrderedStreamsOf(playlistId)
+            .distinctUntilChanged()
+            .test()
+
+        metadataSubscriber.awaitCount(1)
+        playlistSubscriber.awaitCount(1)
+
+        manager.saveStreamState(playingId, playingInfo.duration, 15_000L)
+            .test().await().assertComplete()
+        manager.saveStreamState(playingInfo, 30_000L)
+            .test().await().assertComplete()
+
+        database.invalidationTracker.refresh(
+            StreamEntity.STREAM_TABLE,
+            StreamStateEntity.STREAM_STATE_TABLE
+        )
+
+        assertThat(metadataSubscriber.values()).hasSize(1)
+        assertThat(playlistSubscriber.values()).hasSize(1)
+
+        metadataSubscriber.cancel()
+        playlistSubscriber.cancel()
     }
 
     @Test

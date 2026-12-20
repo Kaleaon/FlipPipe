@@ -40,6 +40,7 @@ import newpipe.shared.generated.resources.fragment_feed_title
 import newpipe.shared.generated.resources.kiosk_page_summary
 import newpipe.shared.generated.resources.local
 import newpipe.shared.generated.resources.move_down
+import newpipe.shared.generated.resources.move_up
 import newpipe.shared.generated.resources.no_channel_subscribed_yet
 import newpipe.shared.generated.resources.ok
 import newpipe.shared.generated.resources.playlist_page_summary
@@ -242,6 +243,31 @@ class MainPageContentSettingsScreenTest {
                 assertFalse(restored)
                 onNodeWithText(getString(Res.string.ok)).performClick()
                 assertTrue(restored)
+            }
+        )
+    }
+
+    @Test
+    fun tappingTabRowOpensReorderAndRemoveMenu() = runComposeUiTest {
+        var moved: Pair<Long, Long>? = null
+        var removed: Long? = null
+        withKoin(
+            modules = listOf(emptySettings),
+            content = {
+                MainPageContentSettingsScreenContent(
+                    tabs = entries(MainPageTab.Feed, MainPageTab.Subscriptions),
+                    onMove = { from, to -> moved = from to to },
+                    onRemove = { key -> removed = key }
+                )
+            },
+            onContent = {
+                onNodeWithText(getString(Res.string.tab_subscriptions)).performClick()
+                onNodeWithText(getString(Res.string.move_up)).performClick()
+                assertEquals(1L to 0L, moved)
+
+                onNodeWithText(getString(Res.string.tab_subscriptions)).performClick()
+                onNodeWithText(getString(Res.string.remove)).performClick()
+                assertEquals(1L, removed)
             }
         )
     }

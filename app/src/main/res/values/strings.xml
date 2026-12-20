@@ -594,6 +594,8 @@
     <string name="popup_position_bottom_left">Popup: bottom left</string>
     <string name="popup_position_center">Popup: center</string>
     <string name="popup_size_percent">Popup size: %1$d%%</string>
+    <string name="popup_cycle_position">Move popup</string>
+    <string name="popup_cycle_size">Resize popup</string>
     <string name="remove">Remove</string>
     <string name="play_queue_stream_detail">Details</string>
     <string name="play_queue_audio_settings">Audio Settings</string>
@@ -1340,4 +1342,6 @@
     <string name="filter_hint">Filter…</string>
     <string name="filter_no_matches">No matching items</string>
     <string name="clear_filter">Clear filter</string>
+    <string name="mute_state_muted">Muted</string>
+    <string name="mute_state_unmuted">Unmuted</string>
 </resources>
