@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- FlipPipe: inline list filter shared by library screens. -->
+    <item
+        android:id="@+id/action_filter"
+        android:icon="@drawable/ic_search"
+        android:orderInCategory="0"
+        android:title="@string/filter"
+        app:showAsAction="never" />
+
+</menu>

@@ -282,7 +282,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             @Override
             public void drag(final LocalItem selectedItem,
                              final RecyclerView.ViewHolder viewHolder) {
-                if (itemTouchHelper != null) {
+                if (itemTouchHelper != null && !isFilterActive()) {
                     itemTouchHelper.startDrag(viewHolder);
                 }
             }
@@ -636,11 +636,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         itemListAdapter.clearStreamItemList();
 
         if (result.isEmpty()) {
+            updateEmptyFilterState();
             showEmptyState();
             return;
         }
 
         itemListAdapter.addItems(result);
+        updateEmptyFilterState();
         if (itemsListState != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;
@@ -1017,6 +1019,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         itemListAdapter.removeItem(item);
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
+        updateEmptyFilterState();
 
         final View rootView = getView();
         if (rootView == null) {
@@ -1062,9 +1065,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         final int restoredIndex = itemListAdapter.insertItem(index, item);
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
+        updateEmptyFilterState();
         if (itemsList != null) {
-            KeyHelper.focusItem(
-                    itemsList, itemListAdapter.getAdapterPositionForItemIndex(restoredIndex));
+            final int adapterPos = itemListAdapter.getAdapterPositionForItemIndex(restoredIndex);
+            if (adapterPos != RecyclerView.NO_POSITION) {
+                KeyHelper.focusItem(itemsList, adapterPos);
+            }
         }
     }
 
@@ -1164,7 +1170,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                   @NonNull final RecyclerView.ViewHolder source,
                                   @NonNull final RecyclerView.ViewHolder target) {
                 if (source.getItemViewType() != target.getItemViewType()
-                        || itemListAdapter == null) {
+                        || itemListAdapter == null || isFilterActive()) {
                     return false;
                 }
 
@@ -1225,13 +1231,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
             // FlipPipe: reordering was drag-handle only; offer Move
             // up/down in this dialog (reached via Menu/*) instead.
-            final int itemIndex = itemListAdapter.getItemsList().indexOf(item);
-            final int itemCount = itemListAdapter.getItemsList().size();
-            if (itemIndex > 0) {
-                dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_UP);
-            }
-            if (itemIndex >= 0 && itemIndex < itemCount - 1) {
-                dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_DOWN);
+            // Disable Move up/down while a filter query is active to
+            // avoid ambiguous position updates.
+            if (!isFilterActive()) {
+                final int itemIndex = itemListAdapter.getItemsList().indexOf(item);
+                final int itemCount = itemListAdapter.getItemsList().size();
+                if (itemIndex > 0) {
+                    dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_UP);
+                }
+                if (itemIndex >= 0 && itemIndex < itemCount - 1) {
+                    dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_DOWN);
+                }
             }
 
             // set custom actions
@@ -1270,7 +1280,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
      * @param delta -1 to move up, 1 to move down
      */
     private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
-        if (itemListAdapter == null) {
+        if (itemListAdapter == null || isFilterActive()) {
             return;
         }
         commitPendingDeletion();

@@ -5,6 +5,7 @@ import static org.schabi.newpipe.QueueItemMenuUtil.toggleFavorite;
 import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
@@ -21,6 +22,8 @@ import android.view.MenuItem;
 import android.view.SubMenu;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -60,6 +63,7 @@ import org.schabi.newpipe.player.sponsorblock.SponsorBlockSegment;
 import org.schabi.newpipe.player.sponsorblock.SponsorBlockSettings;
 import org.schabi.newpipe.player.ui.PlaybackControlAccessibilityHelper;
 import org.schabi.newpipe.util.AccessibilityStatusHelper;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -152,6 +156,11 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     private Menu menu;
 
+    private InlineFilterBarController filterBarController;
+
+    @Nullable
+    private PlayQueueAdapter playQueueAdapter;
+
     @Nullable
     private Snackbar undoSnackbar;
 
@@ -181,8 +190,45 @@ public final class PlayQueueActivity extends AppCompatActivity
             getSupportActionBar().setTitle(R.string.title_activity_play_queue);
         }
 
+        filterBarController = new InlineFilterBarController(
+                queueControlBinding.getRoot(),
+                queueControlBinding.playQueue,
+                this::onFilterQueryChanged,
+                () -> 0
+        );
+
         serviceConnection = getServiceConnection();
         bind();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (filterBarController != null && filterBarController.handleBackPressed()) {
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private boolean isFilterActive() {
+        return filterBarController != null && filterBarController.isFilterActive();
+    }
+
+    private void onFilterQueryChanged(final String query) {
+        if (playQueueAdapter != null) {
+            playQueueAdapter.setFilterQuery(query);
+        }
+        updateEmptyFilterState();
+    }
+
+    private void updateEmptyFilterState() {
+        if (filterBarController == null) {
+            return;
+        }
+        final boolean showEmptyFilter = playQueueAdapter != null
+                && playQueueAdapter.isFilterActive()
+                && !playQueueAdapter.getItems().isEmpty()
+                && playQueueAdapter.getDisplayedItemCount() == 0;
+        filterBarController.updateEmptyState(showEmptyFilter);
     }
 
     @Override
@@ -228,6 +274,11 @@ public final class PlayQueueActivity extends AppCompatActivity
             return true;
         } else if (itemId == R.id.action_settings) {
             NavigationHelper.openSettings(this);
+            return true;
+        } else if (itemId == R.id.action_filter) {
+            if (filterBarController != null) {
+                filterBarController.open();
+            }
             return true;
         } else if (itemId == R.id.action_sleep_timer) {
             openSleepTimerDialog();
@@ -848,6 +899,9 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     private void showEmptyState() {
+        if (filterBarController != null) {
+            filterBarController.close();
+        }
         queueControlBinding.playQueue.setVisibility(View.GONE);
         queueControlBinding.metadata.setVisibility(View.GONE);
         queueControlBinding.progressBar.setVisibility(View.GONE);
@@ -940,16 +994,31 @@ public final class PlayQueueActivity extends AppCompatActivity
     private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
         return new PlayQueueItemTouchCallback() {
             @Override
+            public boolean onMove(final RecyclerView recyclerView,
+                                  final RecyclerView.ViewHolder source,
+                                  final RecyclerView.ViewHolder target) {
+                if (isFilterActive()) {
+                    return false;
+                }
+                return super.onMove(recyclerView, source, target);
+            }
+
+            @Override
             public void onMove(final int sourceIndex, final int targetIndex) {
-                if (player != null) {
+                if (player != null && !isFilterActive()) {
                     player.getPlayQueue().move(sourceIndex, targetIndex);
                 }
             }
 
             @Override
             public void onSwiped(final int index) {
-                if (index != -1) {
-                    player.getPlayQueue().remove(index);
+                if (player == null || index == -1) {
+                    return;
+                }
+                final int queueIndex = playQueueAdapter != null
+                        ? playQueueAdapter.getQueueIndexForAdapterPosition(index) : index;
+                if (queueIndex != -1) {
+                    player.getPlayQueue().remove(queueIndex);
                 }
             }
         };
@@ -970,7 +1039,8 @@ public final class PlayQueueActivity extends AppCompatActivity
                     openPopupMenu(player.getPlayQueue(), item, view, false,
                             getSupportFragmentManager(), PlayQueueActivity.this,
                             queueControlBinding.playQueue,
-                            queueControlBinding.controlPlayPause);
+                            queueControlBinding.controlPlayPause,
+                            !isFilterActive());
                 }
             }
 
@@ -998,7 +1068,7 @@ public final class PlayQueueActivity extends AppCompatActivity
 
             @Override
             public void onStartDrag(final PlayQueueItemHolder viewHolder) {
-                if (itemTouchHelper != null) {
+                if (itemTouchHelper != null && !isFilterActive()) {
                     itemTouchHelper.startDrag(viewHolder);
                 }
             }
@@ -1022,7 +1092,12 @@ public final class PlayQueueActivity extends AppCompatActivity
             }
             final int insertedIndex = player.getPlayQueue().insert(removedIndex, item);
             if (queueControlBinding != null) {
-                KeyHelper.focusItem(queueControlBinding.playQueue, insertedIndex);
+                final int focusPos = playQueueAdapter != null
+                        ? playQueueAdapter.getAdapterPositionForQueueIndex(insertedIndex)
+                        : insertedIndex;
+                if (focusPos >= 0) {
+                    KeyHelper.focusItem(queueControlBinding.playQueue, focusPos);
+                }
             }
         });
         snackbar.addCallback(new Snackbar.Callback() {
@@ -1034,8 +1109,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                             && player != null
                             && player.getPlayQueue() != null
                             && queueControlBinding != null) {
+                        final int visibleCount = playQueueAdapter != null
+                                ? playQueueAdapter.getDisplayedItemCount()
+                                : player.getPlayQueue().size();
                         KeyHelper.focusClampedItem(queueControlBinding.playQueue,
-                                removedIndex, player.getPlayQueue().size(),
+                                removedIndex, visibleCount,
                                 queueControlBinding.controlPlayPause);
                     }
                 }
@@ -1052,6 +1130,12 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
 
         final int currentPlayingIndex = player.getPlayQueue().getIndex();
+        final int targetAdapterPosition = playQueueAdapter != null
+                ? playQueueAdapter.getAdapterPositionForQueueIndex(currentPlayingIndex)
+                : currentPlayingIndex;
+        if (targetAdapterPosition < 0) {
+            return;
+        }
         final int currentVisibleIndex;
         if (queueControlBinding.playQueue.getLayoutManager() instanceof LinearLayoutManager) {
             final LinearLayoutManager layout =
@@ -1061,18 +1145,18 @@ public final class PlayQueueActivity extends AppCompatActivity
             currentVisibleIndex = 0;
         }
 
-        final int distance = Math.abs(currentPlayingIndex - currentVisibleIndex);
+        final int distance = Math.abs(targetAdapterPosition - currentVisibleIndex);
         if (distance < SMOOTH_SCROLL_MAXIMUM_DISTANCE) {
-            queueControlBinding.playQueue.smoothScrollToPosition(currentPlayingIndex);
+            queueControlBinding.playQueue.smoothScrollToPosition(targetAdapterPosition);
         } else {
-            queueControlBinding.playQueue.scrollToPosition(currentPlayingIndex);
+            queueControlBinding.playQueue.scrollToPosition(targetAdapterPosition);
         }
         // FlipPipe: the queue opened with D-pad focus nowhere, so the
         // first press landed wherever focus search went. Land on the
         // current track when nothing meaningful holds focus; a focused
         // control or queue item keeps focus on track changes.
         KeyHelper.focusItemIfUnfocused(this, queueControlBinding.playQueue,
-                currentPlayingIndex);
+                targetAdapterPosition);
     }
 
     // FlipPipe: browsing a long queue by D-pad leaves focus far from
@@ -1089,9 +1173,15 @@ public final class PlayQueueActivity extends AppCompatActivity
                 || currentPlayingIndex >= player.getPlayQueue().size()) {
             return;
         }
-        queueControlBinding.playQueue.scrollToPosition(currentPlayingIndex);
-        KeyHelper.focusItem(queueControlBinding.playQueue,
-                currentPlayingIndex);
+        int targetPos = playQueueAdapter != null
+                ? playQueueAdapter.getAdapterPositionForQueueIndex(currentPlayingIndex)
+                : currentPlayingIndex;
+        if (targetPos < 0 && filterBarController != null) {
+            filterBarController.close();
+            targetPos = currentPlayingIndex;
+        }
+        queueControlBinding.playQueue.scrollToPosition(targetPos);
+        KeyHelper.focusItem(queueControlBinding.playQueue, targetPos);
     }
 
     private void updateQueueTime(final int currentProgress) {
@@ -1190,6 +1280,22 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: do not intercept keypad typing (0-9, Space) as
+        // playback transport while an EditText has focus or an input
+        // method is accepting text (same guard as KeyHelper.dispatchTransportKey).
+        final boolean callKey = keyCode == KeyEvent.KEYCODE_CALL
+                || keyCode == KeyEvent.KEYCODE_ENDCALL;
+        if (!callKey) {
+            final View focused = getCurrentFocus();
+            if (focused instanceof EditText) {
+                return super.onKeyDown(keyCode, event);
+            }
+            final InputMethodManager imm = (InputMethodManager)
+                    getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null && imm.isAcceptingText()) {
+                return super.onKeyDown(keyCode, event);
+            }
+        }
         // FlipPipe: swallow auto-repeats of held toggle/one-shot keys
         // (5/1/3/7/9/0); seek (4/6) and speed-step (2/8) keep repeating.
         if (KeyHelper.isRepeatToIgnore(keyCode, event)) {
@@ -1315,12 +1421,23 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     @Override
     public void onQueueUpdate(@Nullable final PlayQueue queue) {
+        if (playQueueAdapter != null) {
+            playQueueAdapter.dispose();
+            playQueueAdapter = null;
+        }
         if (queue == null) {
             queueControlBinding.playQueue.setAdapter(null);
+            updateEmptyFilterState();
         } else {
             final PlayQueueAdapter adapter = new PlayQueueAdapter(this, queue);
             adapter.setSelectedListener(getOnSelectedListener());
+            adapter.setOnFilteredCountChangedListener(this::updateEmptyFilterState);
+            if (filterBarController != null && filterBarController.isFilterActive()) {
+                adapter.setFilterQuery(filterBarController.getCurrentQuery());
+            }
+            playQueueAdapter = adapter;
             queueControlBinding.playQueue.setAdapter(adapter);
+            updateEmptyFilterState();
         }
     }
 

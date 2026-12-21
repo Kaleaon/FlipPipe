@@ -20,6 +20,9 @@ class ChannelItem(
 ) : Item<GroupieViewHolder>() {
     override fun getId(): Long = if (subscriptionId == -1L) super.getId() else subscriptionId
 
+    val channelName: String
+        get() = infoItem.name
+
     enum class ItemVersion { NORMAL, MINI, GRID }
 
     override fun getLayout(): Int = when (itemVersion) {

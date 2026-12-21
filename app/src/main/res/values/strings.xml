@@ -1346,6 +1346,10 @@
     <string name="feed_group_dialog_select_icon">Select group icon</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
+    <string name="filter">Filter</string>
+    <string name="filter_hint">Filter…</string>
+    <string name="filter_no_matches">No matching items</string>
+    <string name="clear_filter">Clear filter</string>
     <string name="open_externally">Open externally</string>
     <string name="play_all_audio">Play all audio</string>
     <string name="mute_state_muted">Muted</string>

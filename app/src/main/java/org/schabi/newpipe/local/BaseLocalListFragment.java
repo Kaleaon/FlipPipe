@@ -3,12 +3,17 @@ package org.schabi.newpipe.local;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -17,9 +22,11 @@ import androidx.viewbinding.ViewBinding;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PignateFooterBinding;
+import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.BaseStateFragment;
 import org.schabi.newpipe.fragments.list.ListViewContract;
 import org.schabi.newpipe.info_list.ItemViewMode;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KeyHelper;
 
 import static org.schabi.newpipe.ktx.ViewUtils.animate;
@@ -41,7 +48,8 @@ import java.util.function.Supplier;
  * @param <N> {@link Void}
  */
 public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
-        implements ListViewContract<I, N>, SharedPreferences.OnSharedPreferenceChangeListener {
+        implements ListViewContract<I, N>, SharedPreferences.OnSharedPreferenceChangeListener,
+        BackPressable {
 
     /*//////////////////////////////////////////////////////////////////////////
     // Views
@@ -52,6 +60,8 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     private ViewBinding footerRootBinding;
     protected LocalItemListAdapter itemListAdapter;
     protected RecyclerView itemsList;
+    @Nullable
+    protected InlineFilterBarController filterBarController;
     private int updateFlags = 0;
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -144,6 +154,16 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
         itemListAdapter.setFooter(footerRootBinding.getRoot());
 
         itemsList.setAdapter(itemListAdapter);
+
+        if (rootView.findViewById(R.id.filter_bar) != null) {
+            filterBarController = new InlineFilterBarController(
+                    rootView,
+                    itemsList,
+                    this::onFilterQueryChanged,
+                    () -> itemListAdapter != null
+                            ? itemListAdapter.getFirstItemAdapterPosition() : 0
+            );
+        }
     }
 
     @Override
@@ -154,6 +174,55 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     /*//////////////////////////////////////////////////////////////////////////
     // ActionBar
     //////////////////////////////////////////////////////////////////////////*/
+
+    @Override
+    public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
+        super.onViewCreated(rootView, savedInstanceState);
+        if (filterBarController != null) {
+            requireActivity().addMenuProvider(new MenuProvider() {
+                @Override
+                public void onCreateMenu(@NonNull final Menu menu,
+                                         @NonNull final MenuInflater inflater) {
+                    inflater.inflate(R.menu.menu_list_filter, menu);
+                }
+
+                @Override
+                public boolean onMenuItemSelected(@NonNull final MenuItem item) {
+                    if (item.getItemId() == R.id.action_filter && filterBarController != null) {
+                        filterBarController.open();
+                        return true;
+                    }
+                    return false;
+                }
+            }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+        }
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        return filterBarController != null && filterBarController.handleBackPressed();
+    }
+
+    protected boolean isFilterActive() {
+        return itemListAdapter != null && itemListAdapter.isFilterActive();
+    }
+
+    protected void onFilterQueryChanged(@NonNull final String query) {
+        if (itemListAdapter != null) {
+            itemListAdapter.setFilterQuery(query);
+            updateEmptyFilterState();
+        }
+    }
+
+    protected void updateEmptyFilterState() {
+        if (filterBarController == null || itemListAdapter == null) {
+            return;
+        }
+        final boolean showEmptyFilter = itemListAdapter.isFilterActive()
+                && !itemListAdapter.getItemsList().isEmpty()
+                && itemListAdapter.getDisplayedItemCount() == 0;
+        filterBarController.updateEmptyState(showEmptyFilter);
+    }
 
     protected void updateActionBar() {
         if (activity == null) {
@@ -172,6 +241,7 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        filterBarController = null;
         itemsList = null;
         itemListAdapter = null;
     }

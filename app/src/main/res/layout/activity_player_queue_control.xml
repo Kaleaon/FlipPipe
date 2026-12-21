@@ -27,15 +27,30 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
+    <include
+        layout="@layout/inline_filter_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/appbar" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/play_queue"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/metadata"
-        android:layout_below="@id/appbar"
+        android:layout_below="@id/filter_bar"
         android:scrollbars="vertical"
         app:layoutManager="LinearLayoutManager"
         tools:listitem="@layout/play_queue_item" />
+
+    <include
+        layout="@layout/inline_filter_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_above="@id/metadata"
+        android:layout_below="@id/filter_bar"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="24dp" />
 
     <LinearLayout
         android:id="@+id/empty_state_view"

@@ -59,7 +59,8 @@ public final class QueueItemMenuUtil {
                                      final boolean hideDetails,
                                      final FragmentManager fragmentManager,
                                      final Context context) {
-        openPopupMenu(playQueue, item, view, hideDetails, fragmentManager, context, null, null);
+        openPopupMenu(playQueue, item, view, hideDetails, fragmentManager, context,
+                null, null, true);
     }
 
     public static void openPopupMenu(final PlayQueue playQueue,
@@ -70,6 +71,19 @@ public final class QueueItemMenuUtil {
                                      final Context context,
                                      @Nullable final RecyclerView recyclerView,
                                      @Nullable final View emptyFallback) {
+        openPopupMenu(playQueue, item, view, hideDetails, fragmentManager, context,
+                recyclerView, emptyFallback, true);
+    }
+
+    public static void openPopupMenu(final PlayQueue playQueue,
+                                     final PlayQueueItem item,
+                                     final View view,
+                                     final boolean hideDetails,
+                                     final FragmentManager fragmentManager,
+                                     final Context context,
+                                     @Nullable final RecyclerView recyclerView,
+                                     @Nullable final View emptyFallback,
+                                     final boolean allowReorder) {
         final ContextThemeWrapper themeWrapper =
                 new ContextThemeWrapper(context, R.style.DarkPopupMenu);
 
@@ -106,9 +120,9 @@ public final class QueueItemMenuUtil {
                         && queueIndex != playQueue.getIndex()
                         && queueIndex != playQueue.size() - 1);
         popupMenu.getMenu().findItem(R.id.menu_item_move_up)
-                .setVisible(queueIndex > 0);
+                .setVisible(allowReorder && queueIndex > 0);
         popupMenu.getMenu().findItem(R.id.menu_item_move_down)
-                .setVisible(queueIndex >= 0 && queueIndex < playQueue.size() - 1);
+                .setVisible(allowReorder && queueIndex >= 0 && queueIndex < playQueue.size() - 1);
 
         popupMenu.setOnMenuItemClickListener(menuItem -> {
             final int itemId = menuItem.getItemId();

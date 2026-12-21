@@ -18,6 +18,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.os.BundleCompat;
 import androidx.core.view.MenuProvider;
 import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 
@@ -412,11 +413,13 @@ public class StatisticsPlaylistFragment
         }
 
         if (visibleResult.isEmpty()) {
+            updateEmptyFilterState();
             showEmptyState();
             return;
         }
 
         itemListAdapter.addItems(visibleResult);
+        updateEmptyFilterState();
         if (itemsListState != null && itemsList.getLayoutManager() != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;
@@ -750,6 +753,7 @@ public class StatisticsPlaylistFragment
         }
         final StreamStatisticsEntry entry = (StreamStatisticsEntry) infoItem;
         itemListAdapter.removeItem(entry);
+        updateEmptyFilterState();
 
         final View rootView = getView();
         if (rootView == null) {
@@ -790,9 +794,12 @@ public class StatisticsPlaylistFragment
             return;
         }
         final int restoredIndex = itemListAdapter.insertItem(index, entry);
+        updateEmptyFilterState();
         if (itemsList != null) {
-            KeyHelper.focusItem(
-                    itemsList, itemListAdapter.getAdapterPositionForItemIndex(restoredIndex));
+            final int adapterPos = itemListAdapter.getAdapterPositionForItemIndex(restoredIndex);
+            if (adapterPos != RecyclerView.NO_POSITION) {
+                KeyHelper.focusItem(itemsList, adapterPos);
+            }
         }
     }
 
