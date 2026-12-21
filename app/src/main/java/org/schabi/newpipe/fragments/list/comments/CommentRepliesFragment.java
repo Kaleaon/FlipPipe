@@ -15,13 +15,17 @@ import androidx.core.text.HtmlCompat;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.CommentRepliesHeaderBinding;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
+import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.image.CoilHelper;
@@ -29,6 +33,8 @@ import org.schabi.newpipe.util.image.ImageStrategy;
 import org.schabi.newpipe.util.text.TextLinkifier;
 import org.schabi.newpipe.util.text.LongPressLinkMovementMethod;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Queue;
 import java.util.function.Supplier;
 
@@ -36,12 +42,21 @@ import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 public final class CommentRepliesFragment
-        extends BaseListInfoFragment<CommentsInfoItem, CommentRepliesInfo> {
+        extends BaseListInfoFragment<CommentsInfoItem, CommentRepliesInfo>
+        implements BackPressable {
 
     public static final String TAG = CommentRepliesFragment.class.getSimpleName();
 
     CommentsInfoItem commentsInfoItem; // the comment to show replies of
     private final CompositeDisposable disposables = new CompositeDisposable();
+
+    // FlipPipe: inline filter bar state for the loaded replies.
+    // allReplies keeps the full list; the adapter shows only the
+    // replies matching replyFilterQuery by text or author. The
+    // parent comment header is not part of the adapter item list.
+    private InlineFilterBarController filterBarController;
+    private final List<CommentsInfoItem> allReplies = new ArrayList<>();
+    private String replyFilterQuery = "";
 
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -69,9 +84,78 @@ public final class CommentRepliesFragment
     }
 
     @Override
+    protected void initViews(final View rootView, final Bundle savedInstanceState) {
+        super.initViews(rootView, savedInstanceState);
+
+        // A recreated view starts with an empty filter field, so drop
+        // any stale query and restore the full loaded list.
+        replyFilterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                rootView,
+                itemsList,
+                query -> {
+                    replyFilterQuery = query;
+                    applyReplyFilter();
+                },
+                () -> infoListAdapter != null && infoListAdapter.hasHeader() ? 1 : 0);
+        // FlipPipe: this screen has no options menu, so the Filter
+        // button above the list (shared with the comments tab layout)
+        // opens the inline filter bar.
+        rootView.findViewById(R.id.filter_comments).setOnClickListener(view -> {
+            if (filterBarController != null) {
+                filterBarController.open();
+            }
+        });
+        applyReplyFilter();
+    }
+
+    @Override
     public void onDestroyView() {
+        filterBarController = null;
         disposables.clear();
         super.onDestroyView();
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        // FlipPipe: Back clears and closes an open filter bar before
+        // leaving the replies screen.
+        return filterBarController != null && filterBarController.handleBackPressed();
+    }
+
+    // FlipPipe: the adapter's item list is typed as InfoItem, so copy
+    // only the reply items into the full-list backing store.
+    private void seedAllRepliesFromAdapter() {
+        for (final InfoItem item : infoListAdapter.getItemsList()) {
+            if (item instanceof CommentsInfoItem) {
+                allReplies.add((CommentsInfoItem) item);
+            }
+        }
+    }
+
+    private void applyReplyFilter() {
+        if (infoListAdapter == null) {
+            return;
+        }
+        if (allReplies.isEmpty()) {
+            seedAllRepliesFromAdapter();
+        }
+        final List<CommentsInfoItem> displayed = new ArrayList<>();
+        for (final CommentsInfoItem item : allReplies) {
+            final String commentText = item.getCommentText() == null
+                    ? null : item.getCommentText().content();
+            if (ListFilterHelper.matchesCommentText(
+                    commentText, item.getUploaderName(), replyFilterQuery)) {
+                displayed.add(item);
+            }
+        }
+        infoListAdapter.clearStreamItemList();
+        infoListAdapter.addInfoItemList(displayed);
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !replyFilterQuery.isEmpty() && !allReplies.isEmpty()
+                            && displayed.isEmpty());
+        }
     }
 
     @Override
@@ -143,6 +227,31 @@ public final class CommentRepliesFragment
         return Single.fromCallable(() -> new CommentRepliesInfo(commentsInfoItem,
                 // the reply count string will be shown as the activity title
                 Localization.replyCount(requireContext(), commentsInfoItem.getReplyCount())));
+    }
+
+    @Override
+    public void handleResult(@NonNull final CommentRepliesInfo result) {
+        super.handleResult(result);
+        // FlipPipe: seed the full list and re-apply any active filter.
+        if (replyFilterQuery.isEmpty()) {
+            allReplies.clear();
+            seedAllRepliesFromAdapter();
+        }
+        applyReplyFilter();
+    }
+
+    @Override
+    public void handleNextItems(
+            final ListExtractor.InfoItemsPage<CommentsInfoItem> result) {
+        super.handleNextItems(result);
+        // FlipPipe: scrolled-in replies join the full list under the
+        // active query instead of bypassing the filter.
+        for (final CommentsInfoItem item : result.getItems()) {
+            if (!allReplies.contains(item)) {
+                allReplies.add(item);
+            }
+        }
+        applyReplyFilter();
     }
 
     @Override
