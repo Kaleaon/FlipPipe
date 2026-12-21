@@ -268,58 +268,82 @@ public class DownloadManagerTest {
     }
 
     @Test
-    public void mainThreadWallTimeStaysUnder16MsAcrossScalingFinishedRows() throws Exception {
+    public void mainThreadDoesNotBlockOnIoAcrossScalingFinishedRows() throws Exception {
+        // Structural, not wall-clock: the background load/delete are held on
+        // latches, and the caller-side calls must return while that I/O is
+        // still blocked. A <16 ms timing assertion flaked on shared CI
+        // runners (Dec 20, 2026) without any main-thread I/O occurring.
         final int[] rowCounts = {50, 200, 500};
+        final ExecutorService caller = Executors.newSingleThreadExecutor();
 
-        for (final int rows : rowCounts) {
-            final File pendingDir = temporaryFolder.newFolder("bench_" + rows);
-            for (int i = 0; i < 20; i++) {
-                final DownloadMission pending = createSerializablePendingMission(5000L + i, false);
-                Utility.writeToFile(new File(pendingDir, String.valueOf(pending.timestamp)),
-                        pending);
+        try {
+            for (final int rows : rowCounts) {
+                final File pendingDir = temporaryFolder.newFolder("bench_" + rows);
+                for (int i = 0; i < 20; i++) {
+                    final DownloadMission pending =
+                            createSerializablePendingMission(5000L + i, false);
+                    Utility.writeToFile(new File(pendingDir, String.valueOf(pending.timestamp)),
+                            pending);
+                }
+
+                final ArrayList<FinishedMission> finishedList = new ArrayList<>(rows);
+                for (int i = 0; i < rows; i++) {
+                    finishedList.add(createFinishedMission(10_000L + i, true, 2048L));
+                }
+
+                final CountDownLatch loadStarted = new CountDownLatch(1);
+                final CountDownLatch releaseLoad = new CountDownLatch(1);
+                final CountDownLatch deleteStarted = new CountDownLatch(1);
+                final CountDownLatch releaseDelete = new CountDownLatch(1);
+
+                final FinishedMissionStore store = mock(FinishedMissionStore.class);
+                when(store.loadFinishedMissions()).thenAnswer(invocation -> {
+                    loadStarted.countDown();
+                    assertTrue(releaseLoad.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+                    return new ArrayList<>(finishedList);
+                });
+                doAnswer(invocation -> {
+                    deleteStarted.countDown();
+                    assertTrue(releaseDelete.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+                    return null;
+                }).when(store).deleteMissions(anyList());
+
+                final AtomicReference<DownloadManager> managerRef = new AtomicReference<>();
+                caller.submit(() -> {
+                    final DownloadManager manager = new DownloadManager(
+                            store, null, () -> null, () -> null, () -> pendingDir,
+                            createTestIoExecutor());
+                    managerRef.set(manager);
+                    manager.startInitialization(null);
+                    return null;
+                }).get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                final DownloadManager manager = managerRef.get();
+
+                try {
+                    // Startup returned while the load is still blocked on I/O.
+                    assertTrue(loadStarted.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+                    assertFalse(manager.isInitialized());
+                    releaseLoad.countDown();
+                    manager.getInitFuture().get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                    assertTrue(manager.getIterator().hasFinishedMissions());
+
+                    // Forget likewise returns while the delete is blocked,
+                    // with the in-memory list already cleared.
+                    caller.submit(() -> {
+                        manager.forgetFinishedDownloads();
+                        return null;
+                    }).get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                    assertTrue(deleteStarted.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+                    assertFalse(manager.getIterator().hasFinishedMissions());
+                    releaseDelete.countDown();
+                } finally {
+                    releaseLoad.countDown();
+                    releaseDelete.countDown();
+                    manager.shutdownAndAwaitTermination(TIMEOUT_MS);
+                }
             }
-
-            final ArrayList<FinishedMission> finishedList = new ArrayList<>(rows);
-            for (int i = 0; i < rows; i++) {
-                finishedList.add(createFinishedMission(10_000L + i, true, 2048L));
-            }
-
-            final FinishedMissionStore store = mock(FinishedMissionStore.class);
-            when(store.loadFinishedMissions()).thenAnswer(invocation -> {
-                // Simulate disk/SQLite latency on the background thread
-                Thread.sleep(20L);
-                return new ArrayList<>(finishedList);
-            });
-            doAnswer(invocation -> {
-                Thread.sleep(20L);
-                return null;
-            }).when(store).deleteMissions(anyList());
-
-            final long startCreateNs = System.nanoTime();
-            final DownloadManager manager = new DownloadManager(
-                    store, null, () -> null, () -> null, () -> pendingDir,
-                    createTestIoExecutor());
-            manager.startInitialization(null);
-            final long createElapsedMs = TimeUnit.NANOSECONDS.toMillis(
-                    System.nanoTime() - startCreateNs);
-
-            try {
-                assertTrue("Main-thread startup for " + rows + " rows took "
-                        + createElapsedMs + " ms", createElapsedMs < 16L);
-
-                manager.getInitFuture().get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
-
-                final long startForgetNs = System.nanoTime();
-                manager.forgetFinishedDownloads();
-                final long forgetElapsedMs = TimeUnit.NANOSECONDS.toMillis(
-                        System.nanoTime() - startForgetNs);
-
-                assertTrue("Main-thread forgetFinishedDownloads for " + rows + " rows took "
-                        + forgetElapsedMs + " ms", forgetElapsedMs < 16L);
-                assertFalse(manager.getIterator().hasFinishedMissions());
-            } finally {
-                manager.shutdownAndAwaitTermination(TIMEOUT_MS);
-            }
+        } finally {
+            caller.shutdownNow();
         }
     }
 
