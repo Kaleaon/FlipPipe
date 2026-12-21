@@ -8,6 +8,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -17,9 +18,12 @@ import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.subscription.NotificationMode
+import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.databinding.FragmentChannelsNotificationsBinding
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.util.InlineFilterBarController
 import org.schabi.newpipe.util.KeyHelper
+import org.schabi.newpipe.util.ListFilterHelper
 
 /**
  * [NotificationModeConfigFragment] is a settings fragment
@@ -34,6 +38,14 @@ class NotificationModeConfigFragment : Fragment() {
     private var loader: Disposable? = null
     private lateinit var adapter: NotificationModeConfigAdapter
     private lateinit var subscriptionManager: SubscriptionManager
+
+    // FlipPipe: inline filter bar state. allSubscriptions is the last
+    // loaded channel list; the adapter shows only the channels matching
+    // filterQuery, so Toggle all acts on the matches while a filter
+    // is active.
+    private var filterBarController: InlineFilterBarController? = null
+    private var allSubscriptions: List<SubscriptionEntity> = emptyList()
+    private var filterQuery = ""
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -57,15 +69,49 @@ class NotificationModeConfigFragment : Fragment() {
             updateNotificationMode(adapter.currentList[position], mode)
         }
         binding.recyclerView.adapter = adapter
+        // FlipPipe: Options menu > Filter opens the shared inline
+        // filter bar, narrowing the channels by name as you type.
+        filterQuery = ""
+        filterBarController = InlineFilterBarController(
+            view,
+            binding.recyclerView,
+            { query ->
+                filterQuery = query
+                applyFilter()
+            },
+            { 0 }
+        )
+        // FlipPipe: Back clears and closes an open filter bar before
+        // it leaves the channel notifications screen.
+        requireActivity().onBackPressedDispatcher.addCallback(
+            viewLifecycleOwner,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (filterBarController?.handleBackPressed() != true) {
+                        isEnabled = false
+                        try {
+                            requireActivity().onBackPressedDispatcher
+                                .onBackPressed()
+                        } finally {
+                            isEnabled = true
+                        }
+                    }
+                }
+            }
+        )
         loader?.dispose()
         loader = subscriptionManager.subscriptions()
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe { subscriptions ->
+                allSubscriptions = subscriptions
                 // FlipPipe: start D-pad focus on the first channel once
                 // the async list lands; repeat emissions (a toggle
-                // rewrites the list) must not steal focus back.
-                adapter.update(subscriptions) {
-                    if (_binding != null) {
+                // rewrites the list) must not steal focus back, and
+                // neither must an emission while filtering.
+                applyFilter {
+                    if (_binding != null &&
+                        filterBarController?.isOpen != true
+                    ) {
                         KeyHelper.focusFirstItemIfUnfocused(
                             activity,
                             binding.recyclerView
@@ -77,12 +123,18 @@ class NotificationModeConfigFragment : Fragment() {
             object : MenuProvider {
                 override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
                     menuInflater.inflate(R.menu.menu_notifications_channels, menu)
+                    menuInflater.inflate(R.menu.menu_list_filter, menu)
                 }
 
                 override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
                     return when (menuItem.itemId) {
                         R.id.action_toggle_all -> {
                             toggleAll()
+                            true
+                        }
+
+                        R.id.action_filter -> {
+                            filterBarController?.open()
                             true
                         }
 
@@ -98,6 +150,7 @@ class NotificationModeConfigFragment : Fragment() {
     override fun onDestroyView() {
         loader?.dispose()
         loader = null
+        filterBarController = null
         _binding = null
         super.onDestroyView()
     }
@@ -105,6 +158,23 @@ class NotificationModeConfigFragment : Fragment() {
     override fun onDestroy() {
         disposables.dispose()
         super.onDestroy()
+    }
+
+    // FlipPipe: narrow the channel list to the active filter query.
+    private fun applyFilter(onCommitted: (() -> Unit)? = null) {
+        val matches = if (filterQuery.isEmpty()) {
+            allSubscriptions
+        } else {
+            allSubscriptions.filter {
+                ListFilterHelper.matchesChannelName(it.name, filterQuery)
+            }
+        }
+        adapter.update(matches, onCommitted)
+        filterBarController?.updateEmptyState(
+            filterQuery.isNotEmpty() &&
+                allSubscriptions.isNotEmpty() &&
+                matches.isEmpty()
+        )
     }
 
     private fun toggleAll() {
