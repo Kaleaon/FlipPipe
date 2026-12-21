@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.comments.CommentsInfo;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
@@ -93,17 +94,29 @@ public class CommentsFragment extends BaseListInfoFragment<CommentsInfoItem, Com
         return filterBarController != null && filterBarController.handleBackPressed();
     }
 
+    // FlipPipe: the adapter's item list is typed as InfoItem, so copy
+    // only the comment items into the full-list backing store.
+    private void seedAllCommentsFromAdapter() {
+        for (final InfoItem item : infoListAdapter.getItemsList()) {
+            if (item instanceof CommentsInfoItem) {
+                allComments.add((CommentsInfoItem) item);
+            }
+        }
+    }
+
     private void applyCommentFilter() {
         if (infoListAdapter == null) {
             return;
         }
         if (allComments.isEmpty()) {
-            allComments.addAll(infoListAdapter.getItemsList());
+            seedAllCommentsFromAdapter();
         }
         final List<CommentsInfoItem> displayed = new ArrayList<>();
         for (final CommentsInfoItem item : allComments) {
+            final String commentText = item.getCommentText() == null
+                    ? null : item.getCommentText().content();
             if (ListFilterHelper.matchesCommentText(
-                    item.getCommentText(), item.getUploaderName(), commentFilterQuery)) {
+                    commentText, item.getUploaderName(), commentFilterQuery)) {
                 displayed.add(item);
             }
         }
@@ -171,7 +184,7 @@ public class CommentsFragment extends BaseListInfoFragment<CommentsInfoItem, Com
         // FlipPipe: seed the full list and re-apply any active filter.
         if (commentFilterQuery.isEmpty()) {
             allComments.clear();
-            allComments.addAll(infoListAdapter.getItemsList());
+            seedAllCommentsFromAdapter();
         }
         applyCommentFilter();
 
