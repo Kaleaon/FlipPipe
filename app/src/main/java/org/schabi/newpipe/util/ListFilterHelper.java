@@ -121,10 +121,10 @@ public final class ListFilterHelper {
     }
 
     /**
-     * Check whether a remote playlist {@link StreamInfoItem} matches
+     * Check whether a remote playlist or kiosk {@link StreamInfoItem} matches
      * {@code normalizedQuery} by title or uploader/artist.
      *
-     * @param item            playlist stream to test
+     * @param item            playlist or kiosk stream to test
      * @param normalizedQuery already normalized query from
      *                        {@link #normalizeQuery(String)}
      * @return true if the stream should remain visible

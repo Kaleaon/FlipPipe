@@ -22,6 +22,7 @@ import androidx.lifecycle.Lifecycle;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ServiceList;
@@ -32,18 +33,23 @@ import org.schabi.newpipe.extractor.linkhandler.ListLinkHandlerFactory;
 import org.schabi.newpipe.extractor.localization.ContentCountry;
 import org.schabi.newpipe.extractor.services.media_ccc.extractors.MediaCCCLiveStreamKiosk;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KioskTranslator;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.QueuePickerHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.core.Single;
 
-public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInfo> {
+public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInfo>
+        implements BackPressable {
     // FlipPipe: menu ids for Play all and Queue options; activity
     // items use R.id values, so these cannot collide with them.
     private static final int MENU_PLAY_ALL_BACKGROUND = 1000;
@@ -53,6 +59,14 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     private static final String KEY_CONTENT_COUNTRY = "content_country";
 
     String kioskId = "";
+
+    // FlipPipe: inline filter bar state. allKioskItems is every stream
+    // loaded so far; the adapter shows only the streams matching
+    // filterQuery, so Play all / queue options act on the matches
+    // while a filter is active.
+    private InlineFilterBarController filterBarController;
+    private final List<StreamInfoItem> allKioskItems = new ArrayList<>();
+    private String filterQuery = "";
     String kioskTranslatedName;
     ContentCountry contentCountry;
 
@@ -107,6 +121,66 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
         kioskId = savedInstanceState.getString(KEY_KIOSK_ID, kioskId);
         contentCountry = BundleCompat.getSerializable(
                 savedInstanceState, KEY_CONTENT_COUNTRY, ContentCountry.class);
+    }
+
+    @Override
+    protected void initViews(final View rootView, final Bundle savedInstanceState) {
+        super.initViews(rootView, savedInstanceState);
+
+        // A recreated view starts with an empty filter field, so drop
+        // any stale query and restore the full loaded list.
+        filterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                rootView,
+                itemsList,
+                query -> {
+                    filterQuery = query;
+                    applyKioskFilter();
+                },
+                () -> 0);
+        applyKioskFilter();
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        return filterBarController != null && filterBarController.handleBackPressed();
+    }
+
+    @Override
+    public void onDestroyView() {
+        filterBarController = null;
+        super.onDestroyView();
+    }
+
+    private void seedAllKioskItemsFromAdapter() {
+        if (!allKioskItems.isEmpty()) {
+            return;
+        }
+        for (final InfoItem item : infoListAdapter.getItemsList()) {
+            if (item instanceof StreamInfoItem) {
+                allKioskItems.add((StreamInfoItem) item);
+            }
+        }
+    }
+
+    private void applyKioskFilter() {
+        if (infoListAdapter == null) {
+            return;
+        }
+        seedAllKioskItemsFromAdapter();
+        final List<StreamInfoItem> displayed = new ArrayList<>();
+        for (final StreamInfoItem item : allKioskItems) {
+            if (ListFilterHelper.matchesStreamInfoItem(item, filterQuery)) {
+                displayed.add(item);
+            }
+        }
+        infoListAdapter.clearStreamItemList();
+        infoListAdapter.addInfoItemList(displayed);
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !filterQuery.isEmpty() && !allKioskItems.isEmpty()
+                            && displayed.isEmpty());
+        }
     }
 
     @Override
@@ -166,10 +240,20 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
         menu.add(0, MENU_QUEUE_OPTIONS, 1, R.string.queue_options)
                 .setIcon(R.drawable.ic_playlist_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: inline filter bar narrows loaded streams by
+        // title or uploader.
+        menu.add(0, R.id.action_filter, 2, R.string.filter)
+                .setIcon(R.drawable.ic_search)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
     }
 
     private boolean handleMenuItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == MENU_PLAY_ALL_BACKGROUND) {
+        if (item.getItemId() == R.id.action_filter) {
+            if (filterBarController != null) {
+                filterBarController.open();
+            }
+            return true;
+        } else if (item.getItemId() == MENU_PLAY_ALL_BACKGROUND) {
             QueuePickerHelper.executeQueueAction(requireContext(),
                     getLoadedStreams(), QueuePickerHelper.QueueAction.PLAY);
             return true;
@@ -199,6 +283,13 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
+    public void startLoading(final boolean forceLoad) {
+        // A fresh load replaces the loaded streams entirely.
+        allKioskItems.clear();
+        super.startLoading(forceLoad);
+    }
+
+    @Override
     public Single<KioskInfo> loadResult(final boolean forceReload) {
         contentCountry = Localization.getPreferredContentCountry(requireContext());
         return ExtractorHelper.getKioskInfo(serviceId, url, forceReload);
@@ -214,8 +305,26 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
+    public void handleNextItems(
+            final ListExtractor.InfoItemsPage<StreamInfoItem> result) {
+        seedAllKioskItemsFromAdapter();
+        super.handleNextItems(result);
+        // Newly loaded streams join the full list, then the active
+        // filter (if any) decides which of them are shown.
+        allKioskItems.addAll(result.getItems());
+        applyKioskFilter();
+    }
+
+    @Override
     public void handleResult(@NonNull final KioskInfo result) {
+        final boolean adapterWasEmpty = infoListAdapter.getItemsList().isEmpty();
         super.handleResult(result);
+        if (adapterWasEmpty) {
+            // Fresh load: the first page is the full loaded list.
+            allKioskItems.clear();
+            allKioskItems.addAll(result.getRelatedItems());
+        }
+        applyKioskFilter();
 
         name = kioskTranslatedName;
         setTitle(kioskTranslatedName);
