@@ -162,6 +162,26 @@ public final class ListFilterHelper {
     }
 
     /**
+     * Check whether a comment matches {@code normalizedQuery} by its text
+     * or its author's name.
+     *
+     * @param commentText     comment body, may be null
+     * @param uploaderName    comment author name, may be null
+     * @param normalizedQuery already normalized query from
+     *                        {@link #normalizeQuery(String)}
+     * @return true if the comment should remain visible
+     */
+    public static boolean matchesCommentText(@Nullable final String commentText,
+                                             @Nullable final String uploaderName,
+                                             @NonNull final String normalizedQuery) {
+        if (normalizedQuery.isEmpty()) {
+            return true;
+        }
+        return matchesText(commentText, normalizedQuery)
+                || matchesText(uploaderName, normalizedQuery);
+    }
+
+    /**
      * Check whether a subscribed channel name matches {@code normalizedQuery}.
      *
      * @param channelName     channel name, may be null

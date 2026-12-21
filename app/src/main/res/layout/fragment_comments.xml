@@ -4,12 +4,43 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- FlipPipe: this tab has no options menu, so the Filter button
+         above the list opens the inline filter bar. -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/filter_comments"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
+        android:text="@string/filter"
+        android:textSize="13sp" />
+
+    <!-- FlipPipe: shared inline filter bar; narrows the loaded
+         comments by text or author as you type. -->
+    <include
+        layout="@layout/inline_filter_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/filter_comments" />
+
     <org.schabi.newpipe.views.NewPipeRecyclerView
         android:id="@+id/items_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_below="@id/filter_bar"
         android:scrollbars="vertical"
         tools:listitem="@layout/list_comment_item" />
+
+    <include
+        layout="@layout/inline_filter_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/filter_bar"
+        android:layout_centerInParent="true"
+        android:layout_marginTop="48dp" />
 
     <ProgressBar
         android:id="@+id/loading_progress_bar"

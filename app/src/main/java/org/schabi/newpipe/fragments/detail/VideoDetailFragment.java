@@ -841,6 +841,11 @@ public final class VideoDetailFragment
             return true;
         }
 
+        // FlipPipe: same for an open comments filter bar.
+        if (handleCommentsFilterBackPressed()) {
+            return true;
+        }
+
         // If we are in fullscreen mode just exit from it via first back press
         if (isFullscreen()) {
             if (!DeviceUtils.isTablet(activity)) {
@@ -1163,6 +1168,19 @@ public final class VideoDetailFragment
         }
         return relatedFragment instanceof RelatedItemsFragment
                 && ((RelatedItemsFragment) relatedFragment).handleFilterBackPressed();
+    }
+
+    private boolean handleCommentsFilterBackPressed() {
+        if (pageAdapter == null) {
+            return false;
+        }
+        final int commentsTabPos = pageAdapter.getItemPositionByTitle(COMMENTS_TAB_TAG);
+        if (commentsTabPos < 0) {
+            return false;
+        }
+        final Fragment fragment = pageAdapter.getItem(commentsTabPos);
+        return fragment instanceof CommentsFragment
+                && ((CommentsFragment) fragment).handleFilterBackPressed();
     }
 
     public void scrollToComment(final CommentsInfoItem comment) {

@@ -126,6 +126,20 @@ public class ListFilterHelperTest {
     }
 
     @Test
+    public void matchesCommentTextByBodyAndAuthor() {
+        assertTrue(ListFilterHelper.matchesCommentText(
+                "That bass line at midnight", "Night Tapes", ""));
+        assertTrue(ListFilterHelper.matchesCommentText(
+                "That bass line at midnight", "Night Tapes", "bass"));
+        assertTrue(ListFilterHelper.matchesCommentText(
+                "That bass line at midnight", "Night Tapes", "night tapes"));
+        assertFalse(ListFilterHelper.matchesCommentText(
+                "That bass line at midnight", "Night Tapes", "daylight"));
+        assertFalse(ListFilterHelper.matchesCommentText(null, null, "bass"));
+        assertTrue(ListFilterHelper.matchesCommentText(null, null, ""));
+    }
+
+    @Test
     public void matchesChannelNameCaseInsensitive() {
         assertTrue(ListFilterHelper.matchesChannelName("Veritasium", ""));
         assertTrue(ListFilterHelper.matchesChannelName("Veritasium", "verit"));
