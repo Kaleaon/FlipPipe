@@ -13,12 +13,16 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.UiThread;
+import androidx.annotation.WorkerThread;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
@@ -31,6 +35,8 @@ import org.schabi.newpipe.util.image.ImageStrategy;
 import java.nio.file.Files;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import coil3.SingletonImageLoader;
 import coil3.disk.DiskCache;
@@ -38,6 +44,10 @@ import coil3.memory.MemoryCache;
 
 public final class ShareUtils {
     private static final String TAG = ShareUtils.class.getSimpleName();
+    // FlipPipe: share-preview disk IO runs here, never on the UI thread
+    // (lint ThreadConstraint; also keeps the chooser snappy on Go hardware).
+    private static final ExecutorService PREVIEW_EXECUTOR =
+            Executors.newSingleThreadExecutor();
 
     private ShareUtils() {
     }
@@ -234,6 +244,7 @@ public final class ShareUtils {
      * @param content         the content to share
      * @param imagePreviewUrl the image of the subject
      */
+    @UiThread
     public static void shareText(@NonNull final Context context,
                                  @NonNull final String title,
                                  final String content,
@@ -253,12 +264,19 @@ public final class ShareUtils {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
                 && !TextUtils.isEmpty(imagePreviewUrl)
                 && ImageStrategy.shouldLoadImages()) {
-
-            final ClipData clipData = generateClipDataForImagePreview(context, imagePreviewUrl);
-            if (clipData != null) {
-                shareIntent.setClipData(clipData);
-                shareIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            }
+            // FlipPipe: preview generation reads/writes disk; do it on a
+            // worker thread, then open the chooser back on the UI thread.
+            PREVIEW_EXECUTOR.execute(() -> {
+                final ClipData clipData =
+                        generateClipDataForImagePreview(context, imagePreviewUrl);
+                if (clipData != null) {
+                    shareIntent.setClipData(clipData);
+                    shareIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
+                new Handler(Looper.getMainLooper()).post(
+                        () -> openAppChooser(context, shareIntent, false));
+            });
+            return;
         }
 
         openAppChooser(context, shareIntent, false);
@@ -365,6 +383,7 @@ public final class ShareUtils {
      * @param thumbnailUrl the URL of the content thumbnail
      * @return a {@link ClipData} of the content thumbnail, or {@code null}
      */
+    @WorkerThread
     @Nullable
     private static ClipData generateClipDataForImagePreview(
             @NonNull final Context context,
