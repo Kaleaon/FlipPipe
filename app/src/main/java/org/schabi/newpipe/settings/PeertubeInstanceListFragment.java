@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.widget.RadioButton;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -37,12 +38,15 @@ import org.schabi.newpipe.databinding.FragmentInstanceListBinding;
 import org.schabi.newpipe.databinding.ItemInstanceBinding;
 import org.schabi.newpipe.extractor.services.peertube.PeertubeInstance;
 import org.schabi.newpipe.util.Constants;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.PeertubeHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
@@ -57,6 +61,14 @@ public class PeertubeInstanceListFragment extends Fragment {
 
     private FragmentInstanceListBinding binding;
     private SharedPreferences sharedPreferences;
+
+    // FlipPipe: inline filter bar state. allInstances is the full
+    // instance list; the adapter only ever shows the matches for
+    // filterQuery, so saving, adding, removing, and reordering all
+    // act on allInstances and never drop filtered-out instances.
+    private List<PeertubeInstance> allInstances = new ArrayList<>();
+    private InlineFilterBarController filterBarController;
+    private String filterQuery = "";
 
     private CompositeDisposable disposables = new CompositeDisposable();
 
@@ -95,9 +107,35 @@ public class PeertubeInstanceListFragment extends Fragment {
 
         instanceListAdapter = new InstanceListAdapter(requireContext(), itemTouchHelper);
         binding.instances.setAdapter(instanceListAdapter);
+        allInstances = new ArrayList<>(PeertubeHelper.getInstanceList(requireContext()));
+        // FlipPipe: Options menu > Filter opens the shared inline
+        // filter bar, narrowing the instances by name or URL as
+        // you type.
+        filterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                rootView, binding.instances,
+                query -> {
+                    filterQuery = query;
+                    applyFilter();
+                },
+                () -> 0);
+        // FlipPipe: Back clears and closes an open filter bar
+        // before leaving the screen.
+        requireActivity().getOnBackPressedDispatcher().addCallback(
+                getViewLifecycleOwner(), new OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        if (filterBarController == null
+                                || !filterBarController.handleBackPressed()) {
+                            setEnabled(false);
+                            requireActivity().getOnBackPressedDispatcher()
+                                    .onBackPressed();
+                        }
+                    }
+                });
         // FlipPipe: once the instances are in, start D-pad focus on
         // the first one instead of nowhere.
-        instanceListAdapter.submitList(PeertubeHelper.getInstanceList(requireContext()), () -> {
+        instanceListAdapter.submitList(filteredInstances(), () -> {
             if (binding != null) {
                 KeyHelper.focusFirstItemIfUnfocused(getActivity(), binding.instances);
             }
@@ -108,12 +146,18 @@ public class PeertubeInstanceListFragment extends Fragment {
             public void onCreateMenu(@NonNull final Menu menu,
                                      @NonNull final MenuInflater inflater) {
                 inflater.inflate(R.menu.menu_chooser_fragment, menu);
+                inflater.inflate(R.menu.menu_list_filter, menu);
             }
 
             @Override
             public boolean onMenuItemSelected(@NonNull final MenuItem item) {
                 if (item.getItemId() == R.id.menu_item_restore_default) {
                     restoreDefaults();
+                    return true;
+                }
+                if (item.getItemId() == R.id.action_filter
+                        && filterBarController != null) {
+                    filterBarController.open();
                     return true;
                 }
                 return false;
@@ -145,8 +189,39 @@ public class PeertubeInstanceListFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        filterBarController = null;
         binding = null;
         super.onDestroyView();
+    }
+
+    // FlipPipe: the instances matching the active filter query, by
+    // name or URL; the full list when no filter is active.
+    private List<PeertubeInstance> filteredInstances() {
+        if (filterQuery.isEmpty()) {
+            return new ArrayList<>(allInstances);
+        }
+        final List<PeertubeInstance> matches = new ArrayList<>();
+        for (final PeertubeInstance instance : allInstances) {
+            if (ListFilterHelper.matchesText(instance.getName(), filterQuery)
+                    || ListFilterHelper.matchesText(instance.getUrl(), filterQuery)) {
+                matches.add(instance);
+            }
+        }
+        return matches;
+    }
+
+    // FlipPipe: narrow the shown instances to the active query.
+    private void applyFilter() {
+        if (instanceListAdapter == null) {
+            return;
+        }
+        final List<PeertubeInstance> matches = filteredInstances();
+        instanceListAdapter.submitList(matches);
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !filterQuery.isEmpty() && !allInstances.isEmpty()
+                            && matches.isEmpty());
+        }
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -159,8 +234,13 @@ public class PeertubeInstanceListFragment extends Fragment {
     }
 
     private void saveChanges() {
+        // FlipPipe: save the full list, never just the filtered
+        // matches the adapter is showing.
+        if (allInstances.isEmpty()) {
+            return;
+        }
         final JsonStringWriter jsonWriter = JsonWriter.string().object().array("instances");
-        for (final PeertubeInstance instance : instanceListAdapter.getCurrentList()) {
+        for (final PeertubeInstance instance : allInstances) {
             jsonWriter.object();
             jsonWriter.value("name", instance.getName());
             jsonWriter.value("url", instance.getUrl());
@@ -181,7 +261,9 @@ public class PeertubeInstanceListFragment extends Fragment {
                 .setPositiveButton(R.string.ok, (dialog, which) -> {
                     sharedPreferences.edit().remove(savedInstanceListKey).apply();
                     selectInstance(PeertubeInstance.DEFAULT_INSTANCE);
-                    instanceListAdapter.submitList(PeertubeHelper.getInstanceList(context));
+                    allInstances = new ArrayList<>(
+                            PeertubeHelper.getInstanceList(context));
+                    applyFilter();
                 })
                 .show(), AlertDialog.BUTTON_NEGATIVE);
     }
@@ -244,7 +326,7 @@ public class PeertubeInstanceListFragment extends Fragment {
             return null;
         }
         // only allow if not already exists
-        for (final PeertubeInstance instance : instanceListAdapter.getCurrentList()) {
+        for (final PeertubeInstance instance : allInstances) {
             if (instance.getUrl().equals(cleanUrl)) {
                 Toast.makeText(getActivity(), R.string.peertube_instance_add_exists,
                         Toast.LENGTH_SHORT).show();
@@ -255,9 +337,8 @@ public class PeertubeInstanceListFragment extends Fragment {
     }
 
     private void add(final PeertubeInstance instance) {
-        final var list = new ArrayList<>(instanceListAdapter.getCurrentList());
-        list.add(instance);
-        instanceListAdapter.submitList(list);
+        allInstances.add(instance);
+        applyFilter();
     }
 
     private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
@@ -332,18 +413,24 @@ public class PeertubeInstanceListFragment extends Fragment {
         }
 
         public void swapItems(final int fromPosition, final int toPosition) {
-            final var list = new ArrayList<>(getCurrentList());
-            Collections.swap(list, fromPosition, toPosition);
-            submitList(list);
+            // FlipPipe: positions are in the filtered view; swap
+            // the two instances in the full list so filtered-out
+            // instances keep their places.
+            final int fromIndex = allInstances.indexOf(getItem(fromPosition));
+            final int toIndex = allInstances.indexOf(getItem(toPosition));
+            if (fromIndex < 0 || toIndex < 0) {
+                return;
+            }
+            Collections.swap(allInstances, fromIndex, toIndex);
+            applyFilter();
         }
 
         public void removeItem(final int position) {
-            final var list = new ArrayList<>(getCurrentList());
-            list.remove(position);
-            if (list.isEmpty()) {
-                list.add(selectedInstance);
+            allInstances.remove(getItem(position));
+            if (allInstances.isEmpty()) {
+                allInstances.add(selectedInstance);
             }
-            submitList(list);
+            applyFilter();
         }
 
         @NonNull
@@ -372,7 +459,7 @@ public class PeertubeInstanceListFragment extends Fragment {
             void bind(final int position) {
                 itemBinding.handle.setOnTouchListener((view, motionEvent) -> {
                     if (motionEvent.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                        if (itemTouchHelper != null && getItemCount() > 1) {
+                        if (itemTouchHelper != null && allInstances.size() > 1) {
                             itemTouchHelper.startDrag(this);
                             return true;
                         }
@@ -402,7 +489,7 @@ public class PeertubeInstanceListFragment extends Fragment {
                 });
                 final boolean isCurrentlySelected =
                         selectedInstance.getUrl().equals(instance.getUrl());
-                final boolean hasActions = getItemCount() > 1 || !isCurrentlySelected;
+                final boolean hasActions = allInstances.size() > 1 || !isCurrentlySelected;
                 itemBinding.instanceActionsButton.setEnabled(hasActions);
                 itemBinding.instanceActionsButton.setOnClickListener(view -> {
                     final int currentPosition = getBindingAdapterPosition();
