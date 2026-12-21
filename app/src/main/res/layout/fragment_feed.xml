@@ -4,10 +4,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <include
+        layout="@layout/inline_filter_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true" />
+
     <RelativeLayout
         android:id="@+id/refresh_root_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_below="@id/filter_bar"
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true"
@@ -131,6 +138,14 @@
             tools:text="1/120"
             tools:visibility="visible" />
     </LinearLayout>
+
+    <include
+        layout="@layout/inline_filter_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/filter_bar"
+        android:layout_centerInParent="true"
+        android:layout_marginTop="48dp" />
 
     <!--ERROR PANEL-->
     <include

@@ -102,6 +102,24 @@ public final class ListFilterHelper {
     }
 
     /**
+     * Check whether a feed {@link StreamEntity} matches {@code normalizedQuery}
+     * by title or uploader/artist.
+     *
+     * @param stream          feed stream to test
+     * @param normalizedQuery already normalized query from
+     *                        {@link #normalizeQuery(String)}
+     * @return true if the stream should remain visible
+     */
+    public static boolean matchesStreamEntity(@NonNull final StreamEntity stream,
+                                              @NonNull final String normalizedQuery) {
+        if (normalizedQuery.isEmpty()) {
+            return true;
+        }
+        return matchesText(stream.getTitle(), normalizedQuery)
+                || matchesText(stream.getUploader(), normalizedQuery);
+    }
+
+    /**
      * Check whether a subscribed channel name matches {@code normalizedQuery}.
      *
      * @param channelName     channel name, may be null

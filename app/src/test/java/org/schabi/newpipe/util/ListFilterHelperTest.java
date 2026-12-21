@@ -89,6 +89,16 @@ public class ListFilterHelperTest {
     }
 
     @Test
+    public void matchesStreamEntityByTitleAndUploader() {
+        final StreamEntity stream = makeStream("Lo-Fi Rain Session", "Chillhop Music");
+
+        assertTrue(ListFilterHelper.matchesStreamEntity(stream, ""));
+        assertTrue(ListFilterHelper.matchesStreamEntity(stream, "rain"));
+        assertTrue(ListFilterHelper.matchesStreamEntity(stream, "chillhop"));
+        assertFalse(ListFilterHelper.matchesStreamEntity(stream, "metal"));
+    }
+
+    @Test
     public void matchesChannelNameCaseInsensitive() {
         assertTrue(ListFilterHelper.matchesChannelName("Veritasium", ""));
         assertTrue(ListFilterHelper.matchesChannelName("Veritasium", "verit"));

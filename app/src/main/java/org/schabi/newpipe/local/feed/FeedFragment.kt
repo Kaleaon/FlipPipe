@@ -69,6 +69,7 @@ import org.schabi.newpipe.extractor.exceptions.AccountTerminatedException
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.utils.Utils.isNullOrEmpty
+import org.schabi.newpipe.fragments.BackPressable
 import org.schabi.newpipe.fragments.BaseStateFragment
 import org.schabi.newpipe.info_list.ItemViewMode
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog
@@ -79,7 +80,9 @@ import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
 import org.schabi.newpipe.local.subscription.SubscriptionManager
 import org.schabi.newpipe.util.DeviceUtils
+import org.schabi.newpipe.util.InlineFilterBarController
 import org.schabi.newpipe.util.KeyHelper
+import org.schabi.newpipe.util.ListFilterHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.QueuePickerHelper
@@ -89,7 +92,7 @@ import org.schabi.newpipe.util.ThemeHelper.getItemViewMode
 import org.schabi.newpipe.util.ThemeHelper.resolveDrawable
 import org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout
 
-class FeedFragment : BaseStateFragment<FeedState>() {
+class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     private var _feedBinding: FragmentFeedBinding? = null
     private val feedBinding get() = _feedBinding!!
 
@@ -105,6 +108,14 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     private var oldestSubscriptionUpdate: OffsetDateTime? = null
 
     private lateinit var groupAdapter: GroupieAdapter
+
+    // FlipPipe: inline filter bar state. allFeedItems is the last
+    // loaded feed; the adapter shows only the items matching
+    // filterQuery, so Play all / Quick mixes act on the matches
+    // while a filter is active.
+    private var filterBarController: InlineFilterBarController? = null
+    private var allFeedItems: List<StreamItem> = emptyList()
+    private var filterQuery = ""
 
     private var onSettingsChangeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var updateListViewModeOnResume = false
@@ -161,6 +172,15 @@ class FeedFragment : BaseStateFragment<FeedState>() {
 
         feedBinding.itemsList.adapter = groupAdapter
         setupListViewMode()
+        filterBarController = InlineFilterBarController(
+            rootView,
+            feedBinding.itemsList,
+            { query ->
+                filterQuery = query
+                applyFeedFilter()
+            },
+            { 0 }
+        )
         requireActivity().addMenuProvider(
             object : MenuProvider {
                 override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
@@ -179,6 +199,33 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             },
             viewLifecycleOwner,
             Lifecycle.State.RESUMED
+        )
+    }
+
+    override fun onBackPressed(): Boolean {
+        return filterBarController?.handleBackPressed() == true
+    }
+
+    private fun filteredFeedItems(): List<StreamItem> {
+        if (filterQuery.isEmpty()) {
+            return allFeedItems
+        }
+        return allFeedItems.filter {
+            ListFilterHelper.matchesStreamEntity(it.streamWithState.stream, filterQuery)
+        }
+    }
+
+    private fun applyFeedFilter() {
+        val displayed = filteredFeedItems()
+        groupAdapter.updateAsync(displayed, false) {
+            // Rebind so new-item highlighting (execBindEnd) is
+            // reapplied to items returning from a filtered view.
+            if (_feedBinding != null) {
+                groupAdapter.notifyItemRangeChanged(0, groupAdapter.itemCount)
+            }
+        }
+        filterBarController?.updateEmptyState(
+            filterQuery.isNotEmpty() && allFeedItems.isNotEmpty() && displayed.isEmpty()
         )
     }
 
@@ -304,6 +351,9 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                 QueuePickerHelper.QueueAction.PLAY
             )
             return true
+        } else if (item.itemId == R.id.action_filter) {
+            filterBarController?.open()
+            return true
         } else if (item.itemId == R.id.menu_item_feed_quick_mixes) {
             openQuickMixesPicker()
             return true
@@ -406,6 +456,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         tryGetNewItemsLoadedButton()?.clearAnimation()
 
         feedBinding.itemsList.adapter = null
+        filterBarController = null
         _feedBinding = null
         super.onDestroyView()
     }
@@ -529,7 +580,8 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         // This need to be saved in a variable as the update occurs async
         val oldOldestSubscriptionUpdate = oldestSubscriptionUpdate
 
-        groupAdapter.updateAsync(loadedState.items, false) {
+        allFeedItems = loadedState.items
+        groupAdapter.updateAsync(filteredFeedItems(), false) {
             oldOldestSubscriptionUpdate?.run {
                 highlightNewItemsAfter(oldOldestSubscriptionUpdate)
             }
@@ -567,6 +619,10 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         } else {
             hideLoading()
         }
+        filterBarController?.updateEmptyState(
+            filterQuery.isNotEmpty() && loadedState.items.isNotEmpty() &&
+                filteredFeedItems().isEmpty()
+        )
     }
 
     private fun handleErrorState(errorState: FeedState.ErrorState): Boolean {
