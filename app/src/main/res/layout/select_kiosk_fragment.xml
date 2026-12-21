@@ -14,8 +14,33 @@
         android:layout_marginTop="5dp"
         android:layout_marginEnd="5dp"
         android:layout_marginRight="5dp"
+        android:layout_marginBottom="10dp"
         android:text="@string/select_a_kiosk"
         android:textAppearance="?android:attr/textAppearanceLarge" />
+
+    <!-- FlipPipe: this dialog has no options menu, so the Filter
+         button above the list opens the inline filter bar. -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/filter_items_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
+        android:text="@string/filter"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <!-- FlipPipe: shared inline filter bar; narrows the kiosks
+         by name as you type. -->
+    <include
+        layout="@layout/inline_filter_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <include
+        layout="@layout/inline_filter_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/items_list"
