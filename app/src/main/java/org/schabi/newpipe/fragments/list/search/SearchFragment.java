@@ -80,7 +80,9 @@ import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.McpControl;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.QueuePickerHelper;
@@ -126,6 +128,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     // filter items below use small sequential ids starting at 0.
     private static final int MENU_PLAY_RESULTS_BACKGROUND = 1000;
     private static final int MENU_QUEUE_OPTIONS_RESULTS = 1001;
+    private static final int MENU_FILTER_RESULTS = 1002;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     private static final String KEY_FILTER_ITEM_CHECKED_ID = "filter_item_checked_id";
@@ -172,6 +175,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private StreamingService service;
     @Nullable
     private Page nextPage;
+
+    // FlipPipe: inline filter bar state for loaded search results.
+    // allResultItems is every result loaded so far; the adapter shows
+    // only the items matching resultFilterQuery, so Play results and
+    // the queue picker act on the matches while a filter is active.
+    // (Distinct from the content-filter chips, which re-run the search.)
+    private InlineFilterBarController filterBarController;
+    private final List<InfoItem> allResultItems = new ArrayList<>();
+    private String resultFilterQuery = "";
     private boolean showLocalSuggestions = true;
     private boolean showRemoteSuggestions = true;
 
@@ -344,7 +356,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             if (wasLoading.getAndSet(false)) {
                 search(searchString, contentFilter, sortFilter);
                 return;
-            } else if (infoListAdapter.getItemsList().isEmpty()) {
+            } else if (infoListAdapter.getItemsList().isEmpty()
+                    && allResultItems.isEmpty()) {
                 if (savedState == null) {
                     search(searchString, contentFilter, sortFilter);
                     return;
@@ -377,6 +390,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             Log.d(TAG, "onDestroyView() called");
         }
         unsetSearchListeners();
+        filterBarController = null;
         optionsMenu = null;
         filterChipViews.clear();
         orderedFilterChipViews.clear();
@@ -441,6 +455,19 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 onSuggestionItemSwiped(viewHolder);
             }
         }).attachToRecyclerView(searchBinding.suggestionsList);
+
+        // A recreated view starts with an empty filter field, so drop
+        // any stale query and restore the full loaded list.
+        resultFilterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                rootView,
+                searchBinding.itemsList,
+                query -> {
+                    resultFilterQuery = query;
+                    applyResultFilter();
+                },
+                () -> infoListAdapter.hasHeader() ? 1 : 0);
+        applyResultFilter();
 
         searchToolbarContainer = activity.findViewById(R.id.toolbar_search_container);
         searchEditText = searchToolbarContainer.findViewById(R.id.toolbar_search_edit_text);
@@ -538,6 +565,33 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
     }
 
+    private void seedAllResultItemsFromAdapter() {
+        if (!allResultItems.isEmpty()) {
+            return;
+        }
+        allResultItems.addAll(infoListAdapter.getItemsList());
+    }
+
+    private void applyResultFilter() {
+        if (infoListAdapter == null) {
+            return;
+        }
+        seedAllResultItemsFromAdapter();
+        final List<InfoItem> displayed = new ArrayList<>();
+        for (final InfoItem item : allResultItems) {
+            if (ListFilterHelper.matchesInfoItem(item, resultFilterQuery)) {
+                displayed.add(item);
+            }
+        }
+        infoListAdapter.clearStreamItemList();
+        infoListAdapter.addInfoItemList(displayed);
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !resultFilterQuery.isEmpty() && !allResultItems.isEmpty()
+                            && displayed.isEmpty());
+        }
+    }
+
     private void populateOptionsMenu(@NonNull final Menu menu) {
         // FlipPipe: play every loaded search result as a background
         // queue, or open the two-step picker for duration slices and
@@ -549,6 +603,13 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         menu.add(0, MENU_QUEUE_OPTIONS_RESULTS, 1,
                         R.string.queue_options)
                 .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        // FlipPipe: narrow the already-loaded results by name or
+        // uploader without re-running the search (the content-filter
+        // items below do that, hence the longer label here).
+        menu.add(0, MENU_FILTER_RESULTS, 2,
+                        R.string.filter_results)
+                .setIcon(R.drawable.ic_search)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
 
         optionsMenu = menu;
@@ -633,6 +694,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                             requireContext(),
                             QueuePickerHelper.sliceStreams(collectResultStreams(), slice),
                             action));
+            return true;
+        }
+        if (item.getItemId() == MENU_FILTER_RESULTS) {
+            if (filterBarController != null) {
+                filterBarController.open();
+            }
             return true;
         }
         final String filterName = menuItemToFilterName.get(item.getItemId());
@@ -1009,6 +1076,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public boolean onBackPressed() {
+        // FlipPipe: Back first clears/closes the results filter bar.
+        if (filterBarController != null && filterBarController.handleBackPressed()) {
+            return true;
+        }
         if (suggestionsPanelVisible) {
             // FlipPipe: upstream only swallowed Back once results
             // existed, so during typing one Back press (the Schok's
@@ -1019,7 +1090,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             // Back leaves, as expected.
             hideSuggestionsPanel();
             hideKeyboardSearch();
-            if (!infoListAdapter.getItemsList().isEmpty() && !isLoading.get()) {
+            if ((!infoListAdapter.getItemsList().isEmpty()
+                    || !allResultItems.isEmpty()) && !isLoading.get()) {
                 searchEditText.setText(lastSearchedString);
             }
             McpControl.log("search", "back dismissed suggestions, staying");
@@ -1158,6 +1230,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         // prepare search
         lastSearchedString = this.searchString;
         this.searchString = theSearchString;
+        // A new search replaces the loaded results, so any results
+        // filter from the previous search goes with them.
+        if (filterBarController != null
+                && (filterBarController.isOpen()
+                || filterBarController.isFilterActive())) {
+            filterBarController.close();
+        }
+        resultFilterQuery = "";
+        allResultItems.clear();
         infoListAdapter.clearStreamItemList();
         hideSuggestionsPanel();
         showMetaInfoInTextView(null, searchBinding.searchMetaInfoTextView,
@@ -1236,7 +1317,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 + exception.getClass().getSimpleName()
                 + ": " + String.valueOf(exception.getMessage()));
         if (exception instanceof SearchExtractor.NothingFoundException) {
+            allResultItems.clear();
             infoListAdapter.clearStreamItemList();
+            if (filterBarController != null) {
+                filterBarController.updateEmptyState(false);
+            }
             showEmptyState();
         } else {
             showError(new ErrorInfo(exception, UserAction.SEARCHED, searchString, serviceId,
@@ -1593,15 +1678,17 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         lastSearchedString = searchString;
         nextPage = result.getNextPage();
 
-        if (infoListAdapter.getItemsList().isEmpty()) {
+        if (infoListAdapter.getItemsList().isEmpty() && allResultItems.isEmpty()) {
             if (!result.getRelatedItems().isEmpty()) {
-                infoListAdapter.addInfoItemList(result.getRelatedItems());
+                // Fresh load: the first page is the full loaded list.
+                allResultItems.addAll(result.getRelatedItems());
             } else {
                 infoListAdapter.clearStreamItemList();
                 showEmptyState();
                 return;
             }
         }
+        applyResultFilter();
 
         super.handleResult(result);
     }
@@ -1656,7 +1743,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 + (result.getErrors().isEmpty() ? ""
                         : ", errors " + result.getErrors().size()));
         showListFooter(false);
-        infoListAdapter.addInfoItemList(result.getItems());
+        seedAllResultItemsFromAdapter();
+        for (final Object item : result.getItems()) {
+            if (item instanceof InfoItem) {
+                allResultItems.add((InfoItem) item);
+            }
+        }
+        // Newly loaded results join the full list, then the active
+        // filter (if any) decides which of them are shown.
+        applyResultFilter();
 
         if (!result.getErrors().isEmpty()) {
             // nextPage should be non-null at this point, because it refers to the page
