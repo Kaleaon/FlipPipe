@@ -356,7 +356,7 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         }
     }
 
-    protected boolean hasHeader() {
+    public boolean hasHeader() {
         return this.headerSupplier != null;
     }
 
