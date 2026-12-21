@@ -59,11 +59,43 @@
         android:layout_marginRight="@dimen/video_item_search_padding"
         android:background="?attr/separator_color" />
 
+    <!-- FlipPipe: this dialog has no options menu, so the Filter
+         button above the list opens the inline filter bar. -->
+    <LinearLayout
+        android:id="@+id/filter_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/separator"
+        android:orientation="vertical">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/filter_items_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:foreground="?attr/focused_selector"
+            android:text="@string/filter"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- FlipPipe: shared inline filter bar; narrows the
+             playlists by name as you type. -->
+        <include
+            layout="@layout/inline_filter_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            layout="@layout/inline_filter_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/playlist_list"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/separator"
+        android:layout_below="@id/filter_container"
         android:scrollbars="vertical"
         android:visibility="gone"
         tools:listitem="@layout/list_playlist_mini_item"

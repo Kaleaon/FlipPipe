@@ -2,9 +2,11 @@ package org.schabi.newpipe.local.dialog;
 
 import static org.schabi.newpipe.database.playlist.model.PlaylistEntity.DEFAULT_THUMBNAIL_ID;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,8 +24,12 @@ import org.schabi.newpipe.database.playlist.PlaylistDuplicatesEntry;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.local.LocalItemListAdapter;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.ListFilterHelper;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
@@ -34,6 +40,12 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
 
     private RecyclerView playlistRecyclerView;
     private View newPlaylistButton;
+    private View filterButton;
+    // FlipPipe: inline filter bar state for the playlist list;
+    // allPlaylists holds the full loaded list.
+    private InlineFilterBarController filterBarController;
+    private String filterQuery = "";
+    private List<PlaylistDuplicatesEntry> allPlaylists = Collections.emptyList();
     private LocalItemListAdapter playlistAdapter;
     private TextView playlistDuplicateIndicator;
 
@@ -54,6 +66,19 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
     /*//////////////////////////////////////////////////////////////////////////
     // LifeCycle - Creation
     //////////////////////////////////////////////////////////////////////////*/
+
+    @NonNull
+    @Override
+    public Dialog onCreateDialog(@Nullable final Bundle savedInstanceState) {
+        final Dialog dialog = super.onCreateDialog(savedInstanceState);
+        // FlipPipe: Back clears and closes an open filter bar before
+        // it dismisses the add-to-playlist dialog.
+        dialog.setOnKeyListener((d, keyCode, event) -> keyCode == KeyEvent.KEYCODE_BACK
+                && event.getAction() == KeyEvent.ACTION_DOWN
+                && filterBarController != null
+                && filterBarController.handleBackPressed());
+        return dialog;
+    }
 
     @Override
     public View onCreateView(@NonNull final LayoutInflater inflater, final ViewGroup container,
@@ -81,6 +106,24 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
         playlistRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         playlistRecyclerView.setAdapter(playlistAdapter);
 
+        // FlipPipe: the dialog has no options menu, so the Filter
+        // button above the list opens the inline filter bar, narrowing
+        // the playlists by name as you type.
+        filterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                view, playlistRecyclerView,
+                query -> {
+                    filterQuery = query;
+                    applyFilter();
+                },
+                () -> 0);
+        filterButton = view.findViewById(R.id.filter_items_button);
+        filterButton.setOnClickListener(ignored -> {
+            if (filterBarController != null) {
+                filterBarController.open();
+            }
+        });
+
         playlistDuplicateIndicator = view.findViewById(R.id.playlist_duplicate);
 
         newPlaylistButton = view.findViewById(R.id.newPlaylist);
@@ -105,6 +148,8 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
         }
 
         playlistDisposables.clear();
+        filterBarController = null;
+        filterButton = null;
         playlistRecyclerView = null;
         newPlaylistButton = null;
         playlistAdapter = null;
@@ -134,9 +179,13 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
         if (playlistAdapter != null
                 && playlistRecyclerView != null
                 && playlistDuplicateIndicator != null) {
-            playlistAdapter.clearStreamItemList();
-            playlistAdapter.addItems(playlists);
+            allPlaylists = playlists;
+            if (filterButton != null) {
+                filterButton.setVisibility(
+                        playlists.isEmpty() ? View.GONE : View.VISIBLE);
+            }
             playlistRecyclerView.setVisibility(View.VISIBLE);
+            applyFilter();
             playlistDuplicateIndicator.setVisibility(
                     anyPlaylistContainsDuplicates(playlists) ? View.VISIBLE : View.GONE);
             // FlipPipe: the dialog opened with D-pad focus nowhere, so
@@ -147,9 +196,35 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
                 if (newPlaylistButton != null) {
                     newPlaylistButton.post(newPlaylistButton::requestFocus);
                 }
-            } else {
+            } else if (filterBarController == null || !filterBarController.isOpen()) {
                 KeyHelper.focusFirstItem(playlistRecyclerView);
             }
+        }
+    }
+
+    // FlipPipe: narrow the playlist list to the active filter query.
+    private void applyFilter() {
+        if (playlistAdapter == null) {
+            return;
+        }
+        final List<PlaylistDuplicatesEntry> matches;
+        if (filterQuery.isEmpty()) {
+            matches = allPlaylists;
+        } else {
+            matches = new ArrayList<>();
+            for (final PlaylistDuplicatesEntry playlist : allPlaylists) {
+                if (ListFilterHelper.matchesText(
+                        playlist.getOrderingName(), filterQuery)) {
+                    matches.add(playlist);
+                }
+            }
+        }
+        playlistAdapter.clearStreamItemList();
+        playlistAdapter.addItems(matches);
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !filterQuery.isEmpty() && !allPlaylists.isEmpty()
+                            && matches.isEmpty());
         }
     }
 
