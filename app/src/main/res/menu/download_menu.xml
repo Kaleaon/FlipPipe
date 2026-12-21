@@ -39,6 +39,18 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/enqueue_all_downloads"
+        android:title="@string/downloads_enqueue_all"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/enqueue_next_all_downloads"
+        android:title="@string/downloads_enqueue_next"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/clear_list"
         android:icon="@drawable/ic_delete"
         android:title="@string/clear_download_history"

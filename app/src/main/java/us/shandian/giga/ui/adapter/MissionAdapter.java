@@ -126,6 +126,8 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     private MenuItem mPauseButton;
     private MenuItem mPlayAllButton;
     private MenuItem mShuffleAllButton;
+    private MenuItem mEnqueueAllButton;
+    private MenuItem mEnqueueNextAllButton;
     private final View mEmptyMessage;
     private RecoverHelper mRecover;
     private final View mView;
@@ -404,6 +406,19 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     }
 
     public void playAllFinishedAudio(boolean shuffle) {
+        dispatchFinishedAudio(shuffle ? FinishedAudioAction.SHUFFLE : FinishedAudioAction.PLAY);
+    }
+
+    public void enqueueAllFinishedAudio(boolean enqueueNext) {
+        dispatchFinishedAudio(enqueueNext
+                ? FinishedAudioAction.ENQUEUE_NEXT : FinishedAudioAction.ENQUEUE);
+    }
+
+    private enum FinishedAudioAction {
+        PLAY, SHUFFLE, ENQUEUE, ENQUEUE_NEXT
+    }
+
+    private void dispatchFinishedAudio(@NonNull FinishedAudioAction action) {
         final List<Mission> audioMissions = new ArrayList<>();
         for (int i = 0; i < mIterator.getOldListSize(); i++) {
             final Mission mission = mIterator.getItem(i).mission;
@@ -429,10 +444,21 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
                 .subscribe(
                         items -> {
                             final PlayQueue queue = SinglePlayQueue.fromItems(items, 0);
-                            if (shuffle) {
-                                KeyHelper.shufflePlayInBackground(appContext, queue);
-                            } else {
-                                NavigationHelper.playOnBackgroundPlayer(appContext, queue, false);
+                            switch (action) {
+                                case SHUFFLE:
+                                    KeyHelper.shufflePlayInBackground(appContext, queue);
+                                    break;
+                                case ENQUEUE:
+                                    NavigationHelper.enqueueOnPlayer(appContext, queue);
+                                    break;
+                                case ENQUEUE_NEXT:
+                                    NavigationHelper.enqueueNextOnPlayer(appContext, queue);
+                                    break;
+                                case PLAY:
+                                default:
+                                    NavigationHelper.playOnBackgroundPlayer(
+                                            appContext, queue, false);
+                                    break;
                             }
                         },
                         throwable -> Toast.makeText(
@@ -895,9 +921,13 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
         if (init) checkMasterButtonsVisibility();
     }
 
-    public void setAudioPlaybackButtons(MenuItem playAllButton, MenuItem shuffleAllButton) {
+    public void setAudioPlaybackButtons(MenuItem playAllButton, MenuItem shuffleAllButton,
+                                        MenuItem enqueueAllButton,
+                                        MenuItem enqueueNextAllButton) {
         mPlayAllButton = playAllButton;
         mShuffleAllButton = shuffleAllButton;
+        mEnqueueAllButton = enqueueAllButton;
+        mEnqueueNextAllButton = enqueueNextAllButton;
         checkAudioPlaybackButtonsVisibility();
     }
 
@@ -905,6 +935,8 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
         final boolean hasAudio = hasFinishedAudioMissions();
         setButtonVisible(mPlayAllButton, hasAudio);
         setButtonVisible(mShuffleAllButton, hasAudio);
+        setButtonVisible(mEnqueueAllButton, hasAudio);
+        setButtonVisible(mEnqueueNextAllButton, hasAudio);
     }
 
     private void checkEmptyMessageVisibility() {

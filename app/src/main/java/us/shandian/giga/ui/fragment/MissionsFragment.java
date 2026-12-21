@@ -64,6 +64,8 @@ public class MissionsFragment extends Fragment {
     private MenuItem mPause = null;
     private MenuItem mPlayAll = null;
     private MenuItem mShuffleAll = null;
+    private MenuItem mEnqueueAll = null;
+    private MenuItem mEnqueueNextAll = null;
 
     private RecyclerView mList;
     private View mEmpty;
@@ -167,6 +169,8 @@ public class MissionsFragment extends Fragment {
                 mPause = menu.findItem(R.id.pause_downloads);
                 mPlayAll = menu.findItem(R.id.play_all_downloads);
                 mShuffleAll = menu.findItem(R.id.shuffle_all_downloads);
+                mEnqueueAll = menu.findItem(R.id.enqueue_all_downloads);
+                mEnqueueNextAll = menu.findItem(R.id.enqueue_next_all_downloads);
 
                 if (mAdapter != null) setAdapterButtons();
             }
@@ -196,6 +200,16 @@ public class MissionsFragment extends Fragment {
                 } else if (itemId == R.id.shuffle_all_downloads) {
                     if (mAdapter != null) {
                         mAdapter.playAllFinishedAudio(true);
+                    }
+                    return true;
+                } else if (itemId == R.id.enqueue_all_downloads) {
+                    if (mAdapter != null) {
+                        mAdapter.enqueueAllFinishedAudio(false);
+                    }
+                    return true;
+                } else if (itemId == R.id.enqueue_next_all_downloads) {
+                    if (mAdapter != null) {
+                        mAdapter.enqueueAllFinishedAudio(true);
                     }
                     return true;
                 }
@@ -304,7 +318,7 @@ public class MissionsFragment extends Fragment {
 
         mAdapter.setClearButton(mClear);
         mAdapter.setMasterButtons(mStart, mPause);
-        mAdapter.setAudioPlaybackButtons(mPlayAll, mShuffleAll);
+        mAdapter.setAudioPlaybackButtons(mPlayAll, mShuffleAll, mEnqueueAll, mEnqueueNextAll);
     }
 
     private void recoverMission(@NonNull DownloadMission mission) {
