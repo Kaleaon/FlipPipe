@@ -21,14 +21,18 @@ import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandlerFactory;
 import org.schabi.newpipe.extractor.linkhandler.ReadyChannelTabListLinkHandler;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistControlViewHolder;
 import org.schabi.newpipe.player.playqueue.ChannelTabPlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InlineFilterBarController;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.PlayButtonHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -36,7 +40,7 @@ import java.util.stream.Collectors;
 import io.reactivex.rxjava3.core.Single;
 
 public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTabInfo>
-        implements PlaylistControlViewHolder {
+        implements PlaylistControlViewHolder, BackPressable {
     private static final String KEY_TAB_HANDLER = "tab_handler";
     private static final String KEY_CHANNEL_NAME = "channel_name";
 
@@ -44,6 +48,14 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
     protected String channelName;
 
     private PlaylistControlBinding playlistControlBinding;
+
+    // FlipPipe: inline filter bar state. allTabItems is every item
+    // loaded so far; the adapter shows only the items matching
+    // filterQuery, so the play controls act on the matches while a
+    // filter is active.
+    private InlineFilterBarController filterBarController;
+    private final List<InfoItem> allTabItems = new ArrayList<>();
+    private String filterQuery = "";
 
     /**
      * Replacement for {@code tabHandler} without the raw data it may contain.
@@ -95,7 +107,83 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
     }
 
     @Override
+    protected void initViews(final View rootView, final Bundle savedInstanceState) {
+        super.initViews(rootView, savedInstanceState);
+
+        // A recreated view starts with an empty filter field, so drop
+        // any stale query and restore the full loaded list.
+        filterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                rootView,
+                itemsList,
+                query -> {
+                    filterQuery = query;
+                    applyTabFilter();
+                },
+                () -> infoListAdapter.hasHeader() ? 1 : 0);
+        applyTabFilter();
+    }
+
+    // FlipPipe: called from the channel options menu (Filter) and from
+    // the parent fragment's Back handling.
+    public void openFilterBar() {
+        if (filterBarController != null) {
+            filterBarController.open();
+        }
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        return filterBarController != null && filterBarController.handleBackPressed();
+    }
+
+    private void seedAllTabItemsFromAdapter() {
+        if (!allTabItems.isEmpty()) {
+            return;
+        }
+        allTabItems.addAll(infoListAdapter.getItemsList());
+    }
+
+    private void applyTabFilter() {
+        if (infoListAdapter == null) {
+            return;
+        }
+        seedAllTabItemsFromAdapter();
+        final List<InfoItem> displayed = new ArrayList<>();
+        for (final InfoItem item : allTabItems) {
+            if (ListFilterHelper.matchesInfoItem(item, filterQuery)) {
+                displayed.add(item);
+            }
+        }
+        infoListAdapter.clearStreamItemList();
+        infoListAdapter.addInfoItemList(displayed);
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !filterQuery.isEmpty() && !allTabItems.isEmpty()
+                            && displayed.isEmpty());
+        }
+    }
+
+    @Override
+    public void startLoading(final boolean forceLoad) {
+        // A fresh load replaces the loaded items entirely.
+        allTabItems.clear();
+        super.startLoading(forceLoad);
+    }
+
+    @Override
+    public void handleNextItems(final ListExtractor.InfoItemsPage<InfoItem> result) {
+        seedAllTabItemsFromAdapter();
+        super.handleNextItems(result);
+        // Newly loaded items join the full list, then the active
+        // filter (if any) decides which of them are shown.
+        allTabItems.addAll(result.getItems());
+        applyTabFilter();
+    }
+
+    @Override
     public void onDestroyView() {
+        filterBarController = null;
         super.onDestroyView();
         playlistControlBinding = null;
     }
@@ -180,6 +268,7 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
 
     @Override
     public void handleResult(@NonNull final ChannelTabInfo result) {
+        final boolean adapterWasEmpty = infoListAdapter.getItemsList().isEmpty();
         super.handleResult(result);
 
         // Swap in the lightweight handler prepared in loadResult(), now that we are on main thread
@@ -200,6 +289,15 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
             PlayButtonHelper.initPlaylistControlClickListener(
                     activity, playlistControlBinding, this);
         }
+
+        if (adapterWasEmpty) {
+            allTabItems.clear();
+            // Fresh load: the first page is the full loaded list. (On a
+            // re-handle the adapter already holds the items and
+            // allTabItems is already in sync.)
+            allTabItems.addAll(result.getRelatedItems());
+        }
+        applyTabFilter();
     }
 
     @Override
@@ -210,6 +308,9 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
                 .collect(Collectors.toList());
 
         return new ChannelTabPlayQueue(currentInfo.getServiceId(), tabHandler,
-                currentNextPage, streamItems, 0);
+                // While filtering, queue only the matches: do not let
+                // the queue fetch further unfiltered tab pages.
+                filterQuery.isEmpty() ? currentNextPage : null,
+                streamItems, 0);
     }
 }

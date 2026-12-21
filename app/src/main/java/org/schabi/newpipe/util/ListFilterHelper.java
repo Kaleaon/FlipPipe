@@ -8,6 +8,7 @@ import org.schabi.newpipe.database.playlist.PlaylistLocalItem;
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
+import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 
@@ -136,6 +137,28 @@ public final class ListFilterHelper {
         }
         return matchesText(item.getName(), normalizedQuery)
                 || matchesText(item.getUploaderName(), normalizedQuery);
+    }
+
+    /**
+     * Check whether a channel-tab {@link InfoItem} (stream, playlist, or
+     * channel) matches {@code normalizedQuery} by name, plus uploader for
+     * streams.
+     *
+     * @param item            channel-tab item to test
+     * @param normalizedQuery already normalized query from
+     *                        {@link #normalizeQuery(String)}
+     * @return true if the item should remain visible
+     */
+    public static boolean matchesInfoItem(@NonNull final InfoItem item,
+                                          @NonNull final String normalizedQuery) {
+        if (normalizedQuery.isEmpty()) {
+            return true;
+        }
+        if (matchesText(item.getName(), normalizedQuery)) {
+            return true;
+        }
+        return item instanceof StreamInfoItem
+                && matchesText(((StreamInfoItem) item).getUploaderName(), normalizedQuery);
     }
 
     /**

@@ -113,6 +113,19 @@ public class ListFilterHelperTest {
     }
 
     @Test
+    public void matchesInfoItemByNameAndStreamUploader() {
+        final StreamInfoItem item = new StreamInfoItem(
+                0, "https://example.com/track", "Midnight Drive",
+                StreamType.AUDIO_STREAM);
+        item.setUploaderName("Night Tapes");
+
+        assertTrue(ListFilterHelper.matchesInfoItem(item, ""));
+        assertTrue(ListFilterHelper.matchesInfoItem(item, "midnight"));
+        assertTrue(ListFilterHelper.matchesInfoItem(item, "night tapes"));
+        assertFalse(ListFilterHelper.matchesInfoItem(item, "daylight"));
+    }
+
+    @Test
     public void matchesChannelNameCaseInsensitive() {
         assertTrue(ListFilterHelper.matchesChannelName("Veritasium", ""));
         assertTrue(ListFilterHelper.matchesChannelName("Veritasium", "verit"));

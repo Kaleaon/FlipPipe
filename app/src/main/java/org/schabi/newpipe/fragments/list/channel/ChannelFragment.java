@@ -38,6 +38,7 @@ import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.channel.ChannelInfo;
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
+import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.BaseStateFragment;
 import org.schabi.newpipe.fragments.detail.TabAdapter;
 import org.schabi.newpipe.ktx.AnimationType;
@@ -71,7 +72,7 @@ import io.reactivex.rxjava3.functions.Function;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public class ChannelFragment extends BaseStateFragment<ChannelInfo>
-        implements StateSaver.WriteRead {
+        implements StateSaver.WriteRead, BackPressable {
 
     private static final int BUTTON_DEBOUNCE_INTERVAL = 100;
     private static final String KEY_SERVICE_ID = "service_id";
@@ -158,6 +159,11 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                     R.string.queue_options)
                             .setIcon(R.drawable.ic_playlist_add)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: inline filter bar narrows the current
+                    // channel tab's loaded items by name or uploader.
+                    menu.add(0, R.id.action_filter, 0, R.string.filter)
+                            .setIcon(R.drawable.ic_search)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
 
                     if (DEBUG) {
                         Log.d(TAG, "onCreateOptionsMenu() called with: "
@@ -190,6 +196,11 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                 R.string.queue_options_title,
                                 (slice, action) -> KeyHelper.queueChannelStreams(
                                         requireContext(), serviceId, url, slice, action));
+                    } else if (itemId == R.id.action_filter) {
+                        final ChannelTabFragment tab = getCurrentTabFragment();
+                        if (tab != null) {
+                            tab.openFilterBar();
+                        }
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());
                     } else if (itemId == R.id.menu_item_rss) {
@@ -268,6 +279,23 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         if (menuProvider != null) {
             activity.removeMenuProvider(menuProvider);
         }
+    }
+
+    @Nullable
+    private ChannelTabFragment getCurrentTabFragment() {
+        if (tabAdapter == null || binding == null) {
+            return null;
+        }
+        final androidx.fragment.app.Fragment current =
+                tabAdapter.getItem(binding.viewPager.getCurrentItem());
+        return current instanceof ChannelTabFragment ? (ChannelTabFragment) current : null;
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        // FlipPipe: Back first clears/closes the current tab's filter bar.
+        final ChannelTabFragment tab = getCurrentTabFragment();
+        return tab != null && tab.onBackPressed();
     }
 
     @Override
