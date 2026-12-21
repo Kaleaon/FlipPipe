@@ -71,6 +71,19 @@ class ChannelNotificationSettingsScreenTest {
     }
 
     @Test
+    fun blankQueryKeepsEveryChannel() {
+        val channels = listOf(enabledChannel, disabledChannel)
+        assertEquals(channels, filterChannels(channels, "  "))
+    }
+
+    @Test
+    fun queryMatchesChannelNameCaseInsensitively() {
+        val channels = listOf(enabledChannel, disabledChannel)
+        assertEquals(listOf(enabledChannel), filterChannels(channels, "enab"))
+        assertEquals(emptyList(), filterChannels(channels, "no such channel"))
+    }
+
+    @Test
     fun toggleAllIsOfferedInTheTopBar() = runComposeUiTest {
         var toggled = false
         withKoin(

@@ -30,11 +30,12 @@ class ChannelNotificationSettingsViewModel(
         viewModelScope.launch { notificationActions.setChannelNotificationsEnabled(channel, enabled) }
     }
 
-    fun toggleAll() {
-        val current = channels.value
-        val enabled = !(current.firstOrNull()?.enabled ?: return)
+    // FlipPipe: while the list is filtered, toggle all acts on the
+    // shown matches only, so hidden channels keep their state.
+    fun toggleAll(targets: List<ChannelNotification> = channels.value) {
+        val enabled = !(targets.firstOrNull()?.enabled ?: return)
         viewModelScope.launch {
-            current.forEach { channel -> notificationActions.setChannelNotificationsEnabled(channel, enabled) }
+            targets.forEach { channel -> notificationActions.setChannelNotificationsEnabled(channel, enabled) }
         }
     }
 }

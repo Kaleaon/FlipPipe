@@ -22,7 +22,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +33,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
+import net.newpipe.app.composable.ChoiceDialogFilterField
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.focusHighlight
@@ -42,6 +47,7 @@ import net.newpipe.app.viewmodel.settings.ChannelNotificationSettingsViewModel
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.channel_notifications_description
 import newpipe.shared.generated.resources.channels
+import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.ic_checklist
 import newpipe.shared.generated.resources.toggle_all
 import org.jetbrains.compose.resources.painterResource
@@ -50,6 +56,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private const val CHANNEL_NAME_MAX_LINES = 2
 private const val DESCRIPTION_KEY = "description"
+private const val FILTER_KEY = "filter"
+private const val EMPTY_FILTER_KEY = "empty_filter"
 
 @Composable
 fun ChannelNotificationSettingsScreen(
@@ -70,16 +78,22 @@ fun ChannelNotificationSettingsScreen(
 fun ChannelNotificationSettingsScreenContent(
     channels: List<ChannelNotification> = emptyList(),
     onEnabledChange: (channel: ChannelNotification, enabled: Boolean) -> Unit = { _, _ -> },
-    onToggleAll: () -> Unit = {},
+    onToggleAll: (channels: List<ChannelNotification>) -> Unit = {},
     onNavigateUp: () -> Unit = {}
 ) {
+    // FlipPipe: the channel list can be long; a filter field above it
+    // narrows it by typing on the keypad instead of D-pad scrolling
+    // through every channel. Toggle all acts on the shown matches.
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val shownChannels = filterChannels(channels, filterQuery)
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = stringResource(Res.string.channels),
                 onNavigateUp = onNavigateUp,
                 actions = {
-                    FocusIconButton(onClick = onToggleAll) {
+                    FocusIconButton(onClick = { onToggleAll(shownChannels) }) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_checklist),
                             contentDescription = stringResource(Res.string.toggle_all)
@@ -104,7 +118,30 @@ fun ChannelNotificationSettingsScreenContent(
                 )
             }
 
-            itemsIndexed(items = channels, key = { _, channel -> channel.id }) { index, channel ->
+            if (channels.size > CHOICE_FILTER_THRESHOLD) {
+                item(key = FILTER_KEY) {
+                    ChoiceDialogFilterField(
+                        query = filterQuery,
+                        onQueryChange = { filterQuery = it }
+                    )
+                }
+            }
+
+            if (shownChannels.isEmpty() && filterQuery.isNotBlank()) {
+                item(key = EMPTY_FILTER_KEY) {
+                    Text(
+                        text = stringResource(Res.string.filter_no_matches),
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+            itemsIndexed(
+                items = shownChannels,
+                key = { _, channel -> channel.id }
+            ) { index, channel ->
                 val interactionSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
@@ -130,6 +167,23 @@ fun ChannelNotificationSettingsScreenContent(
                 )
             }
         }
+    }
+}
+
+/**
+ * FlipPipe: the channels matching [query] by name, case-insensitively;
+ * every channel when the query is blank.
+ */
+internal fun filterChannels(
+    channels: List<ChannelNotification>,
+    query: String
+): List<ChannelNotification> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) {
+        return channels
+    }
+    return channels.filter { channel ->
+        channel.name.contains(trimmed, ignoreCase = true)
     }
 }
 
