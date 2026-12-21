@@ -34,6 +34,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.random.Random
+import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
+import net.newpipe.app.composable.ChoiceDialogFilterField
 import net.newpipe.app.composable.about.LibraryListItem
 import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.model.Library
@@ -48,6 +50,7 @@ import net.newpipe.app.viewmodel.about.AboutViewModel
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.app_license
 import newpipe.shared.generated.resources.app_license_title
+import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.read_full_license
 import newpipe.shared.generated.resources.title_licenses
 import org.jetbrains.compose.resources.stringResource
@@ -74,6 +77,11 @@ fun LicensePageContent(
 ) {
     var shouldShowLicenseDialog by rememberSaveable { mutableStateOf(false) }
     var licenseToShow by rememberSerializable { mutableStateOf(License()) }
+    // FlipPipe: the library list is long; a filter field above it
+    // narrows it by typing on the keypad instead of D-pad scrolling
+    // through every entry.
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val shownLibraries = filterLibraries(libraries, filterQuery)
 
     if (shouldShowLicenseDialog && licenseToShow.spdxID.isNotBlank()) {
         LicenseDialog(
@@ -127,11 +135,28 @@ fun LicensePageContent(
                     text = stringResource(Res.string.title_licenses),
                     style = MaterialTheme.typography.titleLarge
                 )
+
+                if (libraries.size > CHOICE_FILTER_THRESHOLD) {
+                    ChoiceDialogFilterField(
+                        query = filterQuery,
+                        onQueryChange = { filterQuery = it }
+                    )
+                }
+            }
+        }
+
+        if (shownLibraries.isEmpty() && filterQuery.isNotBlank()) {
+            item {
+                Text(
+                    text = stringResource(Res.string.filter_no_matches),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(spaceMedium)
+                )
             }
         }
 
         // Third-party libraries and licenses
-        items(items = libraries, key = { library -> library.id }) { library ->
+        items(items = shownLibraries, key = { library -> library.id }) { library ->
             LibraryListItem(
                 library = library,
                 onClick = {
@@ -144,6 +169,29 @@ fun LicensePageContent(
                 }
             )
         }
+    }
+}
+
+/**
+ * FlipPipe: the libraries matching [query] by name, developer, or
+ * license, case-insensitively; every library when the query is blank.
+ */
+internal fun filterLibraries(
+    libraries: List<Library>,
+    query: String
+): List<Library> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) {
+        return libraries
+    }
+    return libraries.filter { library ->
+        library.name.contains(trimmed, ignoreCase = true) ||
+            library.developers.any { developer ->
+                developer.name.contains(trimmed, ignoreCase = true)
+            } ||
+            library.licenses.any { license ->
+                license.contains(trimmed, ignoreCase = true)
+            }
     }
 }
 
