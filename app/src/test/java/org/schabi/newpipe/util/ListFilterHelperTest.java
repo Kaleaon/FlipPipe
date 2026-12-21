@@ -99,6 +99,16 @@ public class ListFilterHelperTest {
     }
 
     @Test
+    public void matchesDownloadNameCaseInsensitive() {
+        assertTrue(ListFilterHelper.matchesDownloadName("Moonlight Sonata.mp3", ""));
+        assertTrue(ListFilterHelper.matchesDownloadName("Moonlight Sonata.mp3", "sonata"));
+        assertTrue(ListFilterHelper.matchesDownloadName("Moonlight Sonata.mp3", ".mp3"));
+        assertFalse(ListFilterHelper.matchesDownloadName("Moonlight Sonata.mp3", "mozart"));
+        assertFalse(ListFilterHelper.matchesDownloadName(null, "sonata"));
+        assertTrue(ListFilterHelper.matchesDownloadName(null, ""));
+    }
+
+    @Test
     public void filteringFiveHundredItemsIsFast() {
         final List<PlaylistStreamEntry> items = new ArrayList<>(500);
         for (int i = 0; i < 500; i++) {

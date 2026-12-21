@@ -73,6 +73,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -133,6 +134,12 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     private final View mView;
     private final ArrayList<Mission> mHidden;
     private Snackbar mSnackbar;
+    // FlipPipe: inline filter state. mVisiblePositions maps adapter
+    // positions to MissionIterator positions while a filter is active
+    // (null = identity, no filter). Section headers stay visible only
+    // when a mission under them matches.
+    private String mFilterQuery = "";
+    private ArrayList<Integer> mVisiblePositions;
 
     private final CompositeDisposable compositeDisposable = new CompositeDisposable();
 
@@ -193,7 +200,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     @Override
     @SuppressLint("SetTextI18n")
     public void onBindViewHolder(@NonNull ViewHolder view, @SuppressLint("RecyclerView") int pos) {
-        DownloadManager.MissionItem item = mIterator.getItem(pos);
+        DownloadManager.MissionItem item = mIterator.getItem(visibleToIteratorPosition(pos));
 
         if (view instanceof ViewHolderHeader) {
             if (item.special == DownloadManager.SPECIAL_NOTHING) return;
@@ -245,12 +252,105 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
 
     @Override
     public int getItemCount() {
-        return mIterator.getOldListSize();
+        return mVisiblePositions != null
+                ? mVisiblePositions.size() : mIterator.getOldListSize();
     }
 
     @Override
     public int getItemViewType(int position) {
-        return mIterator.getSpecialAtItem(position);
+        return mIterator.getSpecialAtItem(visibleToIteratorPosition(position));
+    }
+
+    private int visibleToIteratorPosition(final int position) {
+        return mVisiblePositions != null ? mVisiblePositions.get(position) : position;
+    }
+
+    /**
+     * FlipPipe: apply the inline filter query (matched against file
+     * names) and refresh the visible rows.
+     *
+     * @param query raw filter text, may be null
+     */
+    public void setFilterQuery(@Nullable final String query) {
+        final String normalized = ListFilterHelper.normalizeQuery(query);
+        if (normalized.equals(mFilterQuery)) {
+            return;
+        }
+        mFilterQuery = normalized;
+        rebuildVisiblePositions();
+        notifyDataSetChanged();
+    }
+
+    public boolean isFilterActive() {
+        return !mFilterQuery.isEmpty();
+    }
+
+    public boolean hasMissions() {
+        return mIterator.getOldListSize() > 0;
+    }
+
+    /**
+     * @return number of mission rows currently displayed (headers excluded)
+     */
+    public int getDisplayedMissionCount() {
+        if (mVisiblePositions == null) {
+            int count = 0;
+            for (int i = 0; i < mIterator.getOldListSize(); i++) {
+                if (mIterator.getSpecialAtItem(i) == DownloadManager.SPECIAL_NOTHING) {
+                    count++;
+                }
+            }
+            return count;
+        }
+        int count = 0;
+        for (final int iteratorPosition : mVisiblePositions) {
+            if (mIterator.getSpecialAtItem(iteratorPosition)
+                    == DownloadManager.SPECIAL_NOTHING) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * @return adapter position of the first displayed mission, or 0
+     */
+    public int getFirstMissionAdapterPosition() {
+        for (int i = 0; i < getItemCount(); i++) {
+            if (getItemViewType(i) == DownloadManager.SPECIAL_NOTHING) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private void rebuildVisiblePositions() {
+        if (mFilterQuery.isEmpty()) {
+            mVisiblePositions = null;
+            return;
+        }
+        final ArrayList<Integer> visible = new ArrayList<>();
+        int pendingHeader = -1;
+        final ArrayList<Integer> sectionMatches = new ArrayList<>();
+        for (int i = 0; i <= mIterator.getOldListSize(); i++) {
+            final boolean atEnd = i == mIterator.getOldListSize();
+            final int special = atEnd ? DownloadManager.SPECIAL_NOTHING
+                    : mIterator.getSpecialAtItem(i);
+            if (atEnd || special != DownloadManager.SPECIAL_NOTHING) {
+                if (!sectionMatches.isEmpty()) {
+                    if (pendingHeader >= 0) {
+                        visible.add(pendingHeader);
+                    }
+                    visible.addAll(sectionMatches);
+                    sectionMatches.clear();
+                }
+                pendingHeader = atEnd ? -1 : i;
+            } else if (ListFilterHelper.matchesDownloadName(
+                    mIterator.getItem(i).mission.storage.getName(), mFilterQuery)) {
+                sectionMatches.add(i);
+            }
+        }
+        mVisiblePositions = visible;
     }
 
     @SuppressLint("DefaultLocale")
@@ -881,9 +981,19 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     }
 
     public void applyChanges() {
-        mIterator.start();
-        DiffUtil.calculateDiff(mIterator, true).dispatchUpdatesTo(this);
-        mIterator.end();
+        if (isFilterActive()) {
+            // FlipPipe: DiffUtil positions are iterator positions, which
+            // no longer match adapter positions while filtered; swap the
+            // snapshot and refresh wholesale instead.
+            mIterator.start();
+            mIterator.end();
+            rebuildVisiblePositions();
+            notifyDataSetChanged();
+        } else {
+            mIterator.start();
+            DiffUtil.calculateDiff(mIterator, true).dispatchUpdatesTo(this);
+            mIterator.end();
+        }
 
         checkEmptyMessageVisibility();
         if (mClear != null) mClear.setVisible(mIterator.hasFinishedMissions());
@@ -893,6 +1003,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     public void forceUpdate() {
         mIterator.start();
         mIterator.end();
+        rebuildVisiblePositions();
 
         for (ViewHolderItem item : mPendingDownloadsItems) {
             item.resetSpeedMeasure();

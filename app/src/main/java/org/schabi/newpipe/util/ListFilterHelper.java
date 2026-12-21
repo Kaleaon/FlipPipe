@@ -15,7 +15,7 @@ import java.util.Locale;
 /**
  * FlipPipe: shared case-insensitive substring matching helpers for the inline
  * filter bar across local playlists, bookmarks, watch history, subscriptions,
- * and the active play queue.
+ * downloads, and the active play queue.
  */
 public final class ListFilterHelper {
     private ListFilterHelper() {
@@ -111,5 +111,17 @@ public final class ListFilterHelper {
     public static boolean matchesChannelName(@Nullable final String channelName,
                                              @NonNull final String normalizedQuery) {
         return matchesText(channelName, normalizedQuery);
+    }
+
+    /**
+     * Check whether a downloaded file name matches {@code normalizedQuery}.
+     *
+     * @param fileName        downloaded file name, may be null
+     * @param normalizedQuery already normalized query
+     * @return true if the download should remain visible
+     */
+    public static boolean matchesDownloadName(@Nullable final String fileName,
+                                              @NonNull final String normalizedQuery) {
+        return matchesText(fileName, normalizedQuery);
     }
 }

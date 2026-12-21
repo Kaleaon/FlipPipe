@@ -77,6 +77,17 @@ public class DownloadActivity extends AppCompatActivity {
     }
 
     @Override
+    public void onBackPressed() {
+        // FlipPipe: Back clears and closes the downloads filter bar first.
+        final MissionsFragment fragment = (MissionsFragment) getSupportFragmentManager()
+                .findFragmentByTag(MISSIONS_FRAGMENT_TAG);
+        if (fragment != null && fragment.handleFilterBackPressed()) {
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(final Menu menu) {
         super.onCreateOptionsMenu(menu);
         final MenuInflater inflater = getMenuInflater();

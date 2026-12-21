@@ -40,6 +40,7 @@ import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.streams.io.NoFileManagerSafeGuard;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
 import org.schabi.newpipe.util.FilePickerActivityHelper;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KeyHelper;
 
 import java.io.File;
@@ -70,6 +71,7 @@ public class MissionsFragment extends Fragment {
     private RecyclerView mList;
     private View mEmpty;
     private MissionAdapter mAdapter;
+    private InlineFilterBarController mFilterBarController;
     private GridLayoutManager mGridManager;
     private LinearLayoutManager mLinearManager;
     private Context mContext;
@@ -89,6 +91,12 @@ public class MissionsFragment extends Fragment {
 
             mAdapter = new MissionAdapter(mContext, mBinder.getDownloadManager(), mEmpty, getView());
 
+            // FlipPipe: a filter typed before the service bound still applies.
+            if (mFilterBarController != null) {
+                mAdapter.setFilterQuery(mFilterBarController.getCurrentQuery());
+                updateEmptyFilterState();
+            }
+
             mAdapter.setRecover(MissionsFragment.this::recoverMission);
 
             setAdapterButtons();
@@ -104,6 +112,7 @@ public class MissionsFragment extends Fragment {
                 }
                 mAdapter.applyChanges();
                 mAdapter.checkMasterButtonsVisibility();
+                updateEmptyFilterState();
                 KeyHelper.focusFirstItemIfUnfocused(getActivity(), mList);
             });
         }
@@ -155,10 +164,20 @@ public class MissionsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // FlipPipe: Downloads was the last local list without the inline
+        // filter bar the library screens and play queue already have.
+        mFilterBarController = new InlineFilterBarController(
+                view,
+                mList,
+                this::onFilterQueryChanged,
+                () -> mAdapter != null ? mAdapter.getFirstMissionAdapterPosition() : 0
+        );
         requireActivity().addMenuProvider(new MenuProvider() {
             @Override
             public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
-                // DownloadActivity inflates R.menu.download_menu in onCreateOptionsMenu
+                // DownloadActivity inflates R.menu.download_menu in onCreateOptionsMenu;
+                // FlipPipe adds the shared Filter item here.
+                menuInflater.inflate(R.menu.menu_list_filter, menu);
             }
 
             @Override
@@ -178,7 +197,12 @@ public class MissionsFragment extends Fragment {
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem item) {
                 int itemId = item.getItemId();
-                if (itemId == R.id.switch_mode) {
+                if (itemId == R.id.action_filter) {
+                    if (mFilterBarController != null) {
+                        mFilterBarController.open();
+                    }
+                    return true;
+                } else if (itemId == R.id.switch_mode) {
                     mLinear = !mLinear;
                     updateList();
                     return true;
@@ -282,6 +306,40 @@ public class MissionsFragment extends Fragment {
                 .setPositiveButton(R.string.ok, (dialog, which) ->
                         mAdapter.clearFinishedDownloads(true))
                 .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void onFilterQueryChanged(@NonNull final String query) {
+        if (mAdapter != null) {
+            mAdapter.setFilterQuery(query);
+        }
+        updateEmptyFilterState();
+    }
+
+    private void updateEmptyFilterState() {
+        if (mFilterBarController == null) {
+            return;
+        }
+        final boolean showEmptyFilter = mAdapter != null
+                && mAdapter.isFilterActive()
+                && mAdapter.hasMissions()
+                && mAdapter.getDisplayedMissionCount() == 0;
+        mFilterBarController.updateEmptyState(showEmptyFilter);
+    }
+
+    /**
+     * FlipPipe: Back clears and closes the filter bar before leaving
+     * Downloads, matching the library screens and play queue.
+     *
+     * @return true if Back was consumed by the filter bar
+     */
+    public boolean handleFilterBackPressed() {
+        return mFilterBarController != null && mFilterBarController.handleBackPressed();
+    }
+
+    @Override
+    public void onDestroyView() {
+        mFilterBarController = null;
+        super.onDestroyView();
     }
 
     private void updateList() {
