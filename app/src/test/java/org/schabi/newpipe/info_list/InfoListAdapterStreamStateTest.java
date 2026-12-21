@@ -219,7 +219,7 @@ public class InfoListAdapterStreamStateTest {
         }
 
         @Override
-        protected boolean hasHeader() {
+        public boolean hasHeader() {
             return hasHeaderOverride;
         }
 
