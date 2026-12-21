@@ -452,6 +452,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     protected void setupElementsVisibility() {
         setMuteButton(player.isMuted());
+        updateSleepTimerIndicator();
         animateRotation(binding.moreOptionsButton, DEFAULT_CONTROLS_DURATION, 0);
     }
 
@@ -566,6 +567,25 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     + "duration = [" + duration + "], bufferPercent = [" + bufferPercent + "]");
         }
         binding.playbackLiveSync.setClickable(!player.isLiveEdge());
+        updateSleepTimerIndicator();
+    }
+
+    protected void updateSleepTimerIndicator() {
+        if (player.isSleepTimerEndOfTrack()) {
+            binding.sleepTimerIndicator.setText(R.string.sleep_timer_end_of_track_short);
+            binding.sleepTimerIndicator.setVisibility(View.VISIBLE);
+            return;
+        }
+        final long remainingMs = player.getSleepTimerRemainingMs();
+        if (remainingMs > 0L) {
+            final long remainingSeconds = (remainingMs + 999L) / 1000L;
+            binding.sleepTimerIndicator.setText(context.getString(
+                    R.string.sleep_timer_countdown,
+                    Localization.getDurationString(remainingSeconds)));
+            binding.sleepTimerIndicator.setVisibility(View.VISIBLE);
+        } else {
+            binding.sleepTimerIndicator.setVisibility(View.GONE);
+        }
     }
 
     /**
@@ -986,6 +1006,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 });
 
         binding.getRoot().setKeepScreenOn(true);
+        updateSleepTimerIndicator();
     }
 
     @Override
@@ -1025,6 +1046,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
 
         binding.getRoot().setKeepScreenOn(false);
+        updateSleepTimerIndicator();
     }
 
     @Override
@@ -1055,6 +1077,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 A11Y_KEY_BUFFERING, binding.loadingPanel);
         binding.loadingPanel.setVisibility(View.GONE);
         animate(binding.surfaceForeground, true, 100);
+        updateSleepTimerIndicator();
     }
 
     private void animatePlayButtons(final boolean show, final long duration) {
@@ -1671,6 +1694,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 && KeyHelper.handleTransportKey(player, keyCode)) {
             if (keyCode == KeyEvent.KEYCODE_2 || keyCode == KeyEvent.KEYCODE_8) {
                 binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+            } else if (keyCode == KeyEvent.KEYCODE_0) {
+                updateSleepTimerIndicator();
             }
             showControlsThenHide();
             return true;
