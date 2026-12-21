@@ -61,6 +61,11 @@ public class SelectPlaylistFragment extends BaseSelectItemFragment<PlaylistLocal
     }
 
     @Override
+    protected String getFilterText(@NonNull final PlaylistLocalItem item) {
+        return item.getOrderingName();
+    }
+
+    @Override
     protected void onItemSelected(@NonNull final PlaylistLocalItem selectedItem) {
         if (onSelectedListener != null) {
             if (selectedItem instanceof PlaylistMetadataEntry entry) {

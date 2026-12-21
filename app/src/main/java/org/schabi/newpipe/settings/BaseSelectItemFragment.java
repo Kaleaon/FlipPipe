@@ -5,8 +5,10 @@
 
 package org.schabi.newpipe.settings;
 
+import android.app.Dialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,9 +24,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.util.InlineFilterBarController;
 import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -38,10 +43,16 @@ abstract class BaseSelectItemFragment<T> extends DialogFragment {
     private ProgressBar progressBar;
     private TextView emptyView;
     private RecyclerView recyclerView;
+    private View filterButton;
+    // FlipPipe: inline filter bar state for the picker items; items
+    // holds the visible matches, allItems the full loaded list.
+    private InlineFilterBarController filterBarController;
+    private String filterQuery = "";
     @Nullable
     private Disposable disposable;
 
     private List<T> items = Collections.emptyList();
+    private List<T> allItems = Collections.emptyList();
 
     /*//////////////////////////////////////////////////////////////////////////
     // Lifecycle
@@ -55,6 +66,19 @@ abstract class BaseSelectItemFragment<T> extends DialogFragment {
         }
     }
 
+    @NonNull
+    @Override
+    public Dialog onCreateDialog(@Nullable final Bundle savedInstanceState) {
+        final Dialog dialog = super.onCreateDialog(savedInstanceState);
+        // FlipPipe: Back clears and closes an open filter bar before
+        // it dismisses the picker dialog.
+        dialog.setOnKeyListener((d, keyCode, event) -> keyCode == KeyEvent.KEYCODE_BACK
+                && event.getAction() == KeyEvent.ACTION_DOWN
+                && filterBarController != null
+                && filterBarController.handleBackPressed());
+        return dialog;
+    }
+
     @Override
     public View onCreateView(@NonNull final LayoutInflater inflater,
                              @Nullable final ViewGroup container,
@@ -63,6 +87,23 @@ abstract class BaseSelectItemFragment<T> extends DialogFragment {
         recyclerView = v.findViewById(R.id.items_list);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         recyclerView.setAdapter(new SelectItemAdapter());
+
+        // FlipPipe: the picker dialogs have no options menu, so the
+        // Filter button above the list opens the inline filter bar.
+        filterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                v, recyclerView,
+                query -> {
+                    filterQuery = query;
+                    applyFilter();
+                },
+                () -> 0);
+        filterButton = v.findViewById(R.id.filter_items_button);
+        filterButton.setOnClickListener(view -> {
+            if (filterBarController != null) {
+                filterBarController.open();
+            }
+        });
 
         progressBar = v.findViewById(R.id.progressBar);
         emptyView = v.findViewById(R.id.empty_state_view);
@@ -80,6 +121,7 @@ abstract class BaseSelectItemFragment<T> extends DialogFragment {
 
     @Override
     public void onDestroyView() {
+        filterBarController = null;
         super.onDestroyView();
         if (disposable != null) {
             disposable.dispose();
@@ -115,6 +157,9 @@ abstract class BaseSelectItemFragment<T> extends DialogFragment {
 
     protected abstract void bindItem(@NonNull SelectItemViewHolder holder, @NonNull T item);
 
+    @Nullable
+    protected abstract String getFilterText(@NonNull T item);
+
     protected abstract void onItemSelected(@NonNull T item);
 
     protected abstract void onError(@NonNull Throwable exception);
@@ -124,13 +169,39 @@ abstract class BaseSelectItemFragment<T> extends DialogFragment {
     //////////////////////////////////////////////////////////////////////////*/
 
     private void displayItems(@NonNull final List<T> newItems) {
-        items = newItems;
+        allItems = newItems;
         progressBar.setVisibility(View.GONE);
         emptyView.setVisibility(newItems.isEmpty() ? View.VISIBLE : View.GONE);
-        recyclerView.setVisibility(newItems.isEmpty() ? View.GONE : View.VISIBLE);
-        // FlipPipe: D-pad focus starts on the first item.
-        if (!newItems.isEmpty()) {
+        filterButton.setVisibility(newItems.isEmpty() ? View.GONE : View.VISIBLE);
+        applyFilter();
+        // FlipPipe: D-pad focus starts on the first item, unless the
+        // filter bar is already open and owns focus.
+        if (!items.isEmpty()
+                && (filterBarController == null || !filterBarController.isOpen())) {
             KeyHelper.focusFirstItem(recyclerView);
+        }
+    }
+
+    // FlipPipe: narrow the picker items to the active filter query.
+    private void applyFilter() {
+        if (filterQuery.isEmpty()) {
+            items = allItems;
+        } else {
+            final List<T> matches = new ArrayList<>();
+            for (final T item : allItems) {
+                if (ListFilterHelper.matchesText(getFilterText(item), filterQuery)) {
+                    matches.add(item);
+                }
+            }
+            items = matches;
+        }
+        recyclerView.setVisibility(allItems.isEmpty() ? View.GONE : View.VISIBLE);
+        if (recyclerView.getAdapter() != null) {
+            recyclerView.getAdapter().notifyDataSetChanged();
+        }
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !filterQuery.isEmpty() && !allItems.isEmpty() && items.isEmpty());
         }
     }
 

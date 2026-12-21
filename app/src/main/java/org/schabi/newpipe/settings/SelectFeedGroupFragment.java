@@ -55,6 +55,11 @@ public class SelectFeedGroupFragment extends BaseSelectItemFragment<FeedGroupEnt
     }
 
     @Override
+    protected String getFilterText(@NonNull final FeedGroupEntity item) {
+        return item.getName();
+    }
+
+    @Override
     protected void onItemSelected(@NonNull final FeedGroupEntity entry) {
         if (onSelectedListener != null) {
             onSelectedListener.onFeedGroupSelected(

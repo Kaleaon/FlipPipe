@@ -55,6 +55,11 @@ public class SelectChannelFragment extends BaseSelectItemFragment<SubscriptionEn
     }
 
     @Override
+    protected String getFilterText(@NonNull final SubscriptionEntity item) {
+        return item.getName();
+    }
+
+    @Override
     protected void onItemSelected(@NonNull final SubscriptionEntity entry) {
         if (onSelectedListener != null) {
             onSelectedListener
