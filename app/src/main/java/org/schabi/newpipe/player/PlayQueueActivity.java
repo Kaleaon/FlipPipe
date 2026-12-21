@@ -11,7 +11,9 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.media.AudioManager;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -108,6 +110,9 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final List<QueueDialogAction> REORDER_UPCOMING_DIALOG_ACTIONS =
             buildReorderUpcomingDialogActions();
 
+    private static final int[] SLEEP_TIMER_PRESETS_MINUTES = {15, 30, 45, 60, 90};
+    private static final long SLEEP_TIMER_REFRESH_INTERVAL_MS = 1000L;
+
     private final AccessibilityStatusHelper accessibilityStatusHelper =
             new AccessibilityStatusHelper();
 
@@ -121,6 +126,18 @@ public final class PlayQueueActivity extends AppCompatActivity
     private ServiceConnection serviceConnection;
 
     private boolean seeking;
+    private boolean isActivityResumed;
+
+    private final Handler sleepTimerUiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable sleepTimerUiRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updateSleepTimerIndicator();
+            if (isActivityResumed && player != null && player.getSleepTimerRemainingMs() > 0L) {
+                sleepTimerUiHandler.postDelayed(this, SLEEP_TIMER_REFRESH_INTERVAL_MS);
+            }
+        }
+    };
 
     /**
      * The calculated max width for {@code R.id.queue_total_duration}
@@ -263,6 +280,9 @@ public final class PlayQueueActivity extends AppCompatActivity
                 filterBarController.open();
             }
             return true;
+        } else if (itemId == R.id.action_sleep_timer) {
+            openSleepTimerDialog();
+            return true;
         } else if (itemId == R.id.action_jump_to_playing) {
             jumpToPlaying();
             return true;
@@ -309,6 +329,53 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
 
         return super.onOptionsItemSelected(item);
+    }
+
+    private void openSleepTimerDialog() {
+        if (player == null) {
+            return;
+        }
+        final CharSequence[] options = new CharSequence[SLEEP_TIMER_PRESETS_MINUTES.length + 2];
+        options[0] = getString(R.string.sleep_timer_option_off);
+        for (int i = 0; i < SLEEP_TIMER_PRESETS_MINUTES.length; i++) {
+            options[i + 1] = getString(R.string.sleep_timer_option_minutes,
+                    SLEEP_TIMER_PRESETS_MINUTES[i]);
+        }
+        final int endOfTrackIndex = options.length - 1;
+        options[endOfTrackIndex] = getString(R.string.sleep_timer_end_of_track);
+
+        int checkedItem = 0;
+        if (player.isSleepTimerEndOfTrack()) {
+            checkedItem = endOfTrackIndex;
+        } else if (player.getSleepTimerRemainingMs() > 0L) {
+            final int activeMinutes = player.getSleepTimerMinutes();
+            for (int i = 0; i < SLEEP_TIMER_PRESETS_MINUTES.length; i++) {
+                if (SLEEP_TIMER_PRESETS_MINUTES[i] == activeMinutes) {
+                    checkedItem = i + 1;
+                    break;
+                }
+            }
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.sleep_timer)
+                .setSingleChoiceItems(options, checkedItem, (dialog, which) -> {
+                    if (player != null) {
+                        if (which == 0) {
+                            player.cancelSleepTimer();
+                        } else if (which == endOfTrackIndex) {
+                            player.setSleepTimerEndOfTrack();
+                        } else {
+                            player.setSleepTimerMinutes(
+                                    SLEEP_TIMER_PRESETS_MINUTES[which - 1]);
+                        }
+                        updateSleepTimerIndicator();
+                        updateSleepTimerRefreshLoop();
+                    }
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private void openSortUpcomingPicker() {
@@ -674,13 +741,24 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        isActivityResumed = true;
+        updateSleepTimerIndicator();
+        updateSleepTimerRefreshLoop();
+    }
+
+    @Override
     protected void onPause() {
+        isActivityResumed = false;
+        sleepTimerUiHandler.removeCallbacks(sleepTimerUiRunnable);
         super.onPause();
         dismissUndoSnackbar();
     }
 
     @Override
     protected void onDestroy() {
+        sleepTimerUiHandler.removeCallbacks(sleepTimerUiRunnable);
         dismissUndoSnackbar();
         super.onDestroy();
         accessibilityStatusHelper.release();
@@ -712,6 +790,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     private void unbind() {
+        sleepTimerUiHandler.removeCallbacks(sleepTimerUiRunnable);
         if (restoreCheckDisposable != null) {
             restoreCheckDisposable.dispose();
             restoreCheckDisposable = null;
@@ -814,6 +893,8 @@ public final class PlayQueueActivity extends AppCompatActivity
         onQueueUpdate(activePlayer.getPlayQueue());
         buildComponents();
         activePlayer.setActivityListener(PlayQueueActivity.this);
+        updateSleepTimerIndicator();
+        updateSleepTimerRefreshLoop();
         invalidateOptionsMenu();
     }
 
@@ -1160,6 +1241,37 @@ public final class PlayQueueActivity extends AppCompatActivity
         queueDuration.setVisibility(View.VISIBLE);
     }
 
+    private void updateSleepTimerIndicator() {
+        if (player == null) {
+            queueControlBinding.sleepTimerIndicator.setVisibility(View.GONE);
+            return;
+        }
+        if (player.isSleepTimerEndOfTrack()) {
+            queueControlBinding.sleepTimerIndicator.setText(
+                    R.string.sleep_timer_end_of_track_short);
+            queueControlBinding.sleepTimerIndicator.setVisibility(View.VISIBLE);
+            return;
+        }
+        final long remainingMs = player.getSleepTimerRemainingMs();
+        if (remainingMs > 0L) {
+            final long remainingSeconds = (remainingMs + 999L) / 1000L;
+            queueControlBinding.sleepTimerIndicator.setText(getString(
+                    R.string.sleep_timer_countdown,
+                    Localization.getDurationString(remainingSeconds)));
+            queueControlBinding.sleepTimerIndicator.setVisibility(View.VISIBLE);
+        } else {
+            queueControlBinding.sleepTimerIndicator.setVisibility(View.GONE);
+        }
+    }
+
+    private void updateSleepTimerRefreshLoop() {
+        sleepTimerUiHandler.removeCallbacks(sleepTimerUiRunnable);
+        if (isActivityResumed && player != null && player.getSleepTimerRemainingMs() > 0L) {
+            sleepTimerUiHandler.postDelayed(sleepTimerUiRunnable,
+                    SLEEP_TIMER_REFRESH_INTERVAL_MS);
+        }
+    }
+
     ////////////////////////////////////////////////////////////////////////////
     // FlipPipe keypad transport (same map as the player sheet: 5 play/pause,
     // 4/6 seek, 1/3 previous/next; 7 repeat, 9 shuffle). This screen had no
@@ -1191,6 +1303,10 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
         if (player != null) {
             if (KeyHelper.handleTransportKey(player, keyCode)) {
+                if (keyCode == KeyEvent.KEYCODE_0) {
+                    updateSleepTimerIndicator();
+                    updateSleepTimerRefreshLoop();
+                }
                 return true;
             }
             // FlipPipe: left soft key toggles Favorites for the currently
@@ -1332,6 +1448,8 @@ public final class PlayQueueActivity extends AppCompatActivity
         onPlayModeChanged(repeatMode, shuffled);
         onPlaybackParameterChanged(parameters);
         onMaybeMuteChanged();
+        updateSleepTimerIndicator();
+        updateSleepTimerRefreshLoop();
     }
 
     @Override
@@ -1369,6 +1487,7 @@ public final class PlayQueueActivity extends AppCompatActivity
         currentTimeParams.width = queueControlBinding.endTime.getWidth();
         queueControlBinding.currentTime.setLayoutParams(currentTimeParams);
         updateQueueTime(currentProgress);
+        updateSleepTimerIndicator();
     }
 
     @Override

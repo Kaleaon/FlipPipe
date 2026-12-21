@@ -40,6 +40,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_sleep_timer"
+        android:title="@string/sleep_timer"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_jump_to_playing"
         android:title="@string/jump_to_playing"
         app:showAsAction="never" />

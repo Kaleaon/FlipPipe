@@ -45,7 +45,9 @@ public final class ArtistSpreadHelper {
         }
 
         final Map<String, ArtistBucket<T>> bucketsByKey = new HashMap<>();
-        final PriorityQueue<ArtistBucket<T>> heap = new PriorityQueue<>(
+        // PriorityQueue(Comparator) requires API 24; the
+        // (initialCapacity, Comparator) constructor exists since API 1.
+        final PriorityQueue<ArtistBucket<T>> heap = new PriorityQueue<>(11,
                 (a, b) -> {
                     final int countCompare = Integer.compare(b.items.size(), a.items.size());
                     if (countCompare != 0) {

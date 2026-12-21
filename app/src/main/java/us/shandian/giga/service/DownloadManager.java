@@ -15,8 +15,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -68,7 +69,10 @@ public class DownloadManager {
 
     private final ExecutorService mIoExecutor;
     private volatile Thread mIoThread;
-    private final CompletableFuture<Void> mInitFuture = new CompletableFuture<>();
+    // CompletableFuture requires API 24 and is not core-library desugared;
+    // minSdk is 23, so use a FutureTask-backed settable future instead.
+    private final SettableFuture<Void> mInitFuture = new SettableFuture<>();
+    private final List<Runnable> mInitCallbacks = new ArrayList<>();
     @Nullable
     private final Supplier<StoredDirectoryHelper> mVideoStorageLoader;
     @Nullable
@@ -148,7 +152,7 @@ public class DownloadManager {
         }
     }
 
-    public CompletableFuture<Void> getInitFuture() {
+    public Future<Void> getInitFuture() {
         return mInitFuture;
     }
 
@@ -157,11 +161,25 @@ public class DownloadManager {
     }
 
     public void whenInitialized(@NonNull Runnable callback) {
-        if (mInitFuture.isDone()) {
-            postToMainThread(callback);
-            return;
+        synchronized (mInitCallbacks) {
+            if (!mInitFuture.isDone()) {
+                mInitCallbacks.add(callback);
+                return;
+            }
         }
-        mInitFuture.whenComplete((ignored, error) -> postToMainThread(callback));
+        postToMainThread(callback);
+    }
+
+    private void completeInitialization() {
+        final List<Runnable> callbacks;
+        synchronized (mInitCallbacks) {
+            mInitFuture.complete(null);
+            callbacks = new ArrayList<>(mInitCallbacks);
+            mInitCallbacks.clear();
+        }
+        for (Runnable callback : callbacks) {
+            postToMainThread(callback);
+        }
     }
 
     void startInitialization(@Nullable Context context) {
@@ -189,7 +207,7 @@ public class DownloadManager {
             } catch (Exception e) {
                 Log.e(TAG, "Failed to initialize DownloadManager asynchronously", e);
             } finally {
-                mInitFuture.complete(null);
+                completeInitialization();
             }
         });
     }
@@ -745,8 +763,8 @@ public class DownloadManager {
         return MissionState.Finished;
     }
 
-    public CompletableFuture<MissionState> checkForExistingMissionAsync(StoredFileHelper storage) {
-        CompletableFuture<MissionState> future = new CompletableFuture<>();
+    public Future<MissionState> checkForExistingMissionAsync(StoredFileHelper storage) {
+        SettableFuture<MissionState> future = new SettableFuture<>();
         executeIo(() -> {
             try {
                 future.complete(checkForExistingMission(storage));
@@ -955,6 +973,24 @@ public class DownloadManager {
 
         MissionItem(int s) {
             this(s, null);
+        }
+    }
+
+    /**
+     * Minimal settable {@link Future} for API 23: {@code CompletableFuture}
+     * requires API 24 and core library desugaring does not provide it.
+     */
+    static final class SettableFuture<T> extends FutureTask<T> {
+        SettableFuture() {
+            super(() -> null);
+        }
+
+        void complete(@Nullable T value) {
+            set(value);
+        }
+
+        void completeExceptionally(@NonNull Throwable error) {
+            setException(error);
         }
     }
 
