@@ -161,7 +161,8 @@ public class MediaSessionPlayerUi extends PlayerUi
 
         // set duration (-1 for livestreams or if unknown, see the METADATA_KEY_DURATION docs)
         final long duration = player.getCurrentStreamInfo()
-                .filter(info -> !StreamTypeUtil.isLiveStream(info.getStreamType()))
+                .filter(info -> !StreamTypeUtil.isLiveStream(info.getStreamType())
+                        && info.getDuration() > 0)
                 .map(info -> info.getDuration() * 1000L)
                 .orElse(-1L);
         builder.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration);

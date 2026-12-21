@@ -288,12 +288,14 @@ class PlayQueueSnapshotStore @JvmOverloads constructor(
         val restoredBackup = cappedSnapshot.backup
             ?.takeIf { it.isNotEmpty() && cappedSnapshot.items.size == snapshot.items.size }
             ?.let { backupItems ->
-                val byKey = mutableMapOf<Pair<Int, String>, ArrayDeque<PlayQueueItem>>()
+                val byKey = mutableMapOf<Triple<Int, String, Boolean>, ArrayDeque<PlayQueueItem>>()
                 for (item in playQueueItems) {
-                    byKey.getOrPut(item.serviceId to item.url) { ArrayDeque() }.addLast(item)
+                    byKey.getOrPut(Triple(item.serviceId, item.url, item.isLocal)) { ArrayDeque() }
+                        .addLast(item)
                 }
                 backupItems.map { backupItem ->
-                    byKey[backupItem.serviceId to backupItem.url]?.removeFirstOrNull()
+                    byKey[Triple(backupItem.serviceId, backupItem.url, backupItem.isLocal)]
+                        ?.removeFirstOrNull()
                         ?: toPlayQueueItem(backupItem, backupItem.recoveryPosition)
                 }
             }

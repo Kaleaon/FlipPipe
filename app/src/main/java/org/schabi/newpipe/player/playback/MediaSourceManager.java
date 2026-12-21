@@ -466,7 +466,9 @@ public class MediaSourceManager {
                                 MediaItemTag.from(source.getMediaItem())
                                         .map(tag -> {
                                             final int serviceId = streamInfo.getServiceId();
-                                            final long expiration = System.currentTimeMillis()
+                                            final long expiration = stream.isLocal()
+                                                    ? Long.MAX_VALUE
+                                                    : System.currentTimeMillis()
                                                     + getCacheExpirationMillis(serviceId);
                                             clearRetryDelay(itemFailureCounts, stream);
                                             return new LoadedMediaSource(source, tag, stream,

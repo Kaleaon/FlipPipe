@@ -1989,6 +1989,9 @@ public final class VideoDetailFragment
         }
 
         updateOverlayData(info.getName(), info.getUploaderName(), info.getThumbnails());
+        if (info.getServiceId() == Constants.NO_SERVICE_ID) {
+            return;
+        }
         if (currentInfo != null && info.getUrl().equals(currentInfo.getUrl())) {
             return;
         }

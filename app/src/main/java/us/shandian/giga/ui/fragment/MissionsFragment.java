@@ -59,10 +59,11 @@ public class MissionsFragment extends Fragment {
     private SharedPreferences mPrefs;
     private boolean mLinear;
     private MenuItem mSwitch;
-    private MenuItem mPlayAllAudio = null;
     private MenuItem mClear = null;
     private MenuItem mStart = null;
     private MenuItem mPause = null;
+    private MenuItem mPlayAll = null;
+    private MenuItem mShuffleAll = null;
 
     private RecyclerView mList;
     private View mEmpty;
@@ -161,10 +162,11 @@ public class MissionsFragment extends Fragment {
             @Override
             public void onPrepareMenu(@NonNull Menu menu) {
                 mSwitch = menu.findItem(R.id.switch_mode);
-                mPlayAllAudio = menu.findItem(R.id.play_all_audio);
                 mClear = menu.findItem(R.id.clear_list);
                 mStart = menu.findItem(R.id.start_downloads);
                 mPause = menu.findItem(R.id.pause_downloads);
+                mPlayAll = menu.findItem(R.id.play_all_downloads);
+                mShuffleAll = menu.findItem(R.id.shuffle_all_downloads);
 
                 if (mAdapter != null) setAdapterButtons();
             }
@@ -176,11 +178,6 @@ public class MissionsFragment extends Fragment {
                     mLinear = !mLinear;
                     updateList();
                     return true;
-                } else if (itemId == R.id.play_all_audio) {
-                    if (mAdapter != null) {
-                        mAdapter.playAllAudioMissions();
-                    }
-                    return true;
                 } else if (itemId == R.id.clear_list) {
                     showClearDownloadHistoryPrompt();
                     return true;
@@ -190,6 +187,16 @@ public class MissionsFragment extends Fragment {
                 } else if (itemId == R.id.pause_downloads) {
                     mBinder.getDownloadManager().pauseAllMissions(false);
                     mAdapter.refreshMissionItems(); // update items view
+                    return true;
+                } else if (itemId == R.id.play_all_downloads) {
+                    if (mAdapter != null) {
+                        mAdapter.playAllFinishedAudio(false);
+                    }
+                    return true;
+                } else if (itemId == R.id.shuffle_all_downloads) {
+                    if (mAdapter != null) {
+                        mAdapter.playAllFinishedAudio(true);
+                    }
                     return true;
                 }
                 return false;
@@ -296,10 +303,8 @@ public class MissionsFragment extends Fragment {
         if (mClear == null || mStart == null || mPause == null) return;
 
         mAdapter.setClearButton(mClear);
-        if (mPlayAllAudio != null) {
-            mAdapter.setPlayAllAudioButton(mPlayAllAudio);
-        }
         mAdapter.setMasterButtons(mStart, mPause);
+        mAdapter.setAudioPlaybackButtons(mPlayAll, mShuffleAll);
     }
 
     private void recoverMission(@NonNull DownloadMission mission) {

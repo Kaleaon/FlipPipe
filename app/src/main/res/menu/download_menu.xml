@@ -4,13 +4,6 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <item
-        android:id="@+id/play_all_audio"
-        android:icon="@drawable/ic_headset"
-        android:title="@string/play_all_audio"
-        android:visible="false"
-        app:showAsAction="ifRoom" />
-
-    <item
         android:id="@+id/switch_mode"
         android:icon="@drawable/ic_apps"
         android:title="@string/grid"
@@ -28,6 +21,20 @@
         android:id="@+id/pause_downloads"
         android:icon="@drawable/ic_pause"
         android:title="@string/pause_downloads"
+        android:visible="false"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/play_all_downloads"
+        android:icon="@drawable/ic_playlist_play"
+        android:title="@string/play_all"
+        android:visible="false"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/shuffle_all_downloads"
+        android:icon="@drawable/ic_shuffle"
+        android:title="@string/shuffle_all"
         android:visible="false"
         app:showAsAction="ifRoom" />
 

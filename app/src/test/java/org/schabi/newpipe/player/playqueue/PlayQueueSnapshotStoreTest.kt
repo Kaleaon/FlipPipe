@@ -336,5 +336,39 @@ class PlayQueueSnapshotStoreTest {
             restored.playQueue.item!!.thumbnails[0].estimatedResolutionLevel
         )
         assertEquals(7_000L, restored.playQueue.item!!.recoveryPosition)
+        assertFalse(restored.playQueue.item!!.isLocal)
+    }
+
+    @Test
+    fun localAudioItemsRoundTripPreservingLocalFlag() {
+        val snapshotFile = File(tempFolder.root, PlayQueueSnapshotStore.SNAPSHOT_FILE_NAME)
+        val store = PlayQueueSnapshotStore(snapshotFile)
+
+        val localItem = PlayQueueItem.createLocal(
+            "Offline Song",
+            "file:///storage/emulated/0/Music/offline_song.m4a",
+            215L,
+            "Local Artist"
+        )
+        val remoteItem = makeItem(1)
+        val queue = SinglePlayQueue.fromItems(listOf(localItem, remoteItem), 0)
+        val snapshot = store.createSnapshot(queue, 30_000L, PlayerType.AUDIO, false)!!
+
+        assertTrue(store.saveSync(snapshot))
+
+        val restored = store.loadSync()
+        assertNotNull(restored)
+        assertEquals(2, restored!!.playQueue.size())
+
+        val restoredLocal = restored.playQueue.getItem(0)!!
+        assertTrue(restoredLocal.isLocal)
+        assertEquals("Offline Song", restoredLocal.title)
+        assertEquals("file:///storage/emulated/0/Music/offline_song.m4a", restoredLocal.url)
+        assertEquals(215L, restoredLocal.duration)
+        assertEquals("Local Artist", restoredLocal.uploader)
+        assertEquals(30_000L, restoredLocal.recoveryPosition)
+
+        val restoredRemote = restored.playQueue.getItem(1)!!
+        assertFalse(restoredRemote.isLocal)
     }
 }

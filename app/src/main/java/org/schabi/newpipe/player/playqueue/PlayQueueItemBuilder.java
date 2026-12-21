@@ -28,11 +28,11 @@ public class PlayQueueItemBuilder {
         if (!TextUtils.isEmpty(item.getTitle())) {
             holder.itemVideoTitleView.setText(item.getTitle());
         }
-        final String serviceLabel = item.isLocal()
-                ? context.getString(R.string.downloads)
+        final String sourceLabel = item.isLocal()
+                ? context.getString(R.string.downloads_title)
                 : ServiceHelper.getNameOfServiceById(item.getServiceId());
-        holder.itemAdditionalDetailsView.setText(Localization.concatenateStrings(item.getUploader(),
-                serviceLabel));
+        holder.itemAdditionalDetailsView.setText(Localization.concatenateStrings(
+                item.getUploader(), sourceLabel));
 
         if (item.getDuration() > 0) {
             holder.itemDurationView.setText(Localization.getDurationString(item.getDuration()));
