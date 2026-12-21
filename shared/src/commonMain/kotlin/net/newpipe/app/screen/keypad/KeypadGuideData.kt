@@ -12,6 +12,7 @@ import newpipe.shared.generated.resources.keypad_action_cross_screen
 import newpipe.shared.generated.resources.keypad_action_del_item
 import newpipe.shared.generated.resources.keypad_action_del_player
 import newpipe.shared.generated.resources.keypad_action_dpad_center_back
+import newpipe.shared.generated.resources.keypad_action_filter
 import newpipe.shared.generated.resources.keypad_action_hash_player
 import newpipe.shared.generated.resources.keypad_action_hash_search
 import newpipe.shared.generated.resources.keypad_action_list_menus
@@ -34,6 +35,7 @@ import newpipe.shared.generated.resources.keypad_key_cross_screen
 import newpipe.shared.generated.resources.keypad_key_del_item
 import newpipe.shared.generated.resources.keypad_key_del_player
 import newpipe.shared.generated.resources.keypad_key_dpad_center_back
+import newpipe.shared.generated.resources.keypad_key_filter
 import newpipe.shared.generated.resources.keypad_key_hash_player
 import newpipe.shared.generated.resources.keypad_key_hash_search
 import newpipe.shared.generated.resources.keypad_key_list_menus
@@ -119,6 +121,11 @@ object KeypadGuideData {
                     id = "browse_shuffle_btn",
                     keyRes = Res.string.keypad_key_shuffle_button,
                     actionRes = Res.string.keypad_action_shuffle_button
+                ),
+                KeypadShortcut(
+                    id = "browse_filter",
+                    keyRes = Res.string.keypad_key_filter,
+                    actionRes = Res.string.keypad_action_filter
                 ),
                 KeypadShortcut(
                     id = "browse_list_menus",
