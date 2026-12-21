@@ -6,8 +6,10 @@
 package net.newpipe.app.composable
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import net.newpipe.app.preview.ThemePreviewProvider
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.cancel
+import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.ok
 import org.jetbrains.compose.resources.stringResource
 
@@ -70,31 +73,54 @@ fun MultiSelectListPreference(
             onDismissRequest = { showDialog = false },
             title = { Text(text = title) },
             text = {
-                LazyColumn {
-                    items(items = entries, key = { entry -> entry.value }) { entry ->
-                        val checked = entry.value in pendingValues
-                        val entryInteractionSource = remember { MutableInteractionSource() }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusHighlight(entryInteractionSource)
-                                .toggleable(
-                                    value = checked,
-                                    interactionSource = entryInteractionSource,
-                                    indication = null,
-                                    role = Role.Checkbox,
-                                    onValueChange = { isChecked ->
-                                        pendingValues = when {
-                                            isChecked -> pendingValues + entry.value
-                                            else -> pendingValues - entry.value
+                // FlipPipe: long choice lists get a filter field;
+                // checked values are kept in pendingValues, so
+                // filtering never drops a checked entry.
+                var filterQuery by remember { mutableStateOf("") }
+                val shownEntries = filterChoiceEntries(entries, filterQuery)
+                Column {
+                    if (entries.size > CHOICE_FILTER_THRESHOLD) {
+                        ChoiceDialogFilterField(
+                            query = filterQuery,
+                            onQueryChange = { filterQuery = it }
+                        )
+                    }
+                    if (shownEntries.isEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.filter_no_matches),
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        )
+                    }
+                    LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                        items(items = shownEntries, key = { entry -> entry.value }) { entry ->
+                            val checked = entry.value in pendingValues
+                            val entryInteractionSource =
+                                remember { MutableInteractionSource() }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusHighlight(entryInteractionSource)
+                                    .toggleable(
+                                        value = checked,
+                                        interactionSource = entryInteractionSource,
+                                        indication = null,
+                                        role = Role.Checkbox,
+                                        onValueChange = { isChecked ->
+                                            pendingValues = when {
+                                                isChecked -> pendingValues + entry.value
+                                                else -> pendingValues - entry.value
+                                            }
                                         }
-                                    }
+                                    )
+                                    .padding(vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(checked = checked, onCheckedChange = null)
+                                Text(
+                                    text = entry.title,
+                                    modifier = Modifier.padding(start = 16.dp)
                                 )
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(checked = checked, onCheckedChange = null)
-                            Text(text = entry.title, modifier = Modifier.padding(start = 16.dp))
+                            }
                         }
                     }
                 }
