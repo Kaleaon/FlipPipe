@@ -309,12 +309,17 @@ public class DownloadManagerTest {
                 }).when(store).deleteMissions(anyList());
 
                 final AtomicReference<DownloadManager> managerRef = new AtomicReference<>();
+                // Mockito.mockStatic is thread-local: the caller thread needs
+                // its own Log mock or the constructor's Log.d hits the
+                // unmocked Android stub and throws.
                 caller.submit(() -> {
-                    final DownloadManager manager = new DownloadManager(
-                            store, null, () -> null, () -> null, () -> pendingDir,
-                            createTestIoExecutor());
-                    managerRef.set(manager);
-                    manager.startInitialization(null);
+                    try (MockedStatic<Log> ignored = Mockito.mockStatic(Log.class)) {
+                        final DownloadManager manager = new DownloadManager(
+                                store, null, () -> null, () -> null, () -> pendingDir,
+                                createTestIoExecutor());
+                        managerRef.set(manager);
+                        manager.startInitialization(null);
+                    }
                     return null;
                 }).get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 final DownloadManager manager = managerRef.get();
@@ -330,7 +335,9 @@ public class DownloadManagerTest {
                     // Forget likewise returns while the delete is blocked,
                     // with the in-memory list already cleared.
                     caller.submit(() -> {
-                        manager.forgetFinishedDownloads();
+                        try (MockedStatic<Log> ignored = Mockito.mockStatic(Log.class)) {
+                            manager.forgetFinishedDownloads();
+                        }
                         return null;
                     }).get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
                     assertTrue(deleteStarted.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
