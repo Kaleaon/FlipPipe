@@ -22,9 +22,12 @@ import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.ktx.ViewUtils;
+import org.schabi.newpipe.util.InlineFilterBarController;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.QueuePickerHelper;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
@@ -43,6 +46,14 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
     //////////////////////////////////////////////////////////////////////////*/
 
     private RelatedItemsHeaderBinding headerBinding;
+
+    // FlipPipe: inline filter bar state for the loaded related items.
+    // allRelatedItems keeps the full list; the adapter shows only the
+    // items matching relatedFilterQuery, so the header play/queue
+    // actions act on the matches while a filter is active.
+    private InlineFilterBarController filterBarController;
+    private final List<InfoItem> allRelatedItems = new ArrayList<>();
+    private String relatedFilterQuery = "";
 
     public static RelatedItemsFragment getInstance(final StreamInfo info) {
         final RelatedItemsFragment instance = new RelatedItemsFragment();
@@ -66,9 +77,60 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
     }
 
     @Override
+    protected void initViews(final View rootView, final Bundle savedInstanceState) {
+        super.initViews(rootView, savedInstanceState);
+
+        // A recreated view starts with an empty filter field, so drop
+        // any stale query and restore the full loaded list.
+        relatedFilterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                rootView,
+                itemsList,
+                query -> {
+                    relatedFilterQuery = query;
+                    applyRelatedFilter();
+                },
+                () -> infoListAdapter.hasHeader() ? 1 : 0);
+        applyRelatedFilter();
+    }
+
+    @Override
     public void onDestroyView() {
         headerBinding = null;
+        filterBarController = null;
         super.onDestroyView();
+    }
+
+    /**
+     * FlipPipe: let the parent detail fragment offer Back to the
+     * filter bar before its own history/fullscreen handling.
+     *
+     * @return true if Back cleared and closed the filter bar
+     */
+    public boolean handleFilterBackPressed() {
+        return filterBarController != null && filterBarController.handleBackPressed();
+    }
+
+    private void applyRelatedFilter() {
+        if (infoListAdapter == null) {
+            return;
+        }
+        if (allRelatedItems.isEmpty()) {
+            allRelatedItems.addAll(infoListAdapter.getItemsList());
+        }
+        final List<InfoItem> displayed = new ArrayList<>();
+        for (final InfoItem item : allRelatedItems) {
+            if (ListFilterHelper.matchesInfoItem(item, relatedFilterQuery)) {
+                displayed.add(item);
+            }
+        }
+        infoListAdapter.clearStreamItemList();
+        infoListAdapter.addInfoItemList(displayed);
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !relatedFilterQuery.isEmpty() && !allRelatedItems.isEmpty()
+                            && displayed.isEmpty());
+        }
     }
 
     @Override
@@ -103,6 +165,14 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                             QueuePickerHelper.executeQueueAction(
                                     requireContext(), streams, action);
                         }));
+
+        // FlipPipe: this tab has no options menu, so the header Filter
+        // button opens the inline filter bar above the list.
+        headerBinding.filterRelated.setOnClickListener(view -> {
+            if (filterBarController != null) {
+                filterBarController.open();
+            }
+        });
 
         return headerBinding::getRoot;
     }
@@ -142,6 +212,8 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
     @Override
     public void handleResult(@NonNull final RelatedItemsInfo result) {
         super.handleResult(result);
+        // FlipPipe: seed the full list and re-apply any active filter.
+        applyRelatedFilter();
 
         if (headerBinding != null) {
             headerBinding.getRoot().setVisibility(View.VISIBLE);

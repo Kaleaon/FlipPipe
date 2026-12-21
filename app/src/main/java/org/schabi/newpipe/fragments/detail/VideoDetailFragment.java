@@ -835,6 +835,12 @@ public final class VideoDetailFragment
             Log.d(TAG, "onBackPressed() called");
         }
 
+        // FlipPipe: an open related-items filter bar takes Back first,
+        // clearing and closing instead of leaving the video.
+        if (handleRelatedFilterBackPressed()) {
+            return true;
+        }
+
         // If we are in fullscreen mode just exit from it via first back press
         if (isFullscreen()) {
             if (!DeviceUtils.isTablet(activity)) {
@@ -1142,6 +1148,21 @@ public final class VideoDetailFragment
         binding.appBarLayout.setExpanded(true, true);
         // notify tab layout of scrolling
         updateTabLayoutVisibility();
+    }
+
+    private boolean handleRelatedFilterBackPressed() {
+        Fragment relatedFragment = null;
+        if (binding != null && binding.relatedItemsLayout != null) {
+            relatedFragment = getChildFragmentManager()
+                    .findFragmentById(R.id.relatedItemsLayout);
+        } else if (pageAdapter != null) {
+            final int relatedTabPos = pageAdapter.getItemPositionByTitle(RELATED_TAB_TAG);
+            if (relatedTabPos >= 0) {
+                relatedFragment = pageAdapter.getItem(relatedTabPos);
+            }
+        }
+        return relatedFragment instanceof RelatedItemsFragment
+                && ((RelatedItemsFragment) relatedFragment).handleFilterBackPressed();
     }
 
     public void scrollToComment(final CommentsInfoItem comment) {
