@@ -46,9 +46,18 @@
         android:title="@string/open_in_browser"
         app:showAsAction="never" />
 
+    <!-- FlipPipe: inline filter bar (layout already shared with local
+         playlists); narrows loaded tracks by title or uploader. -->
+    <item
+        android:id="@+id/action_filter"
+        android:icon="@drawable/ic_search"
+        android:orderInCategory="7"
+        android:title="@string/filter"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/menu_item_append_playlist"
-        android:orderInCategory="6"
+        android:orderInCategory="8"
         android:title="@string/add_to_playlist"
         app:showAsAction="never" />
 </menu>

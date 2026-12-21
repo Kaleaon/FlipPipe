@@ -42,6 +42,7 @@ import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper;
 import org.schabi.newpipe.extractor.stream.Description;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.info_list.dialog.StreamDialogDefaultEntry;
@@ -50,6 +51,8 @@ import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InlineFilterBarController;
+import org.schabi.newpipe.util.ListFilterHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PlayButtonHelper;
@@ -72,7 +75,7 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 
 public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, PlaylistInfo>
-        implements PlaylistControlViewHolder {
+        implements PlaylistControlViewHolder, BackPressable {
 
     private CompositeDisposable disposables;
     private Subscription bookmarkReactor;
@@ -89,6 +92,15 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     private PlaylistControlBinding playlistControlBinding;
 
     private MenuItem playlistBookmarkButton;
+
+    // FlipPipe: inline filter bar state. allPlaylistItems is every
+    // track loaded so far; the adapter shows only the tracks matching
+    // filterQuery, so Play all / queue options act on the matches
+    // while a filter is active. The layout is shared with local
+    // playlists and already carries the filter bar views.
+    private InlineFilterBarController filterBarController;
+    private final List<StreamInfoItem> allPlaylistItems = new ArrayList<>();
+    private String filterQuery = "";
 
     private long streamCount;
     private long playlistOverallDurationSeconds;
@@ -174,6 +186,55 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         // Is mini variant still relevant?
         // Only the remote playlist screen uses it now
         infoListAdapter.setUseMiniVariant(true);
+
+        // A recreated view starts with an empty filter field, so drop
+        // any stale query and restore the full loaded list.
+        filterQuery = "";
+        filterBarController = new InlineFilterBarController(
+                rootView,
+                itemsList,
+                query -> {
+                    filterQuery = query;
+                    applyPlaylistFilter();
+                },
+                () -> infoListAdapter.hasHeader() ? 1 : 0);
+        applyPlaylistFilter();
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        return filterBarController != null && filterBarController.handleBackPressed();
+    }
+
+    private void seedAllPlaylistItemsFromAdapter() {
+        if (!allPlaylistItems.isEmpty()) {
+            return;
+        }
+        for (final InfoItem item : infoListAdapter.getItemsList()) {
+            if (item instanceof StreamInfoItem) {
+                allPlaylistItems.add((StreamInfoItem) item);
+            }
+        }
+    }
+
+    private void applyPlaylistFilter() {
+        if (infoListAdapter == null) {
+            return;
+        }
+        seedAllPlaylistItemsFromAdapter();
+        final List<StreamInfoItem> displayed = new ArrayList<>();
+        for (final StreamInfoItem item : allPlaylistItems) {
+            if (ListFilterHelper.matchesStreamInfoItem(item, filterQuery)) {
+                displayed.add(item);
+            }
+        }
+        infoListAdapter.clearStreamItemList();
+        infoListAdapter.addInfoItemList(displayed);
+        if (filterBarController != null) {
+            filterBarController.updateEmptyState(
+                    !filterQuery.isEmpty() && !allPlaylistItems.isEmpty()
+                            && displayed.isEmpty());
+        }
     }
 
     private PlayQueue getPlayQueueStartingAt(final StreamInfoItem infoItem) {
@@ -206,6 +267,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
     @Override
     public void onDestroyView() {
+        filterBarController = null;
         headerBinding = null;
         playlistControlBinding = null;
 
@@ -248,6 +310,13 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     }
 
     @Override
+    public void startLoading(final boolean forceLoad) {
+        // A fresh load replaces the loaded tracks entirely.
+        allPlaylistItems.clear();
+        super.startLoading(forceLoad);
+    }
+
+    @Override
     protected Single<PlaylistInfo> loadResult(final boolean forceLoad) {
         return ExtractorHelper.getPlaylistInfo(serviceId, url, forceLoad);
     }
@@ -281,6 +350,10 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                                         requireContext(), sliced, action);
                             }
                         });
+            }
+        } else if (itemId == R.id.action_filter) {
+            if (filterBarController != null) {
+                filterBarController.open();
             }
         } else if (itemId == R.id.action_settings) {
             NavigationHelper.openSettings(requireContext());
@@ -326,13 +399,27 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
     @Override
     public void handleNextItems(final ListExtractor.InfoItemsPage result) {
+        seedAllPlaylistItemsFromAdapter();
         super.handleNextItems(result);
+        // Newly loaded tracks join the full list, then the active
+        // filter (if any) decides which of them are shown.
+        allPlaylistItems.addAll(result.getItems());
+        applyPlaylistFilter();
         setStreamCountAndOverallDuration(result.getItems(), !result.hasNextPage());
     }
 
     @Override
     public void handleResult(@NonNull final PlaylistInfo result) {
+        final boolean adapterWasEmpty = infoListAdapter.getItemsList().isEmpty();
         super.handleResult(result);
+        if (adapterWasEmpty) {
+            // Fresh load: the first page is the full loaded list.
+            // (On a re-handle the adapter already holds the tracks and
+            // allPlaylistItems is already in sync.)
+            allPlaylistItems.clear();
+            allPlaylistItems.addAll(result.getRelatedItems());
+        }
+        applyPlaylistFilter();
 
         animate(headerBinding.getRoot(), true, 100);
         animate(headerBinding.uploaderLayout, true, 300);
@@ -430,7 +517,9 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return new PlaylistPlayQueue(
                 currentInfo.getServiceId(),
                 currentInfo.getUrl(),
-                currentNextPage,
+                // While filtering, queue only the matches: do not let
+                // the queue fetch further unfiltered playlist pages.
+                filterQuery.isEmpty() ? currentNextPage : null,
                 infoItems,
                 index
         );

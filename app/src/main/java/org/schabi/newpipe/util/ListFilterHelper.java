@@ -8,6 +8,7 @@ import org.schabi.newpipe.database.playlist.PlaylistLocalItem;
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 
 import java.util.Locale;
@@ -117,6 +118,24 @@ public final class ListFilterHelper {
         }
         return matchesText(stream.getTitle(), normalizedQuery)
                 || matchesText(stream.getUploader(), normalizedQuery);
+    }
+
+    /**
+     * Check whether a remote playlist {@link StreamInfoItem} matches
+     * {@code normalizedQuery} by title or uploader/artist.
+     *
+     * @param item            playlist stream to test
+     * @param normalizedQuery already normalized query from
+     *                        {@link #normalizeQuery(String)}
+     * @return true if the stream should remain visible
+     */
+    public static boolean matchesStreamInfoItem(@NonNull final StreamInfoItem item,
+                                                @NonNull final String normalizedQuery) {
+        if (normalizedQuery.isEmpty()) {
+            return true;
+        }
+        return matchesText(item.getName(), normalizedQuery)
+                || matchesText(item.getUploaderName(), normalizedQuery);
     }
 
     /**

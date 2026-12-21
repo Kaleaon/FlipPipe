@@ -7,6 +7,7 @@ import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity;
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 
@@ -96,6 +97,19 @@ public class ListFilterHelperTest {
         assertTrue(ListFilterHelper.matchesStreamEntity(stream, "rain"));
         assertTrue(ListFilterHelper.matchesStreamEntity(stream, "chillhop"));
         assertFalse(ListFilterHelper.matchesStreamEntity(stream, "metal"));
+    }
+
+    @Test
+    public void matchesStreamInfoItemByTitleAndUploader() {
+        final StreamInfoItem item = new StreamInfoItem(
+                0, "https://example.com/track", "Midnight Drive",
+                StreamType.AUDIO_STREAM);
+        item.setUploaderName("Night Tapes");
+
+        assertTrue(ListFilterHelper.matchesStreamInfoItem(item, ""));
+        assertTrue(ListFilterHelper.matchesStreamInfoItem(item, "midnight"));
+        assertTrue(ListFilterHelper.matchesStreamInfoItem(item, "night tapes"));
+        assertFalse(ListFilterHelper.matchesStreamInfoItem(item, "daylight"));
     }
 
     @Test
