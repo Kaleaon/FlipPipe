@@ -5,7 +5,6 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.appcompat.app.AlertDialog;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
@@ -251,17 +250,13 @@ public final class QueuePickerHelper {
             @NonNull final int[] sliceLabelRes,
             final int initialIndex,
             @NonNull final BiConsumer<Integer, QueueAction> onSelection) {
-        final CharSequence[] sliceLabels = new CharSequence[sliceLabelRes.length];
+        final List<ActionPickerDialog.Entry> entries = new ArrayList<>(sliceLabelRes.length);
         for (int i = 0; i < sliceLabelRes.length; i++) {
-            sliceLabels[i] = context.getString(sliceLabelRes[i]);
+            final int sliceIndex = i;
+            entries.add(ActionPickerDialog.Entry.of(context, sliceLabelRes[i], () ->
+                    showActionStep(context, titleRes, sliceLabelRes, sliceIndex, onSelection)));
         }
-        final AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(titleRes)
-                .setItems(sliceLabels, (d, sliceIndex) ->
-                        showActionStep(context, titleRes, sliceLabelRes,
-                                sliceIndex, onSelection))
-                .show();
-        KeyHelper.focusDialogList(dialog, initialIndex);
+        ActionPickerDialog.show(context, titleRes, entries, initialIndex, null);
     }
 
     private static void showActionStep(
@@ -270,23 +265,24 @@ public final class QueuePickerHelper {
             @NonNull final int[] sliceLabelRes,
             final int sliceIndex,
             @NonNull final BiConsumer<Integer, QueueAction> onSelection) {
-        final CharSequence[] actionLabels = new CharSequence[QUEUE_ACTION_LABELS.length];
+        final List<ActionPickerDialog.Entry> entries = new ArrayList<>(QUEUE_ACTION_LABELS.length);
         for (int i = 0; i < QUEUE_ACTION_LABELS.length; i++) {
-            actionLabels[i] = context.getString(QUEUE_ACTION_LABELS[i]);
+            final QueueAction action = QUEUE_ACTIONS[i];
+            entries.add(ActionPickerDialog.Entry.of(context, QUEUE_ACTION_LABELS[i], () ->
+                    onSelection.accept(sliceIndex, action)));
         }
-        final AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(sliceLabelRes[sliceIndex])
-                .setItems(actionLabels, (d, actionIndex) ->
-                        onSelection.accept(sliceIndex, QUEUE_ACTIONS[actionIndex]))
-                .setOnCancelListener(d ->
-                        showSliceStep(context, parentTitleRes, sliceLabelRes,
-                                sliceIndex, onSelection))
-                .show();
-        KeyHelper.focusDialogList(dialog, 0);
+        ActionPickerDialog.show(
+                context,
+                sliceLabelRes[sliceIndex],
+                entries,
+                0,
+                d -> showSliceStep(context, parentTitleRes, sliceLabelRes,
+                        sliceIndex, onSelection));
     }
 
     /**
-     * Show a single-step D-pad-focused action picker dialog (e.g. Sort, Clean up, Reorder).
+     * Show a single-step D-pad-focused, keypad-indexed action picker dialog
+     * (e.g. Sort, Clean up, Reorder).
      *
      * @param context  the dialog context
      * @param titleRes the dialog title resource
@@ -296,19 +292,16 @@ public final class QueuePickerHelper {
             @NonNull final Context context,
             @StringRes final int titleRes,
             @NonNull final List<ActionItem> items) {
-        final CharSequence[] labels = new CharSequence[items.size()];
-        for (int i = 0; i < items.size(); i++) {
-            labels[i] = context.getString(items.get(i).getLabelRes());
+        final List<ActionPickerDialog.Entry> entries = new ArrayList<>(items.size());
+        for (final ActionItem item : items) {
+            entries.add(ActionPickerDialog.Entry.of(context, item.getLabelRes(), item.getAction()));
         }
-        final AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(titleRes)
-                .setItems(labels, (d, which) -> items.get(which).getAction().run())
-                .show();
-        KeyHelper.focusDialogList(dialog, 0);
+        ActionPickerDialog.show(context, titleRes, entries);
     }
 
     /**
-     * Show a single-choice D-pad-focused picker dialog with focus on the active item.
+     * Show a single-choice D-pad-focused, keypad-indexed picker dialog with focus on the active
+     * item.
      *
      * @param context      the dialog context
      * @param titleRes     the dialog title resource
@@ -322,13 +315,6 @@ public final class QueuePickerHelper {
             @NonNull final CharSequence[] labels,
             final int checkedIndex,
             @NonNull final IntConsumer onSelected) {
-        final AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(titleRes)
-                .setSingleChoiceItems(labels, checkedIndex, (d, which) -> {
-                    d.dismiss();
-                    onSelected.accept(which);
-                })
-                .show();
-        KeyHelper.focusDialogList(dialog, checkedIndex);
+        ActionPickerDialog.showSingleChoice(context, titleRes, labels, checkedIndex, onSelected);
     }
 }
