@@ -817,6 +817,16 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                     && hasFocus && !isErrorPanelVisible()) {
                 showSuggestionsPanel();
             }
+            // FlipPipe: D-pad focus returning to the field (from the
+            // suggestions or filter chips) must bring the keypad IME
+            // back with it, mirroring the inline filter bar. Center
+            // now submits a non-blank query, so without this there
+            // was no way back into typing once the IME was dismissed
+            // or focus had moved away - digit keys reached the field
+            // raw and typed numbers only.
+            if (hasFocus && !isErrorPanelVisible()) {
+                showKeyboardSearch();
+            }
         });
 
         suggestionListAdapter.setListener(new SuggestionListAdapter.OnSuggestionItemSelected() {
