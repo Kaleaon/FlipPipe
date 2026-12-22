@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import net.newpipe.app.extensions.onToggleableNodeNextTo
@@ -37,6 +38,14 @@ import org.jetbrains.compose.resources.getString
 
 @OptIn(ExperimentalTestApi::class)
 class PlayerNotificationSettingsScreenTest {
+
+    @Test
+    fun matchesPlayerNotificationSettingNarrowsByTitle() {
+        assertTrue(matchesPlayerNotificationSetting("Show thumbnail", "  "))
+        assertTrue(matchesPlayerNotificationSetting("Show thumbnail", "thumb"))
+        assertTrue(matchesPlayerNotificationSetting("Colorize", "COLOR"))
+        assertFalse(matchesPlayerNotificationSetting("Colorize", "thumbnail"))
+    }
 
     @Test
     fun aFourthCompactSlotIsRejectedWithAWarning() = runComposeUiTest {
