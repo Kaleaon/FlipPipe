@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -26,12 +27,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.ChoiceDialogFilterField
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.TopAppBar
@@ -44,6 +48,8 @@ import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.BackupRestoreActions
 import net.newpipe.app.platform.DownloadStorageActions
 import net.newpipe.app.preview.ThemePreviewProvider
+import net.newpipe.app.theme.spaceLarge
+import net.newpipe.app.theme.spaceSmall
 import net.newpipe.app.screen.settings.model.BackupRestoreConfirmation
 import net.newpipe.app.screen.settings.model.BackupRestoreMessage
 import net.newpipe.app.screen.settings.model.SettingsImport
@@ -52,6 +58,8 @@ import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.cancel
 import newpipe.shared.generated.resources.could_not_import_all_files
 import newpipe.shared.generated.resources.error_snackbar_action
+import newpipe.shared.generated.resources.filter_no_matches
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.export_complete_toast
 import newpipe.shared.generated.resources.export_data_summary
 import newpipe.shared.generated.resources.export_data_title
@@ -71,7 +79,9 @@ import newpipe.shared.generated.resources.override_current_data
 import newpipe.shared.generated.resources.reset_all_settings
 import newpipe.shared.generated.resources.reset_settings_summary
 import newpipe.shared.generated.resources.reset_settings_title
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.settings_category_backup_restore_title
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -212,11 +222,43 @@ fun BackupRestoreSettingsScreenContent(
         onMessageShown()
     }
 
+    // FlipPipe: the search button toggles a filter field above the
+    // rows, narrowing them by title as you type on the keypad instead
+    // of D-pad scrolling through every Backup and restore setting.
+    // Toggling it off clears the query.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val rowTitles = listOf(
+        stringResource(Res.string.import_data_title),
+        stringResource(Res.string.export_data_title),
+        stringResource(Res.string.reset_settings_title),
+        stringResource(Res.string.export_subscriptions_title),
+        stringResource(Res.string.import_subscriptions_title)
+    )
+    val anyRowMatches = rowTitles.any { title ->
+        matchesBackupRestoreSetting(title, filterQuery)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = stringResource(Res.string.settings_category_backup_restore_title),
-                onNavigateUp = onNavigateUp
+                onNavigateUp = onNavigateUp,
+                actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -228,32 +270,84 @@ fun BackupRestoreSettingsScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
-            PreferenceRow(
-                modifier = Modifier.requestInitialFocus(),
-                title = stringResource(Res.string.import_data_title),
-                summary = stringResource(Res.string.import_data_summary),
-                onClick = onImportData
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.export_data_title),
-                summary = stringResource(Res.string.export_data_summary),
-                onClick = onExportData
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.reset_settings_title),
-                summary = stringResource(Res.string.reset_settings_summary),
-                onClick = onResetSettings
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.export_subscriptions_title),
-                summary = stringResource(Res.string.export_subscriptions_summary),
-                onClick = onExportSubscriptions
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.import_subscriptions_title),
-                summary = stringResource(Res.string.import_subscriptions_summary),
-                onClick = onImportSubscriptions
-            )
+            if (filterShown) {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                ) {
+                    ChoiceDialogFilterField(
+                        query = filterQuery,
+                        onQueryChange = { filterQuery = it }
+                    )
+                }
+            }
+            if (filterShown && filterQuery.isNotBlank() && !anyRowMatches) {
+                Text(
+                    text = stringResource(Res.string.filter_no_matches),
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                )
+            }
+            if (matchesBackupRestoreSetting(
+                    stringResource(Res.string.import_data_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    modifier = Modifier.requestInitialFocus(),
+                    title = stringResource(Res.string.import_data_title),
+                    summary = stringResource(Res.string.import_data_summary),
+                    onClick = onImportData
+                )
+            }
+            if (matchesBackupRestoreSetting(
+                    stringResource(Res.string.export_data_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.export_data_title),
+                    summary = stringResource(Res.string.export_data_summary),
+                    onClick = onExportData
+                )
+            }
+            if (matchesBackupRestoreSetting(
+                    stringResource(Res.string.reset_settings_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.reset_settings_title),
+                    summary = stringResource(Res.string.reset_settings_summary),
+                    onClick = onResetSettings
+                )
+            }
+            if (matchesBackupRestoreSetting(
+                    stringResource(Res.string.export_subscriptions_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.export_subscriptions_title),
+                    summary = stringResource(Res.string.export_subscriptions_summary),
+                    onClick = onExportSubscriptions
+                )
+            }
+            if (matchesBackupRestoreSetting(
+                    stringResource(Res.string.import_subscriptions_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.import_subscriptions_title),
+                    summary = stringResource(Res.string.import_subscriptions_summary),
+                    onClick = onImportSubscriptions
+                )
+            }
         }
     }
 
@@ -355,6 +449,16 @@ private fun SettingsImportDialog(
             }
         }
     )
+}
+
+/**
+ * FlipPipe: whether a Backup and restore settings row titled
+ * [title] matches the filter [query], case-insensitively; every row
+ * when the query is blank.
+ */
+internal fun matchesBackupRestoreSetting(title: String, query: String): Boolean {
+    val trimmed = query.trim()
+    return trimmed.isEmpty() || title.contains(trimmed, ignoreCase = true)
 }
 
 @PreviewWrapper(ThemePreviewProvider::class)

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import net.newpipe.app.extensions.settingsModule
 import net.newpipe.app.extensions.withKoin
@@ -31,6 +32,14 @@ import org.jetbrains.compose.resources.getString
 
 @OptIn(ExperimentalTestApi::class)
 class BackupRestoreSettingsScreenTest {
+
+    @Test
+    fun matchesBackupRestoreSettingNarrowsByTitle() {
+        assertTrue(matchesBackupRestoreSetting("Export data", "  "))
+        assertTrue(matchesBackupRestoreSetting("Export data", "export"))
+        assertTrue(matchesBackupRestoreSetting("Reset settings", "RESET"))
+        assertFalse(matchesBackupRestoreSetting("Reset settings", "subscriptions"))
+    }
 
     @Test
     fun confirmingTheResetPassesItOnAndClosesTheDialog() = runComposeUiTest {
