@@ -13,6 +13,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import net.newpipe.app.extensions.withKoin
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.download_path_summary
@@ -69,6 +71,14 @@ class DownloadSettingsScreenTest {
                     .assertIsNotEnabled()
             }
         )
+    }
+
+    @Test
+    fun matchesDownloadSettingNarrowsByTitle() {
+        assertTrue(matchesDownloadSetting("Pause downloads", "  "))
+        assertTrue(matchesDownloadSetting("Pause downloads", "down"))
+        assertTrue(matchesDownloadSetting("Maximum retries", "RETRIES"))
+        assertFalse(matchesDownloadSetting("Pause downloads", "retries"))
     }
 
     @Test

@@ -14,18 +14,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.newpipe.app.composable.ChoiceDialogFilterField
 import net.newpipe.app.composable.EditTextPreference
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.ListPreferenceEntry
@@ -52,6 +56,8 @@ import net.newpipe.app.preferences.DownloadPreferences.DEFAULT_STORAGE_USE_SAF
 import net.newpipe.app.preferences.DownloadPreferences.MAXIMUM_RETRIES_NONE
 import net.newpipe.app.preferences.DownloadPreferences.MAXIMUM_RETRY_COUNTS
 import net.newpipe.app.preview.ThemePreviewProvider
+import net.newpipe.app.theme.spaceLarge
+import net.newpipe.app.theme.spaceSmall
 import net.newpipe.app.viewmodel.settings.DownloadSettingsViewModel
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.cancel
@@ -71,7 +77,9 @@ import newpipe.shared.generated.resources.downloads_storage_use_saf_summary_api_
 import newpipe.shared.generated.resources.downloads_storage_use_saf_title
 import newpipe.shared.generated.resources.enable_queue_limit
 import newpipe.shared.generated.resources.enable_queue_limit_desc
+import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.general_error
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.invalid_directory
 import newpipe.shared.generated.resources.max_retry_desc
 import newpipe.shared.generated.resources.max_retry_msg
@@ -81,10 +89,12 @@ import newpipe.shared.generated.resources.none
 import newpipe.shared.generated.resources.ok
 import newpipe.shared.generated.resources.pause_downloads_on_mobile
 import newpipe.shared.generated.resources.pause_downloads_on_mobile_desc
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.settings_category_downloads_title
 import newpipe.shared.generated.resources.settings_file_charset_title
 import newpipe.shared.generated.resources.settings_file_replacement_character_summary
 import newpipe.shared.generated.resources.settings_file_replacement_character_title
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -216,11 +226,53 @@ fun DownloadSettingsScreenContent(
         }
     }
 
+    // FlipPipe: the search button toggles a filter field above the
+    // rows, narrowing them by title as you type on the keypad instead
+    // of D-pad scrolling through every Downloads setting. Toggling
+    // it off clears the query.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val rowTitles = listOf(
+        stringResource(Res.string.downloads_storage_ask_title)
+    ) + if (storageAvailable) {
+        listOf(
+            stringResource(Res.string.downloads_storage_use_saf_title),
+            stringResource(Res.string.download_path_title),
+            stringResource(Res.string.download_path_audio_title)
+        )
+    } else {
+        emptyList()
+    } + listOf(
+        stringResource(Res.string.settings_file_charset_title),
+        stringResource(Res.string.settings_file_replacement_character_title),
+        stringResource(Res.string.max_retry_msg),
+        stringResource(Res.string.pause_downloads_on_mobile),
+        stringResource(Res.string.enable_queue_limit)
+    )
+    val anyRowMatches = rowTitles.any { title ->
+        matchesDownloadSetting(title, filterQuery)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = stringResource(Res.string.settings_category_downloads_title),
-                onNavigateUp = onNavigateUp
+                onNavigateUp = onNavigateUp,
+                actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
+                }
             )
         }
     ) { paddingValues ->
@@ -231,71 +283,147 @@ fun DownloadSettingsScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
-            SwitchPreference(
-                modifier = Modifier.requestInitialFocus(),
-                title = stringResource(Res.string.downloads_storage_ask_title),
-                summary = storageAskSummary,
-                checked = storageAsk,
-                onCheckedChange = onStorageAskChange
-            )
-
-            if (storageAvailable) {
+            if (filterShown) {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                ) {
+                    ChoiceDialogFilterField(
+                        query = filterQuery,
+                        onQueryChange = { filterQuery = it }
+                    )
+                }
+            }
+            if (filterShown && filterQuery.isNotBlank() && !anyRowMatches) {
+                Text(
+                    text = stringResource(Res.string.filter_no_matches),
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                )
+            }
+            if (matchesDownloadSetting(
+                    stringResource(Res.string.downloads_storage_ask_title),
+                    filterQuery
+                )
+            ) {
                 SwitchPreference(
-                    title = stringResource(Res.string.downloads_storage_use_saf_title),
-                    summary = useStorageAccessFrameworkSummary,
-                    checked = useStorageAccessFramework,
-                    onCheckedChange = onUseStorageAccessFrameworkChange,
-                    enabled = storageAccessFrameworkConfigurable
-                )
-                PreferenceRow(
-                    title = stringResource(Res.string.download_path_title),
-                    summary = videoDownloadFolder
-                        ?: stringResource(Res.string.download_path_summary),
-                    enabled = !storageAsk,
-                    onClick = onPickVideoFolder
-                )
-                PreferenceRow(
-                    title = stringResource(Res.string.download_path_audio_title),
-                    summary = audioDownloadFolder
-                        ?: stringResource(Res.string.download_path_audio_summary),
-                    enabled = !storageAsk,
-                    onClick = onPickAudioFolder
+                    modifier = Modifier.requestInitialFocus(),
+                    title = stringResource(Res.string.downloads_storage_ask_title),
+                    summary = storageAskSummary,
+                    checked = storageAsk,
+                    onCheckedChange = onStorageAskChange
                 )
             }
 
-            ListPreference(
-                title = stringResource(Res.string.settings_file_charset_title),
-                entries = charsetEntries,
-                selectedValue = fileCharset,
-                onValueSelected = onFileCharsetChange
-            )
-            EditTextPreference(
-                title = stringResource(Res.string.settings_file_replacement_character_title),
-                summary = stringResource(
-                    Res.string.settings_file_replacement_character_summary
-                ),
-                value = replacementCharacter,
-                onValueChange = onReplacementCharacterChange
-            )
-            ListPreference(
-                title = stringResource(Res.string.max_retry_msg),
-                entries = maximumRetryEntries,
-                selectedValue = maximumRetries,
-                onValueSelected = onMaximumRetriesChange,
-                summary = stringResource(Res.string.max_retry_desc)
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.pause_downloads_on_mobile),
-                summary = stringResource(Res.string.pause_downloads_on_mobile_desc),
-                checked = pauseOnMeteredNetwork,
-                onCheckedChange = onPauseOnMeteredNetworkChange
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.enable_queue_limit),
-                summary = stringResource(Res.string.enable_queue_limit_desc),
-                checked = limitQueue,
-                onCheckedChange = onLimitQueueChange
-            )
+            if (storageAvailable) {
+                if (matchesDownloadSetting(
+                        stringResource(Res.string.downloads_storage_use_saf_title),
+                        filterQuery
+                    )
+                ) {
+                    SwitchPreference(
+                        title = stringResource(Res.string.downloads_storage_use_saf_title),
+                        summary = useStorageAccessFrameworkSummary,
+                        checked = useStorageAccessFramework,
+                        onCheckedChange = onUseStorageAccessFrameworkChange,
+                        enabled = storageAccessFrameworkConfigurable
+                    )
+                }
+                if (matchesDownloadSetting(
+                        stringResource(Res.string.download_path_title),
+                        filterQuery
+                    )
+                ) {
+                    PreferenceRow(
+                        title = stringResource(Res.string.download_path_title),
+                        summary = videoDownloadFolder
+                            ?: stringResource(Res.string.download_path_summary),
+                        enabled = !storageAsk,
+                        onClick = onPickVideoFolder
+                    )
+                }
+                if (matchesDownloadSetting(
+                        stringResource(Res.string.download_path_audio_title),
+                        filterQuery
+                    )
+                ) {
+                    PreferenceRow(
+                        title = stringResource(Res.string.download_path_audio_title),
+                        summary = audioDownloadFolder
+                            ?: stringResource(Res.string.download_path_audio_summary),
+                        enabled = !storageAsk,
+                        onClick = onPickAudioFolder
+                    )
+                }
+            }
+
+            if (matchesDownloadSetting(
+                    stringResource(Res.string.settings_file_charset_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.settings_file_charset_title),
+                    entries = charsetEntries,
+                    selectedValue = fileCharset,
+                    onValueSelected = onFileCharsetChange
+                )
+            }
+            if (matchesDownloadSetting(
+                    stringResource(Res.string.settings_file_replacement_character_title),
+                    filterQuery
+                )
+            ) {
+                EditTextPreference(
+                    title = stringResource(Res.string.settings_file_replacement_character_title),
+                    summary = stringResource(
+                        Res.string.settings_file_replacement_character_summary
+                    ),
+                    value = replacementCharacter,
+                    onValueChange = onReplacementCharacterChange
+                )
+            }
+            if (matchesDownloadSetting(
+                    stringResource(Res.string.max_retry_msg),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.max_retry_msg),
+                    entries = maximumRetryEntries,
+                    selectedValue = maximumRetries,
+                    onValueSelected = onMaximumRetriesChange,
+                    summary = stringResource(Res.string.max_retry_desc)
+                )
+            }
+            if (matchesDownloadSetting(
+                    stringResource(Res.string.pause_downloads_on_mobile),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.pause_downloads_on_mobile),
+                    summary = stringResource(Res.string.pause_downloads_on_mobile_desc),
+                    checked = pauseOnMeteredNetwork,
+                    onCheckedChange = onPauseOnMeteredNetworkChange
+                )
+            }
+            if (matchesDownloadSetting(
+                    stringResource(Res.string.enable_queue_limit),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.enable_queue_limit),
+                    summary = stringResource(Res.string.enable_queue_limit_desc),
+                    checked = limitQueue,
+                    onCheckedChange = onLimitQueueChange
+                )
+            }
         }
     }
 
@@ -306,6 +434,16 @@ fun DownloadSettingsScreenContent(
             onDismiss = onDismissFolderError
         )
     }
+}
+
+/**
+ * FlipPipe: whether a Downloads settings row titled [title] matches
+ * the filter [query], case-insensitively; every row when the query
+ * is blank.
+ */
+internal fun matchesDownloadSetting(title: String, query: String): Boolean {
+    val trimmed = query.trim()
+    return trimmed.isEmpty() || title.contains(trimmed, ignoreCase = true)
 }
 
 /**
