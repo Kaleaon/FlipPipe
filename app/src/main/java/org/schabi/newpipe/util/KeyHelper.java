@@ -82,6 +82,8 @@ public final class KeyHelper {
     private static final int MENU_MOVE_UP = 1;
     private static final int MENU_MOVE_DOWN = 2;
     private static final int MENU_REMOVE = 3;
+    private static final int MENU_MOVE_TO_START = 4;
+    private static final int MENU_MOVE_TO_END = 5;
 
     private KeyHelper() {
     }
@@ -1136,7 +1138,36 @@ public final class KeyHelper {
                                         final Runnable moveUp,
                                         final Runnable moveDown,
                                         final Runnable remove) {
-        if (!canMoveUp && !canMoveDown && remove == null) {
+        showReorderPopup(anchor, canMoveUp, canMoveDown, moveUp, moveDown,
+                null, null, remove);
+    }
+
+    /**
+     * As {@link #showReorderPopup(View, boolean, boolean, Runnable,
+     * Runnable, Runnable)}, with Move to start / Move to end entries
+     * for long lists where one step per popup round-trip is painful.
+     * Either entry is omitted when its runnable is null; callers pass
+     * null where the jump would only repeat Move up / Move down.
+     *
+     * @param anchor      the focused item view to anchor the popup at
+     * @param canMoveUp   whether the item can move up
+     * @param canMoveDown whether the item can move down
+     * @param moveUp      run when Move up is chosen
+     * @param moveDown    run when Move down is chosen
+     * @param moveToStart run when Move to start is chosen, or null
+     * @param moveToEnd   run when Move to end is chosen, or null
+     * @param remove      run when Remove is chosen, or null for no entry
+     */
+    public static void showReorderPopup(final View anchor,
+                                        final boolean canMoveUp,
+                                        final boolean canMoveDown,
+                                        final Runnable moveUp,
+                                        final Runnable moveDown,
+                                        final Runnable moveToStart,
+                                        final Runnable moveToEnd,
+                                        final Runnable remove) {
+        if (!canMoveUp && !canMoveDown && moveToStart == null
+                && moveToEnd == null && remove == null) {
             return;
         }
         final PopupMenu popupMenu = new PopupMenu(anchor.getContext(), anchor);
@@ -1146,8 +1177,16 @@ public final class KeyHelper {
         if (canMoveDown) {
             popupMenu.getMenu().add(0, MENU_MOVE_DOWN, 1, R.string.move_down);
         }
+        if (moveToStart != null) {
+            popupMenu.getMenu().add(0, MENU_MOVE_TO_START, 2,
+                    R.string.move_to_start);
+        }
+        if (moveToEnd != null) {
+            popupMenu.getMenu().add(0, MENU_MOVE_TO_END, 3,
+                    R.string.move_to_end);
+        }
         if (remove != null) {
-            popupMenu.getMenu().add(0, MENU_REMOVE, 2, R.string.remove);
+            popupMenu.getMenu().add(0, MENU_REMOVE, 4, R.string.remove);
         }
         popupMenu.setOnMenuItemClickListener(menuItem -> {
             switch (menuItem.getItemId()) {
@@ -1156,6 +1195,12 @@ public final class KeyHelper {
                     return true;
                 case MENU_MOVE_DOWN:
                     moveDown.run();
+                    return true;
+                case MENU_MOVE_TO_START:
+                    moveToStart.run();
+                    return true;
+                case MENU_MOVE_TO_END:
+                    moveToEnd.run();
                     return true;
                 case MENU_REMOVE:
                     remove.run();

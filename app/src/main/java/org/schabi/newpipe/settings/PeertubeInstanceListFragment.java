@@ -425,6 +425,22 @@ public class PeertubeInstanceListFragment extends Fragment {
             applyFilter();
         }
 
+        public void moveItemTo(final int position, final boolean toStart) {
+            // FlipPipe: jump the instance to either end of the full
+            // list in one step; only offered with no filter active,
+            // so the shown position is the full-list position.
+            final PeertubeInstance instance = getItem(position);
+            if (!allInstances.remove(instance)) {
+                return;
+            }
+            if (toStart) {
+                allInstances.add(0, instance);
+            } else {
+                allInstances.add(instance);
+            }
+            applyFilter();
+        }
+
         public void removeItem(final int position) {
             allInstances.remove(getItem(position));
             if (allInstances.isEmpty()) {
@@ -531,11 +547,20 @@ public class PeertubeInstanceListFragment extends Fragment {
             private void showReorderPopup(final View anchor, final int currentPosition) {
                 final boolean isSelected = selectedInstance.getUrl()
                         .equals(getItem(currentPosition).getUrl());
+                // FlipPipe: Move to start/end beside Move up/down, so
+                // a long instance list needs no popup round-trip per
+                // position. Hidden where they would only repeat Move
+                // up/down and while a filter is active.
+                final boolean unfiltered = filterQuery.isEmpty();
                 KeyHelper.showReorderPopup(anchor,
                         currentPosition > 0,
                         currentPosition < getItemCount() - 1,
                         () -> swapItems(currentPosition, currentPosition - 1),
                         () -> swapItems(currentPosition, currentPosition + 1),
+                        unfiltered && currentPosition > 1
+                                ? () -> moveItemTo(currentPosition, true) : null,
+                        unfiltered && currentPosition < getItemCount() - 2
+                                ? () -> moveItemTo(currentPosition, false) : null,
                         isSelected ? null : () -> removeItem(currentPosition));
             }
         }
