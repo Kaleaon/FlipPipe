@@ -151,6 +151,14 @@ class VideoAudioSettingsScreenTest {
         )
     }
 
+    @Test
+    fun matchesVideoAudioSettingNarrowsByTitle() {
+        assertTrue(matchesVideoAudioSetting("Autoplay", "  "))
+        assertTrue(matchesVideoAudioSetting("Autoplay", "play"))
+        assertTrue(matchesVideoAudioSetting("Seek duration", "SEEK"))
+        assertFalse(matchesVideoAudioSetting("Autoplay", "seek"))
+    }
+
     private suspend fun ComposeUiTest.selectMinimizeToPopup() {
         onNodeWithText(getString(Res.string.minimize_on_exit_title))
             .performScrollTo()
