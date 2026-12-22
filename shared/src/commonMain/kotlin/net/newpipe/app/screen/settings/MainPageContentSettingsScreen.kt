@@ -80,6 +80,7 @@ import newpipe.shared.generated.resources.cancel
 import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.ic_add
 import newpipe.shared.generated.resources.ic_drag_handle
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.ic_settings_backup_restore
 import newpipe.shared.generated.resources.main_page_content
 import newpipe.shared.generated.resources.main_page_content_swipe_remove
@@ -90,6 +91,7 @@ import newpipe.shared.generated.resources.placeholder_person
 import newpipe.shared.generated.resources.placeholder_thumbnail_playlist
 import newpipe.shared.generated.resources.restore_defaults
 import newpipe.shared.generated.resources.saved_tabs_invalid_json
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.select_a_channel
 import newpipe.shared.generated.resources.select_a_feed_group
 import newpipe.shared.generated.resources.select_a_kiosk
@@ -102,6 +104,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private const val HELP_KEY = "help"
 private const val TAB_CONTENT_TYPE = "tab"
+private const val FILTER_TOGGLE_KEY = "filter_toggle"
 private const val FILTER_KEY = "filter"
 private const val EMPTY_FILTER_KEY = "empty_filter"
 
@@ -441,7 +444,10 @@ private fun <T> PickerDialog(
     optionContent: @Composable (T, Modifier) -> Unit
 ) {
     // FlipPipe: a long picker list (channels, playlists) narrows by
-    // typing on the keypad instead of D-pad scrolling through it all
+    // typing on the keypad instead of D-pad scrolling through it all.
+    // A search button toggles the filter field, so it no longer always
+    // takes the top of the dialog; toggling it off clears the query.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
     var filterQuery by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -458,15 +464,37 @@ private fun <T> PickerDialog(
                     val shownOptions = filterPickerOptions(options, filterQuery, label)
                     LazyColumn {
                         if (options.size > CHOICE_FILTER_THRESHOLD) {
-                            item(key = FILTER_KEY) {
-                                ChoiceDialogFilterField(
-                                    query = filterQuery,
-                                    onQueryChange = { filterQuery = it }
-                                )
+                            item(key = FILTER_TOGGLE_KEY) {
+                                FocusTextButton(
+                                    onClick = {
+                                        filterShown = !filterShown
+                                        if (!filterShown) {
+                                            filterQuery = ""
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        painter = painterResource(Res.drawable.ic_search),
+                                        contentDescription = null
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.search),
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
+                            }
+
+                            if (filterShown) {
+                                item(key = FILTER_KEY) {
+                                    ChoiceDialogFilterField(
+                                        query = filterQuery,
+                                        onQueryChange = { filterQuery = it }
+                                    )
+                                }
                             }
                         }
 
-                        if (shownOptions.isEmpty()) {
+                        if (filterShown && shownOptions.isEmpty()) {
                             item(key = EMPTY_FILTER_KEY) {
                                 Text(
                                     text = stringResource(Res.string.filter_no_matches),
