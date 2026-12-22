@@ -14,19 +14,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.ChoiceDialogFilterField
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.ListPreferenceEntry
 import net.newpipe.app.composable.MultiSelectListPreference
@@ -59,6 +66,8 @@ import net.newpipe.app.preferences.ContentPreferences.SEARCH_SUGGESTIONS_LOCAL
 import net.newpipe.app.preferences.ContentPreferences.SEARCH_SUGGESTIONS_REMOTE
 import net.newpipe.app.preview.ThemePreviewProvider
 import net.newpipe.app.screen.settings.model.ChannelTab
+import net.newpipe.app.theme.spaceLarge
+import net.newpipe.app.theme.spaceSmall
 import net.newpipe.app.viewmodel.settings.ContentSettingsViewModel
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.app_language_code
@@ -77,7 +86,9 @@ import newpipe.shared.generated.resources.feed_update_threshold_summary
 import newpipe.shared.generated.resources.feed_update_threshold_title
 import newpipe.shared.generated.resources.feed_use_dedicated_fetch_method_summary
 import newpipe.shared.generated.resources.feed_use_dedicated_fetch_method_title
+import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.hours
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.image_quality_high
 import newpipe.shared.generated.resources.image_quality_low
 import newpipe.shared.generated.resources.image_quality_medium
@@ -93,6 +104,7 @@ import newpipe.shared.generated.resources.minutes
 import newpipe.shared.generated.resources.peertube_instance_url_summary
 import newpipe.shared.generated.resources.peertube_instance_url_title
 import newpipe.shared.generated.resources.remote_search_suggestions
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.seconds
 import newpipe.shared.generated.resources.settings_category_feed_title
 import newpipe.shared.generated.resources.show_age_restricted_content_summary
@@ -113,6 +125,7 @@ import newpipe.shared.generated.resources.thumbnail_cache_wipe_complete_notice
 import newpipe.shared.generated.resources.youtube_restricted_mode_enabled_summary
 import newpipe.shared.generated.resources.youtube_restricted_mode_enabled_title
 import org.jetbrains.compose.resources.StringArrayResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
@@ -291,11 +304,55 @@ fun ContentSettingsScreenContent(
 
     fun selectedTitle(entries: List<ListPreferenceEntry>, value: String) = entries.firstOrNull { it.value == value }?.title.orEmpty()
 
+    // FlipPipe: the search button toggles a filter field above the
+    // rows, narrowing them by title as you type on the keypad instead
+    // of D-pad scrolling through every Content setting. Toggling it
+    // off clears the query.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val rowTitles = listOf(
+        stringResource(Res.string.app_language_title),
+        stringResource(Res.string.content_language_title),
+        stringResource(Res.string.default_content_country_title),
+        stringResource(Res.string.main_page_content),
+        stringResource(Res.string.show_channel_tabs),
+        stringResource(Res.string.peertube_instance_url_title),
+        stringResource(Res.string.show_age_restricted_content_title),
+        stringResource(Res.string.youtube_restricted_mode_enabled_title),
+        stringResource(Res.string.show_search_suggestions_title),
+        stringResource(Res.string.image_quality_title),
+        stringResource(Res.string.show_comments_title),
+        stringResource(Res.string.show_next_and_similar_title),
+        stringResource(Res.string.show_description_title),
+        stringResource(Res.string.show_meta_info_title),
+        stringResource(Res.string.feed_update_threshold_title),
+        stringResource(Res.string.feed_use_dedicated_fetch_method_title),
+        stringResource(Res.string.feed_fetch_channel_tabs)
+    )
+    val anyRowMatches = rowTitles.any { title ->
+        matchesContentSetting(title, filterQuery)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = stringResource(Res.string.content),
-                onNavigateUp = onNavigateUp
+                onNavigateUp = onNavigateUp,
+                actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -307,133 +364,278 @@ fun ContentSettingsScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
-            if (usesSystemAppLanguageSettings) {
-                PreferenceRow(
-                    modifier = Modifier.requestInitialFocus(),
-                    title = stringResource(Res.string.app_language_title),
-                    summary = systemAppLanguageName ?: systemDefault,
-                    onClick = onOpenSystemAppLanguageSettings
-                )
-            } else {
-                ListPreference(
-                    modifier = Modifier.requestInitialFocus(),
-                    title = stringResource(Res.string.app_language_title),
-                    entries = appLanguageEntries,
-                    selectedValue = appLanguage,
-                    onValueSelected = onAppLanguageChange
+            if (filterShown) {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                ) {
+                    ChoiceDialogFilterField(
+                        query = filterQuery,
+                        onQueryChange = { filterQuery = it }
+                    )
+                }
+            }
+            if (filterShown && filterQuery.isNotBlank() && !anyRowMatches) {
+                Text(
+                    text = stringResource(Res.string.filter_no_matches),
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
                 )
             }
-            ListPreference(
-                title = stringResource(Res.string.content_language_title),
-                entries = contentLanguageEntries,
-                selectedValue = contentLanguage,
-                onValueSelected = onContentLanguageChange
-            )
-            ListPreference(
-                title = stringResource(Res.string.default_content_country_title),
-                entries = contentCountryEntries,
-                selectedValue = contentCountry,
-                onValueSelected = onContentCountryChange
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.main_page_content),
-                summary = stringResource(Res.string.main_page_content_summary),
-                onClick = onOpenMainPageContent
-            )
-            MultiSelectListPreference(
-                title = stringResource(Res.string.show_channel_tabs),
-                summary = stringResource(Res.string.show_channel_tabs_summary),
-                entries = channelTabEntries,
-                selectedValues = channelTabs,
-                onValuesSelected = onChannelTabsChange
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.peertube_instance_url_title),
-                summary = stringResource(Res.string.peertube_instance_url_summary),
-                onClick = onOpenPeertubeInstances
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.show_age_restricted_content_title),
-                summary = stringResource(Res.string.show_age_restricted_content_summary),
-                checked = showAgeRestrictedContent,
-                onCheckedChange = onShowAgeRestrictedContentChange
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.youtube_restricted_mode_enabled_title),
-                summary = stringResource(Res.string.youtube_restricted_mode_enabled_summary),
-                checked = youtubeRestrictedMode,
-                onCheckedChange = onYoutubeRestrictedModeChange
-            )
-            MultiSelectListPreference(
-                title = stringResource(Res.string.show_search_suggestions_title),
-                summary = stringResource(Res.string.show_search_suggestions_summary),
-                entries = searchSuggestionEntries,
-                selectedValues = searchSuggestions,
-                onValuesSelected = onSearchSuggestionsChange
-            )
-            ListPreference(
-                title = stringResource(Res.string.image_quality_title),
-                summary = stringResource(
-                    Res.string.image_quality_summary,
-                    selectedTitle(imageQualityEntries, imageQuality)
-                ),
-                entries = imageQualityEntries,
-                selectedValue = imageQuality,
-                onValueSelected = onImageQualityChange
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.show_comments_title),
-                summary = stringResource(Res.string.show_comments_summary),
-                checked = showComments,
-                onCheckedChange = onShowCommentsChange
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.show_next_and_similar_title),
-                checked = showNextVideo,
-                onCheckedChange = onShowNextVideoChange
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.show_description_title),
-                summary = stringResource(Res.string.show_description_summary),
-                checked = showDescription,
-                onCheckedChange = onShowDescriptionChange
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.show_meta_info_title),
-                summary = stringResource(Res.string.show_meta_info_summary),
-                checked = showMetaInfo,
-                onCheckedChange = onShowMetaInfoChange
-            )
+            if (matchesContentSetting(
+                    stringResource(Res.string.app_language_title),
+                    filterQuery
+                )
+            ) {
+                if (usesSystemAppLanguageSettings) {
+                    PreferenceRow(
+                        modifier = Modifier.requestInitialFocus(),
+                        title = stringResource(Res.string.app_language_title),
+                        summary = systemAppLanguageName ?: systemDefault,
+                        onClick = onOpenSystemAppLanguageSettings
+                    )
+                } else {
+                    ListPreference(
+                        modifier = Modifier.requestInitialFocus(),
+                        title = stringResource(Res.string.app_language_title),
+                        entries = appLanguageEntries,
+                        selectedValue = appLanguage,
+                        onValueSelected = onAppLanguageChange
+                    )
+                }
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.content_language_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.content_language_title),
+                    entries = contentLanguageEntries,
+                    selectedValue = contentLanguage,
+                    onValueSelected = onContentLanguageChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.default_content_country_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.default_content_country_title),
+                    entries = contentCountryEntries,
+                    selectedValue = contentCountry,
+                    onValueSelected = onContentCountryChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.main_page_content),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.main_page_content),
+                    summary = stringResource(Res.string.main_page_content_summary),
+                    onClick = onOpenMainPageContent
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.show_channel_tabs),
+                    filterQuery
+                )
+            ) {
+                MultiSelectListPreference(
+                    title = stringResource(Res.string.show_channel_tabs),
+                    summary = stringResource(Res.string.show_channel_tabs_summary),
+                    entries = channelTabEntries,
+                    selectedValues = channelTabs,
+                    onValuesSelected = onChannelTabsChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.peertube_instance_url_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.peertube_instance_url_title),
+                    summary = stringResource(Res.string.peertube_instance_url_summary),
+                    onClick = onOpenPeertubeInstances
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.show_age_restricted_content_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.show_age_restricted_content_title),
+                    summary = stringResource(Res.string.show_age_restricted_content_summary),
+                    checked = showAgeRestrictedContent,
+                    onCheckedChange = onShowAgeRestrictedContentChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.youtube_restricted_mode_enabled_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.youtube_restricted_mode_enabled_title),
+                    summary = stringResource(Res.string.youtube_restricted_mode_enabled_summary),
+                    checked = youtubeRestrictedMode,
+                    onCheckedChange = onYoutubeRestrictedModeChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.show_search_suggestions_title),
+                    filterQuery
+                )
+            ) {
+                MultiSelectListPreference(
+                    title = stringResource(Res.string.show_search_suggestions_title),
+                    summary = stringResource(Res.string.show_search_suggestions_summary),
+                    entries = searchSuggestionEntries,
+                    selectedValues = searchSuggestions,
+                    onValuesSelected = onSearchSuggestionsChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.image_quality_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.image_quality_title),
+                    summary = stringResource(
+                        Res.string.image_quality_summary,
+                        selectedTitle(imageQualityEntries, imageQuality)
+                    ),
+                    entries = imageQualityEntries,
+                    selectedValue = imageQuality,
+                    onValueSelected = onImageQualityChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.show_comments_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.show_comments_title),
+                    summary = stringResource(Res.string.show_comments_summary),
+                    checked = showComments,
+                    onCheckedChange = onShowCommentsChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.show_next_and_similar_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.show_next_and_similar_title),
+                    checked = showNextVideo,
+                    onCheckedChange = onShowNextVideoChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.show_description_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.show_description_title),
+                    summary = stringResource(Res.string.show_description_summary),
+                    checked = showDescription,
+                    onCheckedChange = onShowDescriptionChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.show_meta_info_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.show_meta_info_title),
+                    summary = stringResource(Res.string.show_meta_info_summary),
+                    checked = showMetaInfo,
+                    onCheckedChange = onShowMetaInfoChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.feed_update_threshold_title),
+                    filterQuery
+                ) ||
+                matchesContentSetting(
+                    stringResource(Res.string.feed_use_dedicated_fetch_method_title),
+                    filterQuery
+                ) ||
+                matchesContentSetting(
+                    stringResource(Res.string.feed_fetch_channel_tabs),
+                    filterQuery
+                )
+            ) {
+                HorizontalDivider()
 
-            HorizontalDivider()
-
-            PreferenceCategoryTitle(title = stringResource(Res.string.settings_category_feed_title))
-
-            ListPreference(
-                title = stringResource(Res.string.feed_update_threshold_title),
-                summary = stringResource(
-                    Res.string.feed_update_threshold_summary,
-                    selectedTitle(feedUpdateThresholdEntries, feedUpdateThreshold)
-                ),
-                entries = feedUpdateThresholdEntries,
-                selectedValue = feedUpdateThreshold,
-                onValueSelected = onFeedUpdateThresholdChange
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.feed_use_dedicated_fetch_method_title),
-                summary = stringResource(Res.string.feed_use_dedicated_fetch_method_summary),
-                checked = feedUseDedicatedFetchMethod,
-                onCheckedChange = onFeedUseDedicatedFetchMethodChange
-            )
-            MultiSelectListPreference(
-                title = stringResource(Res.string.feed_fetch_channel_tabs),
-                summary = stringResource(Res.string.feed_fetch_channel_tabs_summary),
-                entries = feedFetchChannelTabEntries,
-                selectedValues = feedFetchChannelTabs,
-                onValuesSelected = onFeedFetchChannelTabsChange
-            )
+                PreferenceCategoryTitle(title = stringResource(Res.string.settings_category_feed_title))
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.feed_update_threshold_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.feed_update_threshold_title),
+                    summary = stringResource(
+                        Res.string.feed_update_threshold_summary,
+                        selectedTitle(feedUpdateThresholdEntries, feedUpdateThreshold)
+                    ),
+                    entries = feedUpdateThresholdEntries,
+                    selectedValue = feedUpdateThreshold,
+                    onValueSelected = onFeedUpdateThresholdChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.feed_use_dedicated_fetch_method_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.feed_use_dedicated_fetch_method_title),
+                    summary = stringResource(Res.string.feed_use_dedicated_fetch_method_summary),
+                    checked = feedUseDedicatedFetchMethod,
+                    onCheckedChange = onFeedUseDedicatedFetchMethodChange
+                )
+            }
+            if (matchesContentSetting(
+                    stringResource(Res.string.feed_fetch_channel_tabs),
+                    filterQuery
+                )
+            ) {
+                MultiSelectListPreference(
+                    title = stringResource(Res.string.feed_fetch_channel_tabs),
+                    summary = stringResource(Res.string.feed_fetch_channel_tabs_summary),
+                    entries = feedFetchChannelTabEntries,
+                    selectedValues = feedFetchChannelTabs,
+                    onValuesSelected = onFeedFetchChannelTabsChange
+                )
+            }
         }
     }
+}
+
+/**
+ * FlipPipe: whether a Content settings row titled [title] matches the
+ * filter [query], case-insensitively; every row when the query is blank.
+ */
+internal fun matchesContentSetting(title: String, query: String): Boolean {
+    val trimmed = query.trim()
+    return trimmed.isEmpty() || title.contains(trimmed, ignoreCase = true)
 }
 
 /**
