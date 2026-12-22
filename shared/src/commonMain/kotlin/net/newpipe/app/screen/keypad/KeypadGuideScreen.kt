@@ -6,25 +6,36 @@
 package net.newpipe.app.screen.keypad
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
+import net.newpipe.app.composable.ChoiceDialogFilterField
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.preview.ThemePreviewProvider
+import net.newpipe.app.theme.spaceLarge
 import net.newpipe.app.theme.spaceSmall
 import net.newpipe.app.theme.spaceXXSmall
 import newpipe.shared.generated.resources.Res
+import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.keypad_guide_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -40,6 +51,21 @@ fun KeypadGuideScreenContent(
     sections: List<KeypadSection> = KeypadGuideData.sections,
     onNavigateUp: () -> Unit = {}
 ) {
+    // FlipPipe: the guide is long; a filter field above it narrows it
+    // by typing on the keypad instead of D-pad scrolling through
+    // every shortcut.
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val shortcutCount = sections.sumOf { section -> section.shortcuts.size }
+    val texts = mutableMapOf<String, String>()
+    for (section in sections) {
+        texts[section.id] = stringResource(section.titleRes)
+        for (shortcut in section.shortcuts) {
+            texts[shortcut.id] = stringResource(shortcut.keyRes) +
+                " " + stringResource(shortcut.actionRes)
+        }
+    }
+    val shownSections = filterKeypadSections(sections, texts, filterQuery)
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -59,10 +85,66 @@ fun KeypadGuideScreenContent(
             ),
             verticalArrangement = Arrangement.spacedBy(spaceXXSmall)
         ) {
+            if (shortcutCount > CHOICE_FILTER_THRESHOLD) {
+                item(key = "keypad_filter") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spaceLarge)
+                    ) {
+                        ChoiceDialogFilterField(
+                            query = filterQuery,
+                            onQueryChange = { filterQuery = it }
+                        )
+                    }
+                }
+            }
+            if (shownSections.isEmpty() && filterQuery.isNotBlank()) {
+                item(key = "keypad_filter_no_matches") {
+                    Text(
+                        text = stringResource(Res.string.filter_no_matches),
+                        modifier = Modifier.padding(
+                            horizontal = spaceLarge,
+                            vertical = spaceSmall
+                        )
+                    )
+                }
+            }
             keypadGuideItems(
-                sections = sections,
+                sections = shownSections,
                 requestFirstItemFocus = true
             )
+        }
+    }
+}
+
+/**
+ * FlipPipe: the guide sections matching [query] by section title, key,
+ * or action text in [texts] (keyed by section and shortcut id),
+ * case-insensitively; every section when the query is blank. A section
+ * whose title matches keeps all of its shortcuts.
+ */
+internal fun filterKeypadSections(
+    sections: List<KeypadSection>,
+    texts: Map<String, String>,
+    query: String
+): List<KeypadSection> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) {
+        return sections
+    }
+    return sections.mapNotNull { section ->
+        if (texts[section.id]?.contains(trimmed, ignoreCase = true) == true) {
+            section
+        } else {
+            val matching = section.shortcuts.filter { shortcut ->
+                texts[shortcut.id]?.contains(trimmed, ignoreCase = true) == true
+            }
+            if (matching.isEmpty()) {
+                null
+            } else {
+                section.copy(shortcuts = matching)
+            }
         }
     }
 }

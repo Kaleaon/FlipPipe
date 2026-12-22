@@ -110,6 +110,30 @@ class KeypadGuideScreenTest {
     }
 
     @Test
+    fun filterKeypadSectionsNarrowsByKeyActionAndSectionTitle() {
+        val sections = KeypadGuideData.sections
+        val texts = mutableMapOf<String, String>()
+        for (section in sections) {
+            texts[section.id] = "Section ${section.id}"
+            for (shortcut in section.shortcuts) {
+                texts[shortcut.id] = "Key ${shortcut.id}"
+            }
+        }
+        assertEquals(sections, filterKeypadSections(sections, texts, "  "))
+
+        val byShortcut = filterKeypadSections(sections, texts, "play_pause")
+        assertEquals(1, byShortcut.size)
+        assertEquals("playback", byShortcut[0].id)
+        assertEquals(listOf("play_pause"), byShortcut[0].shortcuts.map { it.id })
+
+        val bySection = filterKeypadSections(sections, texts, "section navigation")
+        assertEquals(1, bySection.size)
+        assertEquals(sections[0].shortcuts.size, bySection[0].shortcuts.size)
+
+        assertTrue(filterKeypadSections(sections, texts, "no such shortcut").isEmpty())
+    }
+
+    @Test
     fun holdToAppendTipIsEnabledByDefault() {
         assertTrue(AppearancePreferences.DEFAULT_HOLD_TO_APPEND)
     }
