@@ -50,6 +50,14 @@ class DebugSettingsScreenTest {
     }
 
     @Test
+    fun matchesDebugSettingNarrowsByTitle() {
+        assertTrue(matchesDebugSetting("Crash the app", "  "))
+        assertTrue(matchesDebugSetting("Show memory leaks", "memory"))
+        assertTrue(matchesDebugSetting("Crash the app", "CRASH"))
+        assertFalse(matchesDebugSetting("Crash the app", "leaks"))
+    }
+
+    @Test
     fun leakCanaryRowsExplainWhyTheyAreDisabled() = runComposeUiTest {
         withKoin(
             modules = listOf(emptySettings),
