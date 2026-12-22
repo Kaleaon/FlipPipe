@@ -87,8 +87,12 @@ fun EditTextPreference(
 
         LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
         // FlipPipe: implicit IME shows are suppressed on a flip phone
-        // keypad, so force the keypad IME up or only digits type
-        ForceKeyboardEffect()
+        // keypad, so force the keypad IME up or only digits type.
+        // Gating on focus also re-summons it when D-pad focus returns
+        // to the field from OK/Cancel.
+        if (isFieldFocused) {
+            ForceKeyboardEffect()
+        }
 
         AlertDialog(
             onDismissRequest = { showDialog = false },
