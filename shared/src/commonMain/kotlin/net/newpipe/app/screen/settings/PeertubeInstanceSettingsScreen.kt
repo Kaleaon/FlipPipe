@@ -63,7 +63,6 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
 import net.newpipe.app.composable.ChoiceDialogFilterField
 import net.newpipe.app.composable.FocusFloatingActionButton
 import net.newpipe.app.composable.FocusIconButton
@@ -90,6 +89,7 @@ import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.ic_add
 import newpipe.shared.generated.resources.ic_drag_handle
 import newpipe.shared.generated.resources.ic_placeholder_peertube
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.ic_settings_backup_restore
 import newpipe.shared.generated.resources.ok
 import newpipe.shared.generated.resources.peertube_instance_add_exists
@@ -100,6 +100,7 @@ import newpipe.shared.generated.resources.peertube_instance_add_title
 import newpipe.shared.generated.resources.peertube_instance_url_help
 import newpipe.shared.generated.resources.peertube_instance_url_title
 import newpipe.shared.generated.resources.restore_defaults
+import newpipe.shared.generated.resources.search
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -150,11 +151,13 @@ fun PeertubeInstanceSettingsScreenContent(
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    // FlipPipe: the instance list can be long; a filter field above it
-    // narrows it by name or URL by typing on the keypad instead of
-    // D-pad scrolling through every instance. Menu move up/down is
-    // disabled while filtering, like drag reorder on other lists, so
-    // a move never jumps over hidden instances.
+    // FlipPipe: the instance list can be long; a search button toggles
+    // a filter field above it, narrowing it by name or URL by typing
+    // on the keypad instead of D-pad scrolling through every instance.
+    // Toggling it off clears the query. Menu move up/down is disabled
+    // while filtering, like drag reorder on other lists, so a move
+    // never jumps over hidden instances.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
     var filterQuery by rememberSaveable { mutableStateOf("") }
     val shownInstances = filterInstances(instances, filterQuery)
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -196,6 +199,19 @@ fun PeertubeInstanceSettingsScreenContent(
                 title = stringResource(Res.string.peertube_instance_url_title),
                 onNavigateUp = onNavigateUp,
                 actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
                     FocusIconButton(onClick = { showRestoreDialog = true }, enabled = !isAdding) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_settings_backup_restore),
@@ -231,7 +247,7 @@ fun PeertubeInstanceSettingsScreenContent(
                     PeertubeInstanceHelp()
                 }
 
-                if (instances.size > CHOICE_FILTER_THRESHOLD) {
+                if (filterShown) {
                     item(key = FILTER_KEY) {
                         ChoiceDialogFilterField(
                             query = filterQuery,
@@ -240,7 +256,7 @@ fun PeertubeInstanceSettingsScreenContent(
                     }
                 }
 
-                if (shownInstances.isEmpty() && filterQuery.isNotBlank()) {
+                if (filterShown && shownInstances.isEmpty() && filterQuery.isNotBlank()) {
                     item(key = EMPTY_FILTER_KEY) {
                         Text(
                             text = stringResource(Res.string.filter_no_matches),
