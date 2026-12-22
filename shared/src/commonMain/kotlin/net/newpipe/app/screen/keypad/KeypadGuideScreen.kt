@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,8 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
 import net.newpipe.app.composable.ChoiceDialogFilterField
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
@@ -36,7 +37,10 @@ import net.newpipe.app.theme.spaceSmall
 import net.newpipe.app.theme.spaceXXSmall
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.filter_no_matches
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.keypad_guide_title
+import newpipe.shared.generated.resources.search
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -51,11 +55,12 @@ fun KeypadGuideScreenContent(
     sections: List<KeypadSection> = KeypadGuideData.sections,
     onNavigateUp: () -> Unit = {}
 ) {
-    // FlipPipe: the guide is long; a filter field above it narrows it
-    // by typing on the keypad instead of D-pad scrolling through
-    // every shortcut.
+    // FlipPipe: the guide is long; a search button toggles a filter
+    // field above it, narrowing it by typing on the keypad instead
+    // of D-pad scrolling through every shortcut. Toggling it off
+    // clears the query.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
     var filterQuery by rememberSaveable { mutableStateOf("") }
-    val shortcutCount = sections.sumOf { section -> section.shortcuts.size }
     val texts = mutableMapOf<String, String>()
     for (section in sections) {
         texts[section.id] = stringResource(section.titleRes)
@@ -70,7 +75,22 @@ fun KeypadGuideScreenContent(
         topBar = {
             TopAppBar(
                 title = stringResource(Res.string.keypad_guide_title),
-                onNavigateUp = onNavigateUp
+                onNavigateUp = onNavigateUp,
+                actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
+                }
             )
         }
     ) { paddingValues ->
@@ -85,7 +105,7 @@ fun KeypadGuideScreenContent(
             ),
             verticalArrangement = Arrangement.spacedBy(spaceXXSmall)
         ) {
-            if (shortcutCount > CHOICE_FILTER_THRESHOLD) {
+            if (filterShown) {
                 item(key = "keypad_filter") {
                     Column(
                         modifier = Modifier
@@ -99,7 +119,7 @@ fun KeypadGuideScreenContent(
                     }
                 }
             }
-            if (shownSections.isEmpty() && filterQuery.isNotBlank()) {
+            if (filterShown && shownSections.isEmpty() && filterQuery.isNotBlank()) {
                 item(key = "keypad_filter_no_matches") {
                     Text(
                         text = stringResource(Res.string.filter_no_matches),
