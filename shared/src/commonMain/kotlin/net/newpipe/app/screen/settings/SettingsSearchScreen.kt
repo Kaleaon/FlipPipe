@@ -32,14 +32,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontFamily
@@ -50,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.newpipe.app.composable.FocusIconButton
+import net.newpipe.app.composable.ForceKeyboardEffect
 import net.newpipe.app.composable.LocalPreferenceHighlight
 import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.composable.TopAppBar
@@ -158,11 +162,23 @@ private fun SearchField(state: TextFieldState) {
     // Opening the search starts typing right away
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
 
+    // FlipPipe: force the keypad IME up while the field is focused,
+    // like the shared filter fields. Focus alone does not summon it
+    // on a flip phone, whose keypad counts as a hardware keyboard,
+    // so digit keys would reach the field raw and only numbers
+    // would type. Gating on focus also re-summons it when D-pad
+    // focus returns to the field from the results.
+    var isFieldFocused by remember { mutableStateOf(false) }
+    if (isFieldFocused) {
+        ForceKeyboardEffect()
+    }
+
     BasicTextField(
         state = state,
         modifier = Modifier
             .fillMaxWidth()
-            .focusRequester(focusRequester),
+            .focusRequester(focusRequester)
+            .onFocusChanged { isFieldFocused = it.isFocused },
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = { keyboardController?.hide() },
