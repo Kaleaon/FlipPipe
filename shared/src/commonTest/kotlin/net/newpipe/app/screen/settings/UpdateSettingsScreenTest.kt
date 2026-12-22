@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import net.newpipe.app.extensions.settingsModule
 import net.newpipe.app.extensions.withKoin
@@ -23,6 +24,14 @@ import org.jetbrains.compose.resources.getString
 
 @OptIn(ExperimentalTestApi::class)
 class UpdateSettingsScreenTest {
+
+    @Test
+    fun matchesUpdateSettingNarrowsByTitle() {
+        assertTrue(matchesUpdateSetting("Check for updates", "  "))
+        assertTrue(matchesUpdateSetting("Check for updates", "check"))
+        assertTrue(matchesUpdateSetting("Automatic updates", "AUTOMATIC"))
+        assertFalse(matchesUpdateSetting("Automatic updates", "manual"))
+    }
 
     @Test
     fun updatesSwitchReportsTheNewValue() = runComposeUiTest {
