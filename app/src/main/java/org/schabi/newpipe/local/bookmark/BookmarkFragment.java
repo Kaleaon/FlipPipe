@@ -810,13 +810,16 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     private void showRemoteDeleteDialog(final PlaylistRemoteEntity item) {
         // FlipPipe: reordering was drag-handle only, so the held/Menu
-        // dialog offers Move up/down alongside Delete.
+        // dialog offers Move up/down (and Move to start/end for long
+        // lists) alongside Delete.
         final String moveUp = getString(R.string.move_up);
         final String moveDown = getString(R.string.move_down);
+        final String moveToStart = getString(R.string.move_to_start);
+        final String moveToEnd = getString(R.string.move_to_end);
         final String delete = getString(R.string.delete);
 
         final ArrayList<String> items = new ArrayList<>();
-        addMoveItems(items, item, moveUp, moveDown);
+        addMoveItems(items, item, moveUp, moveDown, moveToStart, moveToEnd);
         items.add(delete);
 
         final DialogInterface.OnClickListener action = (d, index) -> {
@@ -824,6 +827,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 moveItemBy(item, -1);
             } else if (items.get(index).equals(moveDown)) {
                 moveItemBy(item, 1);
+            } else if (items.get(index).equals(moveToStart)) {
+                moveItemTo(item, 0);
+            } else if (items.get(index).equals(moveToEnd)) {
+                moveItemTo(item, itemListAdapter.getItemsList().size() - 1);
             } else if (items.get(index).equals(delete)) {
                 showDeleteDialog(item.getOrderingName(), item);
             }
@@ -835,16 +842,26 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     }
 
     private void addMoveItems(final ArrayList<String> items, final LocalItem item,
-                              final String moveUp, final String moveDown) {
+                              final String moveUp, final String moveDown,
+                              final String moveToStart, final String moveToEnd) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
         }
         final int index = itemListAdapter.getItemsList().indexOf(item);
+        final int itemCount = itemListAdapter.getItemsList().size();
         if (index > 0) {
             items.add(moveUp);
         }
-        if (index >= 0 && index < itemListAdapter.getItemsList().size() - 1) {
+        if (index >= 0 && index < itemCount - 1) {
             items.add(moveDown);
+        }
+        // FlipPipe: jumps are omitted where they would only repeat
+        // Move up/down.
+        if (index > 1) {
+            items.add(moveToStart);
+        }
+        if (index >= 0 && index < itemCount - 2) {
+            items.add(moveToEnd);
         }
     }
 
@@ -856,13 +873,37 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
      * @param delta -1 to move up, 1 to move down
      */
     private void moveItemBy(final LocalItem item, final int delta) {
+        if (itemListAdapter == null) {
+            return;
+        }
+        moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
+    }
+
+    /**
+     * FlipPipe: move a bookmarked playlist to an absolute position
+     * (Move to start/end), using the same move and debounced save
+     * as {@link #moveItemBy(LocalItem, int)}, with D-pad focus
+     * landing on the moved playlist.
+     *
+     * @param item        the playlist to move
+     * @param targetIndex the list index to move it to
+     */
+    private void moveItemTo(final LocalItem item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
         }
         final int index = itemListAdapter.getItemsList().indexOf(item);
-        if (index >= 0 && itemListAdapter.moveItem(index, index + delta)
-                && debounceSaver != null) {
-            debounceSaver.setHasChangesToSave();
+        final int itemCount = itemListAdapter.getItemsList().size();
+        final int headerOffset = itemListAdapter.hasHeader() ? 1 : 0;
+        if (index >= 0 && itemListAdapter.moveItem(index, targetIndex)) {
+            final int focusPosition = KeyHelper.clampAdapterPosition(
+                    targetIndex, itemCount, headerOffset);
+            if (focusPosition != RecyclerView.NO_POSITION) {
+                KeyHelper.focusItem(itemsList, focusPosition);
+            }
+            if (debounceSaver != null) {
+                debounceSaver.setHasChangesToSave();
+            }
         }
     }
 
@@ -871,6 +912,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         final String delete = getString(R.string.delete);
         final String moveUp = getString(R.string.move_up);
         final String moveDown = getString(R.string.move_down);
+        final String moveToStart = getString(R.string.move_to_start);
+        final String moveToEnd = getString(R.string.move_to_end);
         final String unsetThumbnail = getString(R.string.unset_playlist_thumbnail);
         final boolean isThumbnailPermanent = localPlaylistManager
                 .getIsPlaylistThumbnailPermanent(selectedItem.getUid());
@@ -879,7 +922,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         items.add(rename);
         items.add(delete);
         // FlipPipe: key-driven reordering (drag handle is touch-only).
-        addMoveItems(items, selectedItem, moveUp, moveDown);
+        addMoveItems(items, selectedItem, moveUp, moveDown, moveToStart, moveToEnd);
         if (isThumbnailPermanent) {
             items.add(unsetThumbnail);
         }
@@ -889,6 +932,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 moveItemBy(selectedItem, -1);
             } else if (items.get(index).equals(moveDown)) {
                 moveItemBy(selectedItem, 1);
+            } else if (items.get(index).equals(moveToStart)) {
+                moveItemTo(selectedItem, 0);
+            } else if (items.get(index).equals(moveToEnd)) {
+                moveItemTo(selectedItem, itemListAdapter.getItemsList().size() - 1);
             } else if (items.get(index).equals(rename)) {
                 showRenameDialog(selectedItem);
             } else if (items.get(index).equals(delete)) {
