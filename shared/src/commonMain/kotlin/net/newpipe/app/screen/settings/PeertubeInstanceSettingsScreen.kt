@@ -63,6 +63,8 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
+import net.newpipe.app.composable.ChoiceDialogFilterField
 import net.newpipe.app.composable.FocusFloatingActionButton
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
@@ -84,6 +86,7 @@ import net.newpipe.app.screen.settings.model.PeertubeInstanceMessage
 import net.newpipe.app.viewmodel.settings.PeertubeInstanceSettingsViewModel
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.cancel
+import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.ic_add
 import newpipe.shared.generated.resources.ic_drag_handle
 import newpipe.shared.generated.resources.ic_placeholder_peertube
@@ -103,6 +106,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private const val HELP_KEY = "help"
 private const val INSTANCE_CONTENT_TYPE = "instance"
+private const val FILTER_KEY = "filter"
+private const val EMPTY_FILTER_KEY = "empty_filter"
 
 @Composable
 fun PeertubeInstanceSettingsScreen(
@@ -145,6 +150,13 @@ fun PeertubeInstanceSettingsScreenContent(
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    // FlipPipe: the instance list can be long; a filter field above it
+    // narrows it by name or URL by typing on the keypad instead of
+    // D-pad scrolling through every instance. Menu move up/down is
+    // disabled while filtering, like drag reorder on other lists, so
+    // a move never jumps over hidden instances.
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val shownInstances = filterInstances(instances, filterQuery)
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showRestoreDialog by rememberSaveable { mutableStateOf(false) }
     // Instance rows are keyed by URL, so the keys handed back are always strings
@@ -219,8 +231,28 @@ fun PeertubeInstanceSettingsScreenContent(
                     PeertubeInstanceHelp()
                 }
 
+                if (instances.size > CHOICE_FILTER_THRESHOLD) {
+                    item(key = FILTER_KEY) {
+                        ChoiceDialogFilterField(
+                            query = filterQuery,
+                            onQueryChange = { filterQuery = it }
+                        )
+                    }
+                }
+
+                if (shownInstances.isEmpty() && filterQuery.isNotBlank()) {
+                    item(key = EMPTY_FILTER_KEY) {
+                        Text(
+                            text = stringResource(Res.string.filter_no_matches),
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+
                 itemsIndexed(
-                    items = instances,
+                    items = shownInstances,
                     key = { _, instance -> instance.url },
                     contentType = { _, _ -> INSTANCE_CONTENT_TYPE }
                 ) { index, instance ->
@@ -232,10 +264,11 @@ fun PeertubeInstanceSettingsScreenContent(
                             onRemove = { onRemove(instance) },
                             // FlipPipe: key equivalents of the drag handle
                             // and swipe-to-dismiss (see the row's Menu popup)
-                            canMoveUp = index > 0,
-                            canMoveDown = index < instances.lastIndex,
-                            onMoveUp = { onMove(instance.url, instances[index - 1].url) },
-                            onMoveDown = { onMove(instance.url, instances[index + 1].url) },
+                            canMoveUp = filterQuery.isBlank() && index > 0,
+                            canMoveDown = filterQuery.isBlank() &&
+                                index < shownInstances.lastIndex,
+                            onMoveUp = { onMove(instance.url, shownInstances[index - 1].url) },
+                            onMoveDown = { onMove(instance.url, shownInstances[index + 1].url) },
                             handleModifier = handleModifier,
                             // FlipPipe: first row takes D-pad focus on open
                             modifier = Modifier.requestInitialFocus(index == 0)
@@ -465,6 +498,24 @@ private fun AddInstanceDialog(
             }
         }
     )
+}
+
+/**
+ * FlipPipe: the instances matching [query] by name or URL,
+ * case-insensitively; every instance when the query is blank.
+ */
+internal fun filterInstances(
+    instances: List<PeertubeInstance>,
+    query: String
+): List<PeertubeInstance> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) {
+        return instances
+    }
+    return instances.filter { instance ->
+        instance.name.contains(trimmed, ignoreCase = true) ||
+            instance.url.contains(trimmed, ignoreCase = true)
+    }
 }
 
 @PreviewWrapper(ThemePreviewProvider::class)
