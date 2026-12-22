@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
+import net.newpipe.app.composable.ChoiceDialogFilterField
 import net.newpipe.app.composable.FocusFloatingActionButton
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
@@ -75,6 +77,7 @@ import net.newpipe.app.screen.settings.model.MainPageTabType
 import net.newpipe.app.viewmodel.settings.MainPageContentSettingsViewModel
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.cancel
+import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.ic_add
 import newpipe.shared.generated.resources.ic_drag_handle
 import newpipe.shared.generated.resources.ic_settings_backup_restore
@@ -99,6 +102,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private const val HELP_KEY = "help"
 private const val TAB_CONTENT_TYPE = "tab"
+private const val FILTER_KEY = "filter"
+private const val EMPTY_FILTER_KEY = "empty_filter"
 
 @Composable
 fun MainPageContentSettingsScreen(
@@ -236,6 +241,7 @@ fun MainPageContentSettingsScreenContent(
             title = stringResource(Res.string.tab_choose),
             options = availableTypes,
             key = { type -> type.name },
+            label = { type -> type.name },
             onDismiss = { showAddDialog = false }
         ) { type, modifier ->
             DialogRow(
@@ -328,6 +334,7 @@ private fun KioskPickerDialog(
         title = stringResource(Res.string.select_a_kiosk),
         options = kiosks,
         key = { (service, kioskId) -> "${service.serviceId}/$kioskId" },
+        label = { (service, kioskId) -> "${service.name}/$kioskId" },
         onDismiss = onDismiss
     ) { (service, kioskId), modifier ->
         DialogRow(
@@ -349,6 +356,7 @@ private fun ChannelPickerDialog(
         title = stringResource(Res.string.select_a_channel),
         options = channels,
         key = { channel -> "${channel.serviceId}/${channel.url}" },
+        label = { channel -> channel.name },
         emptyText = stringResource(Res.string.no_channel_subscribed_yet),
         onDismiss = onDismiss
     ) { channel, modifier ->
@@ -382,6 +390,7 @@ private fun PlaylistPickerDialog(
                 is SavedPlaylist.Remote -> "remote/${playlist.serviceId}/${playlist.url}"
             }
         },
+        label = { playlist -> playlist.name },
         emptyText = stringResource(Res.string.no_playlist_bookmarked_yet),
         onDismiss = onDismiss
     ) { playlist, modifier ->
@@ -408,6 +417,7 @@ private fun FeedGroupPickerDialog(
         title = stringResource(Res.string.select_a_feed_group),
         options = feedGroups,
         key = { group -> group.groupId },
+        label = { group -> group.name },
         emptyText = stringResource(Res.string.no_feed_group_created_yet),
         onDismiss = onDismiss
     ) { group, modifier ->
@@ -425,10 +435,14 @@ private fun <T> PickerDialog(
     title: String,
     options: List<T>?,
     key: (T) -> Any,
+    label: (T) -> String,
     onDismiss: () -> Unit,
     emptyText: String = "",
     optionContent: @Composable (T, Modifier) -> Unit
 ) {
+    // FlipPipe: a long picker list (channels, playlists) narrows by
+    // typing on the keypad instead of D-pad scrolling through it all
+    var filterQuery by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = title) },
@@ -440,11 +454,37 @@ private fun <T> PickerDialog(
 
                 options.isEmpty() -> Text(text = emptyText)
 
-                else -> LazyColumn {
-                    // FlipPipe: the first option takes D-pad focus when the
-                    // picker opens, instead of leaving focus nowhere
-                    itemsIndexed(items = options, key = { _, option -> key(option) }) { index, option ->
-                        optionContent(option, Modifier.requestInitialFocus(index == 0))
+                else -> {
+                    val shownOptions = filterPickerOptions(options, filterQuery, label)
+                    LazyColumn {
+                        if (options.size > CHOICE_FILTER_THRESHOLD) {
+                            item(key = FILTER_KEY) {
+                                ChoiceDialogFilterField(
+                                    query = filterQuery,
+                                    onQueryChange = { filterQuery = it }
+                                )
+                            }
+                        }
+
+                        if (shownOptions.isEmpty()) {
+                            item(key = EMPTY_FILTER_KEY) {
+                                Text(
+                                    text = stringResource(Res.string.filter_no_matches),
+                                    modifier = Modifier.padding(16.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+
+                        // FlipPipe: the first option takes D-pad focus when
+                        // the picker opens, instead of leaving focus nowhere
+                        itemsIndexed(
+                            items = shownOptions,
+                            key = { _, option -> key(option) }
+                        ) { index, option ->
+                            optionContent(option, Modifier.requestInitialFocus(index == 0))
+                        }
                     }
                 }
             }
@@ -522,6 +562,22 @@ private fun ThumbnailDialogRow(
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+/**
+ * FlipPipe: the picker options whose label matches [query],
+ * case-insensitively; every option when the query is blank.
+ */
+internal fun <T> filterPickerOptions(
+    options: List<T>,
+    query: String,
+    label: (T) -> String
+): List<T> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) {
+        return options
+    }
+    return options.filter { option -> label(option).contains(trimmed, ignoreCase = true) }
 }
 
 @PreviewWrapper(ThemePreviewProvider::class)

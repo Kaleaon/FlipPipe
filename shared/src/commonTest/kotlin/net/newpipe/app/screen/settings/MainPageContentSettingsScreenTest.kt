@@ -325,4 +325,15 @@ class MainPageContentSettingsScreenTest {
             }
         )
     }
+
+    @Test
+    fun filterPickerOptionsNarrowsByLabel() {
+        val options = listOf("Music", "News", "music videos")
+        assertEquals(options, filterPickerOptions(options, "  ") { it })
+        assertEquals(
+            listOf("Music", "music videos"),
+            filterPickerOptions(options, "MUSIC") { it }
+        )
+        assertEquals(emptyList(), filterPickerOptions(options, "sports") { it })
+    }
 }
