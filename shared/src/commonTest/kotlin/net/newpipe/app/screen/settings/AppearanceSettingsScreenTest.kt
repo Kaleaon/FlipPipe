@@ -21,6 +21,8 @@ import newpipe.shared.generated.resources.night_theme_available
 import org.jetbrains.compose.resources.getString
 import org.koin.dsl.module
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class AppearanceSettingsScreenTest {
@@ -39,6 +41,14 @@ class AppearanceSettingsScreenTest {
                 onNodeWithText(getString(Res.string.theme_title)).assertIsDisplayed()
             }
         )
+    }
+
+    @Test
+    fun matchesAppearanceSettingNarrowsByTitle() {
+        assertTrue(matchesAppearanceSetting("Theme", "  "))
+        assertTrue(matchesAppearanceSetting("Night theme", "theme"))
+        assertTrue(matchesAppearanceSetting("Tablet mode", "TABLET"))
+        assertFalse(matchesAppearanceSetting("Theme", "tablet"))
     }
 
     @Test

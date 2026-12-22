@@ -12,19 +12,26 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.ChoiceDialogFilterField
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.ListPreferenceEntry
 import net.newpipe.app.composable.PreferenceRow
@@ -35,6 +42,8 @@ import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.AppearanceActions
 import net.newpipe.app.preview.ThemePreviewProvider
+import net.newpipe.app.theme.spaceLarge
+import net.newpipe.app.theme.spaceSmall
 import net.newpipe.app.preferences.AppearancePreferences
 import net.newpipe.app.viewmodel.settings.AppearanceSettingsViewModel
 import newpipe.shared.generated.resources.Res
@@ -45,6 +54,8 @@ import newpipe.shared.generated.resources.caption_setting_description
 import newpipe.shared.generated.resources.caption_setting_title
 import newpipe.shared.generated.resources.card
 import newpipe.shared.generated.resources.dark_theme_title
+import newpipe.shared.generated.resources.filter_no_matches
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.grid
 import newpipe.shared.generated.resources.light_theme_title
 import newpipe.shared.generated.resources.list
@@ -56,12 +67,14 @@ import newpipe.shared.generated.resources.night_theme_summary
 import newpipe.shared.generated.resources.night_theme_title
 import newpipe.shared.generated.resources.off
 import newpipe.shared.generated.resources.on
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.select_night_theme_toast
 import newpipe.shared.generated.resources.settings_category_appearance_title
 import newpipe.shared.generated.resources.show_hold_to_append_summary
 import newpipe.shared.generated.resources.show_hold_to_append_title
 import newpipe.shared.generated.resources.tablet_mode_title
 import newpipe.shared.generated.resources.theme_title
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -151,11 +164,49 @@ fun AppearanceSettingsScreenContent(
         stringResource(Res.string.night_theme_available, stringResource(Res.string.auto_device_theme_title))
     }
 
+    // FlipPipe: the search button toggles a filter field above the
+    // rows, narrowing them by title as you type on the keypad instead
+    // of D-pad scrolling through every Appearance setting. Toggling
+    // it off clears the query.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val rowTitles = listOf(
+        stringResource(Res.string.theme_title),
+        stringResource(Res.string.night_theme_title),
+        stringResource(Res.string.show_hold_to_append_title),
+        stringResource(Res.string.tablet_mode_title),
+        stringResource(Res.string.list_view_mode)
+    ) + if (captionSettingsAvailable) {
+        listOf(stringResource(Res.string.caption_setting_title))
+    } else {
+        emptyList()
+    } + listOf(
+        stringResource(Res.string.main_tabs_position_title)
+    )
+    val anyRowMatches = rowTitles.any { title ->
+        matchesAppearanceSetting(title, filterQuery)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = stringResource(Res.string.settings_category_appearance_title),
-                onNavigateUp = onNavigateUp
+                onNavigateUp = onNavigateUp,
+                actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -167,59 +218,131 @@ fun AppearanceSettingsScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
-            ListPreference(
-                modifier = Modifier.requestInitialFocus(),
-                title = stringResource(Res.string.theme_title),
-                entries = themeEntries,
-                selectedValue = theme,
-                onValueSelected = { value ->
-                    onThemeChange(value)
-                    if (value == AppearancePreferences.THEME_AUTO_DEVICE) {
-                        scope.launch { snackbarHostState.showSnackbar(selectNightThemeMessage) }
-                    }
+            if (filterShown) {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                ) {
+                    ChoiceDialogFilterField(
+                        query = filterQuery,
+                        onQueryChange = { filterQuery = it }
+                    )
                 }
-            )
-            ListPreference(
-                title = stringResource(Res.string.night_theme_title),
-                entries = nightThemeEntries,
-                selectedValue = nightTheme,
-                onValueSelected = onNightThemeChange,
-                summary = nightThemeSummary,
-                enabled = nightThemeEnabled
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.show_hold_to_append_title),
-                summary = stringResource(Res.string.show_hold_to_append_summary),
-                checked = holdToAppend,
-                onCheckedChange = onHoldToAppendChange
-            )
-            ListPreference(
-                title = stringResource(Res.string.tablet_mode_title),
-                entries = tabletModeEntries,
-                selectedValue = tabletMode,
-                onValueSelected = onTabletModeChange
-            )
-            ListPreference(
-                title = stringResource(Res.string.list_view_mode),
-                entries = listViewModeEntries,
-                selectedValue = listViewMode,
-                onValueSelected = onListViewModeChange
-            )
-            if (captionSettingsAvailable) {
+            }
+            if (filterShown && filterQuery.isNotBlank() && !anyRowMatches) {
+                Text(
+                    text = stringResource(Res.string.filter_no_matches),
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                )
+            }
+            if (matchesAppearanceSetting(
+                    stringResource(Res.string.theme_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    modifier = Modifier.requestInitialFocus(),
+                    title = stringResource(Res.string.theme_title),
+                    entries = themeEntries,
+                    selectedValue = theme,
+                    onValueSelected = { value ->
+                        onThemeChange(value)
+                        if (value == AppearancePreferences.THEME_AUTO_DEVICE) {
+                            scope.launch { snackbarHostState.showSnackbar(selectNightThemeMessage) }
+                        }
+                    }
+                )
+            }
+            if (matchesAppearanceSetting(
+                    stringResource(Res.string.night_theme_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.night_theme_title),
+                    entries = nightThemeEntries,
+                    selectedValue = nightTheme,
+                    onValueSelected = onNightThemeChange,
+                    summary = nightThemeSummary,
+                    enabled = nightThemeEnabled
+                )
+            }
+            if (matchesAppearanceSetting(
+                    stringResource(Res.string.show_hold_to_append_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.show_hold_to_append_title),
+                    summary = stringResource(Res.string.show_hold_to_append_summary),
+                    checked = holdToAppend,
+                    onCheckedChange = onHoldToAppendChange
+                )
+            }
+            if (matchesAppearanceSetting(
+                    stringResource(Res.string.tablet_mode_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.tablet_mode_title),
+                    entries = tabletModeEntries,
+                    selectedValue = tabletMode,
+                    onValueSelected = onTabletModeChange
+                )
+            }
+            if (matchesAppearanceSetting(
+                    stringResource(Res.string.list_view_mode),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.list_view_mode),
+                    entries = listViewModeEntries,
+                    selectedValue = listViewMode,
+                    onValueSelected = onListViewModeChange
+                )
+            }
+            if (captionSettingsAvailable && matchesAppearanceSetting(
+                    stringResource(Res.string.caption_setting_title),
+                    filterQuery
+                )
+            ) {
                 PreferenceRow(
                     title = stringResource(Res.string.caption_setting_title),
                     summary = stringResource(Res.string.caption_setting_description),
                     onClick = onCaptionSettingsClick
                 )
             }
-            SwitchPreference(
-                title = stringResource(Res.string.main_tabs_position_title),
-                summary = stringResource(Res.string.main_tabs_position_summary),
-                checked = mainTabsPosition,
-                onCheckedChange = onMainTabsPositionChange
-            )
+            if (matchesAppearanceSetting(
+                    stringResource(Res.string.main_tabs_position_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.main_tabs_position_title),
+                    summary = stringResource(Res.string.main_tabs_position_summary),
+                    checked = mainTabsPosition,
+                    onCheckedChange = onMainTabsPositionChange
+                )
+            }
         }
     }
+}
+
+/**
+ * FlipPipe: whether an Appearance settings row titled [title] matches
+ * the filter [query], case-insensitively; every row when the query
+ * is blank.
+ */
+internal fun matchesAppearanceSetting(title: String, query: String): Boolean {
+    val trimmed = query.trim()
+    return trimmed.isEmpty() || title.contains(trimmed, ignoreCase = true)
 }
 
 @PreviewWrapper(ThemePreviewProvider::class)
