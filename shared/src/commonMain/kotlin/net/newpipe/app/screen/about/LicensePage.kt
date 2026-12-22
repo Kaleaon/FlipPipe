@@ -8,6 +8,7 @@ package net.newpipe.app.screen.about
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.random.Random
 import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
 import net.newpipe.app.composable.ChoiceDialogFilterField
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.about.LibraryListItem
 import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.model.Library
@@ -51,8 +54,11 @@ import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.app_license
 import newpipe.shared.generated.resources.app_license_title
 import newpipe.shared.generated.resources.filter_no_matches
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.read_full_license
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.title_licenses
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -77,9 +83,11 @@ fun LicensePageContent(
 ) {
     var shouldShowLicenseDialog by rememberSaveable { mutableStateOf(false) }
     var licenseToShow by rememberSerializable { mutableStateOf(License()) }
-    // FlipPipe: the library list is long; a filter field above it
-    // narrows it by typing on the keypad instead of D-pad scrolling
-    // through every entry.
+    // FlipPipe: the library list is long; a search button beside
+    // its heading toggles a filter field above it, narrowing it by
+    // typing on the keypad instead of D-pad scrolling through
+    // every entry. Toggling it off clears the query.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
     var filterQuery by rememberSaveable { mutableStateOf("") }
     val shownLibraries = filterLibraries(libraries, filterQuery)
 
@@ -131,12 +139,30 @@ fun LicensePageContent(
                     Text(text = stringResource(Res.string.read_full_license))
                 }
 
-                Text(
-                    text = stringResource(Res.string.title_licenses),
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(Res.string.title_licenses),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (libraries.size > CHOICE_FILTER_THRESHOLD) {
+                        FocusIconButton(
+                            onClick = {
+                                filterShown = !filterShown
+                                if (!filterShown) {
+                                    filterQuery = ""
+                                }
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_search),
+                                contentDescription = stringResource(Res.string.search)
+                            )
+                        }
+                    }
+                }
 
-                if (libraries.size > CHOICE_FILTER_THRESHOLD) {
+                if (filterShown) {
                     ChoiceDialogFilterField(
                         query = filterQuery,
                         onQueryChange = { filterQuery = it }
