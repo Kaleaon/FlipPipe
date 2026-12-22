@@ -317,11 +317,27 @@ public final class KeyHelper {
      * activates - digit keys then reach the field raw and only
      * numbers type. Posting waits until the field is attached, which
      * also covers fields inside dialogs that are not shown yet.
+     * <p>
+     * Also wires the field so D-pad focus returning to it (from a
+     * dialog's OK/Cancel buttons, a list below a filter bar, or a
+     * settings result) re-summons the IME: moving focus away hides
+     * it, and Android will not bring it back on its own, so without
+     * this only raw digits / multi-tap would type on return. The
+     * isShown guard keeps a hidden field (closed filter bar, closed
+     * settings search) from popping the keyboard up. Fields wired
+     * with {@link #installKeyboardOnClick} only gain this after the
+     * first Center press, so they still do not grab the keyboard
+     * when their screen or dialog opens.
      *
      * @param field the text field to focus and type into
      */
     public static void showKeyboardForced(final View field) {
         installMultiTap(field);
+        field.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus && field.isShown()) {
+                showKeyboardForced(field);
+            }
+        });
         field.post(() -> {
             field.requestFocus();
             final InputMethodManager imm = (InputMethodManager)

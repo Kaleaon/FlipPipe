@@ -57,15 +57,11 @@ public final class InlineFilterBarController {
         // FlipPipe: moving D-pad focus down to the list hides the keypad
         // IME, and Android will not bring it back on its own when focus
         // returns to the field (the keypad counts as a hardware
-        // keyboard), leaving only raw digits / multi-tap. Re-summon it
-        // whenever focus lands back on the field while the bar is open,
-        // and let Center summon it too if it was dismissed in place.
+        // keyboard), leaving only raw digits / multi-tap. Center summons
+        // it if it was dismissed in place, and showKeyboardForced (via
+        // open()) wires focus return to re-summon it while the bar is
+        // shown.
         KeyHelper.installKeyboardOnClick(filterEditText);
-        filterEditText.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus && isOpen()) {
-                KeyHelper.showKeyboardForced(filterEditText);
-            }
-        });
         filterEditText.setOnMoveToListListener(this::focusFirstMatchOrClear);
         filterEditText.setOnBackDismissListener(this::close);
         filterEditText.setOnEditorActionListener((v, actionId, event) -> {
