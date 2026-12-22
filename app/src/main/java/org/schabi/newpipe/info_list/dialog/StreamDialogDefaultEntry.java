@@ -122,6 +122,26 @@ public enum StreamDialogDefaultEntry {
     }),
 
     /**
+     * FlipPipe: one-step version of repeated Move up, for long lists
+     * where stepping one position at a time is impractical on keys.
+     * Only added by fragments whose lists can reorder.
+     */
+    MOVE_TO_START(R.string.move_to_start, (fragment, item) -> {
+        throw new UnsupportedOperationException("This needs to be implemented manually "
+                + "by using InfoItemDialog.Builder.setAction()");
+    }),
+
+    /**
+     * FlipPipe: one-step version of repeated Move down, for long lists
+     * where stepping one position at a time is impractical on keys.
+     * Only added by fragments whose lists can reorder.
+     */
+    MOVE_TO_END(R.string.move_to_end, (fragment, item) -> {
+        throw new UnsupportedOperationException("This needs to be implemented manually "
+                + "by using InfoItemDialog.Builder.setAction()");
+    }),
+
+    /**
      * Opens a {@link PlaylistDialog} to either append the stream to a playlist
      * or create a new playlist if there are no local playlists.
      */

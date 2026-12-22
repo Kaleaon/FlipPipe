@@ -1230,9 +1230,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             );
 
             // FlipPipe: reordering was drag-handle only; offer Move
-            // up/down in this dialog (reached via Menu/*) instead.
-            // Disable Move up/down while a filter query is active to
-            // avoid ambiguous position updates.
+            // up/down in this dialog (reached via Menu/*) instead,
+            // plus Move to start/end so a long playlist does not
+            // need one dialog round-trip per position. Disable all
+            // of them while a filter query is active to avoid
+            // ambiguous position updates. Start/end are hidden
+            // where they would only repeat Move up/down.
             if (!isFilterActive()) {
                 final int itemIndex = itemListAdapter.getItemsList().indexOf(item);
                 final int itemCount = itemListAdapter.getItemsList().size();
@@ -1241,6 +1244,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 }
                 if (itemIndex >= 0 && itemIndex < itemCount - 1) {
                     dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_DOWN);
+                }
+                if (itemIndex > 1) {
+                    dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_TO_START);
+                }
+                if (itemIndex >= 0 && itemIndex < itemCount - 2) {
+                    dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_TO_END);
                 }
             }
 
@@ -1265,6 +1274,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     .setAction(
                             StreamDialogDefaultEntry.MOVE_DOWN,
                             (f, i) -> moveItemBy(item, 1))
+                    .setAction(
+                            StreamDialogDefaultEntry.MOVE_TO_START,
+                            (f, i) -> moveItemTo(item, 0))
+                    .setAction(
+                            StreamDialogDefaultEntry.MOVE_TO_END,
+                            (f, i) -> moveItemTo(item,
+                                    itemListAdapter.getItemsList().size() - 1))
                     .create()
                     .show();
         } catch (final IllegalArgumentException e) {
@@ -1280,12 +1296,26 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
      * @param delta -1 to move up, 1 to move down
      */
     private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
+        if (itemListAdapter == null) {
+            return;
+        }
+        moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
+    }
+
+    /**
+     * FlipPipe: move a stream to an absolute position in the
+     * playlist (Move to start/end), using the same move and save
+     * path as {@link #moveItemBy(PlaylistStreamEntry, int)}.
+     *
+     * @param item        the stream to move
+     * @param targetIndex the list index to move it to
+     */
+    private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
         }
         commitPendingDeletion();
         final int index = itemListAdapter.getItemsList().indexOf(item);
-        final int targetIndex = index + delta;
         final int itemCount = itemListAdapter.getItemsList().size();
         final int headerOffset = itemListAdapter.hasHeader() ? 1 : 0;
         if (index >= 0 && itemListAdapter.moveItem(index, targetIndex)) {
