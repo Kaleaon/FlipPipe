@@ -1385,6 +1385,57 @@ public class PlayQueueTest {
         }
     }
 
+    public static class MoveToStartTests {
+        @Test
+        public void upcomingTrackMovesToStart() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2"),
+                    makeItemWithUrl("URL_3"),
+                    makeItemWithUrl("URL_4")));
+            assertTrue(queue.moveToStart(3));
+            // The playing track keeps playing, one slot later.
+            assertEquals(2, queue.getIndex());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void playedTrackMovesToStart() {
+            final PlayQueue queue = makePlayQueue(3, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2"),
+                    makeItemWithUrl("URL_3")));
+            assertTrue(queue.moveToStart(1));
+            assertEquals(3, queue.getIndex());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void currentFirstAndOutOfRangeDoNotMove() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2")));
+            assertFalse(queue.moveToStart(1));
+            assertFalse(queue.moveToStart(0));
+            assertFalse(queue.moveToStart(-1));
+            assertFalse(queue.moveToStart(3));
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+        }
+    }
+
     public static class QueueAgainTests {
         @Test
         public void copyIsQueuedAtEndAndOriginalStays() {

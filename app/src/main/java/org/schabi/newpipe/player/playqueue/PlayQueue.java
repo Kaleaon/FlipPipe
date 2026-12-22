@@ -1204,6 +1204,31 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Moves the item at the given index to the start of the queue.
+     * FlipPipe: sending a track to the front of a long queue by
+     * D-pad meant Move up once per track in between; this is the
+     * one-step version, the mirror of {@link #moveToEnd(int)}. The
+     * current item keeps playing either way: an upcoming item moved
+     * to the front lands in the played region, so Previous reaches
+     * it and restarting the queue plays it first. Implemented as
+     * one {@link #move(int, int)}, so the {@link MoveEvent} keeps
+     * the media source playlist and the queue list in sync exactly
+     * as a manual move would.
+     *
+     * @param index the index of the item to move to the start
+     * @return true when the item moved, false when it is already
+     *         playing, already first, or out of range
+     */
+    public synchronized boolean moveToStart(final int index) {
+        if (index < 0 || index >= size() || index == getIndex()
+                || index == 0) {
+            return false;
+        }
+        move(index, 0);
+        return true;
+    }
+
+    /**
      * Queues a fresh copy of the item at the given index at the end
      * of the queue, so the same track plays again later without
      * losing its place. FlipPipe: repeating a song from the queue

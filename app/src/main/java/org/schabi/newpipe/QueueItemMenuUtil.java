@@ -119,6 +119,13 @@ public final class QueueItemMenuUtil {
                 .setVisible(queueIndex >= 0
                         && queueIndex != playQueue.getIndex()
                         && queueIndex != playQueue.size() - 1);
+        // FlipPipe: Move to start is the one-step version of
+        // repeated Move up; hidden for the playing track and the
+        // one already first.
+        popupMenu.getMenu().findItem(R.id.menu_item_move_to_start)
+                .setVisible(queueIndex >= 0
+                        && queueIndex != playQueue.getIndex()
+                        && queueIndex != 0);
         popupMenu.getMenu().findItem(R.id.menu_item_move_up)
                 .setVisible(allowReorder && queueIndex > 0);
         popupMenu.getMenu().findItem(R.id.menu_item_move_down)
@@ -137,6 +144,13 @@ public final class QueueItemMenuUtil {
                 final int index = playQueue.indexOf(item);
                 if (playQueue.moveToEnd(index)) {
                     KeyHelper.focusClampedItem(recyclerView, playQueue.size() - 1,
+                            playQueue.size(), emptyFallback);
+                }
+                return true;
+            } else if (itemId == R.id.menu_item_move_to_start) {
+                final int index = playQueue.indexOf(item);
+                if (playQueue.moveToStart(index)) {
+                    KeyHelper.focusClampedItem(recyclerView, 0,
                             playQueue.size(), emptyFallback);
                 }
                 return true;
