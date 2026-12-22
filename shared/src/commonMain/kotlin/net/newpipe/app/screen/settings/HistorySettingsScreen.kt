@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,12 +25,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.ChoiceDialogFilterField
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.PreferenceCategoryTitle
 import net.newpipe.app.composable.PreferenceRow
@@ -44,6 +48,8 @@ import net.newpipe.app.preferences.HistoryPreferences.DEFAULT_ENABLE_SEARCH_HIST
 import net.newpipe.app.preferences.HistoryPreferences.DEFAULT_ENABLE_WATCH_HISTORY
 import net.newpipe.app.preview.ThemePreviewProvider
 import net.newpipe.app.screen.settings.model.HistoryMessage
+import net.newpipe.app.theme.spaceLarge
+import net.newpipe.app.theme.spaceSmall
 import net.newpipe.app.viewmodel.settings.HistorySettingsViewModel
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.cancel
@@ -67,15 +73,19 @@ import newpipe.shared.generated.resources.enable_search_history_summary
 import newpipe.shared.generated.resources.enable_search_history_title
 import newpipe.shared.generated.resources.enable_watch_history_summary
 import newpipe.shared.generated.resources.enable_watch_history_title
+import newpipe.shared.generated.resources.filter_no_matches
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.metadata_cache_wipe_complete_notice
 import newpipe.shared.generated.resources.metadata_cache_wipe_summary
 import newpipe.shared.generated.resources.metadata_cache_wipe_title
 import newpipe.shared.generated.resources.recaptcha_cookies_cleared
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.search_history_deleted
 import newpipe.shared.generated.resources.settings_category_clear_data_title
 import newpipe.shared.generated.resources.settings_category_history_title
 import newpipe.shared.generated.resources.watch_history_deleted
 import newpipe.shared.generated.resources.watch_history_states_deleted
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -187,11 +197,53 @@ fun HistorySettingsScreenContent(
         onMessageShown()
     }
 
+    // FlipPipe: the search button toggles a filter field above the
+    // rows, narrowing them by title as you type on the keypad instead
+    // of D-pad scrolling through every History setting. Toggling it
+    // off clears the query. The Clear data header shows only while a
+    // row under it matches.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val clearRowTitles = listOf(
+        stringResource(Res.string.metadata_cache_wipe_title),
+        stringResource(Res.string.clear_views_history_title),
+        stringResource(Res.string.clear_playback_states_title),
+        stringResource(Res.string.clear_search_history_title),
+        stringResource(Res.string.clear_cookie_title)
+    )
+    val rowTitles = listOf(
+        stringResource(Res.string.enable_watch_history_title),
+        stringResource(Res.string.enable_playback_resume_title),
+        stringResource(Res.string.enable_playback_state_lists_title),
+        stringResource(Res.string.enable_search_history_title)
+    ) + clearRowTitles
+    val anyRowMatches = rowTitles.any { title ->
+        matchesHistorySetting(title, filterQuery)
+    }
+    val anyClearRowMatches = clearRowTitles.any { title ->
+        matchesHistorySetting(title, filterQuery)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = stringResource(Res.string.settings_category_history_title),
-                onNavigateUp = onNavigateUp
+                onNavigateUp = onNavigateUp,
+                actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -203,65 +255,140 @@ fun HistorySettingsScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
-            SwitchPreference(
-                modifier = Modifier.requestInitialFocus(),
-                title = stringResource(Res.string.enable_watch_history_title),
-                summary = stringResource(Res.string.enable_watch_history_summary),
-                checked = watchHistoryEnabled,
-                onCheckedChange = onWatchHistoryEnabledChange
-            )
-
-            SwitchPreference(
-                title = stringResource(Res.string.enable_playback_resume_title),
-                summary = stringResource(Res.string.enable_playback_resume_summary),
-                checked = playbackResumeEnabled,
-                onCheckedChange = onPlaybackResumeEnabledChange,
-                enabled = watchHistoryEnabled
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.enable_playback_state_lists_title),
-                summary = stringResource(Res.string.enable_playback_state_lists_summary),
-                checked = playbackStateListsEnabled,
-                onCheckedChange = onPlaybackStateListsEnabledChange,
-                enabled = watchHistoryEnabled
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.enable_search_history_title),
-                summary = stringResource(Res.string.enable_search_history_summary),
-                checked = searchHistoryEnabled,
-                onCheckedChange = onSearchHistoryEnabledChange
-            )
-
-            PreferenceCategoryTitle(
-                title = stringResource(Res.string.settings_category_clear_data_title)
-            )
-
-            PreferenceRow(
-                title = stringResource(Res.string.metadata_cache_wipe_title),
-                summary = stringResource(Res.string.metadata_cache_wipe_summary),
-                onClick = onWipeMetadataCache
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.clear_views_history_title),
-                summary = stringResource(Res.string.clear_views_history_summary),
-                onClick = { onRequestClear(HistoryClearTarget.WATCH_HISTORY) }
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.clear_playback_states_title),
-                summary = stringResource(Res.string.clear_playback_states_summary),
-                onClick = { onRequestClear(HistoryClearTarget.PLAYBACK_STATES) }
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.clear_search_history_title),
-                summary = stringResource(Res.string.clear_search_history_summary),
-                onClick = { onRequestClear(HistoryClearTarget.SEARCH_HISTORY) }
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.clear_cookie_title),
-                summary = stringResource(Res.string.clear_cookie_summary),
-                enabled = recaptchaCookiesPresent,
-                onClick = onClearRecaptchaCookies
-            )
+            if (filterShown) {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                ) {
+                    ChoiceDialogFilterField(
+                        query = filterQuery,
+                        onQueryChange = { filterQuery = it }
+                    )
+                }
+            }
+            if (filterShown && filterQuery.isNotBlank() && !anyRowMatches) {
+                Text(
+                    text = stringResource(Res.string.filter_no_matches),
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.enable_watch_history_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    modifier = Modifier.requestInitialFocus(),
+                    title = stringResource(Res.string.enable_watch_history_title),
+                    summary = stringResource(Res.string.enable_watch_history_summary),
+                    checked = watchHistoryEnabled,
+                    onCheckedChange = onWatchHistoryEnabledChange
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.enable_playback_resume_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.enable_playback_resume_title),
+                    summary = stringResource(Res.string.enable_playback_resume_summary),
+                    checked = playbackResumeEnabled,
+                    onCheckedChange = onPlaybackResumeEnabledChange,
+                    enabled = watchHistoryEnabled
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.enable_playback_state_lists_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.enable_playback_state_lists_title),
+                    summary = stringResource(Res.string.enable_playback_state_lists_summary),
+                    checked = playbackStateListsEnabled,
+                    onCheckedChange = onPlaybackStateListsEnabledChange,
+                    enabled = watchHistoryEnabled
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.enable_search_history_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.enable_search_history_title),
+                    summary = stringResource(Res.string.enable_search_history_summary),
+                    checked = searchHistoryEnabled,
+                    onCheckedChange = onSearchHistoryEnabledChange
+                )
+            }
+            if (anyClearRowMatches) {
+                PreferenceCategoryTitle(
+                    title = stringResource(Res.string.settings_category_clear_data_title)
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.metadata_cache_wipe_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.metadata_cache_wipe_title),
+                    summary = stringResource(Res.string.metadata_cache_wipe_summary),
+                    onClick = onWipeMetadataCache
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.clear_views_history_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.clear_views_history_title),
+                    summary = stringResource(Res.string.clear_views_history_summary),
+                    onClick = { onRequestClear(HistoryClearTarget.WATCH_HISTORY) }
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.clear_playback_states_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.clear_playback_states_title),
+                    summary = stringResource(Res.string.clear_playback_states_summary),
+                    onClick = { onRequestClear(HistoryClearTarget.PLAYBACK_STATES) }
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.clear_search_history_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.clear_search_history_title),
+                    summary = stringResource(Res.string.clear_search_history_summary),
+                    onClick = { onRequestClear(HistoryClearTarget.SEARCH_HISTORY) }
+                )
+            }
+            if (matchesHistorySetting(
+                    stringResource(Res.string.clear_cookie_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.clear_cookie_title),
+                    summary = stringResource(Res.string.clear_cookie_summary),
+                    enabled = recaptchaCookiesPresent,
+                    onClick = onClearRecaptchaCookies
+                )
+            }
         }
     }
 
@@ -275,6 +402,16 @@ fun HistorySettingsScreenContent(
             onDismiss = onDismissClear
         )
     }
+}
+
+/**
+ * FlipPipe: whether a History settings row titled [title] matches
+ * the filter [query], case-insensitively; every row when the query
+ * is blank.
+ */
+internal fun matchesHistorySetting(title: String, query: String): Boolean {
+    val trimmed = query.trim()
+    return trimmed.isEmpty() || title.contains(trimmed, ignoreCase = true)
 }
 
 @Composable

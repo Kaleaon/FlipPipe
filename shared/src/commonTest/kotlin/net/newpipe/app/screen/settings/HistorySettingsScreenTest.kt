@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import net.newpipe.app.extensions.settingsModule
 import net.newpipe.app.extensions.withKoin
 import newpipe.shared.generated.resources.Res
@@ -42,6 +43,14 @@ class HistorySettingsScreenTest {
                     .assertIsDisplayed()
             }
         )
+    }
+
+    @Test
+    fun matchesHistorySettingNarrowsByTitle() {
+        assertTrue(matchesHistorySetting("Watch history", "  "))
+        assertTrue(matchesHistorySetting("Clear search history", "search"))
+        assertTrue(matchesHistorySetting("Clear cookies", "COOKIES"))
+        assertFalse(matchesHistorySetting("Watch history", "cookies"))
     }
 
     @Test
