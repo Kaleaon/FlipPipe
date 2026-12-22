@@ -135,6 +135,7 @@ fun ListPreference(
     val interactionSource = remember { MutableInteractionSource() }
     ListItem(
         modifier = modifier
+            .preferenceHighlight(title, MaterialTheme.colorScheme.primary)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .focusHighlight(interactionSource)
             .clickable(

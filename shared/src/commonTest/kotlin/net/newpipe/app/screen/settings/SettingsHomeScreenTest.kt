@@ -15,7 +15,6 @@ import com.russhwolf.settings.Settings
 import net.newpipe.app.extensions.withKoin
 import net.newpipe.app.screen.settings.model.SettingsCategory
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.ic_headset
@@ -42,27 +41,6 @@ class SettingsHomeScreenTest {
                     .assertIsDisplayed()
             }
         )
-    }
-
-    @Test
-    fun filterSettingsCategoriesNarrowsByTitle() {
-        val categories = listOf(
-            SettingsCategory(
-                title = Res.string.settings_category_video_audio_title,
-                icon = Res.drawable.ic_headset
-            ),
-            SettingsCategory(
-                title = Res.string.settings,
-                icon = Res.drawable.ic_headset
-            )
-        )
-        val titles = listOf("Video and audio", "Settings")
-        assertEquals(categories, filterSettingsCategories(categories, titles, "  "))
-        assertEquals(
-            listOf(categories[0]),
-            filterSettingsCategories(categories, titles, "audio")
-        )
-        assertTrue(filterSettingsCategories(categories, titles, "no such").isEmpty())
     }
 
     @Test

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +50,9 @@ fun SwitchPreference(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Row(
-        modifier = Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
+        modifier = Modifier
+            .preferenceHighlight(title, MaterialTheme.colorScheme.primary)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ListItem(
