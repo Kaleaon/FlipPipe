@@ -33,7 +33,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import net.newpipe.app.composable.CHOICE_FILTER_THRESHOLD
 import net.newpipe.app.composable.ChoiceDialogFilterField
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.TopAppBar
@@ -49,6 +48,8 @@ import newpipe.shared.generated.resources.channel_notifications_description
 import newpipe.shared.generated.resources.channels
 import newpipe.shared.generated.resources.filter_no_matches
 import newpipe.shared.generated.resources.ic_checklist
+import newpipe.shared.generated.resources.ic_search
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.toggle_all
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -81,9 +82,11 @@ fun ChannelNotificationSettingsScreenContent(
     onToggleAll: (channels: List<ChannelNotification>) -> Unit = {},
     onNavigateUp: () -> Unit = {}
 ) {
-    // FlipPipe: the channel list can be long; a filter field above it
-    // narrows it by typing on the keypad instead of D-pad scrolling
-    // through every channel. Toggle all acts on the shown matches.
+    // FlipPipe: the channel list can be long; a search button toggles
+    // a filter field above it, narrowing it by typing on the keypad
+    // instead of D-pad scrolling through every channel. Toggling it
+    // off clears the query. Toggle all acts on the shown matches.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
     var filterQuery by rememberSaveable { mutableStateOf("") }
     val shownChannels = filterChannels(channels, filterQuery)
 
@@ -93,6 +96,19 @@ fun ChannelNotificationSettingsScreenContent(
                 title = stringResource(Res.string.channels),
                 onNavigateUp = onNavigateUp,
                 actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
                     FocusIconButton(onClick = { onToggleAll(shownChannels) }) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_checklist),
@@ -118,7 +134,7 @@ fun ChannelNotificationSettingsScreenContent(
                 )
             }
 
-            if (channels.size > CHOICE_FILTER_THRESHOLD) {
+            if (filterShown) {
                 item(key = FILTER_KEY) {
                     ChoiceDialogFilterField(
                         query = filterQuery,
@@ -127,7 +143,7 @@ fun ChannelNotificationSettingsScreenContent(
                 }
             }
 
-            if (shownChannels.isEmpty() && filterQuery.isNotBlank()) {
+            if (filterShown && shownChannels.isEmpty() && filterQuery.isNotBlank()) {
                 item(key = EMPTY_FILTER_KEY) {
                     Text(
                         text = stringResource(Res.string.filter_no_matches),
