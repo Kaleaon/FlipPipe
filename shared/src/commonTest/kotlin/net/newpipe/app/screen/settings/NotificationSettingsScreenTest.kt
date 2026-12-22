@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import net.newpipe.app.extensions.settingsModule
 import net.newpipe.app.extensions.withKoin
@@ -33,6 +34,14 @@ import org.jetbrains.compose.resources.getString
 
 @OptIn(ExperimentalTestApi::class)
 class NotificationSettingsScreenTest {
+
+    @Test
+    fun matchesNotificationSettingNarrowsByTitle() {
+        assertTrue(matchesNotificationSetting("Channels", "  "))
+        assertTrue(matchesNotificationSetting("Check frequency", "frequency"))
+        assertTrue(matchesNotificationSetting("Channels", "CHAN"))
+        assertFalse(matchesNotificationSetting("Channels", "frequency"))
+    }
 
     @Test
     fun newStreamsOptionsAreDisabledWhileTheSwitchIsOff() = runComposeUiTest {

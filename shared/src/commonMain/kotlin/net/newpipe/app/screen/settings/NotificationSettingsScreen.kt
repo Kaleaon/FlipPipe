@@ -13,16 +13,21 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -30,6 +35,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.time.Duration.Companion.seconds
+import net.newpipe.app.composable.ChoiceDialogFilterField
+import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SettingOption
@@ -50,20 +57,26 @@ import net.newpipe.app.preferences.NotificationPreferences.NETWORK_ANY
 import net.newpipe.app.preferences.NotificationPreferences.NETWORK_WIFI
 import net.newpipe.app.preferences.NotificationPreferences.STREAMS_NOTIFICATIONS_INTERVALS
 import net.newpipe.app.preview.ThemePreviewProvider
+import net.newpipe.app.theme.spaceLarge
+import net.newpipe.app.theme.spaceSmall
 import net.newpipe.app.viewmodel.settings.NotificationSettingsViewModel
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.any_network
 import newpipe.shared.generated.resources.channels
 import newpipe.shared.generated.resources.enable_streams_notifications_summary
 import newpipe.shared.generated.resources.enable_streams_notifications_title
+import newpipe.shared.generated.resources.filter_no_matches
+import newpipe.shared.generated.resources.ic_search
 import newpipe.shared.generated.resources.notifications
 import newpipe.shared.generated.resources.notifications_disabled
+import newpipe.shared.generated.resources.search
 import newpipe.shared.generated.resources.settings
 import newpipe.shared.generated.resources.settings_category_player_notification_summary
 import newpipe.shared.generated.resources.settings_category_player_notification_title
 import newpipe.shared.generated.resources.streams_notifications_interval_title
 import newpipe.shared.generated.resources.streams_notifications_network_title
 import newpipe.shared.generated.resources.wifi_only
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -158,11 +171,44 @@ fun NotificationSettingsScreenContent(
     val playerNotificationEnabled = deviceNotificationsEnabled || isPlayerNotificationExempt
     val newStreamsOptionsEnabled = deviceNotificationsEnabled && newStreamsNotificationsEnabled
 
+    // FlipPipe: the search button toggles a filter field above the
+    // rows, narrowing them by title as you type on the keypad instead
+    // of D-pad scrolling through every Notifications setting. Toggling
+    // it off clears the query. Disabled rows still count as matches:
+    // they stay visible, just not selectable.
+    var filterShown by rememberSaveable { mutableStateOf(false) }
+    var filterQuery by rememberSaveable { mutableStateOf("") }
+    val rowTitles = listOf(
+        stringResource(Res.string.settings_category_player_notification_title),
+        stringResource(Res.string.enable_streams_notifications_title),
+        stringResource(Res.string.streams_notifications_interval_title),
+        stringResource(Res.string.streams_notifications_network_title),
+        stringResource(Res.string.channels)
+    )
+    val anyRowMatches = rowTitles.any { title ->
+        matchesNotificationSetting(title, filterQuery)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = stringResource(Res.string.notifications),
-                onNavigateUp = onNavigateUp
+                onNavigateUp = onNavigateUp,
+                actions = {
+                    FocusIconButton(
+                        onClick = {
+                            filterShown = !filterShown
+                            if (!filterShown) {
+                                filterQuery = ""
+                            }
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = stringResource(Res.string.search)
+                        )
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -174,42 +220,104 @@ fun NotificationSettingsScreenContent(
                 .verticalScroll(rememberScrollState())
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
-            PreferenceRow(
-                modifier = Modifier.requestInitialFocus(),
-                title = stringResource(Res.string.settings_category_player_notification_title),
-                summary = stringResource(Res.string.settings_category_player_notification_summary),
-                enabled = playerNotificationEnabled,
-                onClick = onOpenPlayerNotificationSettings
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.enable_streams_notifications_title),
-                summary = stringResource(Res.string.enable_streams_notifications_summary),
-                checked = newStreamsNotificationsEnabled,
-                onCheckedChange = onNewStreamsNotificationsEnabledChange,
-                enabled = deviceNotificationsEnabled
-            )
-            ListPreference(
-                title = stringResource(Res.string.streams_notifications_interval_title),
-                entries = intervalEntries,
-                selectedValue = checkInterval,
-                onValueSelected = onCheckIntervalChange,
-                enabled = newStreamsOptionsEnabled
-            )
-            ListPreference(
-                title = stringResource(Res.string.streams_notifications_network_title),
-                entries = networkEntries,
-                selectedValue = requiredNetwork,
-                onValueSelected = onRequiredNetworkChange,
-                enabled = newStreamsOptionsEnabled
-            )
-            PreferenceRow(
-                title = stringResource(Res.string.channels),
-                summary = channelNotificationCount?.let { count -> "${count.notified}/${count.total}" },
-                enabled = newStreamsOptionsEnabled,
-                onClick = onOpenChannelNotificationSettings
-            )
+            if (filterShown) {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                ) {
+                    ChoiceDialogFilterField(
+                        query = filterQuery,
+                        onQueryChange = { filterQuery = it }
+                    )
+                }
+            }
+            if (filterShown && filterQuery.isNotBlank() && !anyRowMatches) {
+                Text(
+                    text = stringResource(Res.string.filter_no_matches),
+                    modifier = Modifier.padding(
+                        horizontal = spaceLarge,
+                        vertical = spaceSmall
+                    )
+                )
+            }
+            if (matchesNotificationSetting(
+                    stringResource(Res.string.settings_category_player_notification_title),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    modifier = Modifier.requestInitialFocus(),
+                    title = stringResource(Res.string.settings_category_player_notification_title),
+                    summary = stringResource(Res.string.settings_category_player_notification_summary),
+                    enabled = playerNotificationEnabled,
+                    onClick = onOpenPlayerNotificationSettings
+                )
+            }
+            if (matchesNotificationSetting(
+                    stringResource(Res.string.enable_streams_notifications_title),
+                    filterQuery
+                )
+            ) {
+                SwitchPreference(
+                    title = stringResource(Res.string.enable_streams_notifications_title),
+                    summary = stringResource(Res.string.enable_streams_notifications_summary),
+                    checked = newStreamsNotificationsEnabled,
+                    onCheckedChange = onNewStreamsNotificationsEnabledChange,
+                    enabled = deviceNotificationsEnabled
+                )
+            }
+            if (matchesNotificationSetting(
+                    stringResource(Res.string.streams_notifications_interval_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.streams_notifications_interval_title),
+                    entries = intervalEntries,
+                    selectedValue = checkInterval,
+                    onValueSelected = onCheckIntervalChange,
+                    enabled = newStreamsOptionsEnabled
+                )
+            }
+            if (matchesNotificationSetting(
+                    stringResource(Res.string.streams_notifications_network_title),
+                    filterQuery
+                )
+            ) {
+                ListPreference(
+                    title = stringResource(Res.string.streams_notifications_network_title),
+                    entries = networkEntries,
+                    selectedValue = requiredNetwork,
+                    onValueSelected = onRequiredNetworkChange,
+                    enabled = newStreamsOptionsEnabled
+                )
+            }
+            if (matchesNotificationSetting(
+                    stringResource(Res.string.channels),
+                    filterQuery
+                )
+            ) {
+                PreferenceRow(
+                    title = stringResource(Res.string.channels),
+                    summary = channelNotificationCount?.let { count -> "${count.notified}/${count.total}" },
+                    enabled = newStreamsOptionsEnabled,
+                    onClick = onOpenChannelNotificationSettings
+                )
+            }
         }
     }
+}
+
+/**
+ * FlipPipe: whether a Notifications settings row titled [title]
+ * matches the filter [query], case-insensitively; every row when
+ * the query is blank.
+ */
+internal fun matchesNotificationSetting(title: String, query: String): Boolean {
+    val trimmed = query.trim()
+    return trimmed.isEmpty() || title.contains(trimmed, ignoreCase = true)
 }
 
 @PreviewWrapper(ThemePreviewProvider::class)
