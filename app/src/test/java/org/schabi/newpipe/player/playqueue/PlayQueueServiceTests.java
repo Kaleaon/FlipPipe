@@ -1085,4 +1085,56 @@ public class PlayQueueServiceTests {
             assertEquals(2, queue.size());
         }
     }
+
+    public static class GroupUpcomingServicesTests {
+        @Test
+        public void groupsServiceBlocksKeepsPlayed() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithService("URL_1", "Playing", 0);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Played", 1),
+                    playing,
+                    PlayQueueTest.makeItemWithService("URL_2", "One", 1),
+                    PlayQueueTest.makeItemWithService("URL_3", "Two", 0),
+                    PlayQueueTest.makeItemWithService("URL_4", "Three", 1),
+                    PlayQueueTest.makeItemWithService("URL_5", "Four", 2),
+                    PlayQueueTest.makeItemWithService("URL_6", "Five", 0)));
+            assertEquals(5, queue.groupUpcomingServices());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_6",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(6)).getUrl());
+        }
+
+        @Test
+        public void alreadyGroupedGroupsNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Song", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "One", 1),
+                    PlayQueueTest.makeItemWithService("URL_2", "Two", 1),
+                    PlayQueueTest.makeItemWithService("URL_3", "Three", 2)));
+            assertEquals(0, queue.groupUpcomingServices());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+        }
+
+        @Test
+        public void singleUpcomingGroupsNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Song", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "One", 1)));
+            assertEquals(0, queue.groupUpcomingServices());
+            assertEquals(2, queue.size());
+        }
+    }
 }

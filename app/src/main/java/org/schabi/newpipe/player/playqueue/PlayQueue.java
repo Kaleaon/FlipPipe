@@ -1292,8 +1292,7 @@ public abstract class PlayQueue implements Serializable {
 
     /** Spreads upcoming tracks by duration; unknown durations are
      * each their own length. See {@link #spreadUpcoming(Function)}.
-     * @return how many upcoming items were spread, or 0
-     */
+     * @return how many upcoming items were spread, or 0 */
     public synchronized int spreadUpcomingDurations() {
         return spreadUpcoming(PlayQueue::durationKey);
     }
@@ -1301,31 +1300,32 @@ public abstract class PlayQueue implements Serializable {
     /** Spreads upcoming tracks by title, matched trimmed and
      * case-insensitively; blank titles are each their own title.
      * See {@link #spreadUpcoming(Function)}.
-     * @return how many upcoming items were spread, or 0
-     */
+     * @return how many upcoming items were spread, or 0 */
     public synchronized int spreadUpcomingTitles() {
         return spreadUpcoming(PlayQueue::titleKey);
     }
 
-    /**
-     * Groups upcoming tracks by artist so each artist's tracks play
-     * together, groups in order of first appearance - the inverse
-     * of {@link #spreadUpcomingArtists()}. FlipPipe: after spreading
-     * or shuffling, hearing one artist's queued tracks in a run
-     * meant Move up on each; played and current tracks stay put,
-     * and tracks with no artist are each their own group.
-     *
-     * @return how many upcoming items were grouped, or 0 when there
-     *         were at most one or they were already grouped
-     */
+    /** Groups upcoming by artist, first-appearance order.
+     * @return how many upcoming items were grouped, or 0 */
     public synchronized int groupUpcomingArtists() {
+        return groupUpcoming(PlayQueue::artistKey);
+    }
+
+    /** Groups upcoming by service, first-appearance order.
+     * @return how many upcoming items were grouped, or 0 */
+    public synchronized int groupUpcomingServices() {
+        return groupUpcoming(PlayQueue::serviceKey);
+    }
+
+    private int groupUpcoming(
+            @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final int start = getIndex() + 1;
         final int upcoming = size() - start;
         if (upcoming <= 1) {
             return 0;
         }
         final List<PlayQueueItem> grouped = ArtistSpreadHelper.group(
-                streams.subList(start, size()), PlayQueue::artistKey);
+                streams.subList(start, size()), keyExtractor);
         return applyUpcomingOrder(start, grouped) ? upcoming : 0;
     }
 
