@@ -1276,16 +1276,14 @@ public abstract class PlayQueue implements Serializable {
         return upcoming;
     }
 
-    /** Spreads upcoming tracks by artist; see {@link #spreadUpcoming(Function)}.
-     * @return how many upcoming items were spread, or 0
-     */
+    /** Spreads by artist.
+     * @return how many upcoming items were spread, or 0 */
     public synchronized int spreadUpcomingArtists() {
         return spreadUpcoming(PlayQueue::artistKey);
     }
 
-    /** Spreads upcoming tracks by service; see {@link #spreadUpcoming(Function)}.
-     * @return how many upcoming items were spread, or 0
-     */
+    /** Spreads by service.
+     * @return how many upcoming items were spread, or 0 */
     public synchronized int spreadUpcomingServices() {
         return spreadUpcoming(PlayQueue::serviceKey);
     }
@@ -1302,7 +1300,8 @@ public abstract class PlayQueue implements Serializable {
         return spreadUpcoming(PlayQueue::titleKey);
     }
 
-    /** Groups by artist. @return grouped count, or 0 */
+    /** Groups upcoming by artist, first-appearance order.
+     * @return how many upcoming items were grouped, or 0 */
     public synchronized int groupUpcomingArtists() {
         return groupUpcoming(PlayQueue::artistKey);
     }
