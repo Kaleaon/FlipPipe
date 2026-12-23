@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -103,6 +104,38 @@ public final class ArtistSpreadHelper {
             }
         }
 
+        return result;
+    }
+
+    /**
+     * Reorders {@code items} so tracks sharing the same non-null key
+     * play together, groups in order of first appearance and each
+     * group's tracks in their original order - the inverse of
+     * {@link #spread}. Tracks whose key is {@code null} are each
+     * their own group at their original position among the groups.
+     *
+     * @param items        the items to group (not mutated)
+     * @param keyExtractor extracts a nullable key once per item
+     * @param <T>          item type
+     * @return a new list containing all items in grouped order
+     */
+    @NonNull
+    public static <T> List<T> group(
+            @NonNull final List<T> items,
+            @NonNull final Function<T, String> keyExtractor) {
+        final Map<String, List<T>> groups = new LinkedHashMap<>();
+        int singletons = 0;
+        for (final T item : items) {
+            String key = keyExtractor.apply(item);
+            if (key == null) {
+                key = "\0singleton" + singletons++;
+            }
+            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(item);
+        }
+        final List<T> result = new ArrayList<>(items.size());
+        for (final List<T> group : groups.values()) {
+            result.addAll(group);
+        }
         return result;
     }
 

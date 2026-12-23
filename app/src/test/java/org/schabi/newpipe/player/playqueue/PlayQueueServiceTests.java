@@ -1014,4 +1014,75 @@ public class PlayQueueServiceTests {
             assertEquals(3, queue.size());
         }
     }
+
+    public static class GroupUpcomingArtistsTests {
+        @Test
+        public void groupsArtistBlocksKeepsPlayed() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithArtist("URL_1", "Playing", "Alpha");
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithArtist("URL_0", "Played", "Beta"),
+                    playing,
+                    PlayQueueTest.makeItemWithArtist("URL_2", "One", "Beta"),
+                    PlayQueueTest.makeItemWithArtist("URL_3", "Two", "alpha"),
+                    PlayQueueTest.makeItemWithArtist("URL_4", "Three", "Beta"),
+                    PlayQueueTest.makeItemWithArtist("URL_5", "Four", "Gamma"),
+                    PlayQueueTest.makeItemWithArtist("URL_6", "Five", "Alpha")));
+            assertEquals(5, queue.groupUpcomingArtists());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_6",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(6)).getUrl());
+        }
+
+        @Test
+        public void alreadyGroupedGroupsNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithArtist("URL_0", "Song", "Alpha"),
+                    PlayQueueTest.makeItemWithArtist("URL_1", "One", "Beta"),
+                    PlayQueueTest.makeItemWithArtist("URL_2", "Two", "Beta"),
+                    PlayQueueTest.makeItemWithArtist("URL_3", "Three", "Gamma")));
+            assertEquals(0, queue.groupUpcomingArtists());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+        }
+
+        @Test
+        public void unknownArtistsAreTheirOwnGroup() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithArtist("URL_0", "Song", "Alpha"),
+                    PlayQueueTest.makeItemWithArtist("URL_1", "One", ""),
+                    PlayQueueTest.makeItemWithArtist("URL_2", "Two", "Beta"),
+                    PlayQueueTest.makeItemWithArtist("URL_3", "Three", ""),
+                    PlayQueueTest.makeItemWithArtist("URL_4", "Four", "Beta")));
+            assertEquals(4, queue.groupUpcomingArtists());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void singleUpcomingGroupsNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithArtist("URL_0", "Song", "Alpha"),
+                    PlayQueueTest.makeItemWithArtist("URL_1", "One", "Beta")));
+            assertEquals(0, queue.groupUpcomingArtists());
+            assertEquals(2, queue.size());
+        }
+    }
 }
