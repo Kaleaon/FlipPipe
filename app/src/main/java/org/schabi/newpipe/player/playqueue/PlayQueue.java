@@ -643,6 +643,27 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every item from a different service than the currently
+     * playing one, keeping that service's tracks and the playing
+     * track. FlipPipe: a local playlist can mix services (YouTube,
+     * SoundCloud, PeerTube and others), and queueing one then
+     * wanting only the service now playing meant pressing Del on
+     * every other track. The playing track is never removed, so
+     * playback is not interrupted.
+     *
+     * @return how many items from other services were removed
+     */
+    public synchronized int keepOnlyCurrentService() {
+        final PlayQueueItem current = getItem();
+        if (size() <= 1 || current == null) {
+            return 0;
+        }
+        final int serviceId = current.getServiceId();
+        return removeMatchingExceptCurrent(
+                item -> item.getServiceId() != serviceId);
+    }
+
+    /**
      * Moves every upcoming item by the same artist (uploader) as the
      * currently playing one to play next, in their existing relative
      * order, ahead of the other upcoming items. FlipPipe: in a mixed

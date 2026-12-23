@@ -79,6 +79,15 @@ public class PlayQueueTest {
         return new PlayQueueItem(infoItem);
     }
 
+    static PlayQueueItem makeItemWithService(final String url,
+                                             final String title,
+                                             final int serviceId) {
+        final StreamInfoItem infoItem = new StreamInfoItem(
+                serviceId, url, title, StreamType.VIDEO_STREAM
+        );
+        return new PlayQueueItem(infoItem);
+    }
+
     static PlayQueueItem makeItemWithDuration(final String url,
                                               final String title,
                                               final long duration) {
@@ -611,6 +620,45 @@ public class PlayQueueTest {
             final PlayQueue queue = makePlayQueue(0, List.of(
                     makeItemWithArtist("URL_0", "One", "Artist A")));
             assertEquals(0, queue.removeCurrentArtist());
+            assertEquals(1, queue.size());
+        }
+    }
+
+    public static class KeepOnlyCurrentServiceTests {
+        @Test
+        public void removesOtherServicesKeepsCurrentService() {
+            final PlayQueueItem playing =
+                    makeItemWithService("URL_1", "Playing", 0);
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithService("URL_0", "Other before", 1),
+                    playing,
+                    makeItemWithService("URL_2", "Same service", 0),
+                    makeItemWithService("URL_3", "Other after", 2),
+                    makeItemWithService("URL_4", "Also same", 0)));
+            assertEquals(2, queue.keepOnlyCurrentService());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void sameServiceOnlyRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithService("URL_0", "One", 0),
+                    makeItemWithService("URL_1", "Two", 0)));
+            assertEquals(0, queue.keepOnlyCurrentService());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithService("URL_0", "One", 0)));
+            assertEquals(0, queue.keepOnlyCurrentService());
             assertEquals(1, queue.size());
         }
     }
