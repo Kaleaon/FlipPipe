@@ -1147,6 +1147,22 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes upcoming items so only one track per service remains
+     * after the currently playing one, which counts as that
+     * service's one track. FlipPipe: the service counterpart of
+     * {@link #keepOneTrackPerArtist()} - a mixed-service queue
+     * queued for variety still left several tracks from each
+     * service, and thinning them to one apiece meant pressing Del
+     * on every repeat. The first upcoming track from each other
+     * service is kept and played items stay where they are.
+     *
+     * @return how many upcoming items were removed
+     */
+    public synchronized int keepOneTrackPerService() {
+        return removeUpcomingDuplicatesByKey(PlayQueue::serviceKey);
+    }
+
+    /**
      * Removes upcoming items whose title repeats the playing
      * track's or an earlier upcoming track's title, keeping the
      * first copy. FlipPipe: queueing a whole channel or playlist

@@ -337,4 +337,48 @@ public class PlayQueueServiceTests {
             assertEquals(2, queue.size());
         }
     }
+
+    public static class KeepOneTrackPerServiceTests {
+        @Test
+        public void keepsFirstUpcomingPerServiceCountsCurrent() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithService("URL_1", "Playing", 0);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Played", 1),
+                    playing,
+                    PlayQueueTest.makeItemWithService("URL_2", "Same service", 0),
+                    PlayQueueTest.makeItemWithService("URL_3", "Other first", 1),
+                    PlayQueueTest.makeItemWithService("URL_4", "Other repeat", 1),
+                    PlayQueueTest.makeItemWithService("URL_5", "Third first", 2),
+                    PlayQueueTest.makeItemWithService("URL_6", "Third repeat", 2)));
+            assertEquals(3, queue.keepOneTrackPerService());
+            assertEquals(4, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void alreadyOnePerServiceRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "One", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Two", 1),
+                    PlayQueueTest.makeItemWithService("URL_2", "Three", 2)));
+            assertEquals(0, queue.keepOneTrackPerService());
+            assertEquals(3, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "One", 0)));
+            assertEquals(0, queue.keepOneTrackPerService());
+            assertEquals(1, queue.size());
+        }
+    }
 }

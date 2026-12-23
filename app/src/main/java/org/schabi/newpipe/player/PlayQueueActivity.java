@@ -581,6 +581,13 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.already_one_per_artist,
                         PlayQueue::keepOneTrackPerArtist),
                 new QueueDialogAction(
+                        R.string.keep_one_per_service,
+                        R.string.keep_one_per_service_message,
+                        R.string.remove,
+                        R.string.one_per_service_removed,
+                        R.string.already_one_per_service,
+                        PlayQueue::keepOneTrackPerService),
+                new QueueDialogAction(
                         R.string.clear_queue_keep_current,
                         R.string.clear_queue_keep_current_message,
                         R.string.clear,
