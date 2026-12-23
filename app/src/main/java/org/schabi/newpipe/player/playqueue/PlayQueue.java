@@ -849,7 +849,10 @@ public abstract class PlayQueue implements Serializable {
      *         already next, or the current artist is unknown
      */
     public synchronized int moveCurrentArtistNext() {
-        return moveCurrentArtist(true);
+        final PlayQueueItem current = getItem();
+        return hasKnownArtist(current)
+                ? moveCurrentMatching(true,
+                        item -> isSameArtist(current, item)) : 0;
     }
 
     /**
@@ -872,37 +875,10 @@ public abstract class PlayQueue implements Serializable {
      *         already last, or the current artist is unknown
      */
     public synchronized int moveCurrentArtistLast() {
-        return moveCurrentArtist(false);
-    }
-
-    /**
-     * Shared core of {@link #moveCurrentArtistNext()} and
-     * {@link #moveCurrentArtistLast()}.
-     *
-     * @param next true to bring the current artist's upcoming items
-     *             next, false to move them last
-     * @return how many upcoming items by the current artist moved,
-     *         or 0 when none needed to
-     */
-    private synchronized int moveCurrentArtist(final boolean next) {
-        final int start = getIndex() + 1;
         final PlayQueueItem current = getItem();
-        if (size() - start <= 1 || !hasKnownArtist(current)) {
-            return 0;
-        }
-        final List<PlayQueueItem> wanted = new ArrayList<>();
-        final List<PlayQueueItem> others = new ArrayList<>();
-        for (int i = start; i < size(); i++) {
-            final PlayQueueItem item = streams.get(i);
-            (isSameArtist(current, item) ? wanted : others).add(item);
-        }
-        if (wanted.isEmpty() || others.isEmpty()) {
-            return 0;
-        }
-        final List<PlayQueueItem> ordered =
-                new ArrayList<>(next ? wanted : others);
-        ordered.addAll(next ? others : wanted);
-        return applyUpcomingOrder(start, ordered) ? wanted.size() : 0;
+        return hasKnownArtist(current)
+                ? moveCurrentMatching(false,
+                        item -> isSameArtist(current, item)) : 0;
     }
 
     /**
@@ -921,7 +897,9 @@ public abstract class PlayQueue implements Serializable {
      *         already next
      */
     public synchronized int moveCurrentServiceNext() {
-        return moveCurrentService(true);
+        final PlayQueueItem current = getItem();
+        return current == null ? 0 : moveCurrentMatching(true,
+                item -> item.getServiceId() == current.getServiceId());
     }
 
     /**
@@ -941,38 +919,9 @@ public abstract class PlayQueue implements Serializable {
      *         already last
      */
     public synchronized int moveCurrentServiceLast() {
-        return moveCurrentService(false);
-    }
-
-    /**
-     * Shared core of {@link #moveCurrentServiceNext()} and
-     * {@link #moveCurrentServiceLast()}.
-     *
-     * @param next true to bring the current service's upcoming items
-     *             next, false to move them last
-     * @return how many upcoming items from the current service
-     *         moved, or 0 when none needed to
-     */
-    private synchronized int moveCurrentService(final boolean next) {
-        final int start = getIndex() + 1;
         final PlayQueueItem current = getItem();
-        if (size() - start <= 1 || current == null) {
-            return 0;
-        }
-        final int serviceId = current.getServiceId();
-        final List<PlayQueueItem> wanted = new ArrayList<>();
-        final List<PlayQueueItem> others = new ArrayList<>();
-        for (int i = start; i < size(); i++) {
-            final PlayQueueItem item = streams.get(i);
-            (item.getServiceId() == serviceId ? wanted : others).add(item);
-        }
-        if (wanted.isEmpty() || others.isEmpty()) {
-            return 0;
-        }
-        final List<PlayQueueItem> ordered =
-                new ArrayList<>(next ? wanted : others);
-        ordered.addAll(next ? others : wanted);
-        return applyUpcomingOrder(start, ordered) ? wanted.size() : 0;
+        return current == null ? 0 : moveCurrentMatching(false,
+                item -> item.getServiceId() == current.getServiceId());
     }
 
     /**
@@ -994,7 +943,10 @@ public abstract class PlayQueue implements Serializable {
      *         already next, or the current duration is unknown
      */
     public synchronized int moveCurrentDurationNext() {
-        return moveCurrentDuration(true);
+        final PlayQueueItem current = getItem();
+        return current == null || current.getDuration() <= 0 ? 0
+                : moveCurrentMatching(true,
+                        item -> item.getDuration() == current.getDuration());
     }
 
     /**
@@ -1019,31 +971,63 @@ public abstract class PlayQueue implements Serializable {
      *         already last, or the current duration is unknown
      */
     public synchronized int moveCurrentDurationLast() {
-        return moveCurrentDuration(false);
+        final PlayQueueItem current = getItem();
+        return current == null || current.getDuration() <= 0 ? 0
+                : moveCurrentMatching(false,
+                        item -> item.getDuration() == current.getDuration());
     }
 
     /**
-     * Shared core of {@link #moveCurrentDurationNext()} and
-     * {@link #moveCurrentDurationLast()}.
+     * Moves every upcoming item with the same title as the
+     * currently playing one to play next, in their existing
+     * relative order, ahead of the other upcoming items.
+     * FlipPipe: the title counterpart of
+     * {@link #moveCurrentArtistNext()} - hearing every upload of
+     * the song now playing without removing anyone meant Move up
+     * on each of them. Played items stay where they are. Titles
+     * match trimmed and case-insensitively, tracks with a blank
+     * title count as other tracks, and when the playing track's
+     * own title is blank nothing moves, since there is no title
+     * to bring next. Implemented as one {@link #move(int, int)}
+     * per misplaced item, so each {@link MoveEvent} keeps the
+     * media source playlist and the queue list in sync exactly
+     * as manual moves would.
      *
-     * @param next true to bring the current duration's upcoming
-     *             items next, false to move them last
-     * @return how many upcoming items of the current duration
-     *         moved, or 0 when none needed to
+     * @return how many upcoming items with the current title
+     *         were brought next, or 0 when there were none, they
+     *         were already next, or the current title is blank
      */
-    private synchronized int moveCurrentDuration(final boolean next) {
-        final int start = getIndex() + 1;
+    public synchronized int moveCurrentTitleNext() {
         final PlayQueueItem current = getItem();
-        if (size() - start <= 1 || current == null
-                || current.getDuration() <= 0) {
+        final String title = current == null ? null : titleKey(current);
+        return title == null ? 0 : moveCurrentMatching(true,
+                item -> title.equals(titleKey(item)));
+    }
+
+    /**
+     * Shared core of the move-current-artist, service, duration
+     * and title actions: partitions the upcoming items into
+     * matching and other, then applies the wanted order.
+     *
+     * @param next true to bring matching upcoming items next,
+     *             false to move them last
+     * @param matching tests whether an upcoming item matches
+     *                 the currently playing one
+     * @return how many matching upcoming items moved, or 0 when
+     *         none needed to
+     */
+    private synchronized int moveCurrentMatching(
+            final boolean next,
+            @NonNull final Predicate<PlayQueueItem> matching) {
+        final int start = getIndex() + 1;
+        if (size() - start <= 1) {
             return 0;
         }
-        final long duration = current.getDuration();
         final List<PlayQueueItem> wanted = new ArrayList<>();
         final List<PlayQueueItem> others = new ArrayList<>();
         for (int i = start; i < size(); i++) {
             final PlayQueueItem item = streams.get(i);
-            (item.getDuration() == duration ? wanted : others).add(item);
+            (matching.test(item) ? wanted : others).add(item);
         }
         if (wanted.isEmpty() || others.isEmpty()) {
             return 0;
