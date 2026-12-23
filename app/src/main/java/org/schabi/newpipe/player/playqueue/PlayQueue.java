@@ -976,41 +976,35 @@ public abstract class PlayQueue implements Serializable {
                         item -> item.getDuration() == current.getDuration());
     }
 
-    /**
-     * Moves upcoming items sharing the playing title to play next.
-     * FlipPipe: hearing every upload of the song now playing meant
-     * Move up on each. Titles match trimmed/case-insensitively;
-     * blank titles are others, blank current moves nothing.
-     *
-     * @return matching upcoming items brought next, or 0
-     */
+    /** Moves upcoming items sharing the playing title to play next.
+     * @return matching upcoming items brought next, or 0 */
     public synchronized int moveCurrentTitleNext() {
-        return moveCurrentTitle(true);
+        return moveCurrentByKey(true, PlayQueue::titleKey);
     }
 
-    /**
-     * Moves upcoming items sharing the playing title to the end.
-     * FlipPipe: inverse of {@link #moveCurrentTitleNext()} -
-     * hearing the rest first meant Move down on each. Played and
-     * blank-title items stay with the others; blank current title
-     * moves nothing.
-     *
-     * @return matching upcoming items moved last, or 0
-     */
+    /** Moves upcoming items sharing the playing title to the end.
+     * @return matching upcoming items moved last, or 0 */
     public synchronized int moveCurrentTitleLast() {
-        return moveCurrentTitle(false);
+        return moveCurrentByKey(false, PlayQueue::titleKey);
     }
 
-    private synchronized int moveCurrentTitle(final boolean next) {
+    /** Moves upcoming items of the playing stream type to play next.
+     * @return matching upcoming items brought next, or 0 */
+    public synchronized int moveCurrentTypeNext() {
+        return moveCurrentByKey(true, PlayQueue::typeKey);
+    }
+
+    private synchronized int moveCurrentByKey(final boolean next,
+            @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();
-        final String title = current == null ? null : titleKey(current);
-        return title == null ? 0 : moveCurrentMatching(next,
-                item -> title.equals(titleKey(item)));
+        final String key = current == null ? null : keyExtractor.apply(current);
+        return key == null ? 0 : moveCurrentMatching(next,
+                item -> key.equals(keyExtractor.apply(item)));
     }
 
     /**
-     * Shared core of the move-current-artist, service, duration
-     * and title actions: partitions the upcoming items into
+     * Shared core of the move-current-artist, service, duration,
+     * title and type actions: partitions the upcoming items into
      * matching and other, then applies the wanted order.
      *
      * @param next true to bring matching upcoming items next,
