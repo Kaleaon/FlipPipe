@@ -1305,6 +1305,41 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Reorders the items after the currently playing one so tracks
+     * of the same length are spread out instead of playing
+     * back-to-back, keeping the current and played items where they
+     * are. FlipPipe: the duration counterpart of
+     * {@link #spreadUpcomingArtists()} - a queue built from albums
+     * or playlists with uniform track lengths arrives in
+     * same-length blocks, and breaking those blocks up by hand
+     * meant Move up/down on track after track. The next track also
+     * avoids the playing track's length when another length is
+     * queued. At each step the length with the most tracks still
+     * to place goes next (earliest track first on a tie), which
+     * spreads as evenly as the counts allow and keeps each
+     * length's tracks in their relative order. Tracks with
+     * unknown duration are each treated as their own length,
+     * since live streams report no length to match on.
+     *
+     * @return how many upcoming items were spread, or 0 when there
+     *         were at most one or they were already spread out
+     */
+    public synchronized int spreadUpcomingDurations() {
+        final int start = getIndex() + 1;
+        final int upcoming = size() - start;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        final String previousDuration = getItem() == null ? null
+                : durationKey(getItem());
+        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
+                streams.subList(start, size()),
+                previousDuration,
+                PlayQueue::durationKey);
+        return applyUpcomingOrder(start, spread) ? upcoming : 0;
+    }
+
+    /**
      * Removes upcoming items so only one track per artist remains
      * after the currently playing one, which counts as that artist's
      * one track. FlipPipe: queueing whole channels or playlists for
@@ -1564,6 +1599,12 @@ public abstract class PlayQueue implements Serializable {
     @NonNull
     private static String serviceKey(@NonNull final PlayQueueItem item) {
         return "service:" + item.getServiceId();
+    }
+
+    @Nullable
+    private static String durationKey(@NonNull final PlayQueueItem item) {
+        return item.getDuration() > 0
+                ? "duration:" + item.getDuration() : null;
     }
 
     /**

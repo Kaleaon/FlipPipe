@@ -338,6 +338,69 @@ public class PlayQueueServiceTests {
         }
     }
 
+    public static class SpreadUpcomingDurationsTests {
+        @Test
+        public void spreadsDurationBlocksKeepsPlayed() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Playing", 180);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Played", 120),
+                    playing,
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Same A", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_3", "Same B", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_4", "Other A", 120),
+                    PlayQueueTest.makeItemWithDuration("URL_5", "Same C", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_6", "Other B", 120)));
+            assertEquals(5, queue.spreadUpcomingDurations());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_6",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(6)).getUrl());
+        }
+
+        @Test
+        public void alreadySpreadSpreadsNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "One", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Two", 120),
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Three", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_3", "Four", 120)));
+            assertEquals(0, queue.spreadUpcomingDurations());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+        }
+
+        @Test
+        public void unknownDurationsAreTheirOwnLength() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Playing", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Live A", 0),
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Live B", 0)));
+            assertEquals(0, queue.spreadUpcomingDurations());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+        }
+
+        @Test
+        public void singleUpcomingSpreadsNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "One", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Two", 180)));
+            assertEquals(0, queue.spreadUpcomingDurations());
+            assertEquals(2, queue.size());
+        }
+    }
+
     public static class KeepOneTrackPerServiceTests {
         @Test
         public void keepsFirstUpcomingPerServiceCountsCurrent() {
