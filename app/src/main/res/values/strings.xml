@@ -327,7 +327,7 @@
     <string name="upcoming_titles_spread">%d upcoming track(s) spread out by title</string>
     <string name="upcoming_titles_already_spread">Upcoming titles are already spread out</string>
     <string name="group_upcoming_artists">Group artists in upcoming tracks</string>
-    <string name="group_upcoming_artists_message">Reorder every track after the one playing now so each artist's tracks play together, artists in the order they first appear? The current order cannot be restored.</string>
+    <string name="group_upcoming_artists_message">Reorder every track after the one playing now so each artist\'s tracks play together, artists in the order they first appear? The current order cannot be restored.</string>
     <string name="upcoming_artists_grouped">%d upcoming track(s) grouped by artist</string>
     <string name="upcoming_artists_already_grouped">Upcoming artists are already grouped</string>
     <string name="keep_current_duration">Keep only current duration</string>
