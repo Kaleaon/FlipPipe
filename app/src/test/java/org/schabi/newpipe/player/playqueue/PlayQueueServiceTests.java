@@ -483,4 +483,53 @@ public class PlayQueueServiceTests {
             assertEquals(1, queue.size());
         }
     }
+    public static class KeepOneTrackPerDurationTests {
+        @Test
+        public void keepsFirstUpcomingPerDurationCountsCurrent() {
+            final PlayQueueItem playing = PlayQueueTest.makeItemWithDuration(
+                    "URL_1", "Playing", 180);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Played", 180),
+                    playing,
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Same length", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_3", "Other first", 120),
+                    PlayQueueTest.makeItemWithDuration("URL_4", "Other repeat", 120),
+                    PlayQueueTest.makeItemWithDuration("URL_5", "Unknown one", 0),
+                    PlayQueueTest.makeItemWithDuration("URL_6", "Unknown two", 0),
+                    PlayQueueTest.makeItemWithDuration("URL_7", "Third first", 240),
+                    PlayQueueTest.makeItemWithDuration("URL_8", "Third repeat", 240)));
+            assertEquals(3, queue.keepOneTrackPerDuration());
+            assertEquals(6, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_6",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_7",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+        }
+
+        @Test
+        public void alreadyOnePerDurationRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "One", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Two", 120),
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Live", 0)));
+            assertEquals(0, queue.keepOneTrackPerDuration());
+            assertEquals(3, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "One", 180)));
+            assertEquals(0, queue.keepOneTrackPerDuration());
+            assertEquals(1, queue.size());
+        }
+    }
 }

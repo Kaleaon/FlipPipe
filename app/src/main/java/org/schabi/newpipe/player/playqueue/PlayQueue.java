@@ -1211,6 +1211,25 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes upcoming items so only one track per duration remains
+     * after the currently playing one, which counts as that
+     * duration's one track. FlipPipe: the duration counterpart of
+     * {@link #keepOneTrackPerArtist()} - a queue built for variety
+     * still left several tracks of exactly the same length, and
+     * thinning them to one apiece meant pressing Del on every
+     * repeat. The first upcoming track of each other duration is
+     * kept, played items stay where they are, and tracks with
+     * unknown duration are each kept, since live streams report
+     * no length to match on.
+     *
+     * @return how many upcoming items were removed
+     */
+    public synchronized int keepOneTrackPerDuration() {
+        return removeUpcomingDuplicatesByKey(item -> item.getDuration() > 0
+                ? Long.toString(item.getDuration()) : null);
+    }
+
+    /**
      * Removes upcoming items whose title repeats the playing
      * track's or an earlier upcoming track's title, keeping the
      * first copy. FlipPipe: queueing a whole channel or playlist
