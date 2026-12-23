@@ -781,6 +781,35 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every item whose known title differs from the
+     * currently playing one, keeping tracks with that title and
+     * the playing track. FlipPipe: the title counterpart of
+     * {@link #keepOnlyCurrentArtist()} - queueing a mixed playlist
+     * and then wanting only the song now playing, from every
+     * upload of it, meant pressing Del on every other track.
+     * Titles match trimmed and case-insensitively, tracks with a
+     * blank title are kept, and when the playing track's own
+     * title is blank nothing is removed, since there is no title
+     * to keep.
+     *
+     * @return how many items with other titles were removed
+     */
+    public synchronized int keepOnlyCurrentTitle() {
+        final PlayQueueItem current = getItem();
+        if (size() <= 1 || current == null) {
+            return 0;
+        }
+        final String currentTitle = titleKey(current);
+        if (currentTitle == null) {
+            return 0;
+        }
+        return removeMatchingExceptCurrent(item -> {
+            final String title = titleKey(item);
+            return title != null && !title.equals(currentTitle);
+        });
+    }
+
+    /**
      * Moves every upcoming item by the same artist (uploader) as the
      * currently playing one to play next, in their existing relative
      * order, ahead of the other upcoming items. FlipPipe: in a mixed
