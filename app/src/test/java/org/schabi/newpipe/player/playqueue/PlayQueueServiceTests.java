@@ -919,6 +919,50 @@ public class PlayQueueServiceTests {
         }
     }
 
+    public static class KeepOnlyCurrentTypeTests {
+        @Test
+        public void keepsSameTypeRemovesOthers() {
+            final PlayQueueItem playing = PlayQueueTest.makeItemWithType(
+                    "URL_1", "Playing", StreamType.AUDIO_STREAM);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "Played video", StreamType.VIDEO_STREAM),
+                    playing,
+                    PlayQueueTest.makeItemWithType(
+                            "URL_2", "Audio two", StreamType.AUDIO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_3", "Video", StreamType.VIDEO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_4", "Live", StreamType.LIVE_STREAM)));
+            assertEquals(3, queue.keepOnlyCurrentType());
+            assertEquals(2, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+        }
+
+        @Test
+        public void sameTypeOnlyRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "One", StreamType.AUDIO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_1", "Two", StreamType.AUDIO_STREAM)));
+            assertEquals(0, queue.keepOnlyCurrentType());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "One", StreamType.AUDIO_STREAM)));
+            assertEquals(0, queue.keepOnlyCurrentType());
+            assertEquals(1, queue.size());
+        }
+    }
+
     public static class MoveCurrentTitleNextTests {
         @Test
         public void movesSameTitleUpcomingNextKeepsPlayed() {

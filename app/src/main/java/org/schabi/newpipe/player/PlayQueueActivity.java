@@ -622,6 +622,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::removeCurrentTitle)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
+                        R.string.keep_current_type,
+                        R.string.keep_current_type_message,
+                        R.string.remove,
+                        R.string.other_types_removed,
+                        R.string.no_other_types_in_queue,
+                        PlayQueue::keepOnlyCurrentType)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
                         R.string.keep_one_per_artist,
                         R.string.keep_one_per_artist_message,
                         R.string.remove,

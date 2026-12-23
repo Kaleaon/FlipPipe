@@ -732,15 +732,11 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes every item whose known duration differs from the
-     * currently playing one, keeping tracks of exactly that length
-     * and the playing track. FlipPipe: the duration counterpart of
-     * {@link #keepOnlyCurrentArtist()} - the playing track sets the
-     * length wanted right now, and keeping only tracks of that
-     * length meant pressing Del on every other one. Tracks with
-     * unknown duration (live streams report none) are kept, and
-     * when the playing track's own duration is unknown nothing is
-     * removed, since there is no length to keep.
+     * Removes every item whose known duration differs from the playing one, keeping
+     * tracks of exactly that length. FlipPipe: the playing track sets the length
+     * wanted right now, and keeping only tracks of that length meant pressing Del on
+     * every other one. Unknown durations are kept, and an unknown playing duration
+     * removes nothing.
      *
      * @return how many items of other durations were removed
      */
@@ -757,14 +753,10 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes every other item of exactly the same known duration
-     * as the currently playing one, which keeps playing. FlipPipe:
-     * the inverse of {@link #keepOnlyCurrentDuration()} - hearing
-     * enough tracks of one length meant pressing Del on each
-     * remaining one. Tracks with unknown duration (live streams
-     * report none) are kept, and when the playing track's own
-     * duration is unknown nothing is removed, since there is no
-     * length to remove.
+     * Removes every other item of exactly the same known duration as the playing
+     * one. FlipPipe: the inverse of {@link #keepOnlyCurrentDuration()} - hearing
+     * enough tracks of one length meant pressing Del on each remaining one. Unknown
+     * durations are kept, and an unknown playing duration removes nothing.
      *
      * @return how many items of the current duration were removed
      */
@@ -781,52 +773,57 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes every item whose known title differs from the
-     * currently playing one, keeping tracks with that title and
-     * the playing track. FlipPipe: the title counterpart of
-     * {@link #keepOnlyCurrentArtist()} - queueing a mixed playlist
-     * and then wanting only the song now playing, from every
-     * upload of it, meant pressing Del on every other track.
-     * Titles match trimmed and case-insensitively, tracks with a
-     * blank title are kept, and when the playing track's own
-     * title is blank nothing is removed, since there is no title
-     * to keep.
+     * Removes every item whose known title differs from the playing one, keeping
+     * tracks with that title. FlipPipe: wanting only the song now playing, from
+     * every upload of it, meant pressing Del on every other track. Titles match
+     * trimmed and case-insensitively; blank titles are kept, and a blank playing
+     * title removes nothing.
      *
      * @return how many items with other titles were removed
      */
     public synchronized int keepOnlyCurrentTitle() {
-        return removeByCurrentTitle(false);
+        return removeByCurrentKey(false, PlayQueue::titleKey);
     }
 
     /**
-     * Removes every other item with the same title as the
-     * currently playing one, which keeps playing. FlipPipe: the
-     * inverse of {@link #keepOnlyCurrentTitle()} - hearing enough
-     * uploads of one song meant pressing Del on each remaining
-     * one. Titles match trimmed and case-insensitively, tracks
-     * with a blank title are kept, and when the playing track's
-     * own title is blank nothing is removed, since there is no
-     * title to remove.
+     * Removes every other item with the same title as the playing one, which keeps
+     * playing. FlipPipe: the inverse of {@link #keepOnlyCurrentTitle()} - hearing
+     * enough uploads of one song meant pressing Del on each remaining one. Titles
+     * match trimmed and case-insensitively; blank titles are kept, and a blank
+     * playing title removes nothing.
      *
      * @return how many items with the current title were removed
      */
     public synchronized int removeCurrentTitle() {
-        return removeByCurrentTitle(true);
+        return removeByCurrentKey(true, PlayQueue::titleKey);
     }
 
-    private synchronized int removeByCurrentTitle(
-            final boolean removeMatching) {
+    /**
+     * Removes every item of a different stream type (audio, video, or live) than the
+     * playing one. FlipPipe: wanting only the audio (or only the video) from a mixed
+     * queue meant pressing Del on every other track. Typeless tracks are kept, and a
+     * typeless playing track removes nothing.
+     *
+     * @return how many items of other types were removed
+     */
+    public synchronized int keepOnlyCurrentType() {
+        return removeByCurrentKey(false, PlayQueue::typeKey);
+    }
+
+    private synchronized int removeByCurrentKey(
+            final boolean removeMatching,
+            @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();
         if (size() <= 1 || current == null) {
             return 0;
         }
-        final String currentTitle = titleKey(current);
-        if (currentTitle == null) {
+        final String currentKey = keyExtractor.apply(current);
+        if (currentKey == null) {
             return 0;
         }
         return removeMatchingExceptCurrent(item -> {
-            final String title = titleKey(item);
-            return title != null && title.equals(currentTitle) == removeMatching;
+            final String key = keyExtractor.apply(item);
+            return key != null && key.equals(currentKey) == removeMatching;
         });
     }
 
