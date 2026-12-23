@@ -993,6 +993,25 @@ public abstract class PlayQueue implements Serializable {
                         String.CASE_INSENSITIVE_ORDER));
     }
 
+    /**
+     * Sorts the items after the currently playing one by service in
+     * reverse service order, then by title within each service,
+     * keeping the current and played items where they are.
+     * FlipPipe: the complement of the service grouping, for queues
+     * whose wanted service sorts last. The sort is stable, so
+     * tracks sharing service and title keep their relative order.
+     *
+     * @return how many upcoming items were sorted, or 0 when there
+     *         were at most one or they were already in reverse
+     *         service order
+     */
+    public synchronized int sortUpcomingByServiceDescending() {
+        return sortUpcoming(Comparator
+                .comparingInt((PlayQueueItem item) -> -item.getServiceId())
+                .thenComparing(PlayQueueItem::getTitle,
+                        String.CASE_INSENSITIVE_ORDER));
+    }
+
     private synchronized int sortUpcoming(
             @NonNull final Comparator<PlayQueueItem> comparator) {
         final int start = getIndex() + 1;

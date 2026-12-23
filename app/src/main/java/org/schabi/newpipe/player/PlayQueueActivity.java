@@ -461,7 +461,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.sort,
                         R.string.upcoming_sorted_service,
                         R.string.upcoming_already_sorted,
-                        PlayQueue::sortUpcomingByService)
+                        PlayQueue::sortUpcomingByService),
+                new QueueDialogAction(
+                        R.string.sort_upcoming_service_desc,
+                        R.string.sort_upcoming_service_desc_message,
+                        R.string.sort,
+                        R.string.upcoming_sorted_service,
+                        R.string.upcoming_already_sorted,
+                        PlayQueue::sortUpcomingByServiceDescending)
         ));
     }
 
