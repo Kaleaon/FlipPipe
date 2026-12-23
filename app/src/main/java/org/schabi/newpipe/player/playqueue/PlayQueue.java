@@ -664,6 +664,26 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every other item from the same service as the currently
+     * playing one, which keeps playing. FlipPipe: the inverse of
+     * {@link #keepOnlyCurrentService()} - in a mixed-service queue,
+     * hearing enough of one service meant pressing Del on each of
+     * its remaining tracks. The playing track is never removed, so
+     * playback is not interrupted.
+     *
+     * @return how many items from the current service were removed
+     */
+    public synchronized int removeCurrentService() {
+        final PlayQueueItem current = getItem();
+        if (size() <= 1 || current == null) {
+            return 0;
+        }
+        final int serviceId = current.getServiceId();
+        return removeMatchingExceptCurrent(
+                item -> item.getServiceId() == serviceId);
+    }
+
+    /**
      * Moves every upcoming item by the same artist (uploader) as the
      * currently playing one to play next, in their existing relative
      * order, ahead of the other upcoming items. FlipPipe: in a mixed
