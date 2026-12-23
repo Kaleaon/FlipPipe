@@ -1242,12 +1242,10 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Shuffles the items after the currently playing one into a random
-     * order, keeping the current and played items where they are.
-     * FlipPipe: shuffle mode reorders playback invisibly and the queue
-     * list keeps showing the original order, which is hard to follow
-     * by D-pad; this one-time shuffle makes the visible queue itself
-     * the random order, so what the list shows is what plays next.
+     * Shuffles items after the playing one into a random order, keeping
+     * current and played items put. FlipPipe: shuffle mode reorders
+     * playback invisibly while the list shows the original order, hard
+     * to follow by D-pad; this makes the visible queue the random order.
      *
      * @return how many upcoming items were shuffled, or 0 when there
      *         were at most one
@@ -1322,6 +1320,12 @@ public abstract class PlayQueue implements Serializable {
      * @return how many upcoming items were grouped, or 0 */
     public synchronized int groupUpcomingTitles() {
         return groupUpcoming(PlayQueue::titleKey);
+    }
+
+    /** Groups by stream type (audio/video/live), first-appearance.
+     * @return how many upcoming items were grouped, or 0 */
+    public synchronized int groupUpcomingTypes() {
+        return groupUpcoming(PlayQueue::typeKey);
     }
 
     private int groupUpcoming(
@@ -1620,6 +1624,12 @@ public abstract class PlayQueue implements Serializable {
     private static String durationKey(@NonNull final PlayQueueItem item) {
         return item.getDuration() > 0
                 ? "duration:" + item.getDuration() : null;
+    }
+
+    @Nullable
+    private static String typeKey(@NonNull final PlayQueueItem item) {
+        return item.getStreamType() == null ? null
+                : "type:" + item.getStreamType().name();
     }
 
     /**

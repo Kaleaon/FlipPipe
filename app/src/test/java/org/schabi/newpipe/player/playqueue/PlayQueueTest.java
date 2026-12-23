@@ -88,6 +88,15 @@ public class PlayQueueTest {
         return new PlayQueueItem(infoItem);
     }
 
+    static PlayQueueItem makeItemWithType(final String url,
+                                          final String title,
+                                          final StreamType type) {
+        final StreamInfoItem infoItem = new StreamInfoItem(
+                0, url, title, type
+        );
+        return new PlayQueueItem(infoItem);
+    }
+
     static PlayQueueItem makeItemWithDuration(final String url,
                                               final String title,
                                               final long duration) {
