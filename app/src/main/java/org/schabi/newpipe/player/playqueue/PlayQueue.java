@@ -758,6 +758,42 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Moves every upcoming item from the same service as the
+     * currently playing one to play next, in their existing relative
+     * order, ahead of the other upcoming items. FlipPipe: in a
+     * mixed-service queue, hearing more from the service now playing
+     * without removing anyone meant Move up on each of its tracks.
+     * Played items stay where they are. Implemented as one
+     * {@link #move(int, int)} per misplaced item, so each
+     * {@link MoveEvent} keeps the media source playlist and the
+     * queue list in sync exactly as manual moves would.
+     *
+     * @return how many upcoming items from the current service were
+     *         brought next, or 0 when there were none or they were
+     *         already next
+     */
+    public synchronized int moveCurrentServiceNext() {
+        final int start = getIndex() + 1;
+        final PlayQueueItem current = getItem();
+        if (size() - start <= 1 || current == null) {
+            return 0;
+        }
+        final int serviceId = current.getServiceId();
+        final List<PlayQueueItem> wanted = new ArrayList<>();
+        final List<PlayQueueItem> others = new ArrayList<>();
+        for (int i = start; i < size(); i++) {
+            final PlayQueueItem item = streams.get(i);
+            (item.getServiceId() == serviceId ? wanted : others).add(item);
+        }
+        if (wanted.isEmpty() || others.isEmpty()) {
+            return 0;
+        }
+        final List<PlayQueueItem> ordered = new ArrayList<>(wanted);
+        ordered.addAll(others);
+        return applyUpcomingOrder(start, ordered) ? wanted.size() : 0;
+    }
+
+    /**
      * Reverses the order of the items after the currently playing one,
      * which keeps playing where it is. FlipPipe: a newest-first
      * playlist or channel queued whole plays backwards for a music

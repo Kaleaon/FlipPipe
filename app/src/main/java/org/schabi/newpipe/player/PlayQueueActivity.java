@@ -608,6 +608,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.current_artist_moved_last,
                         R.string.no_current_artist_last,
                         PlayQueue::moveCurrentArtistLast)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.current_service_next,
+                        R.string.current_service_next_message,
+                        R.string.move,
+                        R.string.current_service_moved_next,
+                        R.string.no_current_service_next,
+                        PlayQueue::moveCurrentServiceNext)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }
