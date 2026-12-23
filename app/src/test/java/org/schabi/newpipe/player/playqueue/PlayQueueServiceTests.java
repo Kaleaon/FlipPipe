@@ -966,4 +966,52 @@ public class PlayQueueServiceTests {
             assertEquals(3, queue.size());
         }
     }
+    public static class MoveCurrentTitleLastTests {
+        @Test
+        public void movesSameTitleUpcomingLastKeepsPlayed() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithService("URL_1", "Song", 0);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Played", 0),
+                    playing,
+                    PlayQueueTest.makeItemWithService("URL_2", " song ", 0),
+                    PlayQueueTest.makeItemWithService("URL_3", "Other", 0),
+                    PlayQueueTest.makeItemWithService("URL_4", "SONG", 0),
+                    PlayQueueTest.makeItemWithService("URL_5", "", 0)));
+            assertEquals(2, queue.moveCurrentTitleLast());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Song", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Other", 0),
+                    PlayQueueTest.makeItemWithService("URL_2", "song", 0)));
+            assertEquals(0, queue.moveCurrentTitleLast());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void blankCurrentTitleMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", " ", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Song", 0),
+                    PlayQueueTest.makeItemWithService("URL_2", "", 0)));
+            assertEquals(0, queue.moveCurrentTitleLast());
+            assertEquals(3, queue.size());
+        }
+    }
 }

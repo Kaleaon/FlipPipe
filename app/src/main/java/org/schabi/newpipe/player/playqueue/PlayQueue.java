@@ -978,29 +978,34 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Moves every upcoming item with the same title as the
-     * currently playing one to play next, in their existing
-     * relative order, ahead of the other upcoming items.
-     * FlipPipe: the title counterpart of
-     * {@link #moveCurrentArtistNext()} - hearing every upload of
-     * the song now playing without removing anyone meant Move up
-     * on each of them. Played items stay where they are. Titles
-     * match trimmed and case-insensitively, tracks with a blank
-     * title count as other tracks, and when the playing track's
-     * own title is blank nothing moves, since there is no title
-     * to bring next. Implemented as one {@link #move(int, int)}
-     * per misplaced item, so each {@link MoveEvent} keeps the
-     * media source playlist and the queue list in sync exactly
-     * as manual moves would.
+     * Moves upcoming items sharing the playing title to play next.
+     * FlipPipe: hearing every upload of the song now playing meant
+     * Move up on each. Titles match trimmed/case-insensitively;
+     * blank titles are others, blank current moves nothing.
      *
-     * @return how many upcoming items with the current title
-     *         were brought next, or 0 when there were none, they
-     *         were already next, or the current title is blank
+     * @return matching upcoming items brought next, or 0
      */
     public synchronized int moveCurrentTitleNext() {
+        return moveCurrentTitle(true);
+    }
+
+    /**
+     * Moves upcoming items sharing the playing title to the end.
+     * FlipPipe: inverse of {@link #moveCurrentTitleNext()} -
+     * hearing the rest first meant Move down on each. Played and
+     * blank-title items stay with the others; blank current title
+     * moves nothing.
+     *
+     * @return matching upcoming items moved last, or 0
+     */
+    public synchronized int moveCurrentTitleLast() {
+        return moveCurrentTitle(false);
+    }
+
+    private synchronized int moveCurrentTitle(final boolean next) {
         final PlayQueueItem current = getItem();
         final String title = current == null ? null : titleKey(current);
-        return title == null ? 0 : moveCurrentMatching(true,
+        return title == null ? 0 : moveCurrentMatching(next,
                 item -> title.equals(titleKey(item)));
     }
 
