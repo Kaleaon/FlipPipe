@@ -590,6 +590,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::removeCurrentService)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
+                        R.string.keep_current_duration,
+                        R.string.keep_current_duration_message,
+                        R.string.remove,
+                        R.string.other_durations_removed,
+                        R.string.no_other_durations_in_queue,
+                        PlayQueue::keepOnlyCurrentDuration)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
                         R.string.keep_one_per_artist,
                         R.string.keep_one_per_artist_message,
                         R.string.remove,

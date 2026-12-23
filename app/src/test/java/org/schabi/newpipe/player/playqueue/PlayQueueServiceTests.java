@@ -532,4 +532,43 @@ public class PlayQueueServiceTests {
             assertEquals(1, queue.size());
         }
     }
+    public static class KeepOnlyCurrentDurationTests {
+        @Test
+        public void keepsExactDurationAndUnknownRemovesOthers() {
+            final PlayQueueItem playing = PlayQueueTest.makeItemWithDuration(
+                    "URL_1", "Playing", 180);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Played other", 120),
+                    playing,
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Same length", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_3", "Shorter", 60),
+                    PlayQueueTest.makeItemWithDuration("URL_4", "Longer", 3600),
+                    PlayQueueTest.makeItemWithDuration("URL_5", "Unknown", 0)));
+            assertEquals(3, queue.keepOnlyCurrentDuration());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void unknownCurrentDurationRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Live", 0),
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Song", 180)));
+            assertEquals(0, queue.keepOnlyCurrentDuration());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Playing", 180)));
+            assertEquals(0, queue.keepOnlyCurrentDuration());
+            assertEquals(1, queue.size());
+        }
+    }
 }
