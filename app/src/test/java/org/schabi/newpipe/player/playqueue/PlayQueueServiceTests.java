@@ -1,0 +1,94 @@
+package org.schabi.newpipe.player.playqueue;
+
+import org.junit.Test;
+
+import java.util.List;
+import java.util.Objects;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+
+/**
+ * Service clean-up tests split out of {@link PlayQueueTest}, which
+ * reached checkstyle's 2,000-line file limit.
+ */
+@SuppressWarnings("checkstyle:HideUtilityClassConstructor")
+public class PlayQueueServiceTests {
+    public static class KeepOnlyCurrentServiceTests {
+        @Test
+        public void removesOtherServicesKeepsCurrentService() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithService("URL_1", "Playing", 0);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Other before", 1),
+                    playing,
+                    PlayQueueTest.makeItemWithService("URL_2", "Same service", 0),
+                    PlayQueueTest.makeItemWithService("URL_3", "Other after", 2),
+                    PlayQueueTest.makeItemWithService("URL_4", "Also same", 0)));
+            assertEquals(2, queue.keepOnlyCurrentService());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void sameServiceOnlyRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "One", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Two", 0)));
+            assertEquals(0, queue.keepOnlyCurrentService());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "One", 0)));
+            assertEquals(0, queue.keepOnlyCurrentService());
+            assertEquals(1, queue.size());
+        }
+    }
+
+    public static class RemoveCurrentServiceTests {
+        @Test
+        public void removesSameServiceKeepsOtherServices() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithService("URL_1", "Playing", 0);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Same before", 0),
+                    playing,
+                    PlayQueueTest.makeItemWithService("URL_2", "Other service", 1),
+                    PlayQueueTest.makeItemWithService("URL_3", "Same after", 0),
+                    PlayQueueTest.makeItemWithService("URL_4", "Also other", 2)));
+            assertEquals(2, queue.removeCurrentService());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void otherServicesOnlyRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "One", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Two", 1)));
+            assertEquals(0, queue.removeCurrentService());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "One", 0)));
+            assertEquals(0, queue.removeCurrentService());
+            assertEquals(1, queue.size());
+        }
+    }
+}
