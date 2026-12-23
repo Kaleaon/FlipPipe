@@ -1077,6 +1077,39 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Reorders the items after the currently playing one so tracks
+     * from the same service are spread out instead of playing
+     * back-to-back, keeping the current and played items where they
+     * are. FlipPipe: the service counterpart of
+     * {@link #spreadUpcomingArtists()} - a queue built by adding a
+     * whole playlist from each of YouTube, SoundCloud, and PeerTube
+     * arrives in service blocks, and breaking those blocks up by
+     * hand meant Move up/down on track after track. The next track
+     * also avoids the playing service when another service is
+     * queued. At each step the service with the most tracks still
+     * to place goes next (earliest track first on a tie), which
+     * spreads as evenly as the counts allow and keeps each
+     * service's tracks in their relative order.
+     *
+     * @return how many upcoming items were spread, or 0 when there
+     *         were at most one or they were already spread out
+     */
+    public synchronized int spreadUpcomingServices() {
+        final int start = getIndex() + 1;
+        final int upcoming = size() - start;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        final String previousService = getItem() == null ? null
+                : serviceKey(getItem());
+        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
+                streams.subList(start, size()),
+                previousService,
+                PlayQueue::serviceKey);
+        return applyUpcomingOrder(start, spread) ? upcoming : 0;
+    }
+
+    /**
      * Removes upcoming items so only one track per artist remains
      * after the currently playing one, which counts as that artist's
      * one track. FlipPipe: queueing whole channels or playlists for
@@ -1296,6 +1329,11 @@ public abstract class PlayQueue implements Serializable {
             return "name:" + name.toLowerCase(Locale.ROOT);
         }
         return null;
+    }
+
+    @NonNull
+    private static String serviceKey(@NonNull final PlayQueueItem item) {
+        return "service:" + item.getServiceId();
     }
 
     /**
