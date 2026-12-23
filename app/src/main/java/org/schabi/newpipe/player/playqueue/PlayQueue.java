@@ -1340,6 +1340,41 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Reorders the items after the currently playing one so tracks
+     * with the same title are spread out instead of playing
+     * back-to-back, keeping the current and played items where they
+     * are. FlipPipe: the title counterpart of
+     * {@link #spreadUpcomingArtists()} - a queue built by adding
+     * whole channels or playlists mixes the same song from
+     * different uploads in title blocks, and breaking those blocks
+     * up by hand meant Move up/down on track after track. The next
+     * track also avoids the playing track's title when another
+     * title is queued. At each step the title with the most tracks
+     * still to place goes next (earliest track first on a tie),
+     * which spreads as evenly as the counts allow and keeps each
+     * title's tracks in their relative order. Titles match trimmed
+     * and case-insensitively; tracks with a blank title are each
+     * treated as their own title.
+     *
+     * @return how many upcoming items were spread, or 0 when there
+     *         were at most one or they were already spread out
+     */
+    public synchronized int spreadUpcomingTitles() {
+        final int start = getIndex() + 1;
+        final int upcoming = size() - start;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        final String previousTitle = getItem() == null ? null
+                : titleKey(getItem());
+        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
+                streams.subList(start, size()),
+                previousTitle,
+                PlayQueue::titleKey);
+        return applyUpcomingOrder(start, spread) ? upcoming : 0;
+    }
+
+    /**
      * Removes upcoming items so only one track per artist remains
      * after the currently playing one, which counts as that artist's
      * one track. FlipPipe: queueing whole channels or playlists for
