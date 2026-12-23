@@ -826,8 +826,7 @@ public abstract class PlayQueue implements Serializable {
         }
         return removeMatchingExceptCurrent(item -> {
             final String title = titleKey(item);
-            return title != null
-                    && title.equals(currentTitle) == removeMatching;
+            return title != null && title.equals(currentTitle) == removeMatching;
         });
     }
 
@@ -1298,6 +1297,12 @@ public abstract class PlayQueue implements Serializable {
         return spreadUpcoming(PlayQueue::titleKey);
     }
 
+    /** Spreads by stream type (audio/video/live).
+     * @return how many upcoming items were spread, or 0 */
+    public synchronized int spreadUpcomingTypes() {
+        return spreadUpcoming(PlayQueue::typeKey);
+    }
+
     /** Groups upcoming by artist, first-appearance order.
      * @return how many upcoming items were grouped, or 0 */
     public synchronized int groupUpcomingArtists() {
@@ -1328,8 +1333,7 @@ public abstract class PlayQueue implements Serializable {
         return groupUpcoming(PlayQueue::typeKey);
     }
 
-    private int groupUpcoming(
-            @NonNull final Function<PlayQueueItem, String> keyExtractor) {
+    private int groupUpcoming(@NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final int start = getIndex() + 1;
         final int upcoming = size() - start;
         if (upcoming <= 1) {
@@ -1344,17 +1348,15 @@ public abstract class PlayQueue implements Serializable {
      * back-to-back; the next track also avoids the playing key.
      * @param keyExtractor extracts a track's spread key
      * @return how many upcoming items were spread, or 0 */
-    private int spreadUpcoming(
-            @NonNull final Function<PlayQueueItem, String> keyExtractor) {
+    private int spreadUpcoming(@NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final int start = getIndex() + 1;
         final int upcoming = size() - start;
         if (upcoming <= 1) {
             return 0;
         }
-        final String previousKey = getItem() == null ? null
-                : keyExtractor.apply(getItem());
-        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
-                streams.subList(start, size()), previousKey, keyExtractor);
+        final String previousKey = getItem() == null ? null : keyExtractor.apply(getItem());
+        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(streams.subList(start, size()),
+                previousKey, keyExtractor);
         return applyUpcomingOrder(start, spread) ? upcoming : 0;
     }
 
@@ -1622,14 +1624,12 @@ public abstract class PlayQueue implements Serializable {
 
     @Nullable
     private static String durationKey(@NonNull final PlayQueueItem item) {
-        return item.getDuration() > 0
-                ? "duration:" + item.getDuration() : null;
+        return item.getDuration() > 0 ? "duration:" + item.getDuration() : null;
     }
 
     @Nullable
     private static String typeKey(@NonNull final PlayQueueItem item) {
-        return item.getStreamType() == null ? null
-                : "type:" + item.getStreamType().name();
+        return item.getStreamType() == null ? null : "type:" + item.getStreamType().name();
     }
 
     /**

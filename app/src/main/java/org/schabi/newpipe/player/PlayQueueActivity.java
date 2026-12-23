@@ -691,6 +691,13 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.upcoming_titles_already_spread,
                         PlayQueue::spreadUpcomingTitles),
                 new QueueDialogAction(
+                        R.string.spread_upcoming_types,
+                        R.string.spread_upcoming_types_message,
+                        R.string.move,
+                        R.string.upcoming_types_spread,
+                        R.string.upcoming_types_already_spread,
+                        PlayQueue::spreadUpcomingTypes),
+                new QueueDialogAction(
                         R.string.group_upcoming_artists,
                         R.string.group_upcoming_artists_message,
                         R.string.move,
