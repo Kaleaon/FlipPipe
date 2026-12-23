@@ -1237,140 +1237,75 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Reorders the items after the currently playing one so tracks
-     * by the same artist are spread out instead of playing
-     * back-to-back, keeping the current and played items where they
-     * are. FlipPipe: a queue built by adding whole channels or
-     * playlists arrives in artist blocks, and breaking those blocks
-     * up by hand meant Move up/down on track after track; shuffle
-     * mode does it invisibly, this makes the visible queue itself
-     * the spread order. The next track also avoids the playing
-     * artist when another artist is queued. At each step the artist
-     * with the most tracks still to place goes next (earliest track
-     * first on a tie), which spreads as evenly as the counts allow
-     * and keeps each artist's tracks in their relative order.
-     * Artists match by uploader URL when a track has one, otherwise
-     * by name case-insensitively; tracks with neither are treated as
-     * their own artist.
+     * Spreads upcoming tracks by artist; see
+     * {@link #spreadUpcoming(Function)}.
      *
-     * @return how many upcoming items were spread, or 0 when there
-     *         were at most one or they were already spread out
+     * @return how many upcoming items were spread, or 0
      */
     public synchronized int spreadUpcomingArtists() {
-        final int start = getIndex() + 1;
-        final int upcoming = size() - start;
-        if (upcoming <= 1) {
-            return 0;
-        }
-        final String previousArtist = getItem() == null ? null
-                : artistKey(getItem());
-        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
-                streams.subList(start, size()),
-                previousArtist,
-                PlayQueue::artistKey);
-        return applyUpcomingOrder(start, spread) ? upcoming : 0;
+        return spreadUpcoming(PlayQueue::artistKey);
     }
 
     /**
-     * Reorders the items after the currently playing one so tracks
-     * from the same service are spread out instead of playing
-     * back-to-back, keeping the current and played items where they
-     * are. FlipPipe: the service counterpart of
-     * {@link #spreadUpcomingArtists()} - a queue built by adding a
-     * whole playlist from each of YouTube, SoundCloud, and PeerTube
-     * arrives in service blocks, and breaking those blocks up by
-     * hand meant Move up/down on track after track. The next track
-     * also avoids the playing service when another service is
-     * queued. At each step the service with the most tracks still
-     * to place goes next (earliest track first on a tie), which
-     * spreads as evenly as the counts allow and keeps each
-     * service's tracks in their relative order.
+     * Spreads upcoming tracks by service; see
+     * {@link #spreadUpcoming(Function)}.
      *
-     * @return how many upcoming items were spread, or 0 when there
-     *         were at most one or they were already spread out
+     * @return how many upcoming items were spread, or 0
      */
     public synchronized int spreadUpcomingServices() {
-        final int start = getIndex() + 1;
-        final int upcoming = size() - start;
-        if (upcoming <= 1) {
-            return 0;
-        }
-        final String previousService = getItem() == null ? null
-                : serviceKey(getItem());
-        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
-                streams.subList(start, size()),
-                previousService,
-                PlayQueue::serviceKey);
-        return applyUpcomingOrder(start, spread) ? upcoming : 0;
+        return spreadUpcoming(PlayQueue::serviceKey);
     }
 
     /**
-     * Reorders the items after the currently playing one so tracks
-     * of the same length are spread out instead of playing
-     * back-to-back, keeping the current and played items where they
-     * are. FlipPipe: the duration counterpart of
-     * {@link #spreadUpcomingArtists()} - a queue built from albums
-     * or playlists with uniform track lengths arrives in
-     * same-length blocks, and breaking those blocks up by hand
-     * meant Move up/down on track after track. The next track also
-     * avoids the playing track's length when another length is
-     * queued. At each step the length with the most tracks still
-     * to place goes next (earliest track first on a tie), which
-     * spreads as evenly as the counts allow and keeps each
-     * length's tracks in their relative order. Tracks with
-     * unknown duration are each treated as their own length,
-     * since live streams report no length to match on.
+     * Spreads upcoming tracks by duration; unknown durations are
+     * each their own length. See {@link #spreadUpcoming(Function)}.
      *
-     * @return how many upcoming items were spread, or 0 when there
-     *         were at most one or they were already spread out
+     * @return how many upcoming items were spread, or 0
      */
     public synchronized int spreadUpcomingDurations() {
-        final int start = getIndex() + 1;
-        final int upcoming = size() - start;
-        if (upcoming <= 1) {
-            return 0;
-        }
-        final String previousDuration = getItem() == null ? null
-                : durationKey(getItem());
-        final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
-                streams.subList(start, size()),
-                previousDuration,
-                PlayQueue::durationKey);
-        return applyUpcomingOrder(start, spread) ? upcoming : 0;
+        return spreadUpcoming(PlayQueue::durationKey);
+    }
+
+    /**
+     * Spreads upcoming tracks by title, matched trimmed and
+     * case-insensitively; blank titles are each their own title.
+     * See {@link #spreadUpcoming(Function)}.
+     *
+     * @return how many upcoming items were spread, or 0
+     */
+    public synchronized int spreadUpcomingTitles() {
+        return spreadUpcoming(PlayQueue::titleKey);
     }
 
     /**
      * Reorders the items after the currently playing one so tracks
-     * with the same title are spread out instead of playing
-     * back-to-back, keeping the current and played items where they
-     * are. FlipPipe: the title counterpart of
-     * {@link #spreadUpcomingArtists()} - a queue built by adding
-     * whole channels or playlists mixes the same song from
-     * different uploads in title blocks, and breaking those blocks
-     * up by hand meant Move up/down on track after track. The next
-     * track also avoids the playing track's title when another
-     * title is queued. At each step the title with the most tracks
-     * still to place goes next (earliest track first on a tie),
-     * which spreads as evenly as the counts allow and keeps each
-     * title's tracks in their relative order. Titles match trimmed
-     * and case-insensitively; tracks with a blank title are each
-     * treated as their own title.
+     * sharing a key are spread out instead of playing back-to-back,
+     * keeping current and played items where they are. FlipPipe:
+     * a queue built by adding whole channels or playlists arrives
+     * in blocks, and breaking them up by hand meant Move up/down
+     * on track after track; shuffle mode does it invisibly, this
+     * makes the visible queue itself the spread order. The next
+     * track also avoids the playing track's key when another key
+     * is queued. At each step the key with the most tracks still
+     * to place goes next (earliest track first on a tie), which
+     * spreads as evenly as the counts allow and keeps each key's
+     * tracks in relative order. A null key is its own group.
      *
+     * @param keyExtractor extracts a track's spread key
      * @return how many upcoming items were spread, or 0 when there
      *         were at most one or they were already spread out
      */
-    public synchronized int spreadUpcomingTitles() {
+    private int spreadUpcoming(
+            @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final int start = getIndex() + 1;
         final int upcoming = size() - start;
         if (upcoming <= 1) {
             return 0;
         }
-        final String previousTitle = getItem() == null ? null
-                : titleKey(getItem());
+        final String previousKey = getItem() == null ? null
+                : keyExtractor.apply(getItem());
         final List<PlayQueueItem> spread = ArtistSpreadHelper.spread(
-                streams.subList(start, size()),
-                previousTitle,
-                PlayQueue::titleKey);
+                streams.subList(start, size()), previousKey, keyExtractor);
         return applyUpcomingOrder(start, spread) ? upcoming : 0;
     }
 
