@@ -757,6 +757,30 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every other item of exactly the same known duration
+     * as the currently playing one, which keeps playing. FlipPipe:
+     * the inverse of {@link #keepOnlyCurrentDuration()} - hearing
+     * enough tracks of one length meant pressing Del on each
+     * remaining one. Tracks with unknown duration (live streams
+     * report none) are kept, and when the playing track's own
+     * duration is unknown nothing is removed, since there is no
+     * length to remove.
+     *
+     * @return how many items of the current duration were removed
+     */
+    public synchronized int removeCurrentDuration() {
+        final PlayQueueItem current = getItem();
+        if (size() <= 1 || current == null || current.getDuration() <= 0) {
+            return 0;
+        }
+        final long currentDuration = current.getDuration();
+        return removeMatchingExceptCurrent(item -> {
+            final long duration = item.getDuration();
+            return duration > 0 && duration == currentDuration;
+        });
+    }
+
+    /**
      * Moves every upcoming item by the same artist (uploader) as the
      * currently playing one to play next, in their existing relative
      * order, ahead of the other upcoming items. FlipPipe: in a mixed

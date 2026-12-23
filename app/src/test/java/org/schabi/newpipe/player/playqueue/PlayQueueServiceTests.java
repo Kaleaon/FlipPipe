@@ -571,4 +571,46 @@ public class PlayQueueServiceTests {
             assertEquals(1, queue.size());
         }
     }
+
+    public static class RemoveCurrentDurationTests {
+        @Test
+        public void removesSameDurationKeepsOthersAndUnknown() {
+            final PlayQueueItem playing = PlayQueueTest.makeItemWithDuration(
+                    "URL_1", "Playing", 180);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Played same", 180),
+                    playing,
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Same length", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_3", "Shorter", 60),
+                    PlayQueueTest.makeItemWithDuration("URL_4", "Longer", 3600),
+                    PlayQueueTest.makeItemWithDuration("URL_5", "Unknown", 0)));
+            assertEquals(2, queue.removeCurrentDuration());
+            assertEquals(4, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void unknownCurrentDurationRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Live", 0),
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Song", 180)));
+            assertEquals(0, queue.removeCurrentDuration());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Playing", 180)));
+            assertEquals(0, queue.removeCurrentDuration());
+            assertEquals(1, queue.size());
+        }
+    }
 }
