@@ -180,7 +180,21 @@ public class ChooseTabsFragment extends Fragment {
                 || fromPosition >= tabList.size() || toPosition >= tabList.size()) {
             return;
         }
-        selectedTabsAdapter.swapItems(fromPosition, toPosition);
+        if (Math.abs(toPosition - fromPosition) > 1) {
+            selectedTabsAdapter.moveItem(fromPosition, toPosition);
+        } else {
+            selectedTabsAdapter.swapItems(fromPosition, toPosition);
+        }
+        // Keep D-pad focus on the moved tab after a jump.
+        if (listSelectedTabs != null) {
+            listSelectedTabs.post(() -> {
+                final RecyclerView.ViewHolder holder =
+                        listSelectedTabs.findViewHolderForAdapterPosition(toPosition);
+                if (holder != null) {
+                    holder.itemView.requestFocus();
+                }
+            });
+        }
     }
 
     private void removeTab(final int position) {
@@ -381,6 +395,13 @@ public class ChooseTabsFragment extends Fragment {
             notifyItemMoved(fromPosition, toPosition);
         }
 
+        // FlipPipe: Move to start/end shifts the tabs in between
+        // instead of swapping the two ends.
+        public void moveItem(final int fromPosition, final int toPosition) {
+            tabList.add(toPosition, tabList.remove(fromPosition));
+            notifyItemMoved(fromPosition, toPosition);
+        }
+
         @NonNull
         @Override
         public ChooseTabsFragment.SelectedTabsAdapter.TabViewHolder onCreateViewHolder(
@@ -441,11 +462,16 @@ public class ChooseTabsFragment extends Fragment {
             }
 
             private void showReorderPopup(final View view, final int position) {
+                // FlipPipe: Move to start/end beside Move up/down,
+                // hidden where they would only repeat the one-step move.
                 KeyHelper.showReorderPopup(view,
                         position > 0,
                         position < tabList.size() - 1,
                         () -> moveTab(position, position - 1),
                         () -> moveTab(position, position + 1),
+                        position > 1 ? () -> moveTab(position, 0) : null,
+                        position < tabList.size() - 2
+                                ? () -> moveTab(position, tabList.size() - 1) : null,
                         () -> removeTab(position));
             }
 

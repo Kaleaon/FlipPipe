@@ -131,7 +131,9 @@ class FeedGroupReorderDialog : DialogFragment() {
     }
 
     // FlipPipe: Menu/* move up/down, the keypad equivalent of the
-    // drag handle. Same swap + notify as the drag callback.
+    // drag handle. Same swap + notify as the drag callback. Move to
+    // start/end beside them, hidden where they would only repeat the
+    // one-step move.
     private fun showReorderPopup(view: View, position: Int) {
         KeyHelper.showReorderPopup(
             view,
@@ -139,6 +141,16 @@ class FeedGroupReorderDialog : DialogFragment() {
             position < groupOrderedIdList.size - 1,
             { moveGroup(position, position - 1) },
             { moveGroup(position, position + 1) },
+            if (position > 1) {
+                { moveGroup(position, 0) }
+            } else {
+                null
+            },
+            if (position < groupOrderedIdList.size - 2) {
+                { moveGroup(position, groupOrderedIdList.size - 1) }
+            } else {
+                null
+            },
             null
         )
     }
@@ -149,8 +161,35 @@ class FeedGroupReorderDialog : DialogFragment() {
         ) {
             return
         }
-        Collections.swap(groupOrderedIdList, fromPosition, toPosition)
+        if (kotlin.math.abs(toPosition - fromPosition) > 1) {
+            // Move to start/end shifts the groups in between instead
+            // of swapping the two ends.
+            groupOrderedIdList.add(
+                toPosition,
+                groupOrderedIdList.removeAt(fromPosition)
+            )
+            if (groupEntities.size == groupOrderedIdList.size) {
+                groupEntities = groupEntities.toMutableList().apply {
+                    add(toPosition, removeAt(fromPosition))
+                }
+            }
+        } else {
+            Collections.swap(groupOrderedIdList, fromPosition, toPosition)
+            if (groupEntities.size == groupOrderedIdList.size) {
+                groupEntities = groupEntities.toMutableList().apply {
+                    Collections.swap(this, fromPosition, toPosition)
+                }
+            }
+        }
         groupAdapter.notifyItemMoved(fromPosition, toPosition)
+        // Keep D-pad focus on the moved group after a jump.
+        if (_binding != null) {
+            binding.feedGroupsList.post {
+                binding.feedGroupsList
+                    .findViewHolderForAdapterPosition(toPosition)
+                    ?.itemView?.requestFocus()
+            }
+        }
     }
 
     private fun disableInput() {
