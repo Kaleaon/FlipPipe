@@ -1318,6 +1318,12 @@ public abstract class PlayQueue implements Serializable {
         return groupUpcoming(PlayQueue::durationKey);
     }
 
+    /** Groups by title (trimmed, case-insensitive; blank own).
+     * @return how many upcoming items were grouped, or 0 */
+    public synchronized int groupUpcomingTitles() {
+        return groupUpcoming(PlayQueue::titleKey);
+    }
+
     private int groupUpcoming(
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final int start = getIndex() + 1;
@@ -1330,24 +1336,10 @@ public abstract class PlayQueue implements Serializable {
         return applyUpcomingOrder(start, grouped) ? upcoming : 0;
     }
 
-    /**
-     * Reorders the items after the currently playing one so tracks
-     * sharing a key are spread out instead of playing back-to-back,
-     * keeping current and played items where they are. FlipPipe:
-     * a queue built by adding whole channels or playlists arrives
-     * in blocks, and breaking them up by hand meant Move up/down
-     * on track after track; shuffle mode does it invisibly, this
-     * makes the visible queue itself the spread order. The next
-     * track also avoids the playing track's key when another key
-     * is queued. At each step the key with the most tracks still
-     * to place goes next (earliest track first on a tie), which
-     * spreads as evenly as the counts allow and keeps each key's
-     * tracks in relative order. A null key is its own group.
-     *
+    /** Spreads upcoming tracks sharing a key so they do not play
+     * back-to-back; the next track also avoids the playing key.
      * @param keyExtractor extracts a track's spread key
-     * @return how many upcoming items were spread, or 0 when there
-     *         were at most one or they were already spread out
-     */
+     * @return how many upcoming items were spread, or 0 */
     private int spreadUpcoming(
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final int start = getIndex() + 1;
