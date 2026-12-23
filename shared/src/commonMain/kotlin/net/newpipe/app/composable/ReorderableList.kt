@@ -42,6 +42,8 @@ import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.ic_more_vert
 import newpipe.shared.generated.resources.more_options
 import newpipe.shared.generated.resources.move_down
+import newpipe.shared.generated.resources.move_to_end
+import newpipe.shared.generated.resources.move_to_start
 import newpipe.shared.generated.resources.move_up
 import newpipe.shared.generated.resources.remove
 import org.jetbrains.compose.resources.painterResource
@@ -174,7 +176,9 @@ fun ReorderActionsMenu(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     canRemove: Boolean = false,
-    onRemove: (() -> Unit)? = null
+    onRemove: (() -> Unit)? = null,
+    onMoveToStart: (() -> Unit)? = null,
+    onMoveToEnd: (() -> Unit)? = null
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
         if (canMoveUp) {
@@ -192,6 +196,24 @@ fun ReorderActionsMenu(
                 onClick = {
                     onDismissRequest()
                     onMoveDown()
+                }
+            )
+        }
+        if (onMoveToStart != null) {
+            FocusDropdownMenuItem(
+                text = { Text(text = stringResource(Res.string.move_to_start)) },
+                onClick = {
+                    onDismissRequest()
+                    onMoveToStart()
+                }
+            )
+        }
+        if (onMoveToEnd != null) {
+            FocusDropdownMenuItem(
+                text = { Text(text = stringResource(Res.string.move_to_end)) },
+                onClick = {
+                    onDismissRequest()
+                    onMoveToEnd()
                 }
             )
         }
@@ -223,7 +245,9 @@ fun ReorderMenuButton(
     onMoveDown: () -> Unit,
     canRemove: Boolean = false,
     onRemove: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMoveToStart: (() -> Unit)? = null,
+    onMoveToEnd: (() -> Unit)? = null
 ) {
     val hasActions = canMoveUp || canMoveDown || (canRemove && onRemove != null)
     Box(modifier = modifier) {
@@ -244,7 +268,9 @@ fun ReorderMenuButton(
             onMoveUp = onMoveUp,
             onMoveDown = onMoveDown,
             canRemove = canRemove,
-            onRemove = onRemove
+            onRemove = onRemove,
+            onMoveToStart = onMoveToStart,
+            onMoveToEnd = onMoveToEnd
         )
     }
 }
@@ -277,7 +303,9 @@ fun ReorderableDismissibleRow(
     leadingContent: (@Composable () -> Unit)? = null,
     supportingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
-    onOpenMenu: (() -> Unit)? = null
+    onOpenMenu: (() -> Unit)? = null,
+    onMoveToStart: (() -> Unit)? = null,
+    onMoveToEnd: (() -> Unit)? = null
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
     // FlipPipe: reordering was drag-handle-only and removal swipe-only, so
@@ -329,7 +357,9 @@ fun ReorderableDismissibleRow(
                     onMoveUp = onMoveUp,
                     onMoveDown = onMoveDown,
                     canRemove = canRemove,
-                    onRemove = onRemove
+                    onRemove = onRemove,
+                    onMoveToStart = onMoveToStart,
+                    onMoveToEnd = onMoveToEnd
                 )
             }
         }

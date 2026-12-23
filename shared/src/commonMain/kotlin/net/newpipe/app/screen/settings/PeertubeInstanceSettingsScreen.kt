@@ -285,6 +285,18 @@ fun PeertubeInstanceSettingsScreenContent(
                                 index < shownInstances.lastIndex,
                             onMoveUp = { onMove(instance.url, shownInstances[index - 1].url) },
                             onMoveDown = { onMove(instance.url, shownInstances[index + 1].url) },
+                            onMoveToStart = if (filterQuery.isBlank() && index > 1) {
+                                { onMove(instance.url, shownInstances.first().url) }
+                            } else {
+                                null
+                            },
+                            onMoveToEnd = if (filterQuery.isBlank() &&
+                                index < shownInstances.lastIndex - 1
+                            ) {
+                                { onMove(instance.url, shownInstances.last().url) }
+                            } else {
+                                null
+                            },
                             handleModifier = handleModifier,
                             // FlipPipe: first row takes D-pad focus on open
                             modifier = Modifier.requestInitialFocus(index == 0)
@@ -372,7 +384,9 @@ private fun PeertubeInstanceRow(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     handleModifier: Modifier,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMoveToStart: (() -> Unit)? = null,
+    onMoveToEnd: (() -> Unit)? = null
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val hasActions = canMoveUp || canMoveDown || !selected
@@ -383,6 +397,8 @@ private fun PeertubeInstanceRow(
         onMoveUp = onMoveUp,
         onMoveDown = onMoveDown,
         onRemove = onRemove,
+        onMoveToStart = onMoveToStart,
+        onMoveToEnd = onMoveToEnd,
         modifier = modifier,
         // The selected instance can't be removed, so it can't be swiped away either
         canRemove = !selected,
@@ -419,6 +435,8 @@ private fun PeertubeInstanceRow(
                     canMoveDown = canMoveDown,
                     onMoveUp = onMoveUp,
                     onMoveDown = onMoveDown,
+                    onMoveToStart = onMoveToStart,
+                    onMoveToEnd = onMoveToEnd,
                     canRemove = !selected,
                     onRemove = onRemove
                 )

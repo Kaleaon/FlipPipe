@@ -230,6 +230,16 @@ fun MainPageContentSettingsScreenContent(
                         canMoveDown = index < tabs.lastIndex,
                         onMoveUp = { onMove(entry.key, tabs[index - 1].key) },
                         onMoveDown = { onMove(entry.key, tabs[index + 1].key) },
+                        onMoveToStart = if (index > 1) {
+                            { onMove(entry.key, tabs.first().key) }
+                        } else {
+                            null
+                        },
+                        onMoveToEnd = if (index < tabs.lastIndex - 1) {
+                            { onMove(entry.key, tabs.last().key) }
+                        } else {
+                            null
+                        },
                         onRemove = { onRemove(entry.key) },
                         modifier = Modifier.requestInitialFocus(index == 0)
                     )
@@ -295,7 +305,9 @@ private fun MainPageTabRow(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMoveToStart: (() -> Unit)? = null,
+    onMoveToEnd: (() -> Unit)? = null
 ) {
     ReorderableDismissibleRow(
         canMoveUp = canMoveUp,
@@ -303,6 +315,8 @@ private fun MainPageTabRow(
         onMoveUp = onMoveUp,
         onMoveDown = onMoveDown,
         onRemove = onRemove,
+        onMoveToStart = onMoveToStart,
+        onMoveToEnd = onMoveToEnd,
         modifier = modifier,
         leadingContent = {
             Icon(

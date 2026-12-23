@@ -298,6 +298,8 @@
     <!-- FlipPipe: key-driven list reordering/removal (Menu key popup) -->
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="move_to_start">Move to start</string>
+    <string name="move_to_end">Move to end</string>
     <string name="remove">Remove</string>
     <string name="more_options">More options</string>
     <string name="metadata_cache_wipe_title">Wipe cached metadata</string>
