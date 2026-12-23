@@ -526,6 +526,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::removeLongTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
+                        R.string.remove_longer_than_current,
+                        R.string.remove_longer_than_current_message,
+                        R.string.remove,
+                        R.string.longer_than_current_removed,
+                        R.string.no_longer_than_current_in_queue,
+                        PlayQueue::removeLongerThanCurrent)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
                         R.string.remove_live_tracks,
                         R.string.remove_live_tracks_message,
                         R.string.remove,

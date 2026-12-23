@@ -243,6 +243,10 @@
     <string name="remove_long_tracks_message">Remove every track longer than 10 minutes, except the one playing now? Tracks with unknown duration are kept.</string>
     <string name="long_tracks_removed">%d long track(s) removed</string>
     <string name="no_long_tracks_in_queue">No long tracks in queue</string>
+    <string name="remove_longer_than_current">Remove tracks longer than current</string>
+    <string name="remove_longer_than_current_message">Remove every track longer than the one playing now? Tracks with unknown duration are kept, and removed tracks cannot be restored.</string>
+    <string name="longer_than_current_removed">%d longer track(s) removed</string>
+    <string name="no_longer_than_current_in_queue">No tracks longer than current in queue</string>
     <string name="remove_live_tracks">Remove live tracks</string>
     <string name="remove_live_tracks_message">Remove every live or unknown-duration track, except the one playing now?</string>
     <string name="live_tracks_removed">%d live track(s) removed</string>
@@ -459,7 +463,7 @@
     <string name="keypad_guide_section_playback">Playback</string>
     <string name="keypad_guide_playback_body">\u2022 5 or green Call toggles play/pause; red End pauses\n\u2022 1 previous track, 3 next track\n\u2022 4 / 6 seek backward / forward\n\u2022 2 / 8 slower / faster speed\n\u2022 7 repeat, 9 shuffle, 0 sleep timer\n\u2022 Expanded player: Soft-left adds to playlist, Soft-right downloads\n\u2022 Popup player: Soft keys move and resize popup; Del closes it</string>
     <string name="keypad_guide_section_queue">Queue</string>
-    <string name="keypad_guide_queue_body">\u2022 Jump to playing track or clear queue keeping current track\n\u2022 Remove played, upcoming, duplicate, duplicate titles, short, long, live, or failed tracks\n\u2022 Keep or remove current artist or current service, play current artist next/last, play current service next/last, spread artists or services, or keep one track per artist or per service\n\u2022 Reverse, shuffle, or sort upcoming tracks by title, artist, duration, or service, each either way</string>
+    <string name="keypad_guide_queue_body">\u2022 Jump to playing track or clear queue keeping current track\n\u2022 Remove played, upcoming, duplicate, duplicate titles, short, long, longer-than-current, live, or failed tracks\n\u2022 Keep or remove current artist or current service, play current artist next/last, play current service next/last, spread artists or services, or keep one track per artist or per service\n\u2022 Reverse, shuffle, or sort upcoming tracks by title, artist, duration, or service, each either way</string>
     <string name="detail_drag_description">Reorder handle</string>
     <string name="video">Video</string>
     <string name="audio">Audio</string>

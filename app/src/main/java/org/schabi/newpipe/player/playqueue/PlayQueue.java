@@ -571,6 +571,29 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every item longer than the currently playing one,
+     * which keeps playing. FlipPipe: the playing track sets the
+     * length wanted right now - a three-minute song queue should
+     * not be followed by the hour-long mixes a whole-channel queue
+     * mixed in, and removing them meant pressing Del on each one.
+     * Tracks with unknown duration (live streams report none) are
+     * kept, and when the playing track's own duration is unknown
+     * nothing is removed, since there is no length to compare
+     * against.
+     *
+     * @return how many longer items were removed
+     */
+    public synchronized int removeLongerThanCurrent() {
+        final PlayQueueItem current = getItem();
+        if (size() <= 1 || current == null || current.getDuration() <= 0) {
+            return 0;
+        }
+        final long currentDuration = current.getDuration();
+        return removeMatchingExceptCurrent(
+                item -> item.getDuration() > currentDuration);
+    }
+
+    /**
      * Removes every item with unknown duration (live streams report
      * none) except the currently playing one. FlipPipe: queueing a
      * whole channel mixes live streams in with the songs, and a live
