@@ -662,4 +662,52 @@ public class PlayQueueServiceTests {
             assertEquals(3, queue.size());
         }
     }
+    public static class MoveCurrentDurationLastTests {
+        @Test
+        public void movesSameDurationUpcomingLastKeepsPlayed() {
+            final PlayQueueItem playing = PlayQueueTest.makeItemWithDuration(
+                    "URL_1", "Playing", 180);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Played", 60),
+                    playing,
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Same", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_3", "Shorter", 60),
+                    PlayQueueTest.makeItemWithDuration("URL_4", "Also same", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_5", "Unknown", 0)));
+            assertEquals(2, queue.moveCurrentDurationLast());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "One", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Two", 60),
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Three", 180)));
+            assertEquals(0, queue.moveCurrentDurationLast());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void unknownCurrentDurationMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithDuration("URL_0", "Live", 0),
+                    PlayQueueTest.makeItemWithDuration("URL_1", "Song", 180),
+                    PlayQueueTest.makeItemWithDuration("URL_2", "Also live", 0)));
+            assertEquals(0, queue.moveCurrentDurationLast());
+            assertEquals(3, queue.size());
+        }
+    }
 }

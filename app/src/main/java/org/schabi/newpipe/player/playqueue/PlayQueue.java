@@ -947,8 +947,33 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Shared core of {@link #moveCurrentDurationNext()} and its
-     * last counterpart.
+     * Moves every upcoming item of exactly the same known duration
+     * as the currently playing one to the end of the queue, in
+     * their existing relative order, behind the other upcoming
+     * items. FlipPipe: the inverse of
+     * {@link #moveCurrentDurationNext()} - in a mixed queue,
+     * hearing the rest before more tracks of the length now
+     * playing, without removing anyone, meant Move down on each
+     * of them. Played items stay where they are. Tracks with
+     * unknown duration (live streams report none) count as other
+     * tracks, and when the playing track's own duration is
+     * unknown nothing moves, since there is no length to move
+     * last. Implemented as one {@link #move(int, int)} per
+     * misplaced item, so each {@link MoveEvent} keeps the media
+     * source playlist and the queue list in sync exactly as
+     * manual moves would.
+     *
+     * @return how many upcoming items of the current duration were
+     *         moved last, or 0 when there were none, they were
+     *         already last, or the current duration is unknown
+     */
+    public synchronized int moveCurrentDurationLast() {
+        return moveCurrentDuration(false);
+    }
+
+    /**
+     * Shared core of {@link #moveCurrentDurationNext()} and
+     * {@link #moveCurrentDurationLast()}.
      *
      * @param next true to bring the current duration's upcoming
      *             items next, false to move them last
