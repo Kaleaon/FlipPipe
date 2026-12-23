@@ -973,6 +973,26 @@ public abstract class PlayQueue implements Serializable {
                         String.CASE_INSENSITIVE_ORDER));
     }
 
+    /**
+     * Sorts the items after the currently playing one by service,
+     * then by title within each service, keeping the current and
+     * played items where they are. FlipPipe: a queue mixing YouTube
+     * with SoundCloud or PeerTube tracks interleaves services in
+     * the order tracks were added, and hearing one service's tracks
+     * together meant moving each by hand; this groups them. The
+     * sort is stable, so tracks sharing service and title keep
+     * their relative order.
+     *
+     * @return how many upcoming items were sorted, or 0 when there
+     *         were at most one or they were already in service order
+     */
+    public synchronized int sortUpcomingByService() {
+        return sortUpcoming(Comparator
+                .comparingInt(PlayQueueItem::getServiceId)
+                .thenComparing(PlayQueueItem::getTitle,
+                        String.CASE_INSENSITIVE_ORDER));
+    }
+
     private synchronized int sortUpcoming(
             @NonNull final Comparator<PlayQueueItem> comparator) {
         final int start = getIndex() + 1;
