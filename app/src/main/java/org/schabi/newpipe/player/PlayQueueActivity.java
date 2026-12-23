@@ -705,6 +705,13 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.upcoming_services_already_grouped,
                         PlayQueue::groupUpcomingServices),
                 new QueueDialogAction(
+                        R.string.group_upcoming_durations,
+                        R.string.group_upcoming_durations_message,
+                        R.string.move,
+                        R.string.upcoming_durations_grouped,
+                        R.string.upcoming_durations_already_grouped,
+                        PlayQueue::groupUpcomingDurations),
+                new QueueDialogAction(
                         R.string.current_artist_next,
                         R.string.current_artist_next_message,
                         R.string.move,
