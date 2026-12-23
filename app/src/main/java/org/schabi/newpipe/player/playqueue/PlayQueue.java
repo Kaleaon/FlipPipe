@@ -594,6 +594,31 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every item shorter than the currently playing one,
+     * which keeps playing. FlipPipe: the playing track sets the
+     * length wanted right now - a long mix or podcast queue should
+     * not be broken up by the short songs and interludes a
+     * whole-channel queue mixed in, and removing them meant
+     * pressing Del on each one. Tracks with unknown duration
+     * (live streams report none) are kept, and when the playing
+     * track's own duration is unknown nothing is removed, since
+     * there is no length to compare against.
+     *
+     * @return how many shorter items were removed
+     */
+    public synchronized int removeShorterThanCurrent() {
+        final PlayQueueItem current = getItem();
+        if (size() <= 1 || current == null || current.getDuration() <= 0) {
+            return 0;
+        }
+        final long currentDuration = current.getDuration();
+        return removeMatchingExceptCurrent(item -> {
+            final long duration = item.getDuration();
+            return duration > 0 && duration < currentDuration;
+        });
+    }
+
+    /**
      * Removes every item with unknown duration (live streams report
      * none) except the currently playing one. FlipPipe: queueing a
      * whole channel mixes live streams in with the songs, and a live
