@@ -925,6 +925,60 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Moves every upcoming item of exactly the same known duration
+     * as the currently playing one to play next, in their existing
+     * relative order, ahead of the other upcoming items. FlipPipe:
+     * in a mixed queue, hearing more tracks of the length now
+     * playing without removing anyone meant Move up on each of
+     * them. Played items stay where they are. Tracks with unknown
+     * duration (live streams report none) count as other tracks,
+     * and when the playing track's own duration is unknown nothing
+     * moves, since there is no length to bring next. Implemented
+     * as one {@link #move(int, int)} per misplaced item, so each
+     * {@link MoveEvent} keeps the media source playlist and the
+     * queue list in sync exactly as manual moves would.
+     *
+     * @return how many upcoming items of the current duration were
+     *         brought next, or 0 when there were none, they were
+     *         already next, or the current duration is unknown
+     */
+    public synchronized int moveCurrentDurationNext() {
+        return moveCurrentDuration(true);
+    }
+
+    /**
+     * Shared core of {@link #moveCurrentDurationNext()} and its
+     * last counterpart.
+     *
+     * @param next true to bring the current duration's upcoming
+     *             items next, false to move them last
+     * @return how many upcoming items of the current duration
+     *         moved, or 0 when none needed to
+     */
+    private synchronized int moveCurrentDuration(final boolean next) {
+        final int start = getIndex() + 1;
+        final PlayQueueItem current = getItem();
+        if (size() - start <= 1 || current == null
+                || current.getDuration() <= 0) {
+            return 0;
+        }
+        final long duration = current.getDuration();
+        final List<PlayQueueItem> wanted = new ArrayList<>();
+        final List<PlayQueueItem> others = new ArrayList<>();
+        for (int i = start; i < size(); i++) {
+            final PlayQueueItem item = streams.get(i);
+            (item.getDuration() == duration ? wanted : others).add(item);
+        }
+        if (wanted.isEmpty() || others.isEmpty()) {
+            return 0;
+        }
+        final List<PlayQueueItem> ordered =
+                new ArrayList<>(next ? wanted : others);
+        ordered.addAll(next ? others : wanted);
+        return applyUpcomingOrder(start, ordered) ? wanted.size() : 0;
+    }
+
+    /**
      * Reverses the order of the items after the currently playing one,
      * which keeps playing where it is. FlipPipe: a newest-first
      * playlist or channel queued whole plays backwards for a music
