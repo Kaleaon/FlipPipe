@@ -773,6 +773,39 @@ public abstract class PlayQueue implements Serializable {
      *         already next
      */
     public synchronized int moveCurrentServiceNext() {
+        return moveCurrentService(true);
+    }
+
+    /**
+     * Moves every upcoming item from the same service as the
+     * currently playing one to the end of the queue, in their
+     * existing relative order, behind the other upcoming items.
+     * FlipPipe: the inverse of {@link #moveCurrentServiceNext()} -
+     * in a mixed-service queue, hearing the rest before more from
+     * the service now playing, without removing anyone, meant Move
+     * down on each of its tracks. Played items stay where they are.
+     * Implemented as one {@link #move(int, int)} per misplaced item,
+     * so each {@link MoveEvent} keeps the media source playlist and
+     * the queue list in sync exactly as manual moves would.
+     *
+     * @return how many upcoming items from the current service were
+     *         moved last, or 0 when there were none or they were
+     *         already last
+     */
+    public synchronized int moveCurrentServiceLast() {
+        return moveCurrentService(false);
+    }
+
+    /**
+     * Shared core of {@link #moveCurrentServiceNext()} and
+     * {@link #moveCurrentServiceLast()}.
+     *
+     * @param next true to bring the current service's upcoming items
+     *             next, false to move them last
+     * @return how many upcoming items from the current service
+     *         moved, or 0 when none needed to
+     */
+    private synchronized int moveCurrentService(final boolean next) {
         final int start = getIndex() + 1;
         final PlayQueueItem current = getItem();
         if (size() - start <= 1 || current == null) {
@@ -788,8 +821,9 @@ public abstract class PlayQueue implements Serializable {
         if (wanted.isEmpty() || others.isEmpty()) {
             return 0;
         }
-        final List<PlayQueueItem> ordered = new ArrayList<>(wanted);
-        ordered.addAll(others);
+        final List<PlayQueueItem> ordered =
+                new ArrayList<>(next ? wanted : others);
+        ordered.addAll(next ? others : wanted);
         return applyUpcomingOrder(start, ordered) ? wanted.size() : 0;
     }
 
