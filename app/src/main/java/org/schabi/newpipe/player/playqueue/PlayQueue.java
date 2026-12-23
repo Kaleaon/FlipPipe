@@ -994,6 +994,12 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentByKey(true, PlayQueue::typeKey);
     }
 
+    /** Moves upcoming items of the playing stream type to the end.
+     * @return matching upcoming items moved last, or 0 */
+    public synchronized int moveCurrentTypeLast() {
+        return moveCurrentByKey(false, PlayQueue::typeKey);
+    }
+
     private synchronized int moveCurrentByKey(final boolean next,
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();

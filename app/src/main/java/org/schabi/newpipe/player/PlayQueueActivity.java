@@ -803,6 +803,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.current_type_moved_next,
                         R.string.no_current_type_next,
                         PlayQueue::moveCurrentTypeNext)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.current_type_last,
+                        R.string.current_type_last_message,
+                        R.string.move,
+                        R.string.current_type_moved_last,
+                        R.string.no_current_type_last,
+                        PlayQueue::moveCurrentTypeLast)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }

@@ -1076,6 +1076,66 @@ public class PlayQueueServiceTests {
         }
     }
 
+    public static class MoveCurrentTypeLastTests {
+        @Test
+        public void movesSameTypeUpcomingLastKeepsPlayed() {
+            final PlayQueueItem playing = PlayQueueTest.makeItemWithType(
+                    "URL_1", "Playing", StreamType.AUDIO_STREAM);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "Played", StreamType.VIDEO_STREAM),
+                    playing,
+                    PlayQueueTest.makeItemWithType(
+                            "URL_2", "Audio one", StreamType.AUDIO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_3", "Video", StreamType.VIDEO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_4", "Audio two", StreamType.AUDIO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_5", "Live", StreamType.LIVE_STREAM)));
+            assertEquals(2, queue.moveCurrentTypeLast());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "Playing", StreamType.AUDIO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_1", "Video", StreamType.VIDEO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_2", "Audio", StreamType.AUDIO_STREAM)));
+            assertEquals(0, queue.moveCurrentTypeLast());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void noMatchingTypeMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "Playing", StreamType.AUDIO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_1", "Video", StreamType.VIDEO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_2", "Live", StreamType.LIVE_STREAM)));
+            assertEquals(0, queue.moveCurrentTypeLast());
+            assertEquals(3, queue.size());
+        }
+    }
+
     public static class GroupUpcomingArtistsTests {
         @Test
         public void groupsArtistBlocksKeepsPlayed() {
