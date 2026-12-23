@@ -520,6 +520,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::removeLiveTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
+                        R.string.remove_failed_tracks,
+                        R.string.remove_failed_tracks_message,
+                        R.string.remove,
+                        R.string.failed_tracks_removed,
+                        R.string.no_failed_tracks_in_queue,
+                        PlayQueue::removeFailedTracks)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
                         R.string.keep_current_artist,
                         R.string.keep_current_artist_message,
                         R.string.remove,

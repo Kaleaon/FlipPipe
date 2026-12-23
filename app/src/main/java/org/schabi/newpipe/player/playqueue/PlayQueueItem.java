@@ -307,10 +307,15 @@ public class PlayQueueItem implements Serializable {
         if (local) {
             return Single.fromCallable(this::toLocalStreamInfo)
                     .subscribeOn(Schedulers.io())
+                    // FlipPipe: a track that loads after an earlier
+                    // failure is no longer failed, so clear the stale
+                    // error the queue clean-up keys on.
+                    .doOnSuccess(info -> error = null)
                     .doOnError(throwable -> error = throwable);
         }
         return ExtractorHelper.getStreamInfo(this.serviceId, this.url, false)
                 .subscribeOn(Schedulers.io())
+                .doOnSuccess(info -> error = null)
                 .doOnError(throwable -> error = throwable);
     }
 

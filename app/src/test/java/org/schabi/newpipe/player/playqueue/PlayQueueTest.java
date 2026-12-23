@@ -89,6 +89,15 @@ public class PlayQueueTest {
         return new PlayQueueItem(infoItem);
     }
 
+    static PlayQueueItem makeFailedItem(final String url,
+                                        final String title) throws Exception {
+        final PlayQueueItem item = makeItemWithTitle(url, title);
+        final Field field = PlayQueueItem.class.getDeclaredField("error");
+        field.setAccessible(true);
+        field.set(item, new RuntimeException("failed to load"));
+        return item;
+    }
+
     public static class SetIndexTests {
         private static final int SIZE = 5;
         private PlayQueue nonEmptyQueue;
@@ -467,6 +476,45 @@ public class PlayQueueTest {
             final PlayQueue queue = makePlayQueue(0, List.of(
                     makeItemWithDuration("URL_0", "Live", 0)));
             assertEquals(0, queue.removeLiveTracks());
+            assertEquals(1, queue.size());
+        }
+    }
+
+    public static class RemoveFailedTracksTests {
+        @Test
+        public void removesFailedKeepsLoadedAndCurrent() throws Exception {
+            final PlayQueueItem playing = makeFailedItem("URL_1", "Failed playing");
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeFailedItem("URL_0", "Failed before"),
+                    playing,
+                    makeItemWithTitle("URL_2", "Song"),
+                    makeFailedItem("URL_3", "Failed after"),
+                    makeItemWithTitle("URL_4", "Other song")));
+            assertEquals(2, queue.removeFailedTracks());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void noFailedTracksRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithTitle("URL_0", "Song"),
+                    makeItemWithTitle("URL_1", "Other song")));
+            assertEquals(0, queue.removeFailedTracks());
+            assertEquals(2, queue.size());
+            assertEquals(0, queue.getIndex());
+        }
+
+        @Test
+        public void singleFailedTrackRemovesNothing() throws Exception {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeFailedItem("URL_0", "Failed")));
+            assertEquals(0, queue.removeFailedTracks());
             assertEquals(1, queue.size());
         }
     }

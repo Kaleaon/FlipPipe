@@ -250,6 +250,10 @@
     <string name="stale_tracks_removed">%d stale track(s) removed</string>
     <string name="recent_tracks_removed">%d recent track(s) removed</string>
     <string name="no_live_tracks_in_queue">No live tracks in queue</string>
+    <string name="remove_failed_tracks">Remove failed tracks</string>
+    <string name="remove_failed_tracks_message">Remove every track that failed to load, except the one playing now?</string>
+    <string name="failed_tracks_removed">%d failed track(s) removed</string>
+    <string name="no_failed_tracks_in_queue">No failed tracks in queue</string>
     <string name="keep_current_artist">Keep only current artist</string>
     <string name="keep_current_artist_message">Remove every track by a different artist than the one playing now?</string>
     <string name="other_artists_removed">%d track(s) by other artists removed</string>
@@ -426,7 +430,7 @@
     <string name="keypad_guide_section_playback">Playback</string>
     <string name="keypad_guide_playback_body">\u2022 5 or green Call toggles play/pause; red End pauses\n\u2022 1 previous track, 3 next track\n\u2022 4 / 6 seek backward / forward\n\u2022 2 / 8 slower / faster speed\n\u2022 7 repeat, 9 shuffle, 0 sleep timer\n\u2022 Expanded player: Soft-left adds to playlist, Soft-right downloads\n\u2022 Popup player: Soft keys move and resize popup; Del closes it</string>
     <string name="keypad_guide_section_queue">Queue</string>
-    <string name="keypad_guide_queue_body">\u2022 Jump to playing track or clear queue keeping current track\n\u2022 Remove played, upcoming, duplicate, duplicate titles, short, long, or live tracks\n\u2022 Keep or remove current artist, play current artist next/last, spread artists, or keep one track per artist\n\u2022 Reverse, shuffle, or sort upcoming tracks by title, artist, or duration</string>
+    <string name="keypad_guide_queue_body">\u2022 Jump to playing track or clear queue keeping current track\n\u2022 Remove played, upcoming, duplicate, duplicate titles, short, long, live, or failed tracks\n\u2022 Keep or remove current artist, play current artist next/last, spread artists, or keep one track per artist\n\u2022 Reverse, shuffle, or sort upcoming tracks by title, artist, or duration</string>
     <string name="detail_drag_description">Reorder handle</string>
     <string name="video">Video</string>
     <string name="audio">Audio</string>

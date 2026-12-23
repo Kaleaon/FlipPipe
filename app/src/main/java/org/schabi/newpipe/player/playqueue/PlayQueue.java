@@ -585,6 +585,22 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every item whose stream failed to load except the
+     * currently playing one. FlipPipe: a queue built from a whole
+     * channel or playlist can carry tracks that no longer load
+     * (removed, private, region-locked), and each one stalls or
+     * skips when playback reaches it; removing them meant pressing
+     * Del on each one. A track that later loads clears its error,
+     * so recovered tracks are kept, and the playing track is never
+     * removed, so playback is not interrupted.
+     *
+     * @return how many failed items were removed
+     */
+    public synchronized int removeFailedTracks() {
+        return removeMatchingExceptCurrent(item -> item.getError() != null);
+    }
+
+    /**
      * Removes every item by a different artist (uploader) than the
      * currently playing one, keeping that artist's tracks and the
      * playing track. FlipPipe: queueing a mixed playlist or search
