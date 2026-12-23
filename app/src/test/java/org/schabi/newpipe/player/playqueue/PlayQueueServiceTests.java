@@ -877,4 +877,44 @@ public class PlayQueueServiceTests {
             assertEquals(1, queue.size());
         }
     }
+
+    public static class RemoveCurrentTitleTests {
+        @Test
+        public void removesSameTitleKeepsOthersAndBlank() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithService("URL_1", "Song", 0);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Played other", 0),
+                    playing,
+                    PlayQueueTest.makeItemWithService("URL_2", " song ", 0),
+                    PlayQueueTest.makeItemWithService("URL_3", "Other", 0),
+                    PlayQueueTest.makeItemWithService("URL_4", "SONG", 0),
+                    PlayQueueTest.makeItemWithService("URL_5", "", 0)));
+            assertEquals(2, queue.removeCurrentTitle());
+            assertEquals(4, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void blankCurrentTitleRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", " ", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Song", 0)));
+            assertEquals(0, queue.removeCurrentTitle());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Song", 0)));
+            assertEquals(0, queue.removeCurrentTitle());
+            assertEquals(1, queue.size());
+        }
+    }
 }

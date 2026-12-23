@@ -795,6 +795,27 @@ public abstract class PlayQueue implements Serializable {
      * @return how many items with other titles were removed
      */
     public synchronized int keepOnlyCurrentTitle() {
+        return removeByCurrentTitle(false);
+    }
+
+    /**
+     * Removes every other item with the same title as the
+     * currently playing one, which keeps playing. FlipPipe: the
+     * inverse of {@link #keepOnlyCurrentTitle()} - hearing enough
+     * uploads of one song meant pressing Del on each remaining
+     * one. Titles match trimmed and case-insensitively, tracks
+     * with a blank title are kept, and when the playing track's
+     * own title is blank nothing is removed, since there is no
+     * title to remove.
+     *
+     * @return how many items with the current title were removed
+     */
+    public synchronized int removeCurrentTitle() {
+        return removeByCurrentTitle(true);
+    }
+
+    private synchronized int removeByCurrentTitle(
+            final boolean removeMatching) {
         final PlayQueueItem current = getItem();
         if (size() <= 1 || current == null) {
             return 0;
@@ -805,7 +826,8 @@ public abstract class PlayQueue implements Serializable {
         }
         return removeMatchingExceptCurrent(item -> {
             final String title = titleKey(item);
-            return title != null && !title.equals(currentTitle);
+            return title != null
+                    && title.equals(currentTitle) == removeMatching;
         });
     }
 
