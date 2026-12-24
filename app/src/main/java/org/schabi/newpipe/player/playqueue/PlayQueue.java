@@ -111,8 +111,7 @@ public abstract class PlayQueue implements Serializable {
         eventBroadcast = PublishSubject.create();
 
         broadcastReceiver = eventBroadcast.toFlowable(BackpressureStrategy.BUFFER)
-                .observeOn(AndroidSchedulers.mainThread())
-                .startWithItem(new InitEvent());
+                .observeOn(AndroidSchedulers.mainThread()).startWithItem(new InitEvent());
     }
 
     /**
@@ -374,8 +373,7 @@ public abstract class PlayQueue implements Serializable {
             Collections.shuffle(itemList);
         }
         final int currentIndex = getIndex();
-        if (!streams.isEmpty()
-                && streams.size() - 1 > currentIndex
+        if (!streams.isEmpty() && streams.size() - 1 > currentIndex
                 && streams.get(streams.size() - 1).isAutoQueued()
                 && !itemList.get(0).isAutoQueued()) {
             streams.remove(streams.size() - 1);
@@ -1032,6 +1030,15 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(false, PlayQueueItem::isAutoQueued);
     }
 
+    /** Moves upcoming short items (under a minute) to the end, behind longer ones.
+     * @return short upcoming items moved last, or 0 */
+    public synchronized int moveShortTracksLast() {
+        return moveCurrentMatching(false, item -> {
+            final long duration = item.getDuration();
+            return duration > 0 && duration < 60;
+        });
+    }
+
     private synchronized int moveCurrentByKey(final boolean next,
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();
@@ -1554,13 +1561,11 @@ public abstract class PlayQueue implements Serializable {
                 if (removedSet.contains(item)) {
                     continue;
                 }
-                if (collapsed.isEmpty()
-                        || collapsed.get(collapsed.size() - 1) != item) {
+                if (collapsed.isEmpty() || collapsed.get(collapsed.size() - 1) != item) {
                     collapsed.add(item);
                 }
             }
-            if (currentItem != null
-                    && (collapsed.isEmpty()
+            if (currentItem != null && (collapsed.isEmpty()
                     || collapsed.get(collapsed.size() - 1) != currentItem)) {
                 collapsed.add(currentItem);
             }
@@ -1589,8 +1594,7 @@ public abstract class PlayQueue implements Serializable {
             return currentUrl.equals(otherUrl);
         }
         final String currentName = current.getUploader();
-        return !currentName.isEmpty()
-                && currentName.equalsIgnoreCase(other.getUploader());
+        return !currentName.isEmpty() && currentName.equalsIgnoreCase(other.getUploader());
     }
 
     @Nullable
@@ -1647,8 +1651,7 @@ public abstract class PlayQueue implements Serializable {
      */
     public synchronized boolean moveToPlayNext(final int index) {
         final int current = getIndex();
-        if (index < 0 || index >= size() || index == current
-                || index == current + 1) {
+        if (index < 0 || index >= size() || index == current || index == current + 1) {
             return false;
         }
         // move() shifts the current index when an item crosses it,
@@ -1674,8 +1677,7 @@ public abstract class PlayQueue implements Serializable {
      *         playing, already last, or out of range
      */
     public synchronized boolean moveToEnd(final int index) {
-        if (index < 0 || index >= size() || index == getIndex()
-                || index == size() - 1) {
+        if (index < 0 || index >= size() || index == getIndex() || index == size() - 1) {
             return false;
         }
         move(index, size() - 1);
@@ -1699,8 +1701,7 @@ public abstract class PlayQueue implements Serializable {
      *         playing, already first, or out of range
      */
     public synchronized boolean moveToStart(final int index) {
-        if (index < 0 || index >= size() || index == getIndex()
-                || index == 0) {
+        if (index < 0 || index >= size() || index == getIndex() || index == 0) {
             return false;
         }
         move(index, 0);

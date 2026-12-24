@@ -256,8 +256,7 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
         if (hasPlayer) {
             menu.findItem(R.id.action_switch_popup).setVisible(!player.popupPlayerSelected());
-            menu.findItem(R.id.action_switch_background)
-                    .setVisible(!player.audioPlayerSelected());
+            menu.findItem(R.id.action_switch_background).setVisible(!player.audioPlayerSelected());
             buildAudioTrackMenu();
         }
         return super.onPrepareOptionsMenu(m);
@@ -354,8 +353,7 @@ public final class PlayQueueActivity extends AppCompatActivity
             }
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.sleep_timer)
+        new AlertDialog.Builder(this).setTitle(R.string.sleep_timer)
                 .setSingleChoiceItems(options, checkedItem, (dialog, which) -> {
                     if (player != null) {
                         if (which == 0) {
@@ -370,8 +368,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                     }
                     dialog.dismiss();
                 })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                .setNegativeButton(R.string.cancel, null).show();
     }
 
     private void openSortUpcomingPicker() {
@@ -882,6 +879,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.auto_queued_tracks_last, R.string.auto_queued_tracks_last_message,
                         R.string.move, R.string.auto_queued_tracks_moved_last,
                         R.string.no_auto_queued_tracks_last, PlayQueue::moveAutoQueuedTracksLast)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.short_tracks_last, R.string.short_tracks_last_message,
+                        R.string.move, R.string.short_tracks_moved_last,
+                        R.string.no_short_tracks_last, PlayQueue::moveShortTracksLast)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }
