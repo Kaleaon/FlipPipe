@@ -509,8 +509,7 @@ public abstract class PlayQueue implements Serializable {
      * Removes every item after the currently playing one, keeping the
      * played items and the current track. FlipPipe: ending playback
      * after this track meant pressing Del on every upcoming track, or
-     * clearing the whole queue and losing the played history Previous
-     * walks back through.
+     * clearing the whole queue and losing the played history Previous walks back through.
      *
      * @return how many upcoming items were removed
      */
@@ -533,8 +532,7 @@ public abstract class PlayQueue implements Serializable {
      * mixes shorts, intros and interludes in with the music, and
      * removing them meant pressing Del on each one. Tracks with
      * unknown duration (live streams report none) are kept, and the
-     * playing track is never removed, so playback is not
-     * interrupted.
+     * playing track is never removed, so playback is not interrupted.
      *
      * @return how many short items were removed
      */
@@ -567,8 +565,7 @@ public abstract class PlayQueue implements Serializable {
      * mixed in, and removing them meant pressing Del on each one.
      * Tracks with unknown duration (live streams report none) are
      * kept, and when the playing track's own duration is unknown
-     * nothing is removed, since there is no length to compare
-     * against.
+     * nothing is removed, since there is no length to compare against.
      *
      * @return how many longer items were removed
      */
@@ -588,8 +585,7 @@ public abstract class PlayQueue implements Serializable {
      * not be broken up by the short songs and interludes a
      * whole-channel queue mixed in, and removing them meant
      * pressing Del on each one. Tracks with unknown duration
-     * (live streams report none) are kept, and an unknown playing
-     * duration removes nothing.
+     * (live streams report none) are kept, and an unknown playing duration removes nothing.
      *
      * @return how many shorter items were removed
      */
@@ -687,8 +683,7 @@ public abstract class PlayQueue implements Serializable {
      * track. FlipPipe: a local playlist can mix services (YouTube,
      * SoundCloud, PeerTube and others), and queueing one then
      * wanting only the service now playing meant pressing Del on
-     * every other track. The playing track is never removed, so
-     * playback is not interrupted.
+     * every other track. The playing track is never removed, so playback is not interrupted.
      *
      * @return how many items from other services were removed
      */
@@ -706,8 +701,7 @@ public abstract class PlayQueue implements Serializable {
      * playing one, which keeps playing. FlipPipe: the inverse of
      * {@link #keepOnlyCurrentService()} - in a mixed-service queue,
      * hearing enough of one service meant pressing Del on each of
-     * its remaining tracks. The playing track is never removed, so
-     * playback is not interrupted.
+     * its remaining tracks. The playing track is never removed, so playback is not interrupted.
      *
      * @return how many items from the current service were removed
      */
@@ -1032,6 +1026,12 @@ public abstract class PlayQueue implements Serializable {
      * @return short upcoming items moved last, or 0 */
     public synchronized int moveShortTracksLast() {
         return moveCurrentMatching(false, PlayQueue::isShort);
+    }
+
+    /** Moves upcoming long items (over ten minutes) to the end, behind shorter ones.
+     * @return long upcoming items moved last, or 0 */
+    public synchronized int moveLongTracksLast() {
+        return moveCurrentMatching(false, item -> item.getDuration() > 600);
     }
 
     private static boolean isShort(@NonNull final PlayQueueItem item) {

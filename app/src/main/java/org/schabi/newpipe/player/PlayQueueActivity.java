@@ -470,8 +470,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.duplicate_titles_removed,
                         R.string.no_duplicate_titles_in_queue,
                         PlayQueue::removeDuplicateTitles),
-                // No still-loading guard: fetched tracks append after the current one,
-                // so trimming what is before it cannot race the unloaded part.
+                // No still-loading guard: fetches append after current, trimming before it is safe.
                 new QueueDialogAction(
                         R.string.remove_played,
                         R.string.remove_played_message,
@@ -881,6 +880,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.short_tracks_last, R.string.short_tracks_last_message,
                         R.string.move, R.string.short_tracks_moved_last,
                         R.string.no_short_tracks_last, PlayQueue::moveShortTracksLast)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.long_tracks_last, R.string.long_tracks_last_message,
+                        R.string.move, R.string.long_tracks_moved_last,
+                        R.string.no_long_tracks_last, PlayQueue::moveLongTracksLast)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }
@@ -933,9 +937,8 @@ public final class PlayQueueActivity extends AppCompatActivity
             return;
         }
         if (!player.getPlayQueue().isComplete()) {
-            // Reversing a queue that is still fetching its playlist
-            // would only reverse the loaded part; the rest would be
-            // appended after it in the original order.
+            // Reversing a queue still fetching its playlist would only reverse
+            // the loaded part; the rest would append in the original order.
             Toast.makeText(this, R.string.queue_still_loading,
                     Toast.LENGTH_SHORT).show();
             return;

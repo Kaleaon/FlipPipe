@@ -371,4 +371,47 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveShortTracksLast());
         }
     }
+
+    public static class MoveLongTracksLastTests {
+        private static PlayQueueItem item(final String url, final long duration) {
+            return PlayQueueItem.createLocal(url, url, duration, null);
+        }
+
+        @Test
+        public void movesLongBehindShorterKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///mix.mp3", 3600),
+                    item("file:///song.mp3", 240),
+                    item("file:///album.mp3", 1800),
+                    item("file:///live.mp3", 0)));
+            assertEquals(2, queue.moveLongTracksLast());
+            assertEquals("file:///song.mp3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///live.mp3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///mix.mp3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("file:///album.mp3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///song.mp3", 240),
+                    item("file:///mix.mp3", 3600)));
+            assertEquals(0, queue.moveLongTracksLast());
+        }
+
+        @Test
+        public void noLongMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///song.mp3", 240),
+                    item("file:///live.mp3", 0)));
+            assertEquals(0, queue.moveLongTracksLast());
+        }
+    }
 }
