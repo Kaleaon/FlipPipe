@@ -1360,16 +1360,12 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes upcoming items so only one track per artist remains
-     * after the currently playing one, which counts as that artist's
-     * one track. FlipPipe: queueing whole channels or playlists for
-     * variety still left several tracks by each artist, and thinning
-     * them to one apiece meant pressing Del on every repeat. The
-     * first upcoming track by each other artist is kept, played
-     * items stay where they are, and tracks with no artist are each
-     * treated as their own artist and kept. Artists match by
-     * uploader URL when a track has one, otherwise by name
-     * case-insensitively.
+     * Removes upcoming items so only one track per artist remains after
+     * the playing one, which counts as that artist's one track. FlipPipe:
+     * thinning a whole-channel queue to one apiece meant pressing Del on
+     * every repeat. First upcoming track per other artist kept, played
+     * items stay, artistless tracks kept. Artists match by uploader URL
+     * when present, otherwise by name case-insensitively.
      *
      * @return how many upcoming items were removed
      */
@@ -1379,13 +1375,9 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * Removes upcoming items so only one track per service remains
-     * after the currently playing one, which counts as that
-     * service's one track. FlipPipe: the service counterpart of
-     * {@link #keepOneTrackPerArtist()} - a mixed-service queue
-     * queued for variety still left several tracks from each
-     * service, and thinning them to one apiece meant pressing Del
-     * on every repeat. The first upcoming track from each other
-     * service is kept and played items stay where they are.
+     * after the playing one, which counts as that service's one track.
+     * FlipPipe: service counterpart of {@link #keepOneTrackPerArtist()}.
+     * First upcoming track per other service kept, played items stay.
      *
      * @return how many upcoming items were removed
      */
@@ -1395,21 +1387,29 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * Removes upcoming items so only one track per duration remains
-     * after the currently playing one, which counts as that
-     * duration's one track. FlipPipe: the duration counterpart of
-     * {@link #keepOneTrackPerArtist()} - a queue built for variety
-     * still left several tracks of exactly the same length, and
-     * thinning them to one apiece meant pressing Del on every
-     * repeat. The first upcoming track of each other duration is
-     * kept, played items stay where they are, and tracks with
-     * unknown duration are each kept, since live streams report
-     * no length to match on.
+     * after the playing one, which counts as that duration's one track.
+     * FlipPipe: duration counterpart of {@link #keepOneTrackPerArtist()}.
+     * First upcoming track per other duration kept, played items stay,
+     * unknown-duration tracks kept (live streams report no length).
      *
      * @return how many upcoming items were removed
      */
     public synchronized int keepOneTrackPerDuration() {
         return removeUpcomingDuplicatesByKey(item -> item.getDuration() > 0
                 ? Long.toString(item.getDuration()) : null);
+    }
+
+    /**
+     * Removes upcoming items so only one track per stream type
+     * (audio/video/live) remains after the playing one, which counts
+     * as that type's one track. FlipPipe: type counterpart of
+     * {@link #keepOneTrackPerArtist()}. First upcoming track per other
+     * type kept, played items stay, typeless tracks kept.
+     *
+     * @return how many upcoming items were removed
+     */
+    public synchronized int keepOneTrackPerType() {
+        return removeUpcomingDuplicatesByKey(PlayQueue::typeKey);
     }
 
     /**

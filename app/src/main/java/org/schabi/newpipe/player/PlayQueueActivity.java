@@ -659,6 +659,13 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.already_one_per_duration,
                         PlayQueue::keepOneTrackPerDuration),
                 new QueueDialogAction(
+                        R.string.keep_one_per_type,
+                        R.string.keep_one_per_type_message,
+                        R.string.remove,
+                        R.string.one_per_type_removed,
+                        R.string.already_one_per_type,
+                        PlayQueue::keepOneTrackPerType),
+                new QueueDialogAction(
                         R.string.clear_queue_keep_current,
                         R.string.clear_queue_keep_current_message,
                         R.string.clear,

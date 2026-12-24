@@ -659,6 +659,59 @@ public class PlayQueueServiceTests {
             assertEquals(1, queue.size());
         }
     }
+    public static class KeepOneTrackPerTypeTests {
+        @Test
+        public void keepsFirstUpcomingPerTypeCountsCurrent() {
+            final PlayQueueItem playing = PlayQueueTest.makeItemWithType(
+                    "URL_1", "Playing", StreamType.AUDIO_STREAM);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "Played audio", StreamType.AUDIO_STREAM),
+                    playing,
+                    PlayQueueTest.makeItemWithType(
+                            "URL_2", "Audio repeat", StreamType.AUDIO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_3", "Video first", StreamType.VIDEO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_4", "Video repeat", StreamType.VIDEO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_5", "Live first", StreamType.LIVE_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_6", "Live repeat", StreamType.LIVE_STREAM)));
+            assertEquals(3, queue.keepOneTrackPerType());
+            assertEquals(4, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_5",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void alreadyOnePerTypeRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "Audio", StreamType.AUDIO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_1", "Video", StreamType.VIDEO_STREAM),
+                    PlayQueueTest.makeItemWithType(
+                            "URL_2", "Live", StreamType.LIVE_STREAM)));
+            assertEquals(0, queue.keepOneTrackPerType());
+            assertEquals(3, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithType(
+                            "URL_0", "One", StreamType.AUDIO_STREAM)));
+            assertEquals(0, queue.keepOneTrackPerType());
+            assertEquals(1, queue.size());
+        }
+    }
     public static class KeepOnlyCurrentDurationTests {
         @Test
         public void keepsExactDurationAndUnknownRemovesOthers() {
