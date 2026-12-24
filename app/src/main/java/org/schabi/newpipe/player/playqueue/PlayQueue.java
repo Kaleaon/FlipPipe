@@ -718,8 +718,7 @@ public abstract class PlayQueue implements Serializable {
      * Removes every item whose known duration differs from the playing one, keeping
      * tracks of exactly that length. FlipPipe: the playing track sets the length
      * wanted right now, and keeping only tracks of that length meant pressing Del on
-     * every other one. Unknown durations are kept, and an unknown playing duration
-     * removes nothing.
+     * every other one. Unknown durations are kept, and an unknown playing duration removes nothing.
      *
      * @return how many items of other durations were removed
      */
@@ -862,8 +861,7 @@ public abstract class PlayQueue implements Serializable {
      * queue list in sync exactly as manual moves would.
      *
      * @return how many upcoming items from the current service were
-     *         brought next, or 0 when there were none or they were
-     *         already next
+     *         brought next, or 0 when there were none or they were         already next
      */
     public synchronized int moveCurrentServiceNext() {
         final PlayQueueItem current = getItem();
@@ -884,8 +882,7 @@ public abstract class PlayQueue implements Serializable {
      * the queue list in sync exactly as manual moves would.
      *
      * @return how many upcoming items from the current service were
-     *         moved last, or 0 when there were none or they were
-     *         already last
+     *         moved last, or 0 when there were none or they were         already last
      */
     public synchronized int moveCurrentServiceLast() {
         final PlayQueueItem current = getItem();
@@ -920,8 +917,7 @@ public abstract class PlayQueue implements Serializable {
     /**
      * Moves every upcoming item of exactly the same known duration
      * as the currently playing one to the end of the queue, in
-     * their existing relative order, behind the other upcoming
-     * items. FlipPipe: the inverse of
+     * their existing relative order, behind the other upcoming items. FlipPipe: the inverse of
      * {@link #moveCurrentDurationNext()} - in a mixed queue,
      * hearing the rest before more tracks of the length now
      * playing, without removing anyone, meant Move down on each
@@ -931,8 +927,7 @@ public abstract class PlayQueue implements Serializable {
      * unknown nothing moves, since there is no length to move
      * last. Implemented as one {@link #move(int, int)} per
      * misplaced item, so each {@link MoveEvent} keeps the media
-     * source playlist and the queue list in sync exactly as
-     * manual moves would.
+     * source playlist and the queue list in sync exactly as manual moves would.
      *
      * @return how many upcoming items of the current duration were
      *         moved last, or 0 when there were none, they were
@@ -1028,15 +1023,25 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(false, PlayQueue::isShort);
     }
 
+    /** Moves upcoming long items (over ten minutes) to play next, ahead of shorter ones.
+     * @return long upcoming items brought next, or 0 */
+    public synchronized int moveLongTracksNext() {
+        return moveCurrentMatching(true, PlayQueue::isLong);
+    }
+
     /** Moves upcoming long items (over ten minutes) to the end, behind shorter ones.
      * @return long upcoming items moved last, or 0 */
     public synchronized int moveLongTracksLast() {
-        return moveCurrentMatching(false, item -> item.getDuration() > 600);
+        return moveCurrentMatching(false, PlayQueue::isLong);
     }
 
     private static boolean isShort(@NonNull final PlayQueueItem item) {
         final long duration = item.getDuration();
         return duration > 0 && duration < 60;
+    }
+
+    private static boolean isLong(@NonNull final PlayQueueItem item) {
+        return item.getDuration() > 600;
     }
 
     private synchronized int moveCurrentByKey(final boolean next,
@@ -1101,8 +1106,7 @@ public abstract class PlayQueue implements Serializable {
      * findable. The sort is stable, so tracks sharing a title keep
      * their relative order. Implemented as one {@link #move(int, int)}
      * per misplaced item, so each {@link MoveEvent} keeps the media
-     * source playlist and the queue list in sync exactly as manual
-     * moves would.
+     * source playlist and the queue list in sync exactly as manual moves would.
      *
      * @return how many upcoming items were sorted, or 0 when there
      *         were at most one or they were already in title order
@@ -1122,8 +1126,7 @@ public abstract class PlayQueue implements Serializable {
      * a title keep their relative order.
      *
      * @return how many upcoming items were sorted, or 0 when there
-     *         were at most one or they were already in reverse
-     *         title order
+     *         were at most one or they were already in reverse         title order
      */
     public synchronized int sortUpcomingByTitleDescending() {
         return sortUpcoming((first, second) -> String.CASE_INSENSITIVE_ORDER
@@ -1157,12 +1160,10 @@ public abstract class PlayQueue implements Serializable {
      * complement of the A-to-Z artist grouping, for queues whose
      * wanted artists cluster at the end of the alphabet. Tracks
      * with no uploader go last rather than first. The sort is
-     * stable, so tracks sharing artist and title keep their
-     * relative order.
+     * stable, so tracks sharing artist and title keep their relative order.
      *
      * @return how many upcoming items were sorted, or 0 when there
-     *         were at most one or they were already in reverse
-     *         artist order
+     *         were at most one or they were already in reverse         artist order
      */
     public synchronized int sortUpcomingByArtistDescending() {
         return sortUpcoming(Comparator.comparing(PlayQueueItem::getUploader,
@@ -1642,8 +1643,7 @@ public abstract class PlayQueue implements Serializable {
      * lands after the current one too, and the current item keeps
      * playing either way. Implemented as one
      * {@link #move(int, int)}, so the {@link MoveEvent} keeps the
-     * media source playlist and the queue list in sync exactly as a
-     * manual move would.
+     * media source playlist and the queue list in sync exactly as a manual move would.
      *
      * @param index the index of the item to play next
      * @return true when the item moved, false when it is already

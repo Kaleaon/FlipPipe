@@ -432,19 +432,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.upcoming_sorted_service, R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByService),
                 new QueueDialogAction(R.string.sort_upcoming_service_desc,
-                        R.string.sort_upcoming_service_desc_message,
-                        R.string.sort,
-                        R.string.upcoming_sorted_service,
-                        R.string.upcoming_already_sorted,
+                        R.string.sort_upcoming_service_desc_message, R.string.sort,
+                        R.string.upcoming_sorted_service, R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByServiceDescending),
                 new QueueDialogAction(R.string.sort_upcoming_type,
                         R.string.sort_upcoming_type_message, R.string.sort,
-                        R.string.upcoming_sorted_type,
-                        R.string.upcoming_already_sorted,
-                        PlayQueue::sortUpcomingByType),
-                new QueueDialogAction(
-                        R.string.sort_upcoming_type_desc,
-                        R.string.sort_upcoming_type_desc_message,
+                        R.string.upcoming_sorted_type, R.string.upcoming_already_sorted,
+                        PlayQueue::sortUpcomingByType), new QueueDialogAction(
+                        R.string.sort_upcoming_type_desc, R.string.sort_upcoming_type_desc_message,
                         R.string.sort,
                         R.string.upcoming_sorted_type,
                         R.string.upcoming_already_sorted,
@@ -880,6 +875,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.short_tracks_last, R.string.short_tracks_last_message,
                         R.string.move, R.string.short_tracks_moved_last,
                         R.string.no_short_tracks_last, PlayQueue::moveShortTracksLast)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.long_tracks_next, R.string.long_tracks_next_message,
+                        R.string.move, R.string.long_tracks_moved_next,
+                        R.string.no_long_tracks_next, PlayQueue::moveLongTracksNext)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.long_tracks_last, R.string.long_tracks_last_message,
