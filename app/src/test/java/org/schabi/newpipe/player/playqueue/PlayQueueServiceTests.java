@@ -1901,10 +1901,8 @@ public class PlayQueueServiceTests {
             assertEquals(3, queue.size());
             assertEquals(0, queue.getIndex());
             assertSame(playing, queue.getItem());
-            assertEquals("URL_2",
-                    Objects.requireNonNull(queue.getItem(1)).getUrl());
-            assertEquals("URL_4",
-                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_2", Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4", Objects.requireNonNull(queue.getItem(2)).getUrl());
         }
 
         @Test
@@ -1928,8 +1926,7 @@ public class PlayQueueServiceTests {
     public static class RemoveStreamedTracksTests {
         @Test
         public void removesStreamedKeepsLocalAndPlaying() {
-            final PlayQueueItem playing =
-                    PlayQueueTest.makeItemWithService("URL_1", "Playing", 0);
+            final PlayQueueItem playing = PlayQueueTest.makeItemWithService("URL_1", "Playing", 0);
             final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
                     PlayQueueTest.makeItemWithService("URL_0", "Before", 0),
                     playing,
@@ -1940,10 +1937,8 @@ public class PlayQueueServiceTests {
             assertEquals(3, queue.size());
             assertEquals(0, queue.getIndex());
             assertSame(playing, queue.getItem());
-            assertEquals("file:///local.mp3",
-                    Objects.requireNonNull(queue.getItem(1)).getUrl());
-            assertEquals("file:///also.mp3",
-                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///local.mp3", Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///also.mp3", Objects.requireNonNull(queue.getItem(2)).getUrl());
         }
 
         @Test
@@ -1974,10 +1969,8 @@ public class PlayQueueServiceTests {
                     PlayQueueTest.makeItemWithService("URL_3", "Also streamed", 0),
                     PlayQueueItem.createLocal("Also local", "file:///also.mp3", 60, null)));
             assertEquals(2, queue.moveLocalTracksNext());
-            assertEquals("file:///local.mp3",
-                    Objects.requireNonNull(queue.getItem(1)).getUrl());
-            assertEquals("file:///also.mp3",
-                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///local.mp3", Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///also.mp3", Objects.requireNonNull(queue.getItem(2)).getUrl());
             assertEquals("URL_1", Objects.requireNonNull(queue.getItem(3)).getUrl());
             assertEquals("URL_3", Objects.requireNonNull(queue.getItem(4)).getUrl());
         }
