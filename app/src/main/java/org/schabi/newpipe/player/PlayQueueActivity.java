@@ -191,10 +191,8 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
 
         filterBarController = new InlineFilterBarController(
-                queueControlBinding.getRoot(),
-                queueControlBinding.playQueue,
-                this::onFilterQueryChanged,
-                () -> 0
+                queueControlBinding.getRoot(), queueControlBinding.playQueue,
+                this::onFilterQueryChanged, () -> 0
         );
 
         serviceConnection = getServiceConnection();
@@ -401,8 +399,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     private void openActionPickerForDialogActions(
-            @StringRes final int titleRes,
-            final List<QueueDialogAction> actions) {
+            @StringRes final int titleRes, final List<QueueDialogAction> actions) {
         final List<QueuePickerHelper.ActionItem> items = new ArrayList<>(actions.size());
         for (final QueueDialogAction action : actions) {
             items.add(new QueuePickerHelper.ActionItem(
@@ -414,10 +411,8 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static List<QueueDialogAction> buildSortUpcomingActions() {
         return Collections.unmodifiableList(Arrays.asList(
                 new QueueDialogAction(
-                        R.string.sort_upcoming,
-                        R.string.sort_upcoming_message,
-                        R.string.sort,
-                        R.string.upcoming_sorted,
+                        R.string.sort_upcoming, R.string.sort_upcoming_message,
+                        R.string.sort, R.string.upcoming_sorted,
                         R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByTitle),
                 new QueueDialogAction(
@@ -880,6 +875,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.current_type_moved_last,
                         R.string.no_current_type_last,
                         PlayQueue::moveCurrentTypeLast)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.local_tracks_next,
+                        R.string.local_tracks_next_message,
+                        R.string.move,
+                        R.string.local_tracks_moved_next,
+                        R.string.no_local_tracks_next,
+                        PlayQueue::moveLocalTracksNext)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }

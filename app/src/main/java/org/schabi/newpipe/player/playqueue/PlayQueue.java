@@ -850,9 +850,8 @@ public abstract class PlayQueue implements Serializable {
      */
     public synchronized int moveCurrentArtistNext() {
         final PlayQueueItem current = getItem();
-        return hasKnownArtist(current)
-                ? moveCurrentMatching(true,
-                        item -> isSameArtist(current, item)) : 0;
+        return hasKnownArtist(current) ? moveCurrentMatching(true,
+                item -> isSameArtist(current, item)) : 0;
     }
 
     /**
@@ -876,9 +875,8 @@ public abstract class PlayQueue implements Serializable {
      */
     public synchronized int moveCurrentArtistLast() {
         final PlayQueueItem current = getItem();
-        return hasKnownArtist(current)
-                ? moveCurrentMatching(false,
-                        item -> isSameArtist(current, item)) : 0;
+        return hasKnownArtist(current) ? moveCurrentMatching(false,
+                item -> isSameArtist(current, item)) : 0;
     }
 
     /**
@@ -945,8 +943,7 @@ public abstract class PlayQueue implements Serializable {
     public synchronized int moveCurrentDurationNext() {
         final PlayQueueItem current = getItem();
         return current == null || current.getDuration() <= 0 ? 0
-                : moveCurrentMatching(true,
-                        item -> item.getDuration() == current.getDuration());
+                : moveCurrentMatching(true, item -> item.getDuration() == current.getDuration());
     }
 
     /**
@@ -973,8 +970,7 @@ public abstract class PlayQueue implements Serializable {
     public synchronized int moveCurrentDurationLast() {
         final PlayQueueItem current = getItem();
         return current == null || current.getDuration() <= 0 ? 0
-                : moveCurrentMatching(false,
-                        item -> item.getDuration() == current.getDuration());
+                : moveCurrentMatching(false, item -> item.getDuration() == current.getDuration());
     }
 
     /** Moves upcoming items sharing the playing title to play next.
@@ -999,6 +995,12 @@ public abstract class PlayQueue implements Serializable {
      * @return matching upcoming items moved last, or 0 */
     public synchronized int moveCurrentTypeLast() {
         return moveCurrentByKey(false, PlayQueue::typeKey);
+    }
+
+    /** Moves upcoming local items to play next, ahead of streamed.
+     * @return local upcoming items brought next, or 0 */
+    public synchronized int moveLocalTracksNext() {
+        return moveCurrentMatching(true, PlayQueueItem::isLocal);
     }
 
     private synchronized int moveCurrentByKey(final boolean next,
@@ -1121,8 +1123,7 @@ public abstract class PlayQueue implements Serializable {
                 .comparing(PlayQueueItem::getUploader,
                         Comparator.nullsFirst(
                                 String.CASE_INSENSITIVE_ORDER))
-                .thenComparing(PlayQueueItem::getTitle,
-                        String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
     /**
@@ -1145,8 +1146,7 @@ public abstract class PlayQueue implements Serializable {
                 .comparing(PlayQueueItem::getUploader,
                         Comparator.nullsLast(
                                 String.CASE_INSENSITIVE_ORDER.reversed()))
-                .thenComparing(PlayQueueItem::getTitle,
-                        String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
     /**
