@@ -363,8 +363,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                         } else if (which == endOfTrackIndex) {
                             player.setSleepTimerEndOfTrack();
                         } else {
-                            player.setSleepTimerMinutes(
-                                    SLEEP_TIMER_PRESETS_MINUTES[which - 1]);
+                            player.setSleepTimerMinutes(SLEEP_TIMER_PRESETS_MINUTES[which - 1]);
                         }
                         updateSleepTimerIndicator();
                         updateSleepTimerRefreshLoop();
@@ -407,12 +406,10 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     private static List<QueueDialogAction> buildSortUpcomingActions() {
-        return Collections.unmodifiableList(Arrays.asList(
-                new QueueDialogAction(
+        return Collections.unmodifiableList(Arrays.asList(new QueueDialogAction(
                         R.string.sort_upcoming, R.string.sort_upcoming_message,
                         R.string.sort, R.string.upcoming_sorted,
-                        R.string.upcoming_already_sorted,
-                        PlayQueue::sortUpcomingByTitle),
+                        R.string.upcoming_already_sorted, PlayQueue::sortUpcomingByTitle),
                 new QueueDialogAction(
                         R.string.sort_upcoming_title_desc,
                         R.string.sort_upcoming_title_desc_message, R.string.sort,
@@ -423,8 +420,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.sort_upcoming_artist,
                         R.string.sort_upcoming_artist_message, R.string.sort,
                         R.string.upcoming_sorted_artist,
-                        R.string.upcoming_already_sorted,
-                        PlayQueue::sortUpcomingByArtist),
+                        R.string.upcoming_already_sorted, PlayQueue::sortUpcomingByArtist),
                 new QueueDialogAction(
                         R.string.sort_upcoming_artist_desc,
                         R.string.sort_upcoming_artist_desc_message,
@@ -883,6 +879,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.chosen_tracks_last, R.string.chosen_tracks_last_message,
                         R.string.move, R.string.chosen_tracks_moved_last,
                         R.string.no_chosen_tracks_last, PlayQueue::moveChosenTracksLast)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.auto_queued_tracks_next, R.string.auto_queued_tracks_next_message,
+                        R.string.move, R.string.auto_queued_tracks_moved_next,
+                        R.string.no_auto_queued_tracks_next, PlayQueue::moveAutoQueuedTracksNext)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }

@@ -81,8 +81,7 @@ public abstract class PlayQueue implements Serializable {
     }
 
     @NonNull
-    private static List<PlayQueueItem> copyItemList(
-            @NonNull final List<PlayQueueItem> sourceList,
+    private static List<PlayQueueItem> copyItemList(@NonNull final List<PlayQueueItem> sourceList,
             @NonNull final IdentityHashMap<PlayQueueItem, PlayQueueItem> itemMap) {
         final List<PlayQueueItem> copied = new ArrayList<>(sourceList.size());
         for (final PlayQueueItem item : sourceList) {
@@ -810,8 +809,7 @@ public abstract class PlayQueue implements Serializable {
         return removeByCurrentKey(true, PlayQueue::typeKey);
     }
 
-    private synchronized int removeByCurrentKey(
-            final boolean removeMatching,
+    private synchronized int removeByCurrentKey(final boolean removeMatching,
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();
         if (size() <= 1 || current == null) {
@@ -1027,6 +1025,12 @@ public abstract class PlayQueue implements Serializable {
      * @return chosen upcoming items moved last, or 0 */
     public synchronized int moveChosenTracksLast() {
         return moveCurrentMatching(false, item -> !item.isAutoQueued());
+    }
+
+    /** Moves upcoming auto-queued items to play next, ahead of chosen.
+     * @return auto-queued upcoming items brought next, or 0 */
+    public synchronized int moveAutoQueuedTracksNext() {
+        return moveCurrentMatching(true, PlayQueueItem::isAutoQueued);
     }
 
     private synchronized int moveCurrentByKey(final boolean next,
@@ -1248,8 +1252,7 @@ public abstract class PlayQueue implements Serializable {
         }
     }
 
-    private synchronized int sortUpcoming(
-            @NonNull final Comparator<PlayQueueItem> comparator) {
+    private synchronized int sortUpcoming(@NonNull final Comparator<PlayQueueItem> comparator) {
         final int start = getIndex() + 1;
         final int upcoming = size() - start;
         if (upcoming <= 1) {
@@ -1429,8 +1432,7 @@ public abstract class PlayQueue implements Serializable {
         return removeUpcomingDuplicatesByKey(PlayQueue::titleKey);
     }
 
-    private int removeMatchingExceptCurrent(
-            @NonNull final Predicate<PlayQueueItem> shouldRemove) {
+    private int removeMatchingExceptCurrent(@NonNull final Predicate<PlayQueueItem> shouldRemove) {
         if (size() <= 1) {
             return 0;
         }
