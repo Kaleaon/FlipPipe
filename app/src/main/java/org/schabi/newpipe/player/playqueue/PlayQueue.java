@@ -612,18 +612,14 @@ public abstract class PlayQueue implements Serializable {
         });
     }
 
-    /** Removes unknown-duration (live) items except the playing one:
-     * a live stream reached in a music queue never ends.
-     * @return how many live items were removed
-     */
+    /** Removes unknown-duration (live) items except the playing one.
+     * @return how many live items were removed */
     public synchronized int removeLiveTracks() {
         return removeMatchingExceptCurrent(item -> item.getDuration() <= 0);
     }
 
-    /** Removes items whose stream failed to load except the playing
-     * one; a track that later loads clears its error and is kept.
-     * @return how many failed items were removed
-     */
+    /** Removes items whose stream failed to load except the playing one.
+     * @return how many failed items were removed */
     public synchronized int removeFailedTracks() {
         return removeMatchingExceptCurrent(item -> item.getError() != null);
     }
@@ -635,6 +631,14 @@ public abstract class PlayQueue implements Serializable {
      */
     public synchronized int removeAutoQueuedTracks() {
         return removeMatchingExceptCurrent(PlayQueueItem::isAutoQueued);
+    }
+
+    /** Removes chosen (not auto-queued) items except the playing one,
+     * keeping autoplay's picks; the inverse of removeAutoQueuedTracks.
+     * @return how many chosen items were removed
+     */
+    public synchronized int removeChosenTracks() {
+        return removeMatchingExceptCurrent(item -> !item.isAutoQueued());
     }
 
     /**

@@ -1840,4 +1840,50 @@ public class PlayQueueServiceTests {
             assertEquals(1, queue.size());
         }
     }
+
+    public static class RemoveChosenTracksTests {
+        private static PlayQueueItem autoQueued(final String url, final String title) {
+            final PlayQueueItem item =
+                    PlayQueueTest.makeItemWithService(url, title, 0);
+            item.setAutoQueued(true);
+            return item;
+        }
+
+        @Test
+        public void removesChosenKeepsAutoQueuedAndPlaying() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithService("URL_1", "Playing", 0);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Chosen before", 0),
+                    playing,
+                    autoQueued("URL_2", "Auto"),
+                    PlayQueueTest.makeItemWithService("URL_3", "Chosen after", 0),
+                    autoQueued("URL_4", "Also auto")));
+            assertEquals(2, queue.removeChosenTracks());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void autoQueuedOnlyRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    autoQueued("URL_0", "One"),
+                    autoQueued("URL_1", "Two")));
+            assertEquals(0, queue.removeChosenTracks());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "One", 0)));
+            assertEquals(0, queue.removeChosenTracks());
+            assertEquals(1, queue.size());
+        }
+    }
 }
