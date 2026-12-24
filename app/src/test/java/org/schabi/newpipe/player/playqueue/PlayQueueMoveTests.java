@@ -286,6 +286,49 @@ public class PlayQueueMoveTests {
         }
     }
 
+    public static class MoveShortTracksNextTests {
+        private static PlayQueueItem item(final String url, final long duration) {
+            return PlayQueueItem.createLocal(url, url, duration, null);
+        }
+
+        @Test
+        public void movesShortAheadOfLongerKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///long.mp3", 240),
+                    item("file:///short.mp3", 30),
+                    item("file:///live.mp3", 0),
+                    item("file:///also-short.mp3", 45)));
+            assertEquals(2, queue.moveShortTracksNext());
+            assertEquals("file:///short.mp3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///also-short.mp3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///long.mp3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("file:///live.mp3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyNextMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///short.mp3", 30),
+                    item("file:///long.mp3", 240)));
+            assertEquals(0, queue.moveShortTracksNext());
+        }
+
+        @Test
+        public void noShortMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///long.mp3", 240),
+                    item("file:///also-long.mp3", 300)));
+            assertEquals(0, queue.moveShortTracksNext());
+        }
+    }
+
     public static class MoveShortTracksLastTests {
         private static PlayQueueItem item(final String url, final long duration) {
             return PlayQueueItem.createLocal(url, url, duration, null);

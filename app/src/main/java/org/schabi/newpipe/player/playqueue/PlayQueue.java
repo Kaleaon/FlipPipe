@@ -823,20 +823,12 @@ public abstract class PlayQueue implements Serializable {
         });
     }
 
-    /**
-     * Moves every upcoming item by the same artist (uploader) as the currently playing one to
-     * play next, in their existing relative order, ahead of the other upcoming items. FlipPipe: in
-     * a mixed queue, hearing more of the artist now playing without removing anyone meant Move up
-     * on each of their tracks. Played items stay where they are. Artists match by uploader URL
-     * when both tracks have one, otherwise by name case-insensitively; when the playing track's
-     * artist is unknown nothing moves. Implemented as one {@link #move(int, int)} per misplaced
-     * item, so each {@link MoveEvent} keeps the media source playlist and the queue list in sync
-     * exactly as manual moves would.
-     *
-     * @return how many upcoming items by the current artist were
-     *         brought next, or 0 when there were none, they were
-     *         already next, or the current artist is unknown
-     */
+    /** Moves upcoming items by the playing artist to play next, in existing order.
+     * FlipPipe: hearing more of the artist now playing without removing anyone meant
+     * Move up on each of their tracks. Played items stay. Artists match by uploader
+     * URL when both tracks have one, otherwise by name case-insensitively; an unknown
+     * playing artist moves nothing. One {@link #move(int, int)} per misplaced item.
+     * @return upcoming items by the current artist brought next, or 0 */
     public synchronized int moveCurrentArtistNext() {
         final PlayQueueItem current = getItem();
         return hasKnownArtist(current) ? moveCurrentMatching(true,
@@ -1030,13 +1022,21 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(false, PlayQueueItem::isAutoQueued);
     }
 
+    /** Moves upcoming short items (under a minute) to play next, ahead of longer ones.
+     * @return short upcoming items brought next, or 0 */
+    public synchronized int moveShortTracksNext() {
+        return moveCurrentMatching(true, PlayQueue::isShort);
+    }
+
     /** Moves upcoming short items (under a minute) to the end, behind longer ones.
      * @return short upcoming items moved last, or 0 */
     public synchronized int moveShortTracksLast() {
-        return moveCurrentMatching(false, item -> {
-            final long duration = item.getDuration();
-            return duration > 0 && duration < 60;
-        });
+        return moveCurrentMatching(false, PlayQueue::isShort);
+    }
+
+    private static boolean isShort(@NonNull final PlayQueueItem item) {
+        final long duration = item.getDuration();
+        return duration > 0 && duration < 60;
     }
 
     private synchronized int moveCurrentByKey(final boolean next,
