@@ -624,21 +624,23 @@ public abstract class PlayQueue implements Serializable {
         return removeMatchingExceptCurrent(item -> item.getError() != null);
     }
 
-    /** Removes auto-queued (autoplay-added) items except the playing
-     * one. FlipPipe: autoplay can fill the queue past what was chosen;
-     * clearing it meant Del on each addition.
-     * @return how many auto-queued items were removed
-     */
+    /** Removes auto-queued items except the playing one.
+     * @return how many auto-queued items were removed */
     public synchronized int removeAutoQueuedTracks() {
         return removeMatchingExceptCurrent(PlayQueueItem::isAutoQueued);
     }
 
-    /** Removes chosen (not auto-queued) items except the playing one,
-     * keeping autoplay's picks; the inverse of removeAutoQueuedTracks.
-     * @return how many chosen items were removed
-     */
+    /** Removes chosen items except the playing one, keeping autoplay.
+     * @return how many chosen items were removed */
     public synchronized int removeChosenTracks() {
         return removeMatchingExceptCurrent(item -> !item.isAutoQueued());
+    }
+
+    /** Removes local (downloaded/on-device) items except the playing
+     * one, keeping streamed tracks.
+     * @return how many local items were removed */
+    public synchronized int removeLocalTracks() {
+        return removeMatchingExceptCurrent(PlayQueueItem::isLocal);
     }
 
     /**
