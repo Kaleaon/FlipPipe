@@ -7,6 +7,8 @@ package org.schabi.newpipe
 
 import android.content.ClipData
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -51,8 +53,9 @@ import org.schabi.newpipe.views.FocusOverlayView
  * left flip-phone users with no working way to update. This screen does
  * the whole job inside the app: look up the latest FlipPipe GitHub
  * release, download its APK with progress and cancel, verify size and
- * SHA-256 (when GitHub provides a digest) plus package name and version
- * code, then hand the file to the system installer. Everything is
+ * SHA-256 (when GitHub provides a digest) plus package name, version
+ * code and signing certificate (it must match the installed app's),
+ * then ask before handing the file to the system installer. Everything is
  * D-pad operable: one primary button, one secondary button, focus lands
  * on the primary action.
  */
@@ -493,7 +496,12 @@ class UpdateActivity : AppCompatActivity() {
                             R.string.update_ready_to_install,
                             versionName
                         )
-                        install()
+                        // FlipPipe: downloading never installs by
+                        // itself; the verified APK waits here until
+                        // Install is selected on the D-pad.
+                        showPrimary(
+                            getString(R.string.update_install, versionName)
+                        ) { install() }
                     }
 
                     else -> {
@@ -723,10 +731,20 @@ class UpdateActivity : AppCompatActivity() {
 
     /**
      * The downloaded file must really be a newer FlipPipe build before we
-     * offer it to the installer: same package, higher version code.
+     * offer it to the installer: same package, higher version code, and
+     * signed with the same certificate as the installed app. A file that
+     * merely claims the package name (or was re-signed by someone else)
+     * is rejected here instead of failing obscurely in the installer.
      */
     private fun verifyApk(file: File): Boolean {
-        val info = packageManager.getPackageArchiveInfo(file.absolutePath, 0) ?: return false
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            PackageManager.GET_SIGNATURES
+        }
+        val info = packageManager.getPackageArchiveInfo(file.absolutePath, flags)
+            ?: return false
         if (info.packageName != packageName) {
             return false
         }
@@ -736,7 +754,30 @@ class UpdateActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             info.versionCode.toLong()
         }
-        return archiveVersionCode > BuildConfig.VERSION_CODE
+        if (archiveVersionCode <= BuildConfig.VERSION_CODE) {
+            return false
+        }
+        val installed = try {
+            packageManager.getPackageInfo(packageName, flags)
+        } catch (e: PackageManager.NameNotFoundException) {
+            return false
+        }
+        val archiveSigners = signerDigests(info)
+        return archiveSigners.isNotEmpty() && archiveSigners == signerDigests(installed)
+    }
+
+    /** SHA-256 digests of an APK's signing certificates, as a set. */
+    private fun signerDigests(info: PackageInfo): Set<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        } ?: return emptySet()
+        return signatures.map { signature ->
+            MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+        }.toSet()
     }
 
     private fun canInstallPackages(): Boolean {
