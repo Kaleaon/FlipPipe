@@ -612,34 +612,29 @@ public abstract class PlayQueue implements Serializable {
         });
     }
 
-    /**
-     * Removes every item with unknown duration (live streams report
-     * none) except the currently playing one. FlipPipe: queueing a
-     * whole channel mixes live streams in with the songs, and a live
-     * stream reached in a music queue never ends; removing them
-     * meant pressing Del on each one. The playing track is never
-     * removed, so playback is not interrupted.
-     *
+    /** Removes unknown-duration (live) items except the playing one:
+     * a live stream reached in a music queue never ends.
      * @return how many live items were removed
      */
     public synchronized int removeLiveTracks() {
         return removeMatchingExceptCurrent(item -> item.getDuration() <= 0);
     }
 
-    /**
-     * Removes every item whose stream failed to load except the
-     * currently playing one. FlipPipe: a queue built from a whole
-     * channel or playlist can carry tracks that no longer load
-     * (removed, private, region-locked), and each one stalls or
-     * skips when playback reaches it; removing them meant pressing
-     * Del on each one. A track that later loads clears its error,
-     * so recovered tracks are kept, and the playing track is never
-     * removed, so playback is not interrupted.
-     *
+    /** Removes items whose stream failed to load except the playing
+     * one; a track that later loads clears its error and is kept.
      * @return how many failed items were removed
      */
     public synchronized int removeFailedTracks() {
         return removeMatchingExceptCurrent(item -> item.getError() != null);
+    }
+
+    /** Removes auto-queued (autoplay-added) items except the playing
+     * one. FlipPipe: autoplay can fill the queue past what was chosen;
+     * clearing it meant Del on each addition.
+     * @return how many auto-queued items were removed
+     */
+    public synchronized int removeAutoQueuedTracks() {
+        return removeMatchingExceptCurrent(PlayQueueItem::isAutoQueued);
     }
 
     /**
