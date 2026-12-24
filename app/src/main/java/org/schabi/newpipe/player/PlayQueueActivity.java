@@ -141,8 +141,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     /**
      * The calculated max width for {@code R.id.queue_total_duration}
      * used to set a fixed width for the TextView to prevent {@code R.id.artist_name}
-     * from resetting to left when updating the duration text.
-     */
+     * from resetting to left when updating the duration text. */
     private int queueDurationWidth;
 
     ////////////////////////////////////////////////////////////////////////////
@@ -884,7 +883,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                 new QueueDialogAction(R.string.live_tracks_next,
                         R.string.live_tracks_next_message, R.string.move,
                         R.string.live_tracks_moved_next, R.string.no_live_tracks_next,
-                        PlayQueue::moveLiveTracksNext).requireQueue(hasMultipleTracks, true)
+                        PlayQueue::moveLiveTracksNext).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.live_tracks_last,
+                        R.string.live_tracks_last_message, R.string.move,
+                        R.string.live_tracks_moved_last, R.string.no_live_tracks_last,
+                        PlayQueue::moveLiveTracksLast).requireQueue(hasMultipleTracks, true)
         ));
     }
 
@@ -1458,11 +1461,9 @@ public final class PlayQueueActivity extends AppCompatActivity
                 targetAdapterPosition);
     }
 
-    // FlipPipe: browsing a long queue by D-pad leaves focus far from
-    // the track playing; getting back meant scrolling the whole list
-    // again. The menu item jumps straight there and puts focus on
-    // the playing track, unlike scrollToSelected, which must not
-    // steal focus on track changes.
+    // FlipPipe: browsing a long queue by D-pad leaves focus far from the track playing;
+    // getting back meant scrolling the whole list again. The menu item jumps straight
+    // there and puts focus on the playing track, unlike scrollToSelected (no focus steal).
     private void jumpToPlaying() {
         if (player == null || player.getPlayQueue() == null) {
             return;

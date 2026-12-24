@@ -102,8 +102,7 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * Initializes the play queue message buses. <p>
-     * Also starts a self reporter for logging if debug mode is enabled.
-     * </p>
+     * Also starts a self reporter for logging if debug mode is enabled.</p>
      */
     public void init() {
         eventBroadcast = PublishSubject.create();
@@ -112,9 +111,7 @@ public abstract class PlayQueue implements Serializable {
                 .observeOn(AndroidSchedulers.mainThread()).startWithItem(new InitEvent());
     }
 
-    /**
-     * Dispose the play queue by stopping all message buses.
-     */
+    /** Dispose the play queue by stopping all message buses. */
     public void dispose() {
         if (eventBroadcast != null) {
             eventBroadcast.onComplete();
@@ -128,15 +125,12 @@ public abstract class PlayQueue implements Serializable {
     /**
      * Checks if the queue is complete. <p>
      * A queue is complete if it has loaded all items in an external playlist
-     * single stream or local queues are always complete.
-     * </p>
+     * single stream or local queues are always complete.</p>
      * @return whether the queue is complete
      */
     public abstract boolean isComplete();
 
-    /**
-     * Load partial queue in the background, does nothing if the queue is complete.
-     */
+    /** Load partial queue in the background, does nothing if the queue is complete. */
     public abstract void fetch();
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -1035,6 +1029,12 @@ public abstract class PlayQueue implements Serializable {
      * @return live upcoming items brought next, or 0 */
     public synchronized int moveLiveTracksNext() {
         return moveCurrentMatching(true, item -> item.getDuration() <= 0);
+    }
+
+    /** Moves upcoming live/unknown-duration items to the end, behind others.
+     * @return live upcoming items moved last, or 0 */
+    public synchronized int moveLiveTracksLast() {
+        return moveCurrentMatching(false, item -> item.getDuration() <= 0);
     }
 
     private static boolean isShort(@NonNull final PlayQueueItem item) {
