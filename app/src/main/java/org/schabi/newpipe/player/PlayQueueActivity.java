@@ -830,12 +830,9 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::moveCurrentDurationNext)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.current_duration_last,
-                        R.string.current_duration_last_message,
-                        R.string.move,
-                        R.string.current_duration_moved_last,
-                        R.string.no_current_duration_last,
-                        PlayQueue::moveCurrentDurationLast)
+                        R.string.current_duration_last, R.string.current_duration_last_message,
+                        R.string.move, R.string.current_duration_moved_last,
+                        R.string.no_current_duration_last, PlayQueue::moveCurrentDurationLast)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.current_title_next, R.string.current_title_next_message,
@@ -843,12 +840,9 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.no_current_title_next, PlayQueue::moveCurrentTitleNext)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.current_title_last,
-                        R.string.current_title_last_message,
-                        R.string.move,
-                        R.string.current_title_moved_last,
-                        R.string.no_current_title_last,
-                        PlayQueue::moveCurrentTitleLast)
+                        R.string.current_title_last, R.string.current_title_last_message,
+                        R.string.move, R.string.current_title_moved_last,
+                        R.string.no_current_title_last, PlayQueue::moveCurrentTitleLast)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.current_type_next, R.string.current_type_next_message,
@@ -884,6 +878,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.chosen_tracks_next, R.string.chosen_tracks_next_message,
                         R.string.move, R.string.chosen_tracks_moved_next,
                         R.string.no_chosen_tracks_next, PlayQueue::moveChosenTracksNext)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.chosen_tracks_last, R.string.chosen_tracks_last_message,
+                        R.string.move, R.string.chosen_tracks_moved_last,
+                        R.string.no_chosen_tracks_last, PlayQueue::moveChosenTracksLast)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }
