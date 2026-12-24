@@ -1188,17 +1188,11 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Sorts the items after the currently playing one by service,
-     * then by title within each service, keeping the current and
-     * played items where they are. FlipPipe: a queue mixing YouTube
-     * with SoundCloud or PeerTube tracks interleaves services in
-     * the order tracks were added, and hearing one service's tracks
-     * together meant moving each by hand; this groups them. The
-     * sort is stable, so tracks sharing service and title keep
-     * their relative order.
+     * Sorts upcoming items by service, then title within each service,
+     * keeping current and played items put. FlipPipe: grouping a mixed
+     * YouTube/SoundCloud/PeerTube queue by hand meant moving each track.
      *
-     * @return how many upcoming items were sorted, or 0 when there
-     *         were at most one or they were already in service order
+     * @return how many upcoming items were sorted, or 0 if already sorted
      */
     public synchronized int sortUpcomingByService() {
         return sortUpcoming(Comparator
@@ -1208,22 +1202,46 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Sorts the items after the currently playing one by service in
-     * reverse service order, then by title within each service,
-     * keeping the current and played items where they are.
-     * FlipPipe: the complement of the service grouping, for queues
-     * whose wanted service sorts last. The sort is stable, so
-     * tracks sharing service and title keep their relative order.
+     * Sorts upcoming items by service in reverse order, then title
+     * within each service. FlipPipe: complement of the service sort.
      *
-     * @return how many upcoming items were sorted, or 0 when there
-     *         were at most one or they were already in reverse
-     *         service order
+     * @return how many upcoming items were sorted, or 0 if already sorted
      */
     public synchronized int sortUpcomingByServiceDescending() {
         return sortUpcoming(Comparator
                 .comparingInt((PlayQueueItem item) -> -item.getServiceId())
                 .thenComparing(PlayQueueItem::getTitle,
                         String.CASE_INSENSITIVE_ORDER));
+    }
+
+    /**
+     * Sorts upcoming items by stream type (audio, then video, then
+     * live, typeless last), then title within each type, keeping
+     * current and played items put. FlipPipe: on a music-first flip
+     * phone, hearing the audio tracks before videos or live streams
+     * meant moving each by hand; this groups them.
+     *
+     * @return how many upcoming items were sorted, or 0 if already sorted
+     */
+    public synchronized int sortUpcomingByType() {
+        return sortUpcoming(Comparator
+                .comparingInt(PlayQueue::typeRank)
+                .thenComparing(PlayQueueItem::getTitle,
+                        String.CASE_INSENSITIVE_ORDER));
+    }
+
+    private static int typeRank(@NonNull final PlayQueueItem item) {
+        if (item.getStreamType() == null) {
+            return 3;
+        }
+        switch (item.getStreamType().name()) {
+            case "AUDIO_STREAM":
+                return 0;
+            case "VIDEO_STREAM":
+                return 1;
+            default:
+                return 2;
+        }
     }
 
     private synchronized int sortUpcoming(
@@ -1240,13 +1258,9 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Shuffles items after the playing one into a random order, keeping
-     * current and played items put. FlipPipe: shuffle mode reorders
-     * playback invisibly while the list shows the original order, hard
-     * to follow by D-pad; this makes the visible queue the random order.
+     * Shuffles upcoming items visibly, keeping current/played put.
      *
-     * @return how many upcoming items were shuffled, or 0 when there
-     *         were at most one
+     * @return how many upcoming items were shuffled, or 0 if at most one
      */
     public synchronized int shuffleUpcoming() {
         return shuffleUpcoming(new Random());
@@ -1361,11 +1375,9 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * Removes upcoming items so only one track per artist remains after
-     * the playing one, which counts as that artist's one track. FlipPipe:
-     * thinning a whole-channel queue to one apiece meant pressing Del on
-     * every repeat. First upcoming track per other artist kept, played
-     * items stay, artistless tracks kept. Artists match by uploader URL
-     * when present, otherwise by name case-insensitively.
+     * the playing one, which counts as that artist's one. FlipPipe:
+     * thinning a whole-channel queue meant Del on every repeat. Played
+     * and artistless tracks stay; artists match by URL, else name.
      *
      * @return how many upcoming items were removed
      */
@@ -1374,10 +1386,7 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes upcoming items so only one track per service remains
-     * after the playing one, which counts as that service's one track.
-     * FlipPipe: service counterpart of {@link #keepOneTrackPerArtist()}.
-     * First upcoming track per other service kept, played items stay.
+     * Service counterpart of {@link #keepOneTrackPerArtist()}.
      *
      * @return how many upcoming items were removed
      */
@@ -1386,11 +1395,8 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes upcoming items so only one track per duration remains
-     * after the playing one, which counts as that duration's one track.
-     * FlipPipe: duration counterpart of {@link #keepOneTrackPerArtist()}.
-     * First upcoming track per other duration kept, played items stay,
-     * unknown-duration tracks kept (live streams report no length).
+     * Duration counterpart of {@link #keepOneTrackPerArtist()};
+     * unknown-duration tracks kept.
      *
      * @return how many upcoming items were removed
      */
@@ -1400,11 +1406,8 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes upcoming items so only one track per stream type
-     * (audio/video/live) remains after the playing one, which counts
-     * as that type's one track. FlipPipe: type counterpart of
-     * {@link #keepOneTrackPerArtist()}. First upcoming track per other
-     * type kept, played items stay, typeless tracks kept.
+     * Type counterpart of {@link #keepOneTrackPerArtist()};
+     * typeless tracks kept.
      *
      * @return how many upcoming items were removed
      */
@@ -1413,14 +1416,10 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes upcoming items whose title repeats the playing
-     * track's or an earlier upcoming track's title, keeping the
-     * first copy. FlipPipe: queueing a whole channel or playlist
-     * mixes the same song from different uploads in, which
-     * remove-duplicates does not catch because the streams differ,
-     * and removing them meant pressing Del on each repeat. Titles
-     * match trimmed and case-insensitively, played items stay where
-     * they are, and tracks with a blank title are all kept.
+     * Removes upcoming items whose title repeats the playing track's
+     * or an earlier upcoming title, keeping the first copy. FlipPipe:
+     * the same song from different uploads slips past remove-duplicates.
+     * Titles match trimmed/case-insensitively; played/blank stay.
      *
      * @return how many upcoming items were removed
      */
