@@ -1014,6 +1014,12 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(false, PlayQueueItem::isLocal);
     }
 
+    /** Moves upcoming streamed items to the end, behind local.
+     * @return streamed upcoming items moved last, or 0 */
+    public synchronized int moveStreamedTracksLast() {
+        return moveCurrentMatching(false, item -> !item.isLocal());
+    }
+
     private synchronized int moveCurrentByKey(final boolean next,
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();
@@ -1122,8 +1128,7 @@ public abstract class PlayQueue implements Serializable {
     public synchronized int sortUpcomingByArtist() {
         return sortUpcoming(Comparator
                 .comparing(PlayQueueItem::getUploader,
-                        Comparator.nullsFirst(
-                                String.CASE_INSENSITIVE_ORDER))
+                        Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER))
                 .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
@@ -1145,8 +1150,7 @@ public abstract class PlayQueue implements Serializable {
     public synchronized int sortUpcomingByArtistDescending() {
         return sortUpcoming(Comparator
                 .comparing(PlayQueueItem::getUploader,
-                        Comparator.nullsLast(
-                                String.CASE_INSENSITIVE_ORDER.reversed()))
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER.reversed()))
                 .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
@@ -1166,8 +1170,7 @@ public abstract class PlayQueue implements Serializable {
         return sortUpcoming(Comparator
                 .comparingLong((PlayQueueItem item) -> item.getDuration() > 0
                         ? item.getDuration() : Long.MAX_VALUE)
-                .thenComparing(PlayQueueItem::getTitle,
-                        String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
     /**
@@ -1186,8 +1189,7 @@ public abstract class PlayQueue implements Serializable {
         return sortUpcoming(Comparator
                 .comparingLong((PlayQueueItem item) -> item.getDuration() > 0
                         ? -item.getDuration() : Long.MAX_VALUE)
-                .thenComparing(PlayQueueItem::getTitle,
-                        String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
     /**
@@ -1200,8 +1202,7 @@ public abstract class PlayQueue implements Serializable {
     public synchronized int sortUpcomingByService() {
         return sortUpcoming(Comparator
                 .comparingInt(PlayQueueItem::getServiceId)
-                .thenComparing(PlayQueueItem::getTitle,
-                        String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
     /**
@@ -1213,8 +1214,7 @@ public abstract class PlayQueue implements Serializable {
     public synchronized int sortUpcomingByServiceDescending() {
         return sortUpcoming(Comparator
                 .comparingInt((PlayQueueItem item) -> -item.getServiceId())
-                .thenComparing(PlayQueueItem::getTitle,
-                        String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
     /** Sorts upcoming by type (audio, video, live, typeless last), then title.

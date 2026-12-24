@@ -415,15 +415,13 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::sortUpcomingByTitle),
                 new QueueDialogAction(
                         R.string.sort_upcoming_title_desc,
-                        R.string.sort_upcoming_title_desc_message,
-                        R.string.sort,
+                        R.string.sort_upcoming_title_desc_message, R.string.sort,
                         R.string.upcoming_sorted,
                         R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByTitleDescending),
                 new QueueDialogAction(
                         R.string.sort_upcoming_artist,
-                        R.string.sort_upcoming_artist_message,
-                        R.string.sort,
+                        R.string.sort_upcoming_artist_message, R.string.sort,
                         R.string.upcoming_sorted_artist,
                         R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByArtist),
@@ -436,8 +434,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::sortUpcomingByArtistDescending),
                 new QueueDialogAction(
                         R.string.sort_upcoming_duration,
-                        R.string.sort_upcoming_duration_message,
-                        R.string.sort,
+                        R.string.sort_upcoming_duration_message, R.string.sort,
                         R.string.upcoming_sorted_duration,
                         R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByDuration),
@@ -450,8 +447,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::sortUpcomingByDurationDescending),
                 new QueueDialogAction(
                         R.string.sort_upcoming_service,
-                        R.string.sort_upcoming_service_message,
-                        R.string.sort,
+                        R.string.sort_upcoming_service_message, R.string.sort,
                         R.string.upcoming_sorted_service,
                         R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByService),
@@ -464,8 +460,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::sortUpcomingByServiceDescending),
                 new QueueDialogAction(
                         R.string.sort_upcoming_type,
-                        R.string.sort_upcoming_type_message,
-                        R.string.sort,
+                        R.string.sort_upcoming_type_message, R.string.sort,
                         R.string.upcoming_sorted_type,
                         R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByType),
@@ -882,6 +877,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.local_tracks_last, R.string.local_tracks_last_message,
                         R.string.move, R.string.local_tracks_moved_last,
                         R.string.no_local_tracks_last, PlayQueue::moveLocalTracksLast)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.streamed_tracks_last, R.string.streamed_tracks_last_message,
+                        R.string.move, R.string.streamed_tracks_moved_last,
+                        R.string.no_streamed_tracks_last, PlayQueue::moveStreamedTracksLast)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }

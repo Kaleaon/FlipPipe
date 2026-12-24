@@ -85,4 +85,40 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveLocalTracksLast());
         }
     }
+    public static class MoveStreamedTracksLastTests {
+        @Test
+        public void movesStreamedBehindLocalKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueItem.createLocal("Playing", "file:///playing.mp3", 60, null),
+                    PlayQueueTest.makeItemWithService("URL_1", "Streamed", 0),
+                    PlayQueueItem.createLocal("Local", "file:///local.mp3", 60, null),
+                    PlayQueueTest.makeItemWithService("URL_3", "Also streamed", 0),
+                    PlayQueueItem.createLocal("Also local", "file:///also.mp3", 60, null)));
+            assertEquals(2, queue.moveStreamedTracksLast());
+            assertEquals("file:///local.mp3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///also.mp3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_1", Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3", Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueItem.createLocal("Playing", "file:///playing.mp3", 60, null),
+                    PlayQueueItem.createLocal("Local", "file:///local.mp3", 60, null),
+                    PlayQueueTest.makeItemWithService("URL_2", "Streamed", 0)));
+            assertEquals(0, queue.moveStreamedTracksLast());
+        }
+
+        @Test
+        public void noStreamedMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueItem.createLocal("Playing", "file:///playing.mp3", 60, null),
+                    PlayQueueItem.createLocal("Local", "file:///local.mp3", 60, null),
+                    PlayQueueItem.createLocal("Also local", "file:///also.mp3", 60, null)));
+            assertEquals(0, queue.moveStreamedTracksLast());
+        }
+    }
 }
