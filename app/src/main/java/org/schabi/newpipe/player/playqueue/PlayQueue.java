@@ -136,7 +136,6 @@ public abstract class PlayQueue implements Serializable {
      * A queue is complete if it has loaded all items in an external playlist
      * single stream or local queues are always complete.
      * </p>
-     *
      * @return whether the queue is complete
      */
     public abstract boolean isComplete();
@@ -244,7 +243,6 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * Checks if the play queue is empty.
-     *
      * @return whether the play queue is empty
      */
     public boolean isEmpty() {
@@ -253,7 +251,6 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * Determines if the current play queue is shuffled.
-     *
      * @return whether the play queue is shuffled
      */
     public boolean isShuffled() {
@@ -292,7 +289,6 @@ public abstract class PlayQueue implements Serializable {
     /**
      * Returns the play queue's update broadcast.
      * May be null if the play queue message bus is not initialized.
-     *
      * @return the play queue's update broadcast
      */
     @Nullable
@@ -467,7 +463,6 @@ public abstract class PlayQueue implements Serializable {
      * removing them meant pressing Del on every repeat. The currently
      * playing copy is always the one kept for its stream, even when an
      * earlier copy exists, so playback is never interrupted.
-     *
      * @return how many duplicate items were removed
      */
     public synchronized int removeDuplicates() {
@@ -500,7 +495,6 @@ public abstract class PlayQueue implements Serializable {
      * the current one and removing them meant pressing Del on each.
      * Safe while the queue is still fetching: fetched tracks append
      * after the current one, never before it.
-     *
      * @return how many played items were removed
      */
     public synchronized int removePlayed() {
@@ -778,7 +772,6 @@ public abstract class PlayQueue implements Serializable {
      * every upload of it, meant pressing Del on every other track. Titles match
      * trimmed and case-insensitively; blank titles are kept, and a blank playing
      * title removes nothing.
-     *
      * @return how many items with other titles were removed
      */
     public synchronized int keepOnlyCurrentTitle() {
@@ -791,7 +784,6 @@ public abstract class PlayQueue implements Serializable {
      * enough uploads of one song meant pressing Del on each remaining one. Titles
      * match trimmed and case-insensitively; blank titles are kept, and a blank
      * playing title removes nothing.
-     *
      * @return how many items with the current title were removed
      */
     public synchronized int removeCurrentTitle() {
@@ -799,15 +791,25 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes every item of a different stream type (audio, video, or live) than the
-     * playing one. FlipPipe: wanting only the audio (or only the video) from a mixed
-     * queue meant pressing Del on every other track. Typeless tracks are kept, and a
-     * typeless playing track removes nothing.
-     *
+     * Removes every item of a different stream type (audio, video, or live) than
+     * the playing one. FlipPipe: wanting only the audio (or only the video) from
+     * a mixed queue meant pressing Del on every other track. Typeless tracks are
+     * kept, and a typeless playing track removes nothing.
      * @return how many items of other types were removed
      */
     public synchronized int keepOnlyCurrentType() {
         return removeByCurrentKey(false, PlayQueue::typeKey);
+    }
+
+    /**
+     * Removes every other item of the same stream type as the playing one, which
+     * keeps playing. FlipPipe: the inverse of {@link #keepOnlyCurrentType()} -
+     * hearing enough audio (or video) meant pressing Del on each remaining one.
+     * Typeless tracks are kept, and a typeless playing track removes nothing.
+     * @return how many items of the current type were removed
+     */
+    public synchronized int removeCurrentType() {
+        return removeByCurrentKey(true, PlayQueue::typeKey);
     }
 
     private synchronized int removeByCurrentKey(
