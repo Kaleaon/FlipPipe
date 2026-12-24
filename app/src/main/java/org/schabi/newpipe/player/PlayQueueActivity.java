@@ -596,6 +596,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::removeLocalTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
+                        R.string.remove_streamed_tracks,
+                        R.string.remove_streamed_tracks_message,
+                        R.string.remove,
+                        R.string.streamed_tracks_removed,
+                        R.string.no_streamed_tracks_in_queue,
+                        PlayQueue::removeStreamedTracks)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
                         R.string.keep_current_artist,
                         R.string.keep_current_artist_message,
                         R.string.remove,

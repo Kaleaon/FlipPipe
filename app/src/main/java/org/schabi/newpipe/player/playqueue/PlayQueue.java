@@ -583,8 +583,7 @@ public abstract class PlayQueue implements Serializable {
             return 0;
         }
         final long currentDuration = current.getDuration();
-        return removeMatchingExceptCurrent(
-                item -> item.getDuration() > currentDuration);
+        return removeMatchingExceptCurrent(item -> item.getDuration() > currentDuration);
     }
 
     /**
@@ -643,6 +642,12 @@ public abstract class PlayQueue implements Serializable {
         return removeMatchingExceptCurrent(PlayQueueItem::isLocal);
     }
 
+    /** Removes streamed items except the playing one, keeping local.
+     * @return how many streamed items were removed */
+    public synchronized int removeStreamedTracks() {
+        return removeMatchingExceptCurrent(item -> !item.isLocal());
+    }
+
     /**
      * Removes every item by a different artist (uploader) than the
      * currently playing one, keeping that artist's tracks and the
@@ -660,8 +665,7 @@ public abstract class PlayQueue implements Serializable {
         if (size() <= 1 || !hasKnownArtist(current)) {
             return 0;
         }
-        return removeMatchingExceptCurrent(
-                item -> !isSameArtist(current, item));
+        return removeMatchingExceptCurrent(item -> !isSameArtist(current, item));
     }
 
     /**
@@ -681,8 +685,7 @@ public abstract class PlayQueue implements Serializable {
         if (size() <= 1 || !hasKnownArtist(current)) {
             return 0;
         }
-        return removeMatchingExceptCurrent(
-                item -> isSameArtist(current, item));
+        return removeMatchingExceptCurrent(item -> isSameArtist(current, item));
     }
 
     /**
@@ -702,8 +705,7 @@ public abstract class PlayQueue implements Serializable {
             return 0;
         }
         final int serviceId = current.getServiceId();
-        return removeMatchingExceptCurrent(
-                item -> item.getServiceId() != serviceId);
+        return removeMatchingExceptCurrent(item -> item.getServiceId() != serviceId);
     }
 
     /**
@@ -722,8 +724,7 @@ public abstract class PlayQueue implements Serializable {
             return 0;
         }
         final int serviceId = current.getServiceId();
-        return removeMatchingExceptCurrent(
-                item -> item.getServiceId() == serviceId);
+        return removeMatchingExceptCurrent(item -> item.getServiceId() == serviceId);
     }
 
     /**

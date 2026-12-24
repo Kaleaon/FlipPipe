@@ -1925,4 +1925,42 @@ public class PlayQueueServiceTests {
         }
     }
 
+    public static class RemoveStreamedTracksTests {
+        @Test
+        public void removesStreamedKeepsLocalAndPlaying() {
+            final PlayQueueItem playing =
+                    PlayQueueTest.makeItemWithService("URL_1", "Playing", 0);
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Before", 0),
+                    playing,
+                    PlayQueueItem.createLocal("Local", "file:///local.mp3", 60, null),
+                    PlayQueueTest.makeItemWithService("URL_3", "After", 0),
+                    PlayQueueItem.createLocal("Also local", "file:///also.mp3", 60, null)));
+            assertEquals(2, queue.removeStreamedTracks());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("file:///local.mp3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///also.mp3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void localOnlyRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueItem.createLocal("One", "file:///one.mp3", 60, null),
+                    PlayQueueItem.createLocal("Two", "file:///two.mp3", 60, null)));
+            assertEquals(0, queue.removeStreamedTracks());
+            assertEquals(2, queue.size());
+        }
+
+        @Test
+        public void singleTrackRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "One", 0)));
+            assertEquals(0, queue.removeStreamedTracks());
+            assertEquals(1, queue.size());
+        }
+    }
 }
