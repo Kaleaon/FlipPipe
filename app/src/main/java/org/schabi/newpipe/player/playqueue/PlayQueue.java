@@ -549,13 +549,12 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes every long item (over ten minutes) except the
-     * currently playing one. FlipPipe: queueing a whole channel or
-     * playlist mixes compilations, podcasts and full-album uploads
-     * in with the songs, and removing them meant pressing Del on
-     * each one. Tracks with unknown duration (live streams report
-     * none) are kept, and the playing track is never removed, so
-     * playback is not interrupted.
+     * Removes every long item (over ten minutes) except the playing
+     * one. FlipPipe: queueing a whole channel or playlist mixes
+     * compilations, podcasts and full-album uploads in with the
+     * songs, and removing them meant pressing Del on each one.
+     * Tracks with unknown duration (live streams report none) are
+     * kept, and the playing track is never removed.
      *
      * @return how many long items were removed
      */
@@ -592,9 +591,8 @@ public abstract class PlayQueue implements Serializable {
      * not be broken up by the short songs and interludes a
      * whole-channel queue mixed in, and removing them meant
      * pressing Del on each one. Tracks with unknown duration
-     * (live streams report none) are kept, and when the playing
-     * track's own duration is unknown nothing is removed, since
-     * there is no length to compare against.
+     * (live streams report none) are kept, and an unknown playing
+     * duration removes nothing.
      *
      * @return how many shorter items were removed
      */
@@ -634,8 +632,7 @@ public abstract class PlayQueue implements Serializable {
         return removeMatchingExceptCurrent(item -> !item.isAutoQueued());
     }
 
-    /** Removes local (downloaded/on-device) items except the playing
-     * one, keeping streamed tracks.
+    /** Removes local items except the playing one, keeping streamed.
      * @return how many local items were removed */
     public synchronized int removeLocalTracks() {
         return removeMatchingExceptCurrent(PlayQueueItem::isLocal);
@@ -1020,6 +1017,12 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(false, item -> !item.isLocal());
     }
 
+    /** Moves upcoming chosen items to play next, ahead of auto-queued.
+     * @return chosen upcoming items brought next, or 0 */
+    public synchronized int moveChosenTracksNext() {
+        return moveCurrentMatching(true, item -> !item.isAutoQueued());
+    }
+
     private synchronized int moveCurrentByKey(final boolean next,
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();
@@ -1028,8 +1031,7 @@ public abstract class PlayQueue implements Serializable {
                 item -> key.equals(keyExtractor.apply(item)));
     }
 
-    /** Shared core of the move-matching actions: partitions upcoming
-     * items into matching and other, then applies the wanted order.
+    /** Shared core: partitions upcoming into matching and other.
      * @param next true to bring matching upcoming items next, false last
      * @param matching tests whether an upcoming item matches
      * @return how many matching upcoming items moved, or 0 */

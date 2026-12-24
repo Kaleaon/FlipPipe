@@ -121,4 +121,45 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveStreamedTracksLast());
         }
     }
+
+    public static class MoveChosenTracksNextTests {
+        private static PlayQueueItem autoItem(final String url, final String title) {
+            final PlayQueueItem item = PlayQueueTest.makeItemWithService(url, title, 0);
+            item.setAutoQueued(true);
+            return item;
+        }
+
+        @Test
+        public void movesChosenAheadOfAutoQueuedKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    autoItem("URL_1", "Auto"),
+                    PlayQueueTest.makeItemWithService("URL_2", "Chosen", 0),
+                    autoItem("URL_3", "Also auto"),
+                    PlayQueueTest.makeItemWithService("URL_4", "Also chosen", 0)));
+            assertEquals(2, queue.moveChosenTracksNext());
+            assertEquals("URL_2", Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4", Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_1", Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3", Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyNextMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Chosen", 0),
+                    autoItem("URL_2", "Auto")));
+            assertEquals(0, queue.moveChosenTracksNext());
+        }
+
+        @Test
+        public void noChosenMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    autoItem("URL_1", "Auto"),
+                    autoItem("URL_2", "Also auto")));
+            assertEquals(0, queue.moveChosenTracksNext());
+        }
+    }
 }
