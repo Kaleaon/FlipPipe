@@ -1214,20 +1214,19 @@ public abstract class PlayQueue implements Serializable {
                         String.CASE_INSENSITIVE_ORDER));
     }
 
-    /**
-     * Sorts upcoming items by stream type (audio, then video, then
-     * live, typeless last), then title within each type, keeping
-     * current and played items put. FlipPipe: on a music-first flip
-     * phone, hearing the audio tracks before videos or live streams
-     * meant moving each by hand; this groups them.
-     *
-     * @return how many upcoming items were sorted, or 0 if already sorted
-     */
+    /** Sorts upcoming by type (audio, video, live, typeless last), then title.
+     * @return how many upcoming items were sorted, or 0 if already sorted */
     public synchronized int sortUpcomingByType() {
-        return sortUpcoming(Comparator
-                .comparingInt(PlayQueue::typeRank)
-                .thenComparing(PlayQueueItem::getTitle,
-                        String.CASE_INSENSITIVE_ORDER));
+        return sortUpcoming(Comparator.comparingInt(PlayQueue::typeRank)
+                .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
+    }
+
+    /** Sorts upcoming by type in reverse (live, video, audio, typeless last).
+     * @return how many upcoming items were sorted, or 0 if already sorted */
+    public synchronized int sortUpcomingByTypeDescending() {
+        return sortUpcoming(Comparator.comparingInt((PlayQueueItem item) ->
+                        typeRank(item) == 3 ? 3 : -typeRank(item))
+                .thenComparing(PlayQueueItem::getTitle, String.CASE_INSENSITIVE_ORDER));
     }
 
     private static int typeRank(@NonNull final PlayQueueItem item) {
