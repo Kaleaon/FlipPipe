@@ -826,17 +826,14 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Moves every upcoming item by the same artist (uploader) as the
-     * currently playing one to play next, in their existing relative
-     * order, ahead of the other upcoming items. FlipPipe: in a mixed
-     * queue, hearing more of the artist now playing without removing
-     * anyone meant Move up on each of their tracks. Played items stay
-     * where they are. Artists match by uploader URL when both tracks
-     * have one, otherwise by name case-insensitively; when the
-     * playing track's artist is unknown nothing moves. Implemented
-     * as one {@link #move(int, int)} per misplaced item, so each
-     * {@link MoveEvent} keeps the media source playlist and the
-     * queue list in sync exactly as manual moves would.
+     * Moves every upcoming item by the same artist (uploader) as the currently playing one to
+     * play next, in their existing relative order, ahead of the other upcoming items. FlipPipe: in
+     * a mixed queue, hearing more of the artist now playing without removing anyone meant Move up
+     * on each of their tracks. Played items stay where they are. Artists match by uploader URL
+     * when both tracks have one, otherwise by name case-insensitively; when the playing track's
+     * artist is unknown nothing moves. Implemented as one {@link #move(int, int)} per misplaced
+     * item, so each {@link MoveEvent} keeps the media source playlist and the queue list in sync
+     * exactly as manual moves would.
      *
      * @return how many upcoming items by the current artist were
      *         brought next, or 0 when there were none, they were
@@ -849,19 +846,15 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Moves every upcoming item by the same artist (uploader) as the
-     * currently playing one to the end of the queue, in their
-     * existing relative order, behind the other upcoming items.
-     * FlipPipe: the inverse of {@link #moveCurrentArtistNext()} - in
-     * a mixed queue, hearing the rest before more of the artist now
-     * playing, without removing anyone, meant Move down on each of
-     * their tracks. Played items stay where they are. Artists match
-     * by uploader URL when both tracks have one, otherwise by name
-     * case-insensitively; when the playing track's artist is unknown
-     * nothing moves. Implemented as one {@link #move(int, int)} per
-     * misplaced item, so each {@link MoveEvent} keeps the media
-     * source playlist and the queue list in sync exactly as manual
-     * moves would.
+     * Moves every upcoming item by the same artist (uploader) as the currently playing one to
+     * the end of the queue, in their existing relative order, behind the other upcoming items.
+     * FlipPipe: the inverse of {@link #moveCurrentArtistNext()} - in a mixed queue, hearing the
+     * rest before more of the artist now playing, without removing anyone, meant Move down on each
+     * of their tracks. Played items stay where they are. Artists match by uploader URL when both
+     * tracks have one, otherwise by name case-insensitively; when the playing track's artist is
+     * unknown nothing moves. Implemented as one {@link #move(int, int)} per misplaced item, so
+     * each {@link MoveEvent} keeps the media source playlist and the queue list in sync exactly as
+     * manual moves would.
      *
      * @return how many upcoming items by the current artist were
      *         moved last, or 0 when there were none, they were
@@ -1031,6 +1024,12 @@ public abstract class PlayQueue implements Serializable {
      * @return auto-queued upcoming items brought next, or 0 */
     public synchronized int moveAutoQueuedTracksNext() {
         return moveCurrentMatching(true, PlayQueueItem::isAutoQueued);
+    }
+
+    /** Moves upcoming auto-queued items to the end, behind chosen.
+     * @return auto-queued upcoming items moved last, or 0 */
+    public synchronized int moveAutoQueuedTracksLast() {
+        return moveCurrentMatching(false, PlayQueueItem::isAutoQueued);
     }
 
     private synchronized int moveCurrentByKey(final boolean next,
