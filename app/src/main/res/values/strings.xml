@@ -338,6 +338,10 @@
     <string name="local_tracks_next_message">Move every upcoming local track to play next, ahead of the streamed tracks, so playback can continue offline? The current order cannot be restored.</string>
     <string name="local_tracks_moved_next">%d local track(s) moved next</string>
     <string name="no_local_tracks_next">No upcoming local tracks to move next</string>
+    <string name="streamed_tracks_next">Play streamed tracks next</string>
+    <string name="streamed_tracks_next_message">Move every upcoming streamed track to play next, ahead of the local tracks, while a connection is available? The current order cannot be restored.</string>
+    <string name="streamed_tracks_moved_next">%d streamed track(s) moved next</string>
+    <string name="no_streamed_tracks_next">No upcoming streamed tracks to move next</string>
     <string name="spread_upcoming_artists">Spread artists in upcoming tracks</string>
     <string name="spread_upcoming_artists_message">Reorder every track after the one playing now so the same artist does not play back-to-back? The current order cannot be restored.</string>
     <string name="upcoming_artists_spread">%d upcoming track(s) spread out by artist</string>
@@ -580,7 +584,7 @@
     <string name="keypad_guide_section_playback">Playback</string>
     <string name="keypad_guide_playback_body">\u2022 5 or green Call toggles play/pause; red End pauses\n\u2022 1 previous track, 3 next track\n\u2022 4 / 6 seek backward / forward\n\u2022 2 / 8 slower / faster speed\n\u2022 7 repeat, 9 shuffle, 0 sleep timer\n\u2022 Expanded player: Soft-left adds to playlist, Soft-right downloads\n\u2022 Popup player: Soft keys move and resize popup; Del closes it</string>
     <string name="keypad_guide_section_queue">Queue</string>
-    <string name="keypad_guide_queue_body">\u2022 Jump to playing track or clear queue keeping current track\n\u2022 Remove played, upcoming, duplicate, duplicate titles, short, long, longer- or shorter-than-current, live, failed, auto-queued, tracks you queued, local, or streamed tracks\n\u2022 Keep or remove current artist or current service, keep or remove current duration, keep or remove current title, keep or remove current type, play current artist next/last, play current service next/last, play current duration next/last, play current title next/last, play current type next/last, play local tracks next, spread artists, services, durations, titles, or types, group artists, services, durations, titles, or types together, or keep one track per artist, per service, per duration, or per type\n\u2022 Reverse, shuffle, or sort upcoming tracks by title, artist, duration, service, or type, each sort also in reverse</string>
+    <string name="keypad_guide_queue_body">\u2022 Jump to playing track or clear queue keeping current track\n\u2022 Remove played, upcoming, duplicate, duplicate titles, short, long, longer- or shorter-than-current, live, failed, auto-queued, tracks you queued, local, or streamed tracks\n\u2022 Keep or remove current artist or current service, keep or remove current duration, keep or remove current title, keep or remove current type, play current artist next/last, play current service next/last, play current duration next/last, play current title next/last, play current type next/last, play local or streamed tracks next, spread artists, services, durations, titles, or types, group artists, services, durations, titles, or types together, or keep one track per artist, per service, per duration, or per type\n\u2022 Reverse, shuffle, or sort upcoming tracks by title, artist, duration, service, or type, each sort also in reverse</string>
     <string name="detail_drag_description">Reorder handle</string>
     <string name="video">Video</string>
     <string name="audio">Audio</string>

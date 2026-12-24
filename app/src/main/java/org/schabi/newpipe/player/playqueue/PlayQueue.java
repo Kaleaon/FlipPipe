@@ -1003,6 +1003,12 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(true, PlayQueueItem::isLocal);
     }
 
+    /** Moves upcoming streamed items to play next, ahead of local.
+     * @return streamed upcoming items brought next, or 0 */
+    public synchronized int moveStreamedTracksNext() {
+        return moveCurrentMatching(true, item -> !item.isLocal());
+    }
+
     private synchronized int moveCurrentByKey(final boolean next,
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();
@@ -1011,20 +1017,12 @@ public abstract class PlayQueue implements Serializable {
                 item -> key.equals(keyExtractor.apply(item)));
     }
 
-    /**
-     * Shared core of the move-current-artist, service, duration,
-     * title and type actions: partitions the upcoming items into
-     * matching and other, then applies the wanted order.
-     *
-     * @param next true to bring matching upcoming items next,
-     *             false to move them last
+    /** Shared core of the move-matching actions: partitions upcoming
+     * items into matching and other, then applies the wanted order.
+     * @param next true to bring matching upcoming items next, false last
      * @param matching tests whether an upcoming item matches
-     *                 the currently playing one
-     * @return how many matching upcoming items moved, or 0 when
-     *         none needed to
-     */
-    private synchronized int moveCurrentMatching(
-            final boolean next,
+     * @return how many matching upcoming items moved, or 0 */
+    private synchronized int moveCurrentMatching(final boolean next,
             @NonNull final Predicate<PlayQueueItem> matching) {
         final int start = getIndex() + 1;
         if (size() - start <= 1) {

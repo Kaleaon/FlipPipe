@@ -861,28 +861,24 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::moveCurrentTitleLast)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.current_type_next,
-                        R.string.current_type_next_message,
-                        R.string.move,
-                        R.string.current_type_moved_next,
-                        R.string.no_current_type_next,
-                        PlayQueue::moveCurrentTypeNext)
+                        R.string.current_type_next, R.string.current_type_next_message,
+                        R.string.move, R.string.current_type_moved_next,
+                        R.string.no_current_type_next, PlayQueue::moveCurrentTypeNext)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.current_type_last,
-                        R.string.current_type_last_message,
-                        R.string.move,
-                        R.string.current_type_moved_last,
-                        R.string.no_current_type_last,
-                        PlayQueue::moveCurrentTypeLast)
+                        R.string.current_type_last, R.string.current_type_last_message,
+                        R.string.move, R.string.current_type_moved_last,
+                        R.string.no_current_type_last, PlayQueue::moveCurrentTypeLast)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.local_tracks_next,
-                        R.string.local_tracks_next_message,
-                        R.string.move,
-                        R.string.local_tracks_moved_next,
-                        R.string.no_local_tracks_next,
-                        PlayQueue::moveLocalTracksNext)
+                        R.string.local_tracks_next, R.string.local_tracks_next_message,
+                        R.string.move, R.string.local_tracks_moved_next,
+                        R.string.no_local_tracks_next, PlayQueue::moveLocalTracksNext)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.streamed_tracks_next, R.string.streamed_tracks_next_message,
+                        R.string.move, R.string.streamed_tracks_moved_next,
+                        R.string.no_streamed_tracks_next, PlayQueue::moveStreamedTracksNext)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }
