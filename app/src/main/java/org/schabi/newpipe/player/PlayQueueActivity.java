@@ -103,8 +103,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static final String A11Y_KEY_REPEAT = "play_queue_repeat";
     private static final String A11Y_KEY_SHUFFLE = "play_queue_shuffle";
 
-    private static final List<QueueDialogAction> SORT_UPCOMING_ACTIONS =
-            buildSortUpcomingActions();
+    private static final List<QueueDialogAction> SORT_UPCOMING_ACTIONS = buildSortUpcomingActions();
     private static final List<QueueDialogAction> CLEAN_UP_QUEUE_ACTIONS =
             buildCleanUpQueueActions();
     private static final List<QueueDialogAction> REORDER_UPCOMING_DIALOG_ACTIONS =
@@ -450,10 +449,8 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static List<QueueDialogAction> buildCleanUpQueueActions() {
         final Predicate<PlayQueue> hasMultipleTracks = queue -> queue.size() > 1;
         return Collections.unmodifiableList(Arrays.asList(
-                new QueueDialogAction(
-                        R.string.remove_duplicates,
-                        R.string.remove_duplicates_queue_message,
-                        R.string.remove,
+                new QueueDialogAction(R.string.remove_duplicates,
+                        R.string.remove_duplicates_queue_message, R.string.remove,
                         R.string.duplicates_removed,
                         R.string.no_duplicates_in_queue,
                         PlayQueue::removeDuplicates)
@@ -466,10 +463,8 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.no_duplicate_titles_in_queue,
                         PlayQueue::removeDuplicateTitles),
                 // No still-loading guard: fetches append after current, trimming before it is safe.
-                new QueueDialogAction(
-                        R.string.remove_played,
-                        R.string.remove_played_message,
-                        R.string.remove,
+                new QueueDialogAction(R.string.remove_played,
+                        R.string.remove_played_message, R.string.remove,
                         R.string.played_removed,
                         R.string.no_played_in_queue,
                         PlayQueue::removePlayed)
@@ -885,7 +880,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.long_tracks_last, R.string.long_tracks_last_message,
                         R.string.move, R.string.long_tracks_moved_last,
                         R.string.no_long_tracks_last, PlayQueue::moveLongTracksLast)
-                        .requireQueue(hasMultipleTracks, true)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.live_tracks_next,
+                        R.string.live_tracks_next_message, R.string.move,
+                        R.string.live_tracks_moved_next, R.string.no_live_tracks_next,
+                        PlayQueue::moveLiveTracksNext).requireQueue(hasMultipleTracks, true)
         ));
     }
 

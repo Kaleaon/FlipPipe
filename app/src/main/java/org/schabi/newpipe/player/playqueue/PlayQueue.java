@@ -36,8 +36,7 @@ import io.reactivex.rxjava3.subjects.PublishSubject;
 
 /**
  * PlayQueue is responsible for keeping track of a list of streams and the index of
- * the stream that should be currently playing.
- * <p>
+ * the stream that should be currently playing. <p>
  * This class contains basic manipulation of a playlist while also functions as a
  * message bus, providing all listeners with new updates to the play queue.
  * </p>
@@ -102,8 +101,7 @@ public abstract class PlayQueue implements Serializable {
     //////////////////////////////////////////////////////////////////////////*/
 
     /**
-     * Initializes the play queue message buses.
-     * <p>
+     * Initializes the play queue message buses. <p>
      * Also starts a self reporter for logging if debug mode is enabled.
      * </p>
      */
@@ -128,8 +126,7 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Checks if the queue is complete.
-     * <p>
+     * Checks if the queue is complete. <p>
      * A queue is complete if it has loaded all items in an external playlist
      * single stream or local queues are always complete.
      * </p>
@@ -154,8 +151,7 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Changes the current playing index to a new index.
-     * <p>
+     * Changes the current playing index to a new index. <p>
      * This method is guarded using in a circular manner for index exceeding the play queue size.
      * </p>
      * <p>
@@ -1035,6 +1031,12 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(false, PlayQueue::isLong);
     }
 
+    /** Moves upcoming live/unknown-duration items to play next.
+     * @return live upcoming items brought next, or 0 */
+    public synchronized int moveLiveTracksNext() {
+        return moveCurrentMatching(true, item -> item.getDuration() <= 0);
+    }
+
     private static boolean isShort(@NonNull final PlayQueueItem item) {
         final long duration = item.getDuration();
         return duration > 0 && duration < 60;
@@ -1669,8 +1671,7 @@ public abstract class PlayQueue implements Serializable {
      * A played item moved to the end queues up again, and the
      * current item keeps playing either way. Implemented as one
      * {@link #move(int, int)}, so the {@link MoveEvent} keeps the
-     * media source playlist and the queue list in sync exactly as
-     * a manual move would.
+     * media source playlist and the queue list in sync exactly as a manual move would.
      *
      * @param index the index of the item to move to the end
      * @return true when the item moved, false when it is already
@@ -1693,8 +1694,7 @@ public abstract class PlayQueue implements Serializable {
      * to the front lands in the played region, so Previous reaches
      * it and restarting the queue plays it first. Implemented as
      * one {@link #move(int, int)}, so the {@link MoveEvent} keeps
-     * the media source playlist and the queue list in sync exactly
-     * as a manual move would.
+     * the media source playlist and the queue list in sync exactly as a manual move would.
      *
      * @param index the index of the item to move to the start
      * @return true when the item moved, false when it is already
