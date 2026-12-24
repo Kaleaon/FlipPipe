@@ -255,8 +255,7 @@ public final class PlayQueueActivity extends AppCompatActivity
             }
         }
         if (hasPlayer) {
-            menu.findItem(R.id.action_switch_popup)
-                    .setVisible(!player.popupPlayerSelected());
+            menu.findItem(R.id.action_switch_popup).setVisible(!player.popupPlayerSelected());
             menu.findItem(R.id.action_switch_background)
                     .setVisible(!player.audioPlayerSelected());
             buildAudioTrackMenu();
@@ -394,8 +393,7 @@ public final class PlayQueueActivity extends AppCompatActivity
             items.add(new QueuePickerHelper.ActionItem(
                     action.titleRes, () -> openQueueActionDialog(action)));
         }
-        QueuePickerHelper.showActionPicker(
-                this, R.string.reorder_upcoming_picker_title, items);
+        QueuePickerHelper.showActionPicker(this, R.string.reorder_upcoming_picker_title, items);
     }
 
     private void openActionPickerForDialogActions(
@@ -879,6 +877,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.streamed_tracks_next, R.string.streamed_tracks_next_message,
                         R.string.move, R.string.streamed_tracks_moved_next,
                         R.string.no_streamed_tracks_next, PlayQueue::moveStreamedTracksNext)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(
+                        R.string.local_tracks_last, R.string.local_tracks_last_message,
+                        R.string.move, R.string.local_tracks_moved_last,
+                        R.string.no_local_tracks_last, PlayQueue::moveLocalTracksLast)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }

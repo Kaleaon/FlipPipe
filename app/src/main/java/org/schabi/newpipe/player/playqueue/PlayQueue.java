@@ -75,8 +75,7 @@ public abstract class PlayQueue implements Serializable {
                     new IdentityHashMap<>(source.streams.size());
             this.queueIndex = new AtomicInteger(source.queueIndex.get());
             this.streams = copyItemList(source.streams, itemMap);
-            this.backup = source.backup != null
-                    ? copyItemList(source.backup, itemMap) : null;
+            this.backup = source.backup != null ? copyItemList(source.backup, itemMap) : null;
             this.history.addAll(copyItemList(source.history, itemMap));
         }
     }
@@ -1009,6 +1008,12 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(true, item -> !item.isLocal());
     }
 
+    /** Moves upcoming local items to the end, behind streamed.
+     * @return local upcoming items moved last, or 0 */
+    public synchronized int moveLocalTracksLast() {
+        return moveCurrentMatching(false, PlayQueueItem::isLocal);
+    }
+
     private synchronized int moveCurrentByKey(final boolean next,
             @NonNull final Function<PlayQueueItem, String> keyExtractor) {
         final PlayQueueItem current = getItem();
@@ -1037,8 +1042,7 @@ public abstract class PlayQueue implements Serializable {
         if (wanted.isEmpty() || others.isEmpty()) {
             return 0;
         }
-        final List<PlayQueueItem> ordered =
-                new ArrayList<>(next ? wanted : others);
+        final List<PlayQueueItem> ordered = new ArrayList<>(next ? wanted : others);
         ordered.addAll(next ? others : wanted);
         return applyUpcomingOrder(start, ordered) ? wanted.size() : 0;
     }
@@ -1058,8 +1062,7 @@ public abstract class PlayQueue implements Serializable {
         if (upcoming <= 1) {
             return 0;
         }
-        final List<PlayQueueItem> reversed =
-                new ArrayList<>(streams.subList(start, size()));
+        final List<PlayQueueItem> reversed = new ArrayList<>(streams.subList(start, size()));
         Collections.reverse(reversed);
         replaceUpcoming(start, reversed);
         return upcoming;
@@ -1250,8 +1253,7 @@ public abstract class PlayQueue implements Serializable {
         if (upcoming <= 1) {
             return 0;
         }
-        final List<PlayQueueItem> sorted =
-                new ArrayList<>(streams.subList(start, size()));
+        final List<PlayQueueItem> sorted = new ArrayList<>(streams.subList(start, size()));
         sorted.sort(comparator);
         return applyUpcomingOrder(start, sorted) ? upcoming : 0;
     }
@@ -1278,8 +1280,7 @@ public abstract class PlayQueue implements Serializable {
         if (upcoming <= 1) {
             return 0;
         }
-        final List<PlayQueueItem> shuffled =
-                new ArrayList<>(streams.subList(start, size()));
+        final List<PlayQueueItem> shuffled = new ArrayList<>(streams.subList(start, size()));
         Collections.shuffle(shuffled, random);
         applyUpcomingOrder(start, shuffled);
         return upcoming;
@@ -1486,8 +1487,7 @@ public abstract class PlayQueue implements Serializable {
         return true;
     }
 
-    private void replaceUpcoming(final int start,
-                                 @NonNull final List<PlayQueueItem> ordered) {
+    private void replaceUpcoming(final int start, @NonNull final List<PlayQueueItem> ordered) {
         for (int i = 0; i < ordered.size(); i++) {
             final PlayQueueItem item = ordered.get(i);
             if (streams.get(start + i) != item) {

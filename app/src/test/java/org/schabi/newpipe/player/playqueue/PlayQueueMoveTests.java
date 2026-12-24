@@ -48,4 +48,41 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveStreamedTracksNext());
         }
     }
+
+    public static class MoveLocalTracksLastTests {
+        @Test
+        public void movesLocalBehindStreamedKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueItem.createLocal("Local", "file:///local.mp3", 60, null),
+                    PlayQueueTest.makeItemWithService("URL_2", "Streamed", 0),
+                    PlayQueueItem.createLocal("Also local", "file:///also.mp3", 60, null),
+                    PlayQueueTest.makeItemWithService("URL_4", "Also streamed", 0)));
+            assertEquals(2, queue.moveLocalTracksLast());
+            assertEquals("URL_2", Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4", Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///local.mp3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("file:///also.mp3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Streamed", 0),
+                    PlayQueueItem.createLocal("Local", "file:///local.mp3", 60, null)));
+            assertEquals(0, queue.moveLocalTracksLast());
+        }
+
+        @Test
+        public void noLocalMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Streamed", 0),
+                    PlayQueueTest.makeItemWithService("URL_2", "Also streamed", 0)));
+            assertEquals(0, queue.moveLocalTracksLast());
+        }
+    }
 }
