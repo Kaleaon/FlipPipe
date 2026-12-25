@@ -784,4 +784,39 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveOtherArtistsLast());
         }
     }
+
+    public static class MoveOtherServicesNextTests {
+        @Test
+        public void movesOtherServicesAheadOfCurrentKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Same", 0),
+                    PlayQueueTest.makeItemWithService("URL_2", "Other", 1),
+                    PlayQueueTest.makeItemWithService("URL_3", "Also same", 0),
+                    PlayQueueTest.makeItemWithService("URL_4", "Also other", 2)));
+            assertEquals(2, queue.moveOtherServicesNext());
+            assertEquals("URL_2", Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4", Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_1", Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3", Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyNextMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Other", 1),
+                    PlayQueueTest.makeItemWithService("URL_2", "Same", 0)));
+            assertEquals(0, queue.moveOtherServicesNext());
+        }
+
+        @Test
+        public void noOtherServiceMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Same", 0),
+                    PlayQueueTest.makeItemWithService("URL_2", "Also same", 0)));
+            assertEquals(0, queue.moveOtherServicesNext());
+        }
+    }
 }

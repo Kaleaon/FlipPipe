@@ -803,39 +803,18 @@ public abstract class PlayQueue implements Serializable {
                 item -> isSameArtist(current, item)) : 0;
     }
 
-    /**
-     * Moves every upcoming item from the same service as the
-     * currently playing one to play next, in their existing relative
-     * order, ahead of the other upcoming items. FlipPipe: in a
-     * mixed-service queue, hearing more from the service now playing
-     * without removing anyone meant Move up on each of its tracks.
-     * Played items stay where they are. Implemented as one
-     * {@link #move(int, int)} per misplaced item, so each
-     * {@link MoveEvent} keeps the media source playlist and the
-     * queue list in sync exactly as manual moves would.
-     *
-     * @return how many upcoming items from the current service were brought next, or 0
-     */
+    /** Moves upcoming items from the playing service to play next, in existing order;
+     * played items stay.
+     * @return upcoming items from the current service brought next, or 0 */
     public synchronized int moveCurrentServiceNext() {
         final PlayQueueItem current = getItem();
         return current == null ? 0 : moveCurrentMatching(true,
                 item -> item.getServiceId() == current.getServiceId());
     }
 
-    /**
-     * Moves every upcoming item from the same service as the
-     * currently playing one to the end of the queue, in their
-     * existing relative order, behind the other upcoming items.
-     * FlipPipe: the inverse of {@link #moveCurrentServiceNext()} -
-     * in a mixed-service queue, hearing the rest before more from
-     * the service now playing, without removing anyone, meant Move
-     * down on each of its tracks. Played items stay where they are.
-     * Implemented as one {@link #move(int, int)} per misplaced item,
-     * so each {@link MoveEvent} keeps the media source playlist and
-     * the queue list in sync exactly as manual moves would.
-     *
-     * @return how many upcoming items from the current service were moved last, or 0
-     */
+    /** Moves upcoming items from the playing service to the end, in existing order;
+     * played items stay. Inverse of {@link #moveCurrentServiceNext()}.
+     * @return upcoming items from the current service moved last, or 0 */
     public synchronized int moveCurrentServiceLast() {
         final PlayQueueItem current = getItem();
         return current == null ? 0 : moveCurrentMatching(false,
@@ -1011,6 +990,15 @@ public abstract class PlayQueue implements Serializable {
         final PlayQueueItem current = getItem();
         return hasKnownArtist(current) ? moveCurrentMatching(false,
                 item -> !isSameArtist(current, item)) : 0;
+    }
+
+    /** Moves upcoming items from other services to play next, ahead of the playing
+     * service's tracks, in existing order; played items stay.
+     * @return other-service upcoming items brought next, or 0 */
+    public synchronized int moveOtherServicesNext() {
+        final PlayQueueItem current = getItem();
+        return current == null ? 0 : moveCurrentMatching(true,
+                item -> item.getServiceId() != current.getServiceId());
     }
 
     /** Moves upcoming items longer than the playing one to play next; unknown
