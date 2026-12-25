@@ -567,7 +567,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openKeepOnlyLongTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_live_tracks_playlist,
-                                this::openKeepOnlyLiveTracksDialog)
+                                this::openKeepOnlyLiveTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_no_artist_tracks_playlist,
+                                this::openRemoveNoArtistTracksDialog)
                 ));
     }
 
@@ -1015,6 +1018,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRemoveNoArtistTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_no_artist_tracks_playlist,
+                R.string.remove_no_artist_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeNoArtistTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1126,6 +1140,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.only_live_tracks_kept, affectedCount)
                         : getString(R.string.already_only_live_tracks_in_playlist);
+                break;
+            case REMOVE_NO_ARTIST_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.no_artist_tracks_removed, affectedCount)
+                        : getString(R.string.no_no_artist_tracks_in_playlist);
                 break;
             default:
                 return;
