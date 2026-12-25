@@ -561,7 +561,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openKeepOnlyShortTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_medium_tracks_playlist,
-                                this::openKeepOnlyMediumTracksDialog)
+                                this::openKeepOnlyMediumTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_only_long_tracks_playlist,
+                                this::openKeepOnlyLongTracksDialog)
                 ));
     }
 
@@ -987,6 +990,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openKeepOnlyLongTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.keep_only_long_tracks_playlist,
+                R.string.keep_only_long_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.keepOnlyLongTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1088,6 +1102,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.only_medium_tracks_kept, affectedCount)
                         : getString(R.string.already_only_medium_tracks_in_playlist);
+                break;
+            case KEEP_ONLY_LONG_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.only_long_tracks_kept, affectedCount)
+                        : getString(R.string.already_only_long_tracks_in_playlist);
                 break;
             default:
                 return;

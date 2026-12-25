@@ -50,7 +50,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         REMOVE_UNWATCHED,
         KEEP_ONE_PER_DURATION,
         KEEP_ONLY_SHORT_TRACKS,
-        KEEP_ONLY_MEDIUM_TRACKS
+        KEEP_ONLY_MEDIUM_TRACKS,
+        KEEP_ONLY_LONG_TRACKS
     }
 
     sealed class WorkState {
@@ -515,6 +516,23 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             streams.filter {
                 val duration = it.streamEntity.duration
                 duration in 60..600
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: keeps only long streams (over ten minutes) in the
+     * saved playlist, removing short, medium and unknown-duration
+     * streams. The complement of remove-long-tracks: a playlist of
+     * full sets and compilations can be pruned of ordinary songs
+     * and live streams without deleting the rest one by one.
+     * Removal cannot be undone, so the caller confirms first, like
+     * keep-only-medium-tracks.
+     */
+    fun keepOnlyLongTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_LONG_TRACKS) { streams ->
+            streams.filter {
+                it.streamEntity.duration > 600
             }.map { it.streamId }
         }
     }
