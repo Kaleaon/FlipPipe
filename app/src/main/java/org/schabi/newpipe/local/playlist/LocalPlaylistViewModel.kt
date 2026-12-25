@@ -47,7 +47,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         REMOVE_LIVE_TRACKS,
         KEEP_ONE_PER_ARTIST,
         REMOVE_DUPLICATE_TITLES,
-        REMOVE_UNWATCHED
+        REMOVE_UNWATCHED,
+        KEEP_ONE_PER_DURATION
     }
 
     sealed class WorkState {
@@ -457,6 +458,25 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             streams.filter { entry ->
                 val title = entry.streamEntity.title.trim().lowercase()
                 title.isEmpty() || seenTitles.add(title)
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: keeps only the first track of each duration in the
+     * saved playlist, like the play queue's keep-one-per-duration.
+     * A saved channel often holds the same song at the same length
+     * from several uploads, and pruning those repeats meant deleting
+     * each one. Streams with unknown duration (live streams report
+     * none) are all kept. Removal cannot be undone, so the caller
+     * confirms first, like keep-one-per-artist.
+     */
+    fun keepOneTrackPerDuration(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.KEEP_ONE_PER_DURATION) { streams ->
+            val seenDurations = mutableSetOf<Long>()
+            streams.filter { entry ->
+                val duration = entry.streamEntity.duration
+                duration <= 0 || seenDurations.add(duration.toLong())
             }.map { it.streamId }
         }
     }

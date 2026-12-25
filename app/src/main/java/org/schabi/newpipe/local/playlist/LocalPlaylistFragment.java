@@ -552,7 +552,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRemoveDuplicateTitlesDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.remove_unwatched_playlist,
-                                this::openRemoveUnwatchedDialog)
+                                this::openRemoveUnwatchedDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_one_per_duration_playlist,
+                                this::openKeepOnePerDurationDialog)
                 ));
     }
 
@@ -945,6 +948,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openKeepOnePerDurationDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.keep_one_per_duration_playlist,
+                R.string.keep_one_per_duration_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.keepOneTrackPerDuration(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1031,6 +1045,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.playlist_unwatched_removed, affectedCount)
                         : getString(R.string.no_unwatched_in_playlist);
+                break;
+            case KEEP_ONE_PER_DURATION:
+                message = affectedCount > 0
+                        ? getString(R.string.one_per_duration_removed, affectedCount)
+                        : getString(R.string.already_one_per_duration_in_playlist);
                 break;
             default:
                 return;
