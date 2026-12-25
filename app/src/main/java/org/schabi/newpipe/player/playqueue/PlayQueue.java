@@ -792,15 +792,9 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Moves every upcoming item by the same artist (uploader) as the currently playing one to
-     * the end of the queue, in their existing relative order, behind the other upcoming items.
-     * FlipPipe: the inverse of {@link #moveCurrentArtistNext()} - in a mixed queue, hearing the
-     * rest before more of the artist now playing, without removing anyone, meant Move down on each
-     * of their tracks. Played items stay where they are. Artists match by uploader URL when both
-     * tracks have one, otherwise by name case-insensitively; when the playing track's artist is
-     * unknown nothing moves. Implemented as one {@link #move(int, int)} per misplaced item, so
-     * each {@link MoveEvent} keeps the media source playlist and the queue list in sync exactly as
-     * manual moves would.
+     * Moves upcoming items by the playing artist to the end, in existing order. Inverse of
+     * {@link #moveCurrentArtistNext()}; played items stay, unknown playing artist moves nothing.
+     * Artists match by uploader URL when both have one, else by name case-insensitively.
      *
      * @return how many upcoming items by the current artist were moved last, or 0
      */
@@ -894,7 +888,8 @@ public abstract class PlayQueue implements Serializable {
                 : moveCurrentMatching(false, item -> item.getDuration() == current.getDuration());
     }
 
-    /** Moves upcoming items sharing the playing title to play next. @return items, or 0 */
+    /** Moves upcoming items sharing the playing title to play next.
+     * @return matching upcoming items brought next, or 0 */
     public synchronized int moveCurrentTitleNext() {
         return moveCurrentByKey(true, PlayQueue::titleKey);
     }
@@ -1028,8 +1023,8 @@ public abstract class PlayQueue implements Serializable {
                 : moveCurrentMatching(false, item -> item.getDuration() > current.getDuration());
     }
 
-    /** Moves upcoming items shorter than the playing one to play next; unknown
-     * durations count as not shorter, unknown playing duration moves nothing.
+    /** Moves upcoming items shorter than the playing one to play next; unknown durations
+     * count as not shorter, unknown playing duration moves nothing.
      * @return shorter upcoming items brought next, or 0 */
     public synchronized int moveShorterThanCurrentNext() {
         final PlayQueueItem current = getItem();
