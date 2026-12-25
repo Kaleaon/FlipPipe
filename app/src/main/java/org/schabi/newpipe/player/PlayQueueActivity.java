@@ -438,8 +438,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.upcoming_sorted_type, R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByType), new QueueDialogAction(
                         R.string.sort_upcoming_type_desc, R.string.sort_upcoming_type_desc_message,
-                        R.string.sort,
-                        R.string.upcoming_sorted_type,
+                        R.string.sort, R.string.upcoming_sorted_type,
                         R.string.upcoming_already_sorted,
                         PlayQueue::sortUpcomingByTypeDescending)
         ));
@@ -450,30 +449,24 @@ public final class PlayQueueActivity extends AppCompatActivity
         return Collections.unmodifiableList(Arrays.asList(
                 new QueueDialogAction(R.string.remove_duplicates,
                         R.string.remove_duplicates_queue_message, R.string.remove,
-                        R.string.duplicates_removed,
-                        R.string.no_duplicates_in_queue,
+                        R.string.duplicates_removed, R.string.no_duplicates_in_queue,
                         PlayQueue::removeDuplicates)
                         .requireQueue(hasMultipleTracks, false),
                 new QueueDialogAction(
-                        R.string.remove_duplicate_titles,
-                        R.string.remove_duplicate_titles_message,
-                        R.string.remove,
-                        R.string.duplicate_titles_removed,
+                        R.string.remove_duplicate_titles, R.string.remove_duplicate_titles_message,
+                        R.string.remove, R.string.duplicate_titles_removed,
                         R.string.no_duplicate_titles_in_queue,
                         PlayQueue::removeDuplicateTitles),
                 // No still-loading guard: fetches append after current, trimming before it is safe.
                 new QueueDialogAction(R.string.remove_played,
-                        R.string.remove_played_message, R.string.remove,
-                        R.string.played_removed,
+                        R.string.remove_played_message, R.string.remove, R.string.played_removed,
                         R.string.no_played_in_queue,
                         PlayQueue::removePlayed)
                         .requireQueue(queue -> queue.getIndex() > 0, true)
                         .allowIncomplete(),
                 new QueueDialogAction(
-                        R.string.remove_upcoming,
-                        R.string.remove_upcoming_message,
-                        R.string.remove,
-                        R.string.upcoming_removed,
+                        R.string.remove_upcoming, R.string.remove_upcoming_message,
+                        R.string.remove, R.string.upcoming_removed,
                         R.string.no_upcoming_in_queue,
                         PlayQueue::removeUpcoming)
                         .requireQueue(queue -> queue.getIndex() < queue.size() - 1, true),
@@ -887,7 +880,13 @@ public final class PlayQueueActivity extends AppCompatActivity
                 new QueueDialogAction(R.string.live_tracks_last,
                         R.string.live_tracks_last_message, R.string.move,
                         R.string.live_tracks_moved_last, R.string.no_live_tracks_last,
-                        PlayQueue::moveLiveTracksLast).requireQueue(hasMultipleTracks, true)
+                        PlayQueue::moveLiveTracksLast).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.longer_than_current_next,
+                        R.string.longer_than_current_next_message, R.string.move,
+                        R.string.longer_than_current_moved_next,
+                        R.string.no_longer_than_current_next,
+                        PlayQueue::moveLongerThanCurrentNext)
+                        .requireQueue(hasMultipleTracks, true)
         ));
     }
 

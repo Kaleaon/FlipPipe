@@ -422,8 +422,7 @@ public abstract class PlayQueue implements Serializable {
         return targetIndex;
     }
 
-    /**
-     * Removes every item except the currently playing one, which stays
+    /** Removes every item except the currently playing one, which stays
      * playing and becomes the only item in the queue. FlipPipe: after
      * enqueueing a whole list, clearing it again meant pressing Del on
      * every track but one. Each removal emits its own {@link RemoveEvent},
@@ -442,8 +441,7 @@ public abstract class PlayQueue implements Serializable {
         removeBulk(removeFlags, true);
     }
 
-    /**
-     * Removes duplicate items, keeping the first copy of each stream.
+    /** Removes duplicate items, keeping the first copy of each stream.
      * FlipPipe: enqueueing whole lists that overlap (a channel after
      * its playlist, the feed twice) filled the queue with repeats, and
      * removing them meant pressing Del on every repeat. The currently
@@ -474,8 +472,7 @@ public abstract class PlayQueue implements Serializable {
         return removeBulk(removeFlags, false);
     }
 
-    /**
-     * Removes every item before the currently playing one, keeping the
+    /** Removes every item before the currently playing one, keeping the
      * current track and everything after it. FlipPipe: after playing
      * through part of a long queue, the already-played tracks sat above
      * the current one and removing them meant pressing Del on each.
@@ -495,8 +492,7 @@ public abstract class PlayQueue implements Serializable {
         return removeBulk(removeFlags, true);
     }
 
-    /**
-     * Removes every item after the currently playing one, keeping the
+    /** Removes every item after the currently playing one, keeping the
      * played items and the current track. FlipPipe: ending playback
      * after this track meant pressing Del on every upcoming track, or
      * clearing the whole queue and losing the played history Previous walks back through.
@@ -516,8 +512,7 @@ public abstract class PlayQueue implements Serializable {
         return removeBulk(removeFlags, false);
     }
 
-    /**
-     * Removes every short item (under a minute) except the currently
+    /** Removes every short item (under a minute) except the currently
      * playing one. FlipPipe: queueing a whole channel or playlist
      * mixes shorts, intros and interludes in with the music, and
      * removing them meant pressing Del on each one. Tracks with
@@ -533,8 +528,7 @@ public abstract class PlayQueue implements Serializable {
         });
     }
 
-    /**
-     * Removes every long item (over ten minutes) except the playing
+    /** Removes every long item (over ten minutes) except the playing
      * one. FlipPipe: queueing a whole channel or playlist mixes
      * compilations, podcasts and full-album uploads in with the
      * songs, and removing them meant pressing Del on each one.
@@ -547,8 +541,7 @@ public abstract class PlayQueue implements Serializable {
         return removeMatchingExceptCurrent(item -> item.getDuration() > 600);
     }
 
-    /**
-     * Removes every item longer than the currently playing one,
+    /** Removes every item longer than the currently playing one,
      * which keeps playing. FlipPipe: the playing track sets the
      * length wanted right now - a three-minute song queue should
      * not be followed by the hour-long mixes a whole-channel queue
@@ -568,8 +561,7 @@ public abstract class PlayQueue implements Serializable {
         return removeMatchingExceptCurrent(item -> item.getDuration() > currentDuration);
     }
 
-    /**
-     * Removes every item shorter than the currently playing one,
+    /** Removes every item shorter than the currently playing one,
      * which keeps playing. FlipPipe: the playing track sets the
      * length wanted right now - a long mix or podcast queue should
      * not be broken up by the short songs and interludes a
@@ -627,8 +619,7 @@ public abstract class PlayQueue implements Serializable {
         return removeMatchingExceptCurrent(item -> !item.isLocal());
     }
 
-    /**
-     * Removes every item by a different artist (uploader) than the
+    /** Removes every item by a different artist (uploader) than the
      * currently playing one, keeping that artist's tracks and the
      * playing track. FlipPipe: queueing a mixed playlist or search
      * results and then wanting only the artist now playing meant
@@ -1035,6 +1026,15 @@ public abstract class PlayQueue implements Serializable {
      * @return live upcoming items moved last, or 0 */
     public synchronized int moveLiveTracksLast() {
         return moveCurrentMatching(false, item -> item.getDuration() <= 0);
+    }
+
+    /** Moves upcoming items longer than the playing one to play next; unknown
+     * durations count as not longer, unknown playing duration moves nothing.
+     * @return longer upcoming items brought next, or 0 */
+    public synchronized int moveLongerThanCurrentNext() {
+        final PlayQueueItem current = getItem();
+        return current == null || current.getDuration() <= 0 ? 0
+                : moveCurrentMatching(true, item -> item.getDuration() > current.getDuration());
     }
 
     private static boolean isShort(@NonNull final PlayQueueItem item) {
