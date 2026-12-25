@@ -511,18 +511,14 @@ public final class PlayQueueActivity extends AppCompatActivity
                         PlayQueue::removeAutoQueuedTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.remove_chosen_tracks,
-                        R.string.remove_chosen_tracks_message,
-                        R.string.remove,
-                        R.string.chosen_tracks_removed,
+                        R.string.remove_chosen_tracks, R.string.remove_chosen_tracks_message,
+                        R.string.remove, R.string.chosen_tracks_removed,
                         R.string.no_chosen_tracks_in_queue,
                         PlayQueue::removeChosenTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.remove_local_tracks,
-                        R.string.remove_local_tracks_message,
-                        R.string.remove,
-                        R.string.local_tracks_removed,
+                        R.string.remove_local_tracks, R.string.remove_local_tracks_message,
+                        R.string.remove, R.string.local_tracks_removed,
                         R.string.no_local_tracks_in_queue,
                         PlayQueue::removeLocalTracks)
                         .requireQueue(hasMultipleTracks, true),
@@ -864,6 +860,10 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.other_artists_next_message, R.string.move,
                         R.string.other_artists_moved_next, R.string.no_other_artists_next,
                         PlayQueue::moveOtherArtistsNext).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.other_artists_last,
+                        R.string.other_artists_last_message, R.string.move,
+                        R.string.other_artists_moved_last, R.string.no_other_artists_last,
+                        PlayQueue::moveOtherArtistsLast).requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(R.string.longer_than_current_next,
                         R.string.longer_than_current_next_message, R.string.move,
                         R.string.longer_than_current_moved_next,

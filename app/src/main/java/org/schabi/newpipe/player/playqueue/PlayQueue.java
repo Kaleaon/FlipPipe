@@ -141,10 +141,8 @@ public abstract class PlayQueue implements Serializable {
      * Changes the current playing index to a new index. <p>
      * This method is guarded using in a circular manner for index exceeding the play queue size.
      * </p> * <p> Will emit a {@link SelectEvent} if the index is not the current playing index.
-     * </p>
-     *
-     * @param index the index to be set
-     */
+     * </p> 
+     * @param index the index to be set /
     public synchronized void setIndex(final int index) {
         final int oldIndex = getIndex();
 
@@ -182,8 +180,7 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * @return the current item that should be played, or null if the queue is empty
-     */
+     * @return the current item that should be played, or null if the queue is empty /
     @Nullable
     public PlayQueueItem getItem() {
         return getItem(getIndex());
@@ -191,8 +188,7 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * @param index the index of the item to return
-     * @return the item at the given index, or null if the index is out of bounds
-     */
+     * @return the item at the given index, or null if the index is out of bounds /
     @Nullable
     public PlayQueueItem getItem(final int index) {
         if (index < 0 || index >= streams.size()) {
@@ -203,11 +199,9 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * Returns the index of the given item using referential equality.
-     * May be null despite play queue contains identical item.
-     *
+     * May be null despite play queue contains identical item. 
      * @param item the item to find the index of
-     * @return the index of the given item
-     */
+     * @return the index of the given item /
     public int indexOf(@NonNull final PlayQueueItem item) {
         return streams.indexOf(item);
     }
@@ -1002,6 +996,15 @@ public abstract class PlayQueue implements Serializable {
     public synchronized int moveOtherArtistsNext() {
         final PlayQueueItem current = getItem();
         return hasKnownArtist(current) ? moveCurrentMatching(true,
+                item -> !isSameArtist(current, item)) : 0;
+    }
+
+    /** Moves upcoming items by other artists to the end, behind the playing artist's
+     * tracks; unknown-artist tracks count as other, unknown playing artist moves nothing.
+     * @return other-artist upcoming items moved last, or 0 */
+    public synchronized int moveOtherArtistsLast() {
+        final PlayQueueItem current = getItem();
+        return hasKnownArtist(current) ? moveCurrentMatching(false,
                 item -> !isSameArtist(current, item)) : 0;
     }
 
