@@ -42,6 +42,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         SHUFFLE,
         SPREAD_ARTISTS,
         REMOVE_SHORT_TRACKS,
+        REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
         REMOVE_LIVE_TRACKS,
         KEEP_ONE_PER_ARTIST,
@@ -366,6 +367,23 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             streams.filter {
                 val duration = it.streamEntity.duration
                 duration <= 0 || duration >= 60
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: removes every medium stream (one to ten minutes)
+     * from the saved playlist, like the play queue's
+     * remove-medium-tracks, completing the short/medium/long/live
+     * set. Short, long and unknown-duration streams are kept.
+     * Removal cannot be undone, so the caller confirms first, like
+     * remove-short-tracks.
+     */
+    fun removeMediumTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.REMOVE_MEDIUM_TRACKS) { streams ->
+            streams.filter {
+                val duration = it.streamEntity.duration
+                duration <= 0 || duration < 60 || duration > 600
             }.map { it.streamId }
         }
     }

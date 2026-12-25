@@ -536,6 +536,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.remove_short_tracks_playlist,
                                 this::openRemoveShortTracksDialog),
                         new QueuePickerHelper.ActionItem(
+                                R.string.remove_medium_tracks_playlist,
+                                this::openRemoveMediumTracksDialog),
+                        new QueuePickerHelper.ActionItem(
                                 R.string.remove_long_tracks_playlist,
                                 this::openRemoveLongTracksDialog),
                         new QueuePickerHelper.ActionItem(
@@ -873,6 +876,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRemoveMediumTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_medium_tracks_playlist,
+                R.string.remove_medium_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeMediumTracks(playlistId);
+                });
+    }
+
     private void openRemoveLongTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_long_tracks_playlist,
@@ -973,6 +987,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.short_tracks_removed, affectedCount)
                         : getString(R.string.no_short_tracks_in_playlist);
+                break;
+            case REMOVE_MEDIUM_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.medium_tracks_removed, affectedCount)
+                        : getString(R.string.no_medium_tracks_in_playlist);
                 break;
             case REMOVE_LONG_TRACKS:
                 message = affectedCount > 0
