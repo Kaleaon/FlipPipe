@@ -894,8 +894,7 @@ public abstract class PlayQueue implements Serializable {
                 : moveCurrentMatching(false, item -> item.getDuration() == current.getDuration());
     }
 
-    /** Moves upcoming items sharing the playing title to play next.
-     * @return matching upcoming items brought next, or 0 */
+    /** Moves upcoming items sharing the playing title to play next. @return items, or 0 */
     public synchronized int moveCurrentTitleNext() {
         return moveCurrentByKey(true, PlayQueue::titleKey);
     }
@@ -1007,7 +1006,8 @@ public abstract class PlayQueue implements Serializable {
      * @return other-artist upcoming items brought next, or 0 */
     public synchronized int moveOtherArtistsNext() {
         final PlayQueueItem current = getItem();
-        return hasKnownArtist(current) ? moveCurrentMatching(true, item -> !isSameArtist(current, item)) : 0;
+        return hasKnownArtist(current) ? moveCurrentMatching(true,
+                item -> !isSameArtist(current, item)) : 0;
     }
 
     /** Moves upcoming items longer than the playing one to play next; unknown
