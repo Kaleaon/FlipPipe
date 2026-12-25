@@ -54,7 +54,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         KEEP_ONLY_LONG_TRACKS,
         KEEP_ONLY_LIVE_TRACKS,
         REMOVE_NO_ARTIST_TRACKS,
-        KEEP_ONLY_NO_ARTIST_TRACKS
+        KEEP_ONLY_NO_ARTIST_TRACKS,
+        REMOVE_NO_TITLE_TRACKS
     }
 
     sealed class WorkState {
@@ -586,6 +587,23 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_NO_ARTIST_TRACKS) { streams ->
             streams.filter { entry ->
                 artistKey(entry) == null
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: removes every stream with a blank title from the
+     * saved playlist, keeping only named tracks. Imports and old
+     * saves can leave untitled rows that cannot be told apart on a
+     * small screen, and remove-duplicate-titles deliberately keeps
+     * them all, so pruning them meant deleting each one by hand.
+     * Removal cannot be undone, so the caller confirms first, like
+     * remove-no-artist-tracks.
+     */
+    fun removeNoTitleTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.REMOVE_NO_TITLE_TRACKS) { streams ->
+            streams.filter { entry ->
+                entry.streamEntity.title.isNotBlank()
             }.map { it.streamId }
         }
     }
