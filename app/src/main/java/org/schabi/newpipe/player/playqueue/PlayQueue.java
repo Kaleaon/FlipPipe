@@ -493,12 +493,9 @@ public abstract class PlayQueue implements Serializable {
         return removeBulk(removeFlags, false);
     }
 
-    /** Removes every short item (under a minute) except the currently
-     * playing one. FlipPipe: queueing a whole channel or playlist
-     * mixes shorts, intros and interludes in with the music, and
-     * removing them meant pressing Del on each one. Tracks with
-     * unknown duration (live streams report none) are kept, and the
-     * playing track is never removed, so playback is not interrupted.
+    /** Removes every short item (under a minute) except the playing one.
+     * FlipPipe: queueing a whole channel mixes shorts and interludes in
+     * with the music; unknown-duration tracks are kept.
      *
      * @return how many short items were removed
      */
@@ -568,7 +565,8 @@ public abstract class PlayQueue implements Serializable {
         });
     }
 
-    /** Removes live items except the playing one. @return how many were removed */
+    /** Removes unknown-duration (live) items except the playing one.
+     * @return how many live items were removed */
     public synchronized int removeLiveTracks() {
         return removeMatchingExceptCurrent(item -> item.getDuration() <= 0);
     }
