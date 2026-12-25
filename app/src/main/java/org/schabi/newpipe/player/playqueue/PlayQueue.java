@@ -38,13 +38,9 @@ import io.reactivex.rxjava3.subjects.PublishSubject;
  * PlayQueue is responsible for keeping track of a list of streams and the index of
  * the stream that should be currently playing. <p>
  * This class contains basic manipulation of a playlist while also functions as a
- * message bus, providing all listeners with new updates to the play queue.
- * </p>
- * <p>
+ * message bus, providing all listeners with new updates to the play queue. * </p> * <p>
  * This class can be serialized for passing intents, but in order to start the
- * message bus, it must be initialized.
- * </p>
- */
+ * message bus, it must be initialized. * </p> */
 public abstract class PlayQueue implements Serializable {
     public static final boolean DEBUG = MainActivity.DEBUG;
     @NonNull
@@ -102,8 +98,7 @@ public abstract class PlayQueue implements Serializable {
 
     /**
      * Initializes the play queue message buses. <p>
-     * Also starts a self reporter for logging if debug mode is enabled.</p>
-     */
+     * Also starts a self reporter for logging if debug mode is enabled.</p> */
     public void init() {
         eventBroadcast = PublishSubject.create();
 
@@ -126,8 +121,7 @@ public abstract class PlayQueue implements Serializable {
      * Checks if the queue is complete. <p>
      * A queue is complete if it has loaded all items in an external playlist
      * single stream or local queues are always complete.</p>
-     * @return whether the queue is complete
-     */
+     * @return whether the queue is complete */
     public abstract boolean isComplete();
 
     /** Load partial queue in the background, does nothing if the queue is complete. */
@@ -138,8 +132,7 @@ public abstract class PlayQueue implements Serializable {
     //////////////////////////////////////////////////////////////////////////*/
 
     /**
-     * @return the current index that should be played
-     */
+     * @return the current index that should be played */
     public int getIndex() {
         return queueIndex.get();
     }
@@ -147,8 +140,7 @@ public abstract class PlayQueue implements Serializable {
     /**
      * Changes the current playing index to a new index. <p>
      * This method is guarded using in a circular manner for index exceeding the play queue size.
-     * </p>
-     * <p>
+     * </p> * <p>
      * Will emit a {@link SelectEvent} if the index is not the current playing index.
      * </p>
      *
@@ -1035,6 +1027,15 @@ public abstract class PlayQueue implements Serializable {
         final PlayQueueItem current = getItem();
         return current == null || current.getDuration() <= 0 ? 0
                 : moveCurrentMatching(true, item -> item.getDuration() > current.getDuration());
+    }
+
+    /** Moves upcoming items longer than the playing one to the end; unknown
+     * durations count as not longer, unknown playing duration moves nothing.
+     * @return longer upcoming items moved last, or 0 */
+    public synchronized int moveLongerThanCurrentLast() {
+        final PlayQueueItem current = getItem();
+        return current == null || current.getDuration() <= 0 ? 0
+                : moveCurrentMatching(false, item -> item.getDuration() > current.getDuration());
     }
 
     private static boolean isShort(@NonNull final PlayQueueItem item) {
@@ -1996,4 +1997,3 @@ public abstract class PlayQueue implements Serializable {
         }
     }
 }
-
