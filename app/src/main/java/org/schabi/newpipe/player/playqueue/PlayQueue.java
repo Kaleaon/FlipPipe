@@ -1001,6 +1001,15 @@ public abstract class PlayQueue implements Serializable {
                 item -> item.getServiceId() != current.getServiceId());
     }
 
+    /** Moves upcoming items from other services to the end, behind the playing
+     * service's tracks, in existing order; played items stay.
+     * @return other-service upcoming items moved last, or 0 */
+    public synchronized int moveOtherServicesLast() {
+        final PlayQueueItem current = getItem();
+        return current == null ? 0 : moveCurrentMatching(false,
+                item -> item.getServiceId() != current.getServiceId());
+    }
+
     /** Moves upcoming items longer than the playing one to play next; unknown
      * durations count as not longer, unknown playing duration moves nothing.
      * @return longer upcoming items brought next, or 0 */

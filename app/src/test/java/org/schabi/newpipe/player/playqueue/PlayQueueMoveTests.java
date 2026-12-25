@@ -819,4 +819,38 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveOtherServicesNext());
         }
     }
+    public static class MoveOtherServicesLastTests {
+        @Test
+        public void movesOtherServicesBehindCurrentKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Other", 1),
+                    PlayQueueTest.makeItemWithService("URL_2", "Same", 0),
+                    PlayQueueTest.makeItemWithService("URL_3", "Also other", 2),
+                    PlayQueueTest.makeItemWithService("URL_4", "Also same", 0)));
+            assertEquals(2, queue.moveOtherServicesLast());
+            assertEquals("URL_2", Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4", Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_1", Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3", Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Same", 0),
+                    PlayQueueTest.makeItemWithService("URL_2", "Other", 1)));
+            assertEquals(0, queue.moveOtherServicesLast());
+        }
+
+        @Test
+        public void noOtherServiceMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithService("URL_0", "Playing", 0),
+                    PlayQueueTest.makeItemWithService("URL_1", "Same", 0),
+                    PlayQueueTest.makeItemWithService("URL_2", "Also same", 0)));
+            assertEquals(0, queue.moveOtherServicesLast());
+        }
+    }
 }
