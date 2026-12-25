@@ -549,7 +549,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openKeepOnePerArtistDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.remove_duplicate_titles_playlist,
-                                this::openRemoveDuplicateTitlesDialog)
+                                this::openRemoveDuplicateTitlesDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_unwatched_playlist,
+                                this::openRemoveUnwatchedDialog)
                 ));
     }
 
@@ -931,6 +934,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRemoveUnwatchedDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_unwatched_playlist,
+                R.string.remove_unwatched_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeUnwatchedStreams(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1012,6 +1026,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.duplicate_titles_removed, affectedCount)
                         : getString(R.string.no_duplicate_titles_in_playlist);
+                break;
+            case REMOVE_UNWATCHED:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_unwatched_removed, affectedCount)
+                        : getString(R.string.no_unwatched_in_playlist);
                 break;
             default:
                 return;

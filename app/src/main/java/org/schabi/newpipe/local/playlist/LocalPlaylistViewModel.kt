@@ -46,7 +46,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         REMOVE_LONG_TRACKS,
         REMOVE_LIVE_TRACKS,
         KEEP_ONE_PER_ARTIST,
-        REMOVE_DUPLICATE_TITLES
+        REMOVE_DUPLICATE_TITLES,
+        REMOVE_UNWATCHED
     }
 
     sealed class WorkState {
@@ -458,6 +459,71 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 title.isEmpty() || seenTitles.add(title)
             }.map { it.streamId }
         }
+    }
+
+    /**
+     * FlipPipe: removes every stream with no watch history from the
+     * saved playlist, keeping only tracks already heard. The
+     * complement of remove-watched: saving a whole channel mixes
+     * hundreds of unheard tracks in with the few already known, and
+     * pruning to the known ones meant deleting the rest one by one.
+     * Removal cannot be undone, so the caller confirms first, like
+     * remove-duplicate-titles.
+     */
+    fun removeUnwatchedStreams(playlistId: Long) {
+        _workState.value = WorkState.Loading
+
+        val historyIdsMaybe = recordManager.getStreamHistorySortedById()
+            .firstElement()
+            .map { historyList -> historyList.map { it.streamId } }
+
+        val disposable = playlistManager.getPlaylistStreams(playlistId)
+            .firstElement()
+            .zipWith(historyIdsMaybe) { playlist, historyStreamIds ->
+                val itemsToKeep = playlist.filter {
+                    Collections.binarySearch(historyStreamIds, it.streamId) >= 0
+                }
+                val thumbnailRemoved = itemsToKeep.size < playlist.size &&
+                    !playlistManager.getIsPlaylistThumbnailPermanent(playlistId) &&
+                    playlist.any {
+                        it !in itemsToKeep &&
+                            playlistManager.getPlaylistThumbnailStreamId(playlistId) ==
+                            it.streamEntity.uid
+                    }
+                WatchedRemovalPlan(
+                    itemsToKeep = itemsToKeep,
+                    thumbnailVideoRemoved = thumbnailRemoved,
+                    removedCount = computeRemovedCount(playlist.size, itemsToKeep.size)
+                )
+            }
+            .subscribeOn(Schedulers.io())
+            .flatMap { plan ->
+                if (plan.removedCount == 0) {
+                    Maybe.just(0)
+                } else {
+                    playlistManager.updateJoin(playlistId, plan.itemsToKeep.map { it.streamId })
+                        .andThen(
+                            Completable.fromAction {
+                                if (plan.thumbnailVideoRemoved) {
+                                    updateThumbnailUrl(playlistId, plan.itemsToKeep)
+                                }
+                            }
+                        )
+                        .andThen(Maybe.just(plan.removedCount))
+                }
+            }
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe(
+                { removedCount ->
+                    _workState.value = WorkState.Success(
+                        BulkOperation.REMOVE_UNWATCHED,
+                        removedCount
+                    )
+                },
+                { _workState.value = WorkState.Error(it) }
+            )
+
+        disposables.add(disposable)
     }
 
     private fun artistKey(entry: PlaylistStreamEntry): String? {
