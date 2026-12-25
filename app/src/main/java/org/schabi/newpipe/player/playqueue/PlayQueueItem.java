@@ -302,6 +302,10 @@ public class PlayQueueItem implements Serializable {
         return error;
     }
 
+    /*package-private*/ void setError(@Nullable final Throwable error) {
+        this.error = error;
+    }
+
     @NonNull
     public Single<StreamInfo> getStream() {
         if (local) {

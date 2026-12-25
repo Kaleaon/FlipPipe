@@ -945,4 +945,51 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveMediumTracksLast());
         }
     }
+
+    public static class MoveFailedTracksLastTests {
+        private static PlayQueueItem item(final String url, final boolean failed) {
+            final PlayQueueItem item = PlayQueueItem.createLocal(url, url, 180, null);
+            if (failed) {
+                item.setError(new RuntimeException("failed to load"));
+            }
+            return item;
+        }
+
+        @Test
+        public void movesFailedBehindLoadableKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", false),
+                    item("file:///failed.mp3", true),
+                    item("file:///ok.mp3", false),
+                    item("file:///also-failed.mp3", true),
+                    item("file:///also-ok.mp3", false)));
+            assertEquals(2, queue.moveFailedTracksLast());
+            assertEquals("file:///ok.mp3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///also-ok.mp3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///failed.mp3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("file:///also-failed.mp3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", false),
+                    item("file:///ok.mp3", false),
+                    item("file:///failed.mp3", true)));
+            assertEquals(0, queue.moveFailedTracksLast());
+        }
+
+        @Test
+        public void noFailedMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", false),
+                    item("file:///ok.mp3", false),
+                    item("file:///also-ok.mp3", false)));
+            assertEquals(0, queue.moveFailedTracksLast());
+        }
+    }
 }
