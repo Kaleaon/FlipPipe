@@ -465,18 +465,18 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.remove, R.string.upcoming_removed, R.string.no_upcoming_in_queue,
                         PlayQueue::removeUpcoming)
                         .requireQueue(queue -> queue.getIndex() < queue.size() - 1, true),
-                new QueueDialogAction(
-                        R.string.remove_short_tracks, R.string.remove_short_tracks_message,
-                        R.string.remove, R.string.short_tracks_removed,
-                        R.string.no_short_tracks_in_queue,
-                        PlayQueue::removeShortTracks)
-                        .requireQueue(hasMultipleTracks, true),
-                new QueueDialogAction(
-                        R.string.remove_long_tracks, R.string.remove_long_tracks_message,
-                        R.string.remove, R.string.long_tracks_removed,
-                        R.string.no_long_tracks_in_queue,
-                        PlayQueue::removeLongTracks)
-                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.remove_short_tracks,
+                        R.string.remove_short_tracks_message, R.string.remove,
+                        R.string.short_tracks_removed, R.string.no_short_tracks_in_queue,
+                        PlayQueue::removeShortTracks).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.remove_medium_tracks,
+                        R.string.remove_medium_tracks_message, R.string.remove,
+                        R.string.medium_tracks_removed, R.string.no_medium_tracks_in_queue,
+                        PlayQueue::removeMediumTracks).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.remove_long_tracks,
+                        R.string.remove_long_tracks_message, R.string.remove,
+                        R.string.long_tracks_removed, R.string.no_long_tracks_in_queue,
+                        PlayQueue::removeLongTracks).requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.remove_longer_than_current,
                         R.string.remove_longer_than_current_message, R.string.remove,

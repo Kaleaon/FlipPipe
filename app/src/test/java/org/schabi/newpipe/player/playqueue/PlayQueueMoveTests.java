@@ -1039,4 +1039,43 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveFailedTracksNext());
         }
     }
+
+    public static class RemoveMediumTracksTests {
+        private static PlayQueueItem item(final String url, final long duration) {
+            return PlayQueueItem.createLocal(url, url, duration, null);
+        }
+
+        @Test
+        public void removesMediumKeepingShortLongLiveAndPlaying() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(1, List.of(
+                    item("file:///played-medium.mp3", 180),
+                    item("file:///playing.mp3", 240),
+                    item("file:///short.mp3", 59),
+                    item("file:///medium.mp3", 60),
+                    item("file:///also-medium.mp3", 600),
+                    item("file:///long.mp3", 601),
+                    item("file:///live.mp3", 0)));
+            assertEquals(3, queue.removeMediumTracks());
+            assertEquals(4, queue.size());
+            assertEquals("file:///playing.mp3",
+                    Objects.requireNonNull(queue.getItem()).getUrl());
+            assertEquals("file:///short.mp3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///long.mp3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///live.mp3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+        }
+
+        @Test
+        public void noMediumRemovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///short.mp3", 30),
+                    item("file:///long.mp3", 900),
+                    item("file:///live.mp3", 0)));
+            assertEquals(0, queue.removeMediumTracks());
+            assertEquals(4, queue.size());
+        }
+    }
 }

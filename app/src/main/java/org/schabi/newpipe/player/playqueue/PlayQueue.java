@@ -503,10 +503,7 @@ public abstract class PlayQueue implements Serializable {
      * @return how many short items were removed
      */
     public synchronized int removeShortTracks() {
-        return removeMatchingExceptCurrent(item -> {
-            final long duration = item.getDuration();
-            return duration > 0 && duration < 60;
-        });
+        return removeMatchingExceptCurrent(PlayQueue::isShort);
     }
 
     /** Removes every long item (over ten minutes) except the playing
@@ -519,7 +516,14 @@ public abstract class PlayQueue implements Serializable {
      * @return how many long items were removed
      */
     public synchronized int removeLongTracks() {
-        return removeMatchingExceptCurrent(item -> item.getDuration() > 600);
+        return removeMatchingExceptCurrent(PlayQueue::isLong);
+    }
+
+    /** Removes medium items (1 to 10 minutes) except the playing one,
+     * keeping short, long, and live tracks for a shorts/long-form mix.
+     * @return how many medium items were removed */
+    public synchronized int removeMediumTracks() {
+        return removeMatchingExceptCurrent(PlayQueue::isMedium);
     }
 
     /** Removes every item longer than the currently playing one,
@@ -564,8 +568,7 @@ public abstract class PlayQueue implements Serializable {
         });
     }
 
-    /** Removes unknown-duration (live) items except the playing one.
-     * @return how many live items were removed */
+    /** Removes live items except the playing one. @return how many were removed */
     public synchronized int removeLiveTracks() {
         return removeMatchingExceptCurrent(item -> item.getDuration() <= 0);
     }
