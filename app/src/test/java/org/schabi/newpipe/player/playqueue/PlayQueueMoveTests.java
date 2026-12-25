@@ -715,4 +715,39 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveShorterThanCurrentLast());
         }
     }
+
+    public static class MoveOtherArtistsNextTests {
+        @Test
+        public void movesOtherArtistsAheadOfCurrentKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithArtist("URL_0", "Playing", "Artist A"),
+                    PlayQueueTest.makeItemWithArtist("URL_1", "Same", "Artist A"),
+                    PlayQueueTest.makeItemWithArtist("URL_2", "Other", "Artist B"),
+                    PlayQueueTest.makeItemWithArtist("URL_3", "Also same", "artist a"),
+                    PlayQueueTest.makeItemWithArtist("URL_4", "Unknown", "")));
+            assertEquals(2, queue.moveOtherArtistsNext());
+            assertEquals("URL_2", Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4", Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_1", Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_3", Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyNextMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithArtist("URL_0", "Playing", "Artist A"),
+                    PlayQueueTest.makeItemWithArtist("URL_1", "Other", "Artist B"),
+                    PlayQueueTest.makeItemWithArtist("URL_2", "Same", "Artist A")));
+            assertEquals(0, queue.moveOtherArtistsNext());
+        }
+
+        @Test
+        public void unknownPlayingArtistMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    PlayQueueTest.makeItemWithArtist("URL_0", "Playing", ""),
+                    PlayQueueTest.makeItemWithArtist("URL_1", "Same", ""),
+                    PlayQueueTest.makeItemWithArtist("URL_2", "Other", "Artist B")));
+            assertEquals(0, queue.moveOtherArtistsNext());
+        }
+    }
 }

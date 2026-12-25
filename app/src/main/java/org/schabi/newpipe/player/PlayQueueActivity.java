@@ -655,17 +655,12 @@ public final class PlayQueueActivity extends AppCompatActivity
     private static List<QueueDialogAction> buildReorderUpcomingDialogActions() {
         final Predicate<PlayQueue> hasMultipleTracks = queue -> queue.size() > 1;
         return Collections.unmodifiableList(Arrays.asList(
-                new QueueDialogAction(
-                        R.string.shuffle_upcoming,
-                        R.string.shuffle_upcoming_message,
-                        R.string.shuffle,
-                        R.string.upcoming_shuffled,
-                        R.string.no_upcoming_to_shuffle,
+                new QueueDialogAction(R.string.shuffle_upcoming,
+                        R.string.shuffle_upcoming_message, R.string.shuffle,
+                        R.string.upcoming_shuffled, R.string.no_upcoming_to_shuffle,
                         PlayQueue::shuffleUpcoming),
-                new QueueDialogAction(
-                        R.string.spread_upcoming_artists,
-                        R.string.spread_upcoming_artists_message,
-                        R.string.move,
+                new QueueDialogAction(R.string.spread_upcoming_artists,
+                        R.string.spread_upcoming_artists_message, R.string.move,
                         R.string.upcoming_artists_spread,
                         R.string.upcoming_artists_already_spread,
                         PlayQueue::spreadUpcomingArtists),
@@ -865,6 +860,10 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.live_tracks_last_message, R.string.move,
                         R.string.live_tracks_moved_last, R.string.no_live_tracks_last,
                         PlayQueue::moveLiveTracksLast).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.other_artists_next,
+                        R.string.other_artists_next_message, R.string.move,
+                        R.string.other_artists_moved_next, R.string.no_other_artists_next,
+                        PlayQueue::moveOtherArtistsNext).requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(R.string.longer_than_current_next,
                         R.string.longer_than_current_next_message, R.string.move,
                         R.string.longer_than_current_moved_next,

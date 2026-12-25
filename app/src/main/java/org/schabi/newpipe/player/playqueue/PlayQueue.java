@@ -802,9 +802,7 @@ public abstract class PlayQueue implements Serializable {
      * each {@link MoveEvent} keeps the media source playlist and the queue list in sync exactly as
      * manual moves would.
      *
-     * @return how many upcoming items by the current artist were
-     *         moved last, or 0 when there were none, they were
-     *         already last, or the current artist is unknown
+     * @return how many upcoming items by the current artist were moved last, or 0
      */
     public synchronized int moveCurrentArtistLast() {
         final PlayQueueItem current = getItem();
@@ -823,8 +821,7 @@ public abstract class PlayQueue implements Serializable {
      * {@link MoveEvent} keeps the media source playlist and the
      * queue list in sync exactly as manual moves would.
      *
-     * @return how many upcoming items from the current service were
-     *         brought next, or 0 when there were none or they were         already next
+     * @return how many upcoming items from the current service were brought next, or 0
      */
     public synchronized int moveCurrentServiceNext() {
         final PlayQueueItem current = getItem();
@@ -844,8 +841,7 @@ public abstract class PlayQueue implements Serializable {
      * so each {@link MoveEvent} keeps the media source playlist and
      * the queue list in sync exactly as manual moves would.
      *
-     * @return how many upcoming items from the current service were
-     *         moved last, or 0 when there were none or they were         already last
+     * @return how many upcoming items from the current service were moved last, or 0
      */
     public synchronized int moveCurrentServiceLast() {
         final PlayQueueItem current = getItem();
@@ -867,9 +863,7 @@ public abstract class PlayQueue implements Serializable {
      * {@link MoveEvent} keeps the media source playlist and the
      * queue list in sync exactly as manual moves would.
      *
-     * @return how many upcoming items of the current duration were
-     *         brought next, or 0 when there were none, they were
-     *         already next, or the current duration is unknown
+     * @return how many upcoming items of the current duration were brought next, or 0
      */
     public synchronized int moveCurrentDurationNext() {
         final PlayQueueItem current = getItem();
@@ -892,9 +886,7 @@ public abstract class PlayQueue implements Serializable {
      * misplaced item, so each {@link MoveEvent} keeps the media
      * source playlist and the queue list in sync exactly as manual moves would.
      *
-     * @return how many upcoming items of the current duration were
-     *         moved last, or 0 when there were none, they were
-     *         already last, or the current duration is unknown
+     * @return how many upcoming items of the current duration were moved last, or 0
      */
     public synchronized int moveCurrentDurationLast() {
         final PlayQueueItem current = getItem();
@@ -1008,6 +1000,14 @@ public abstract class PlayQueue implements Serializable {
      * @return live upcoming items moved last, or 0 */
     public synchronized int moveLiveTracksLast() {
         return moveCurrentMatching(false, item -> item.getDuration() <= 0);
+    }
+
+    /** Moves upcoming items by other artists to play next, ahead of the playing artist's
+     * tracks; unknown-artist tracks count as other, unknown playing artist moves nothing.
+     * @return other-artist upcoming items brought next, or 0 */
+    public synchronized int moveOtherArtistsNext() {
+        final PlayQueueItem current = getItem();
+        return hasKnownArtist(current) ? moveCurrentMatching(true, item -> !isSameArtist(current, item)) : 0;
     }
 
     /** Moves upcoming items longer than the playing one to play next; unknown
