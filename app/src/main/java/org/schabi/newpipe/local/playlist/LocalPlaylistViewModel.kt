@@ -53,7 +53,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         KEEP_ONLY_MEDIUM_TRACKS,
         KEEP_ONLY_LONG_TRACKS,
         KEEP_ONLY_LIVE_TRACKS,
-        REMOVE_NO_ARTIST_TRACKS
+        REMOVE_NO_ARTIST_TRACKS,
+        KEEP_ONLY_NO_ARTIST_TRACKS
     }
 
     sealed class WorkState {
@@ -568,6 +569,23 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         filterPlaylist(playlistId, BulkOperation.REMOVE_NO_ARTIST_TRACKS) { streams ->
             streams.filter { entry ->
                 artistKey(entry) != null
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: keeps only streams with no artist in the saved
+     * playlist, removing every track whose uploader name or URL is
+     * known. The complement of remove-no-artist-tracks: a playlist
+     * kept as a to-sort pile of blank-artist imports can be pruned
+     * of the already-identified tracks without deleting them one by
+     * one. Removal cannot be undone, so the caller confirms first,
+     * like remove-no-artist-tracks.
+     */
+    fun keepOnlyNoArtistTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_NO_ARTIST_TRACKS) { streams ->
+            streams.filter { entry ->
+                artistKey(entry) == null
             }.map { it.streamId }
         }
     }

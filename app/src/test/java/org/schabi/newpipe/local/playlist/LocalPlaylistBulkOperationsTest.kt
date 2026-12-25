@@ -6,8 +6,8 @@ import org.junit.Test
 class LocalPlaylistBulkOperationsTest {
 
     @Test
-    fun allTwentyFourBulkOperationsAreDefined() {
-        assertEquals(24, LocalPlaylistViewModel.BulkOperation.entries.size)
+    fun allTwentyFiveBulkOperationsAreDefined() {
+        assertEquals(25, LocalPlaylistViewModel.BulkOperation.entries.size)
     }
 
     @Test
