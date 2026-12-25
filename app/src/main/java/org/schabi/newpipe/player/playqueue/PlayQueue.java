@@ -821,45 +821,18 @@ public abstract class PlayQueue implements Serializable {
                 item -> item.getServiceId() == current.getServiceId());
     }
 
-    /**
-     * Moves every upcoming item of exactly the same known duration
-     * as the currently playing one to play next, in their existing
-     * relative order, ahead of the other upcoming items. FlipPipe:
-     * in a mixed queue, hearing more tracks of the length now
-     * playing without removing anyone meant Move up on each of
-     * them. Played items stay where they are. Tracks with unknown
-     * duration (live streams report none) count as other tracks,
-     * and when the playing track's own duration is unknown nothing
-     * moves, since there is no length to bring next. Implemented
-     * as one {@link #move(int, int)} per misplaced item, so each
-     * {@link MoveEvent} keeps the media source playlist and the
-     * queue list in sync exactly as manual moves would.
-     *
-     * @return how many upcoming items of the current duration were brought next, or 0
-     */
+    /** Moves upcoming items of the same known duration as the playing one to play next;
+     * unknown durations count as other, unknown playing duration moves nothing.
+     * @return same-duration upcoming items brought next, or 0 */
     public synchronized int moveCurrentDurationNext() {
         final PlayQueueItem current = getItem();
         return current == null || current.getDuration() <= 0 ? 0
                 : moveCurrentMatching(true, item -> item.getDuration() == current.getDuration());
     }
 
-    /**
-     * Moves every upcoming item of exactly the same known duration
-     * as the currently playing one to the end of the queue, in
-     * their existing relative order, behind the other upcoming items. FlipPipe: the inverse of
-     * {@link #moveCurrentDurationNext()} - in a mixed queue,
-     * hearing the rest before more tracks of the length now
-     * playing, without removing anyone, meant Move down on each
-     * of them. Played items stay where they are. Tracks with
-     * unknown duration (live streams report none) count as other
-     * tracks, and when the playing track's own duration is
-     * unknown nothing moves, since there is no length to move
-     * last. Implemented as one {@link #move(int, int)} per
-     * misplaced item, so each {@link MoveEvent} keeps the media
-     * source playlist and the queue list in sync exactly as manual moves would.
-     *
-     * @return how many upcoming items of the current duration were moved last, or 0
-     */
+    /** Moves upcoming items of the same known duration as the playing one to the end;
+     * unknown durations count as other, unknown playing duration moves nothing.
+     * @return same-duration upcoming items moved last, or 0 */
     public synchronized int moveCurrentDurationLast() {
         final PlayQueueItem current = getItem();
         return current == null || current.getDuration() <= 0 ? 0
@@ -948,6 +921,12 @@ public abstract class PlayQueue implements Serializable {
      * @return short upcoming items moved last, or 0 */
     public synchronized int moveShortTracksLast() {
         return moveCurrentMatching(false, PlayQueue::isShort);
+    }
+
+    /** Moves upcoming medium items (one to ten minutes) to play next.
+     * @return medium upcoming items brought next, or 0 */
+    public synchronized int moveMediumTracksNext() {
+        return moveCurrentMatching(true, PlayQueue::isMedium);
     }
 
     /** Moves upcoming long items (over ten minutes) to play next, ahead of shorter ones.
@@ -1051,6 +1030,11 @@ public abstract class PlayQueue implements Serializable {
     private static boolean isShort(@NonNull final PlayQueueItem item) {
         final long duration = item.getDuration();
         return duration > 0 && duration < 60;
+    }
+
+    private static boolean isMedium(@NonNull final PlayQueueItem item) {
+        final long duration = item.getDuration();
+        return duration >= 60 && duration <= 600;
     }
 
     private static boolean isLong(@NonNull final PlayQueueItem item) {
