@@ -555,7 +555,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRemoveUnwatchedDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_one_per_duration_playlist,
-                                this::openKeepOnePerDurationDialog)
+                                this::openKeepOnePerDurationDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_only_short_tracks_playlist,
+                                this::openKeepOnlyShortTracksDialog)
                 ));
     }
 
@@ -959,6 +962,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openKeepOnlyShortTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.keep_only_short_tracks_playlist,
+                R.string.keep_only_short_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.keepOnlyShortTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1050,6 +1064,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.one_per_duration_removed, affectedCount)
                         : getString(R.string.already_one_per_duration_in_playlist);
+                break;
+            case KEEP_ONLY_SHORT_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.only_short_tracks_kept, affectedCount)
+                        : getString(R.string.already_only_short_tracks_in_playlist);
                 break;
             default:
                 return;

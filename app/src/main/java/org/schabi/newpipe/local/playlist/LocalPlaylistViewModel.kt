@@ -48,7 +48,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         KEEP_ONE_PER_ARTIST,
         REMOVE_DUPLICATE_TITLES,
         REMOVE_UNWATCHED,
-        KEEP_ONE_PER_DURATION
+        KEEP_ONE_PER_DURATION,
+        KEEP_ONLY_SHORT_TRACKS
     }
 
     sealed class WorkState {
@@ -477,6 +478,24 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             streams.filter { entry ->
                 val duration = entry.streamEntity.duration
                 duration <= 0 || seenDurations.add(duration.toLong())
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: keeps only short streams (under a minute) in the
+     * saved playlist, removing medium, long and unknown-duration
+     * streams. The complement of remove-short-tracks: a playlist
+     * saved for shorts, intros and interludes can be pruned to
+     * just those without deleting the rest one by one. Removal
+     * cannot be undone, so the caller confirms first, like
+     * keep-one-per-duration.
+     */
+    fun keepOnlyShortTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_SHORT_TRACKS) { streams ->
+            streams.filter {
+                val duration = it.streamEntity.duration
+                duration in 1 until 60
             }.map { it.streamId }
         }
     }
