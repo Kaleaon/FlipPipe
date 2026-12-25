@@ -1038,6 +1038,16 @@ public abstract class PlayQueue implements Serializable {
                         && item.getDuration() < current.getDuration());
     }
 
+    /** Moves upcoming items shorter than the playing one to the end; unknown
+     * durations count as not shorter, unknown playing duration moves nothing.
+     * @return shorter upcoming items moved last, or 0 */
+    public synchronized int moveShorterThanCurrentLast() {
+        final PlayQueueItem current = getItem();
+        return current == null || current.getDuration() <= 0 ? 0
+                : moveCurrentMatching(false, item -> item.getDuration() > 0
+                        && item.getDuration() < current.getDuration());
+    }
+
     private static boolean isShort(@NonNull final PlayQueueItem item) {
         final long duration = item.getDuration();
         return duration > 0 && duration < 60;
@@ -1752,10 +1762,9 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Report an exception for the item at the current index in order and skip to the next one
-     * <p>
-     * This is done as a separate event as the underlying manager may have
-     * different implementation regarding exceptions.
+     * Report an exception for the item at the current index in order and skip to the next one <p>
+     * This is done as a separate event as the underlying manager may have different
+     * implementation regarding exceptions.
      * </p>
      */
     public synchronized void error() {
@@ -1792,10 +1801,9 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Moves a queue item at the source index to the target index.
-     * <p>
-     * If the item being moved is the currently playing, then the current playing index is set
-     * to that of the target.
+     * Moves a queue item at the source index to the target index. <p>
+     * If the item being moved is the currently playing, then the current playing index is set to
+     * that of the target.
      * If the moved item is not the currently playing and moves to an index <b>AFTER</b> the
      * current playing index, then the current playing index is decremented.
      * Vice versa if an item after the currently playing is moved <b>BEFORE</b>.
@@ -1828,10 +1836,8 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Sets the recovery record of the item at the index.
-     * <p>
-     * Broadcasts a recovery event.
-     * </p>
+     * Sets the recovery record of the item at the index. <p>
+     * Broadcasts a recovery event. </p>
      *
      * @param index    index of the item
      * @param position the recovery position
@@ -1846,10 +1852,8 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Revoke the recovery record of the item at the index.
-     * <p>
-     * Broadcasts a recovery event.
-     * </p>
+     * Revoke the recovery record of the item at the index. <p>
+     * Broadcasts a recovery event. </p>
      *
      * @param index index of the item
      */
@@ -1858,15 +1862,11 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Shuffles the current play queue
-     * <p>
+     * Shuffles the current play queue <p>
      * This method first backs up the existing play queue and item being played. Then a newly
      * shuffled play queue will be generated along with currently playing item placed at the
-     * beginning of the queue. This item will also be added to the history.
-     * </p>
-     * <p>
-     * Will emit a {@link ReorderEvent} if shuffled.
-     * </p>
+     * beginning of the queue. This item will also be added to the history. </p> <p>
+     * Will emit a {@link ReorderEvent} if shuffled. </p>
      *
      * @implNote Does nothing if the queue has a size <= 2 (the currently playing video must stay on
      * top, so shuffling a size-2 list does nothing)

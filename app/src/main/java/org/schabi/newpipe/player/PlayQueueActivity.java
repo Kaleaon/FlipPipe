@@ -486,32 +486,26 @@ public final class PlayQueueActivity extends AppCompatActivity
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.remove_shorter_than_current,
-                        R.string.remove_shorter_than_current_message,
-                        R.string.remove,
+                        R.string.remove_shorter_than_current_message, R.string.remove,
                         R.string.shorter_than_current_removed,
                         R.string.no_shorter_than_current_in_queue,
                         PlayQueue::removeShorterThanCurrent)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.remove_live_tracks,
-                        R.string.remove_live_tracks_message,
-                        R.string.remove,
-                        R.string.live_tracks_removed,
+                        R.string.remove_live_tracks, R.string.remove_live_tracks_message,
+                        R.string.remove, R.string.live_tracks_removed,
                         R.string.no_live_tracks_in_queue,
                         PlayQueue::removeLiveTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.remove_failed_tracks,
-                        R.string.remove_failed_tracks_message,
-                        R.string.remove,
-                        R.string.failed_tracks_removed,
+                        R.string.remove_failed_tracks, R.string.remove_failed_tracks_message,
+                        R.string.remove, R.string.failed_tracks_removed,
                         R.string.no_failed_tracks_in_queue,
                         PlayQueue::removeFailedTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.remove_auto_queued_tracks,
-                        R.string.remove_auto_queued_tracks_message,
-                        R.string.remove,
+                        R.string.remove_auto_queued_tracks_message, R.string.remove,
                         R.string.auto_queued_tracks_removed,
                         R.string.no_auto_queued_tracks_in_queue,
                         PlayQueue::removeAutoQueuedTracks)
@@ -888,6 +882,12 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.shorter_than_current_moved_next,
                         R.string.no_shorter_than_current_next,
                         PlayQueue::moveShorterThanCurrentNext)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.shorter_than_current_last,
+                        R.string.shorter_than_current_last_message, R.string.move,
+                        R.string.shorter_than_current_moved_last,
+                        R.string.no_shorter_than_current_last,
+                        PlayQueue::moveShorterThanCurrentLast)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }
