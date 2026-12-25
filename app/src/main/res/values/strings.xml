@@ -1215,6 +1215,10 @@
     <string name="keep_only_short_tracks_playlist_message">Keep only streams shorter than a minute in this playlist and remove every medium, long, and unknown-duration stream, such as live streams? This cannot be undone.</string>
     <string name="only_short_tracks_kept">%d track(s) removed, only short tracks kept</string>
     <string name="already_only_short_tracks_in_playlist">Playlist already has only short tracks</string>
+    <string name="keep_only_medium_tracks_playlist">Keep only medium tracks</string>
+    <string name="keep_only_medium_tracks_playlist_message">Keep only streams from one to ten minutes in this playlist and remove every short, long, and unknown-duration stream, such as live streams? This cannot be undone.</string>
+    <string name="only_medium_tracks_kept">%d track(s) removed, only medium tracks kept</string>
+    <string name="already_only_medium_tracks_in_playlist">Playlist already has only medium tracks</string>
     <string name="playlist_unwatched_removed">%d unwatched track(s) removed</string>
     <string name="no_unwatched_in_playlist">No unwatched tracks in playlist</string>
     <string name="remove_long_tracks_playlist">Remove long tracks</string>

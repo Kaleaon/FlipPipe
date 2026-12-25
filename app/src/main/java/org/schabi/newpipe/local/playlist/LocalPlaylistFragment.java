@@ -558,7 +558,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openKeepOnePerDurationDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_short_tracks_playlist,
-                                this::openKeepOnlyShortTracksDialog)
+                                this::openKeepOnlyShortTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_only_medium_tracks_playlist,
+                                this::openKeepOnlyMediumTracksDialog)
                 ));
     }
 
@@ -973,6 +976,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openKeepOnlyMediumTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.keep_only_medium_tracks_playlist,
+                R.string.keep_only_medium_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.keepOnlyMediumTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1069,6 +1083,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.only_short_tracks_kept, affectedCount)
                         : getString(R.string.already_only_short_tracks_in_playlist);
+                break;
+            case KEEP_ONLY_MEDIUM_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.only_medium_tracks_kept, affectedCount)
+                        : getString(R.string.already_only_medium_tracks_in_playlist);
                 break;
             default:
                 return;
