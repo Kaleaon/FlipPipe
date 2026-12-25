@@ -579,7 +579,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRemoveNoTitleTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_no_title_tracks_playlist,
-                                this::openKeepOnlyNoTitleTracksDialog)
+                                this::openKeepOnlyNoTitleTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_no_thumbnail_tracks_playlist,
+                                this::openRemoveNoThumbnailTracksDialog)
                 ));
     }
 
@@ -1071,6 +1074,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRemoveNoThumbnailTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_no_thumbnail_tracks_playlist,
+                R.string.remove_no_thumbnail_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeNoThumbnailTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1202,6 +1216,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.only_no_title_tracks_kept, affectedCount)
                         : getString(R.string.already_only_no_title_tracks_in_playlist);
+                break;
+            case REMOVE_NO_THUMBNAIL_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.no_thumbnail_tracks_removed, affectedCount)
+                        : getString(R.string.no_no_thumbnail_tracks_in_playlist);
                 break;
             default:
                 return;

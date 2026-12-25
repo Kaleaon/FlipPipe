@@ -56,7 +56,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         REMOVE_NO_ARTIST_TRACKS,
         KEEP_ONLY_NO_ARTIST_TRACKS,
         REMOVE_NO_TITLE_TRACKS,
-        KEEP_ONLY_NO_TITLE_TRACKS
+        KEEP_ONLY_NO_TITLE_TRACKS,
+        REMOVE_NO_THUMBNAIL_TRACKS
     }
 
     sealed class WorkState {
@@ -621,6 +622,23 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_NO_TITLE_TRACKS) { streams ->
             streams.filter { entry ->
                 entry.streamEntity.title.isBlank()
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: removes every stream with no thumbnail from the
+     * saved playlist, keeping only tracks with artwork. Imports
+     * and old saves can leave rows whose thumbnail never arrived;
+     * on a small screen those blank rows are hard to tell apart
+     * while browsing by cover, and pruning them meant deleting
+     * each one by hand. Removal cannot be undone, so the caller
+     * confirms first, like remove-no-title-tracks.
+     */
+    fun removeNoThumbnailTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.REMOVE_NO_THUMBNAIL_TRACKS) { streams ->
+            streams.filter { entry ->
+                !entry.streamEntity.thumbnailUrl.isNullOrBlank()
             }.map { it.streamId }
         }
     }
