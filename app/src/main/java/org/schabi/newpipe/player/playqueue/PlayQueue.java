@@ -140,8 +140,7 @@ public abstract class PlayQueue implements Serializable {
     /**
      * Changes the current playing index to a new index. <p>
      * This method is guarded using in a circular manner for index exceeding the play queue size.
-     * </p> * <p>
-     * Will emit a {@link SelectEvent} if the index is not the current playing index.
+     * </p> * <p> Will emit a {@link SelectEvent} if the index is not the current playing index.
      * </p>
      *
      * @param index the index to be set
@@ -276,10 +275,8 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Changes the current playing index by an offset amount.
-     * <p>
-     * Will emit a {@link SelectEvent} if offset is non-zero.
-     * </p>
+     * Changes the current playing index by an offset amount. <p>
+     * Will emit a {@link SelectEvent} if offset is non-zero. </p>
      *
      * @param offset the offset relative to the current index
      */
@@ -295,14 +292,10 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Appends the given {@link PlayQueueItem}s to the current play queue.
-     * <p>
+     * Appends the given {@link PlayQueueItem}s to the current play queue. <p>
      * If the play queue is shuffled, then append the items to the backup queue as is and
-     * append the shuffle items to the play queue.
-     * </p>
-     * <p>
-     * Will emit a {@link AppendEvent} on any given context.
-     * </p>
+     * append the shuffle items to the play queue. </p> <p>
+     * Will emit a {@link AppendEvent} on any given context. </p>
      *
      * @param items {@link PlayQueueItem}s to append
      */
@@ -369,12 +362,9 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
-     * Removes the item at the given index from the play queue.
-     * <p>
+     * Removes the item at the given index from the play queue. <p>
      * The current playing index will decrement if it is greater than the index being removed.
-     * On cases where the current playing index exceeds the playlist range, it is set to 0.
-     * </p>
-     * <p>
+     * On cases where the current playing index exceeds the playlist range, it is set to 0. </p> <p>
      * Will emit a {@link RemoveEvent} if the index is within the play queue index range.
      * </p>
      *
@@ -1036,6 +1026,16 @@ public abstract class PlayQueue implements Serializable {
         final PlayQueueItem current = getItem();
         return current == null || current.getDuration() <= 0 ? 0
                 : moveCurrentMatching(false, item -> item.getDuration() > current.getDuration());
+    }
+
+    /** Moves upcoming items shorter than the playing one to play next; unknown
+     * durations count as not shorter, unknown playing duration moves nothing.
+     * @return shorter upcoming items brought next, or 0 */
+    public synchronized int moveShorterThanCurrentNext() {
+        final PlayQueueItem current = getItem();
+        return current == null || current.getDuration() <= 0 ? 0
+                : moveCurrentMatching(true, item -> item.getDuration() > 0
+                        && item.getDuration() < current.getDuration());
     }
 
     private static boolean isShort(@NonNull final PlayQueueItem item) {

@@ -629,4 +629,47 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveLongerThanCurrentLast());
         }
     }
+
+    public static class MoveShorterThanCurrentNextTests {
+        private static PlayQueueItem item(final String url, final long duration) {
+            return PlayQueueItem.createLocal(url, url, duration, null);
+        }
+
+        @Test
+        public void movesShorterAheadOfOthersKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///mix.mp3", 3600),
+                    item("file:///song1.mp3", 120),
+                    item("file:///live.mp3", 0),
+                    item("file:///song2.mp3", 60)));
+            assertEquals(2, queue.moveShorterThanCurrentNext());
+            assertEquals("file:///song1.mp3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///song2.mp3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///mix.mp3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("file:///live.mp3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void alreadyNextMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///song.mp3", 120),
+                    item("file:///mix.mp3", 3600)));
+            assertEquals(0, queue.moveShorterThanCurrentNext());
+        }
+
+        @Test
+        public void unknownPlayingDurationMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 0),
+                    item("file:///mix.mp3", 3600),
+                    item("file:///song.mp3", 120)));
+            assertEquals(0, queue.moveShorterThanCurrentNext());
+        }
+    }
 }

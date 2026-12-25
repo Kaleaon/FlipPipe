@@ -462,30 +462,24 @@ public final class PlayQueueActivity extends AppCompatActivity
                         .allowIncomplete(),
                 new QueueDialogAction(
                         R.string.remove_upcoming, R.string.remove_upcoming_message,
-                        R.string.remove, R.string.upcoming_removed,
-                        R.string.no_upcoming_in_queue,
+                        R.string.remove, R.string.upcoming_removed, R.string.no_upcoming_in_queue,
                         PlayQueue::removeUpcoming)
                         .requireQueue(queue -> queue.getIndex() < queue.size() - 1, true),
                 new QueueDialogAction(
-                        R.string.remove_short_tracks,
-                        R.string.remove_short_tracks_message,
-                        R.string.remove,
-                        R.string.short_tracks_removed,
+                        R.string.remove_short_tracks, R.string.remove_short_tracks_message,
+                        R.string.remove, R.string.short_tracks_removed,
                         R.string.no_short_tracks_in_queue,
                         PlayQueue::removeShortTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
-                        R.string.remove_long_tracks,
-                        R.string.remove_long_tracks_message,
-                        R.string.remove,
-                        R.string.long_tracks_removed,
+                        R.string.remove_long_tracks, R.string.remove_long_tracks_message,
+                        R.string.remove, R.string.long_tracks_removed,
                         R.string.no_long_tracks_in_queue,
                         PlayQueue::removeLongTracks)
                         .requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.remove_longer_than_current,
-                        R.string.remove_longer_than_current_message,
-                        R.string.remove,
+                        R.string.remove_longer_than_current_message, R.string.remove,
                         R.string.longer_than_current_removed,
                         R.string.no_longer_than_current_in_queue,
                         PlayQueue::removeLongerThanCurrent)
@@ -888,6 +882,12 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.longer_than_current_moved_last,
                         R.string.no_longer_than_current_last,
                         PlayQueue::moveLongerThanCurrentLast)
+                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.shorter_than_current_next,
+                        R.string.shorter_than_current_next_message, R.string.move,
+                        R.string.shorter_than_current_moved_next,
+                        R.string.no_shorter_than_current_next,
+                        PlayQueue::moveShorterThanCurrentNext)
                         .requireQueue(hasMultipleTracks, true)
         ));
     }
