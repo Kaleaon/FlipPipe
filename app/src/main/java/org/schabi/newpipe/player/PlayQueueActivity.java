@@ -798,26 +798,24 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.move, R.string.chosen_tracks_moved_last,
                         R.string.no_chosen_tracks_last, PlayQueue::moveChosenTracksLast)
                         .requireQueue(hasMultipleTracks, true),
-                new QueueDialogAction(
-                        R.string.auto_queued_tracks_next, R.string.auto_queued_tracks_next_message,
-                        R.string.move, R.string.auto_queued_tracks_moved_next,
+                new QueueDialogAction(R.string.auto_queued_tracks_next,
+                        R.string.auto_queued_tracks_next_message, R.string.move,
+                        R.string.auto_queued_tracks_moved_next,
                         R.string.no_auto_queued_tracks_next, PlayQueue::moveAutoQueuedTracksNext)
                         .requireQueue(hasMultipleTracks, true),
-                new QueueDialogAction(
-                        R.string.auto_queued_tracks_last, R.string.auto_queued_tracks_last_message,
-                        R.string.move, R.string.auto_queued_tracks_moved_last,
+                new QueueDialogAction(R.string.auto_queued_tracks_last,
+                        R.string.auto_queued_tracks_last_message, R.string.move,
+                        R.string.auto_queued_tracks_moved_last,
                         R.string.no_auto_queued_tracks_last, PlayQueue::moveAutoQueuedTracksLast)
                         .requireQueue(hasMultipleTracks, true),
-                new QueueDialogAction(
-                        R.string.short_tracks_next, R.string.short_tracks_next_message,
-                        R.string.move, R.string.short_tracks_moved_next,
-                        R.string.no_short_tracks_next, PlayQueue::moveShortTracksNext)
-                        .requireQueue(hasMultipleTracks, true),
-                new QueueDialogAction(
-                        R.string.short_tracks_last, R.string.short_tracks_last_message,
-                        R.string.move, R.string.short_tracks_moved_last,
-                        R.string.no_short_tracks_last, PlayQueue::moveShortTracksLast)
-                        .requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.short_tracks_next,
+                        R.string.short_tracks_next_message, R.string.move,
+                        R.string.short_tracks_moved_next, R.string.no_short_tracks_next,
+                        PlayQueue::moveShortTracksNext).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.short_tracks_last,
+                        R.string.short_tracks_last_message, R.string.move,
+                        R.string.short_tracks_moved_last, R.string.no_short_tracks_last,
+                        PlayQueue::moveShortTracksLast).requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.long_tracks_next, R.string.long_tracks_next_message,
                         R.string.move, R.string.long_tracks_moved_next,
@@ -844,6 +842,10 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.live_tracks_last_message, R.string.move,
                         R.string.live_tracks_moved_last, R.string.no_live_tracks_last,
                         PlayQueue::moveLiveTracksLast).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.failed_tracks_next,
+                        R.string.failed_tracks_next_message, R.string.move,
+                        R.string.failed_tracks_moved_next, R.string.no_failed_tracks_next,
+                        PlayQueue::moveFailedTracksNext).requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(R.string.failed_tracks_last,
                         R.string.failed_tracks_last_message, R.string.move,
                         R.string.failed_tracks_moved_last, R.string.no_failed_tracks_last,

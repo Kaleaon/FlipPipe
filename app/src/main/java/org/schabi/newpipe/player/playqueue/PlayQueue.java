@@ -959,6 +959,12 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(false, item -> item.getDuration() <= 0);
     }
 
+    /** Moves upcoming failed items to play next, ahead of tracks that load.
+     * @return failed upcoming items brought next, or 0 */
+    public synchronized int moveFailedTracksNext() {
+        return moveCurrentMatching(true, item -> item.getError() != null);
+    }
+
     /** Moves upcoming failed items to the end, behind tracks that load.
      * @return failed upcoming items moved last, or 0 */
     public synchronized int moveFailedTracksLast() {
