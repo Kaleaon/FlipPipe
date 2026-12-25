@@ -564,7 +564,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openKeepOnlyMediumTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_long_tracks_playlist,
-                                this::openKeepOnlyLongTracksDialog)
+                                this::openKeepOnlyLongTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_only_live_tracks_playlist,
+                                this::openKeepOnlyLiveTracksDialog)
                 ));
     }
 
@@ -1001,6 +1004,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openKeepOnlyLiveTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.keep_only_live_tracks_playlist,
+                R.string.keep_only_live_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.keepOnlyLiveTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1107,6 +1121,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.only_long_tracks_kept, affectedCount)
                         : getString(R.string.already_only_long_tracks_in_playlist);
+                break;
+            case KEEP_ONLY_LIVE_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.only_live_tracks_kept, affectedCount)
+                        : getString(R.string.already_only_live_tracks_in_playlist);
                 break;
             default:
                 return;

@@ -51,7 +51,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         KEEP_ONE_PER_DURATION,
         KEEP_ONLY_SHORT_TRACKS,
         KEEP_ONLY_MEDIUM_TRACKS,
-        KEEP_ONLY_LONG_TRACKS
+        KEEP_ONLY_LONG_TRACKS,
+        KEEP_ONLY_LIVE_TRACKS
     }
 
     sealed class WorkState {
@@ -533,6 +534,23 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_LONG_TRACKS) { streams ->
             streams.filter {
                 it.streamEntity.duration > 600
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: keeps only live streams (unknown duration) in the
+     * saved playlist, removing short, medium and long streams. The
+     * complement of remove-live-tracks, completing the keep-only
+     * short/medium/long/live set: a playlist saved for live radio
+     * or ongoing streams can be pruned of ordinary songs without
+     * deleting them one by one. Removal cannot be undone, so the
+     * caller confirms first, like keep-only-long-tracks.
+     */
+    fun keepOnlyLiveTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_LIVE_TRACKS) { streams ->
+            streams.filter {
+                it.streamEntity.duration <= 0
             }.map { it.streamId }
         }
     }
