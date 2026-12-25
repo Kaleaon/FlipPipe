@@ -929,6 +929,12 @@ public abstract class PlayQueue implements Serializable {
         return moveCurrentMatching(true, PlayQueue::isMedium);
     }
 
+    /** Moves upcoming medium items (one to ten minutes) to the end.
+     * @return medium upcoming items moved last, or 0 */
+    public synchronized int moveMediumTracksLast() {
+        return moveCurrentMatching(false, PlayQueue::isMedium);
+    }
+
     /** Moves upcoming long items (over ten minutes) to play next, ahead of shorter ones.
      * @return long upcoming items brought next, or 0 */
     public synchronized int moveLongTracksNext() {

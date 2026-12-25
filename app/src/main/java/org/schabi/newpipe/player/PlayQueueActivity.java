@@ -831,6 +831,10 @@ public final class PlayQueueActivity extends AppCompatActivity
                         R.string.medium_tracks_next_message, R.string.move,
                         R.string.medium_tracks_moved_next, R.string.no_medium_tracks_next,
                         PlayQueue::moveMediumTracksNext).requireQueue(hasMultipleTracks, true),
+                new QueueDialogAction(R.string.medium_tracks_last,
+                        R.string.medium_tracks_last_message, R.string.move,
+                        R.string.medium_tracks_moved_last, R.string.no_medium_tracks_last,
+                        PlayQueue::moveMediumTracksLast).requireQueue(hasMultipleTracks, true),
                 new QueueDialogAction(
                         R.string.long_tracks_last, R.string.long_tracks_last_message,
                         R.string.move, R.string.long_tracks_moved_last,

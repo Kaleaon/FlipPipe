@@ -899,4 +899,50 @@ public class PlayQueueMoveTests {
             assertEquals(0, queue.moveMediumTracksNext());
         }
     }
+
+    public static class MoveMediumTracksLastTests {
+        private static PlayQueueItem item(final String url, final long duration) {
+            return PlayQueueItem.createLocal(url, url, duration, null);
+        }
+
+        @Test
+        public void movesMediumBehindShortLongAndLiveKeepingOrder() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///medium.mp3", 60),
+                    item("file:///short.mp3", 30),
+                    item("file:///also-medium.mp3", 600),
+                    item("file:///long.mp3", 601),
+                    item("file:///live.mp3", 0)));
+            assertEquals(2, queue.moveMediumTracksLast());
+            assertEquals("file:///short.mp3",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("file:///long.mp3",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("file:///live.mp3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("file:///medium.mp3",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+            assertEquals("file:///also-medium.mp3",
+                    Objects.requireNonNull(queue.getItem(5)).getUrl());
+        }
+
+        @Test
+        public void alreadyLastMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///short.mp3", 30),
+                    item("file:///medium.mp3", 240)));
+            assertEquals(0, queue.moveMediumTracksLast());
+        }
+
+        @Test
+        public void noMediumMovesNothing() {
+            final PlayQueue queue = PlayQueueTest.makePlayQueue(0, List.of(
+                    item("file:///playing.mp3", 180),
+                    item("file:///short.mp3", 30),
+                    item("file:///long.mp3", 900)));
+            assertEquals(0, queue.moveMediumTracksLast());
+        }
+    }
 }
