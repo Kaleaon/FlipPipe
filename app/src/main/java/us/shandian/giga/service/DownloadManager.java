@@ -14,7 +14,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
@@ -53,6 +55,10 @@ public class DownloadManager {
 
     private final ArrayList<DownloadMission> mMissionsPending = new ArrayList<>();
     private final ArrayList<FinishedMission> mMissionsFinished = new ArrayList<>();
+    // Missions set finished before their queued start ran on the IO thread;
+    // startMissionInternal must not resurrect them as pending. Guarded by this.
+    private final Set<DownloadMission> mFinishedBeforeStart =
+            Collections.newSetFromMap(new IdentityHashMap<>());
 
     private final Handler mHandler;
     private volatile File mPendingMissionsDir;
@@ -436,7 +442,7 @@ public class DownloadManager {
                 mission.errObject = new IOException("DownloadMission.storage == NULL");
             synchronized (this) {
                 mSelfMissionsControl = true;
-                if (!mission.deleted) {
+                if (!mission.deleted && !mFinishedBeforeStart.remove(mission)) {
                     mMissionsPending.add(mission);
                 }
             }
@@ -449,6 +455,11 @@ public class DownloadManager {
                 return;
             }
             mSelfMissionsControl = true;
+            if (mFinishedBeforeStart.remove(mission)) {
+                // Already finished (and possibly deleted) before this queued
+                // start ran; metadata above is all addFinishedMission needs.
+                return;
+            }
             mMissionsPending.add(mission);
 
             boolean start = !mPrefQueueLimit || getRunningMissionsCount() < 1;
@@ -623,7 +634,11 @@ public class DownloadManager {
      */
     void setFinished(DownloadMission mission) {
         synchronized (this) {
-            mMissionsPending.remove(mission);
+            if (!mMissionsPending.remove(mission)) {
+                // Start is still queued on the IO thread; keep it from
+                // re-adding this mission as pending when it runs.
+                mFinishedBeforeStart.add(mission);
+            }
             mMissionsFinished.add(0, new FinishedMission(mission));
         }
         executeIo(() -> mFinishedMissionStore.addFinishedMission(mission));
