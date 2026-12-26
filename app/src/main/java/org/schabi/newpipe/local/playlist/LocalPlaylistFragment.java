@@ -646,7 +646,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openSpreadArtistsDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.group_playlist_artists,
-                                this::openGroupArtistsDialog)
+                                this::openGroupArtistsDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.move_first_track_to_end_playlist,
+                                this::openMoveFirstTrackToEndDialog)
                 ));
     }
 
@@ -992,6 +995,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.groupArtists(playlistId);
+                });
+    }
+
+    private void openMoveFirstTrackToEndDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.move_first_track_to_end_playlist,
+                R.string.move_first_track_to_end_playlist_message,
+                R.string.move,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.moveFirstTrackToEnd(playlistId);
                 });
     }
 
@@ -1349,6 +1363,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.playlist_artists_grouped, affectedCount)
                         : getString(R.string.playlist_artists_already_grouped);
+                break;
+            case MOVE_FIRST_TO_END:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_first_track_moved_to_end, affectedCount)
+                        : getString(R.string.playlist_nothing_to_move_to_end);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = affectedCount > 0

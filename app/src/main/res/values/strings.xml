@@ -1213,6 +1213,8 @@
     <string name="spread_playlist_artists_message">Reorder every stream in this playlist so tracks by the same artist do not play back-to-back? The current order cannot be restored.</string>
     <string name="group_playlist_artists">Group artists together in playlist</string>
     <string name="group_playlist_artists_message">Reorder every stream in this playlist so tracks by the same artist play together, artists in the order they first appear? The current order cannot be restored.</string>
+    <string name="move_first_track_to_end_playlist">Move first track to end</string>
+    <string name="move_first_track_to_end_playlist_message">Move the first stream in this playlist to the end, keeping every other stream in its current order? The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
     <string name="remove_medium_tracks_playlist">Remove medium tracks</string>
@@ -1329,6 +1331,8 @@
     <string name="playlist_artists_already_spread">Playlist artists already spread out</string>
     <string name="playlist_artists_grouped">%d track(s) grouped by artist</string>
     <string name="playlist_artists_already_grouped">Playlist artists already grouped together</string>
+    <string name="playlist_first_track_moved_to_end">First track moved to end of %d track(s)</string>
+    <string name="playlist_nothing_to_move_to_end">Nothing to move to the end of playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
     <string name="remove_watched_popup_partially_watched_streams">Remove partially watched streams</string>
