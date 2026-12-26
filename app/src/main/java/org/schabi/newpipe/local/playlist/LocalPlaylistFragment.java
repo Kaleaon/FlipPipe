@@ -543,35 +543,26 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRemoveLiveTracksDialog),
                         new QueuePickerHelper.ActionItem(R.string.keep_one_per_artist_playlist,
                                 this::openKeepOnePerArtistDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.remove_duplicate_titles_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.remove_duplicate_titles_playlist,
                                 this::openRemoveDuplicateTitlesDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.remove_unwatched_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.remove_unwatched_playlist,
                                 this::openRemoveUnwatchedDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.keep_one_per_duration_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.keep_one_per_duration_playlist,
                                 this::openKeepOnePerDurationDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.keep_only_short_tracks_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.keep_only_short_tracks_playlist,
                                 this::openKeepOnlyShortTracksDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.keep_only_medium_tracks_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.keep_only_medium_tracks_playlist,
                                 this::openKeepOnlyMediumTracksDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.keep_only_long_tracks_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.keep_only_long_tracks_playlist,
                                 this::openKeepOnlyLongTracksDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.keep_only_live_tracks_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.keep_only_live_tracks_playlist,
                                 this::openKeepOnlyLiveTracksDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.remove_no_artist_tracks_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.remove_no_artist_tracks_playlist,
                                 this::openRemoveNoArtistTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_no_artist_tracks_playlist,
                                 this::openKeepOnlyNoArtistTracksDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.remove_no_title_tracks_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.remove_no_title_tracks_playlist,
                                 this::openRemoveNoTitleTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_no_title_tracks_playlist,
@@ -614,8 +605,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 requireContext(),
                 R.string.reorder_picker_title,
                 Arrays.asList(
-                        new QueuePickerHelper.ActionItem(
-                                R.string.reverse_playlist,
+                        new QueuePickerHelper.ActionItem( R.string.reverse_playlist,
                                 () -> {
                                     // FlipPipe: reversing again restores the order exactly,
                                     // so no confirmation dialog.
@@ -634,12 +624,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openMoveLastTrackToStartDialog),
                         new QueuePickerHelper.ActionItem(R.string.swap_playlist_halves,
                                 this::openSwapPlaylistHalvesDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.interleave_playlist_halves,
+                        new QueuePickerHelper.ActionItem( R.string.interleave_playlist_halves,
                                 this::openInterleavePlaylistHalvesDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.alternate_playlist_ends,
-                                this::openAlternatePlaylistEndsDialog)
+                        new QueuePickerHelper.ActionItem(R.string.alternate_playlist_ends,
+                                this::openAlternatePlaylistEndsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_quarter,
+                                this::openRotatePlaylistByQuarterDialog)
                 ));
     }
 
@@ -1043,6 +1033,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRotatePlaylistByQuarterDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.rotate_playlist_by_quarter,
+                R.string.rotate_playlist_by_quarter_message,
+                R.string.rotate,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.rotatePlaylistByQuarter(playlistId);
+                });
+    }
+
     private void openRemoveShortTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_short_tracks_playlist,
@@ -1344,8 +1345,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         : getString(R.string.no_watched_in_playlist);
                 break;
             case REMOVE_DUPLICATES:
-                message = affectedCount > 0
-                        ? getString(R.string.duplicates_removed, affectedCount)
+                message = affectedCount > 0 ? getString(R.string.duplicates_removed, affectedCount)
                         : getString(R.string.no_duplicates_in_playlist);
                 break;
             case SORT_BY_TITLE:
@@ -1379,13 +1379,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         : getString(R.string.playlist_already_sorted);
                 break;
             case REVERSE:
-                message = affectedCount > 0
-                        ? getString(R.string.playlist_reversed, affectedCount)
+                message = affectedCount > 0 ? getString(R.string.playlist_reversed, affectedCount)
                         : getString(R.string.playlist_nothing_to_reverse);
                 break;
             case SHUFFLE:
-                message = affectedCount > 0
-                        ? getString(R.string.playlist_shuffled, affectedCount)
+                message = affectedCount > 0 ? getString(R.string.playlist_shuffled, affectedCount)
                         : getString(R.string.playlist_nothing_to_shuffle);
                 break;
             case SPREAD_ARTISTS:
@@ -1423,6 +1421,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         ? getString(R.string.playlist_ends_alternated, affectedCount)
                         : getString(R.string.playlist_nothing_to_alternate);
                 break;
+            case ROTATE_BY_QUARTER:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_rotated_by_quarter, affectedCount)
+                        : getString(R.string.playlist_nothing_to_rotate);
+                break;
             case REMOVE_SHORT_TRACKS:
                 message = affectedCount > 0
                         ? getString(R.string.short_tracks_removed, affectedCount)
@@ -1434,13 +1437,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         : getString(R.string.no_medium_tracks_in_playlist);
                 break;
             case REMOVE_LONG_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.long_tracks_removed, affectedCount)
+                message = affectedCount > 0 ? getString(R.string.long_tracks_removed, affectedCount)
                         : getString(R.string.no_long_tracks_in_playlist);
                 break;
             case REMOVE_LIVE_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.live_tracks_removed, affectedCount)
+                message = affectedCount > 0 ? getString(R.string.live_tracks_removed, affectedCount)
                         : getString(R.string.no_live_tracks_in_playlist);
                 break;
             case KEEP_ONE_PER_ARTIST:

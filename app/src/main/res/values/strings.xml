@@ -846,6 +846,7 @@
     <string name="swap">Swap</string>
     <string name="interleave">Interleave</string>
     <string name="alternate">Alternate</string>
+    <string name="rotate">Rotate</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="move_to_start">Move to start</string>
@@ -1226,6 +1227,8 @@
     <string name="interleave_playlist_halves_message">Alternate tracks from the front and back halves of this playlist, keeping the order inside each half? The current order cannot be restored.</string>
     <string name="alternate_playlist_ends">Alternate playlist ends</string>
     <string name="alternate_playlist_ends_message">Alternate tracks from the start and end of this playlist - first, last, second, second-last - so tracks at the bottom are heard throughout? The current order cannot be restored.</string>
+    <string name="rotate_playlist_by_quarter">Rotate playlist by a quarter</string>
+    <string name="rotate_playlist_by_quarter_message">Move the first quarter of this playlist to the end, keeping every track in its relative order, so playback starts a quarter of the way in? Playlists with fewer than four tracks are unchanged. The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
     <string name="remove_medium_tracks_playlist">Remove medium tracks</string>
@@ -1352,6 +1355,8 @@
     <string name="playlist_nothing_to_interleave">Nothing to interleave in playlist</string>
     <string name="playlist_ends_alternated">Ends alternated in %d track(s)</string>
     <string name="playlist_nothing_to_alternate">Nothing to alternate in playlist</string>
+    <string name="playlist_rotated_by_quarter">Rotated by a quarter in %d track(s)</string>
+    <string name="playlist_nothing_to_rotate">Nothing to rotate in playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
     <string name="remove_watched_popup_partially_watched_streams">Remove partially watched streams</string>
