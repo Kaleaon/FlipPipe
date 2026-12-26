@@ -633,7 +633,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_three_quarters,
                                 this::openRotatePlaylistByThreeQuartersDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_third,
-                                this::openRotatePlaylistByThirdDialog)
+                                this::openRotatePlaylistByThirdDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_two_thirds,
+                                this::openRotatePlaylistByTwoThirdsDialog)
                 ));
     }
 
@@ -1015,8 +1018,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openRotatePlaylistByThreeQuartersDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.rotate_playlist_by_three_quarters,
-                R.string.rotate_playlist_by_three_quarters_message,
-                R.string.rotate,
+                R.string.rotate_playlist_by_three_quarters_message, R.string.rotate,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.rotatePlaylistByThreeQuarters(playlistId);
@@ -1032,11 +1034,18 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRotatePlaylistByTwoThirdsDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_two_thirds,
+                R.string.rotate_playlist_by_two_thirds_message, R.string.rotate,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.rotatePlaylistByTwoThirds(playlistId);
+                });
+    }
+
     private void openRemoveShortTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.remove_short_tracks_playlist,
-                R.string.remove_short_tracks_playlist_message,
-                R.string.remove,
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_short_tracks_playlist,
+                R.string.remove_short_tracks_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeShortTracks(playlistId);
@@ -1044,10 +1053,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openRemoveMediumTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.remove_medium_tracks_playlist,
-                R.string.remove_medium_tracks_playlist_message,
-                R.string.remove,
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_medium_tracks_playlist,
+                R.string.remove_medium_tracks_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeMediumTracks(playlistId);
@@ -1055,10 +1062,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openRemoveLongTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.remove_long_tracks_playlist,
-                R.string.remove_long_tracks_playlist_message,
-                R.string.remove,
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_long_tracks_playlist,
+                R.string.remove_long_tracks_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeLongTracks(playlistId);
@@ -1066,10 +1071,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openRemoveLiveTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.remove_live_tracks_playlist,
-                R.string.remove_live_tracks_playlist_message,
-                R.string.remove,
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_live_tracks_playlist,
+                R.string.remove_live_tracks_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeLiveTracks(playlistId);
@@ -1077,10 +1080,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openKeepOnePerArtistDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.keep_one_per_artist_playlist,
-                R.string.keep_one_per_artist_playlist_message,
-                R.string.remove,
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_one_per_artist_playlist,
+                R.string.keep_one_per_artist_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.keepOneTrackPerArtist(playlistId);
@@ -1090,8 +1091,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openRemoveDuplicateTitlesDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_duplicate_titles_playlist,
-                R.string.remove_duplicate_titles_playlist_message,
-                R.string.remove,
+                R.string.remove_duplicate_titles_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeDuplicateTitles(playlistId);
@@ -1099,10 +1099,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openRemoveUnwatchedDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.remove_unwatched_playlist,
-                R.string.remove_unwatched_playlist_message,
-                R.string.remove,
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_unwatched_playlist,
+                R.string.remove_unwatched_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeUnwatchedStreams(playlistId);
@@ -1110,8 +1108,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openKeepOnePerDurationDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.keep_one_per_duration_playlist,
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_one_per_duration_playlist,
                 R.string.keep_one_per_duration_playlist_message,
                 R.string.remove,
                 (dialog, i) -> {
@@ -1422,6 +1419,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRD:
                 message = affectedCount > 0
                         ? getString(R.string.playlist_rotated_by_third, affectedCount)
+                        : getString(R.string.playlist_nothing_to_rotate);
+                break;
+            case ROTATE_BY_TWO_THIRDS:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_rotated_by_two_thirds, affectedCount)
                         : getString(R.string.playlist_nothing_to_rotate);
                 break;
             case REMOVE_SHORT_TRACKS:

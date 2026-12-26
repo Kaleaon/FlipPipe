@@ -1232,6 +1232,8 @@
     <string name="rotate_playlist_by_three_quarters">Rotate playlist by three quarters</string>
     <string name="rotate_playlist_by_third">Rotate playlist by a third</string>
     <string name="rotate_playlist_by_third_message">Move the first third of this playlist to the end, keeping every track in its relative order, so playback starts a third of the way in? Playlists with fewer than three tracks are unchanged. The current order cannot be restored.</string>
+    <string name="rotate_playlist_by_two_thirds">Rotate playlist by two thirds</string>
+    <string name="rotate_playlist_by_two_thirds_message">Move the last third of this playlist to the front, keeping every track in its relative order, so playback starts two thirds of the way in? Playlists with fewer than three tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_three_quarters_message">Move the last quarter of this playlist to the front, keeping every track in its relative order, so playback starts three quarters of the way in? Playlists with fewer than four tracks are unchanged. The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
@@ -1362,6 +1364,7 @@
     <string name="playlist_rotated_by_quarter">Rotated by a quarter in %d track(s)</string>
     <string name="playlist_rotated_by_three_quarters">Rotated by three quarters in %d track(s)</string>
     <string name="playlist_rotated_by_third">Rotated by a third in %d track(s)</string>
+    <string name="playlist_rotated_by_two_thirds">Rotated by two thirds in %d track(s)</string>
     <string name="playlist_nothing_to_rotate">Nothing to rotate in playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
