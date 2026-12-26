@@ -49,6 +49,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         MOVE_FIRST_TO_END,
         MOVE_LAST_TO_START,
         SWAP_HALVES,
+        INTERLEAVE_HALVES,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -560,6 +561,31 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val middle = streams.size / 2
                 (streams.drop(middle) + streams.take(middle)).map { it.streamId }
+            }
+        }
+    }
+
+    /**
+     * FlipPipe: interleaves the two halves of the saved playlist,
+     * alternating a stream from the front half with one from the
+     * back half, so tracks saved late are heard throughout instead
+     * of only at the end. Each half keeps its current order; with
+     * an odd count the front half holds the extra stream, which
+     * stays last. Duplicates are kept. The previous order cannot
+     * be restored in one step, so the caller confirms first, like
+     * the other reorders.
+     */
+    fun interleavePlaylistHalves(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.INTERLEAVE_HALVES) { streams ->
+            if (streams.size <= 1) {
+                streams.map { it.streamId }
+            } else {
+                val middle = (streams.size + 1) / 2
+                val front = streams.take(middle)
+                val back = streams.drop(middle)
+                front.flatMapIndexed { index, stream ->
+                    listOfNotNull(stream, back.getOrNull(index))
+                }.map { it.streamId }
             }
         }
     }

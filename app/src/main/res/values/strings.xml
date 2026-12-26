@@ -844,6 +844,7 @@
     <string name="play_queue_move_down">Move down</string>
     <string name="move">Move</string>
     <string name="swap">Swap</string>
+    <string name="interleave">Interleave</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="move_to_start">Move to start</string>
@@ -1220,6 +1221,8 @@
     <string name="move_last_track_to_start_playlist_message">Move the last stream in this playlist to the start, keeping every other stream in its current order? The current order cannot be restored.</string>
     <string name="swap_playlist_halves">Swap playlist halves</string>
     <string name="swap_playlist_halves_message">Swap the two halves of this playlist so the back half plays first, keeping the order inside each half? The current order cannot be restored.</string>
+    <string name="interleave_playlist_halves">Interleave playlist halves</string>
+    <string name="interleave_playlist_halves_message">Alternate tracks from the front and back halves of this playlist, keeping the order inside each half? The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
     <string name="remove_medium_tracks_playlist">Remove medium tracks</string>
@@ -1342,6 +1345,8 @@
     <string name="playlist_nothing_to_move_to_start">Nothing to move to the start of playlist</string>
     <string name="playlist_halves_swapped">Halves swapped in %d track(s)</string>
     <string name="playlist_nothing_to_swap">Nothing to swap in playlist</string>
+    <string name="playlist_halves_interleaved">Halves interleaved in %d track(s)</string>
+    <string name="playlist_nothing_to_interleave">Nothing to interleave in playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
     <string name="remove_watched_popup_partially_watched_streams">Remove partially watched streams</string>

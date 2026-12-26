@@ -655,7 +655,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openMoveLastTrackToStartDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.swap_playlist_halves,
-                                this::openSwapPlaylistHalvesDialog)
+                                this::openSwapPlaylistHalvesDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.interleave_playlist_halves,
+                                this::openInterleavePlaylistHalvesDialog)
                 ));
     }
 
@@ -1037,6 +1040,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openInterleavePlaylistHalvesDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.interleave_playlist_halves,
+                R.string.interleave_playlist_halves_message,
+                R.string.interleave,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.interleavePlaylistHalves(playlistId);
+                });
+    }
+
     private void openRemoveShortTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_short_tracks_playlist,
@@ -1406,6 +1420,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.playlist_halves_swapped, affectedCount)
                         : getString(R.string.playlist_nothing_to_swap);
+                break;
+            case INTERLEAVE_HALVES:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_halves_interleaved, affectedCount)
+                        : getString(R.string.playlist_nothing_to_interleave);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = affectedCount > 0
