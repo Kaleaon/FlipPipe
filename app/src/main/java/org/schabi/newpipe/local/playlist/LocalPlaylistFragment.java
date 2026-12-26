@@ -496,10 +496,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openSortPicker() {
-        QueuePickerHelper.showActionPicker(
-                requireContext(),
-                R.string.sort_picker_title,
-                Arrays.asList(
+        QueuePickerHelper.showActionPicker(requireContext(),
+                R.string.sort_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.sort_playlist_by_title,
                                 this::openSortByTitleDialog),
                         new QueuePickerHelper.ActionItem(R.string.sort_playlist_by_title_desc,
@@ -600,10 +598,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openReorderPicker() {
-        QueuePickerHelper.showActionPicker(
-                requireContext(),
-                R.string.reorder_picker_title,
-                Arrays.asList(
+        QueuePickerHelper.showActionPicker(requireContext(),
+                R.string.reorder_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.reverse_playlist,
                                 () -> {
                                     // FlipPipe: reversing again restores the order exactly,
@@ -639,6 +635,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByFifthDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_two_fifths,
                                 this::openRotatePlaylistByTwoFifthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_three_fifths,
+                                this::openRotatePlaylistByThreeFifthsDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_four_fifths,
                                 this::openRotatePlaylistByFourFifthsDialog)
@@ -1043,6 +1041,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRotatePlaylistByThreeFifthsDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_three_fifths,
+                R.string.rotate_playlist_by_three_fifths_message, R.string.rotate, (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.rotatePlaylistByThreeFifths(playlistId);
+                });
+    }
+
     private void openRotatePlaylistByFourFifthsDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_four_fifths,
                 R.string.rotate_playlist_by_four_fifths_message, R.string.rotate, (dialog, i) -> {
@@ -1102,8 +1108,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private void openRemoveUnwatchedDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_unwatched_playlist,
-                R.string.remove_unwatched_playlist_message, R.string.remove,
-                (dialog, i) -> {
+                R.string.remove_unwatched_playlist_message, R.string.remove, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeUnwatchedStreams(playlistId);
                 });
@@ -1111,8 +1116,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private void openKeepOnePerDurationDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_one_per_duration_playlist,
-                R.string.keep_one_per_duration_playlist_message, R.string.remove,
-                (dialog, i) -> {
+                R.string.keep_one_per_duration_playlist_message, R.string.remove, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.keepOneTrackPerDuration(playlistId);
                 });
@@ -1120,8 +1124,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private void openKeepOnlyShortTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_short_tracks_playlist,
-                R.string.keep_only_short_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
+                R.string.keep_only_short_tracks_playlist_message, R.string.remove, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.keepOnlyShortTracks(playlistId);
                 });
@@ -1130,8 +1133,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openKeepOnlyMediumTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_medium_tracks_playlist,
-                R.string.keep_only_medium_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
+                R.string.keep_only_medium_tracks_playlist_message, R.string.remove, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.keepOnlyMediumTracks(playlistId);
                 });
@@ -1139,8 +1141,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private void openKeepOnlyLongTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_long_tracks_playlist,
-                R.string.keep_only_long_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
+                R.string.keep_only_long_tracks_playlist_message, R.string.remove, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.keepOnlyLongTracks(playlistId);
                 });
@@ -1148,8 +1149,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private void openKeepOnlyLiveTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_live_tracks_playlist,
-                R.string.keep_only_live_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
+                R.string.keep_only_live_tracks_playlist_message, R.string.remove, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.keepOnlyLiveTracks(playlistId);
                 });
@@ -1158,8 +1158,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openRemoveNoArtistTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_no_artist_tracks_playlist,
-                R.string.remove_no_artist_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
+                R.string.remove_no_artist_tracks_playlist_message, R.string.remove, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeNoArtistTracks(playlistId);
                 });
@@ -1298,8 +1297,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void showBulkOperationToast(
-            final LocalPlaylistViewModel.BulkOperation operation,
-            final int affectedCount) {
+            final LocalPlaylistViewModel.BulkOperation operation, final int affectedCount) {
         final Context context = getContext();
         if (context == null) {
             return;
@@ -1416,6 +1414,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWO_FIFTHS:
                 message = affectedCount > 0
                         ? getString(R.string.playlist_rotated_by_two_fifths, affectedCount)
+                        : getString(R.string.playlist_nothing_to_rotate);
+                break;
+            case ROTATE_BY_THREE_FIFTHS:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_rotated_by_three_fifths, affectedCount)
                         : getString(R.string.playlist_nothing_to_rotate);
                 break;
             case ROTATE_BY_FOUR_FIFTHS:
@@ -1976,10 +1979,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         // FlipPipe: focus Cancel in BUTTON_NEGATIVE with action-verb positive label.
         KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_watched_popup_title,
-                R.string.remove_watched_popup_warning,
-                checkboxContainer,
-                R.string.remove,
-                (d, id) -> {
+                R.string.remove_watched_popup_warning, checkboxContainer,
+                R.string.remove, (d, id) -> {
                     commitPendingDeletion();
                     removeWatchedStreams(removePartiallyWatchedCheckbox.isChecked());
                 });

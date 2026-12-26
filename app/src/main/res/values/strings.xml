@@ -1238,6 +1238,8 @@
     <string name="rotate_playlist_by_fifth_message">Move the first fifth of this playlist to the end, keeping every track in its relative order, so playback starts a fifth of the way in? Playlists with fewer than five tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_two_fifths">Rotate playlist by two fifths</string>
     <string name="rotate_playlist_by_two_fifths_message">Move the first two fifths of this playlist to the end, keeping every track in its relative order, so playback starts two fifths of the way in? Playlists with fewer than five tracks are unchanged. The current order cannot be restored.</string>
+    <string name="rotate_playlist_by_three_fifths">Rotate playlist by three fifths</string>
+    <string name="rotate_playlist_by_three_fifths_message">Move the first three fifths of this playlist to the end, keeping every track in its relative order, so playback starts three fifths of the way in? Playlists with fewer than five tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_four_fifths">Rotate playlist by four fifths</string>
     <string name="rotate_playlist_by_four_fifths_message">Move the last fifth of this playlist to the front, keeping every track in its relative order, so playback starts four fifths of the way in? Playlists with fewer than five tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_three_quarters_message">Move the last quarter of this playlist to the front, keeping every track in its relative order, so playback starts three quarters of the way in? Playlists with fewer than four tracks are unchanged. The current order cannot be restored.</string>
@@ -1373,6 +1375,7 @@
     <string name="playlist_rotated_by_two_thirds">Rotated by two thirds in %d track(s)</string>
     <string name="playlist_rotated_by_fifth">Rotated by a fifth in %d track(s)</string>
     <string name="playlist_rotated_by_two_fifths">Rotated by two fifths in %d track(s)</string>
+    <string name="playlist_rotated_by_three_fifths">Rotated by three fifths in %d track(s)</string>
     <string name="playlist_rotated_by_four_fifths">Rotated by four fifths in %d track(s)</string>
     <string name="playlist_nothing_to_rotate">Nothing to rotate in playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
