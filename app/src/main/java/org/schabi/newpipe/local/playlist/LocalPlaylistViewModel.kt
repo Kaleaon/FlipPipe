@@ -60,7 +60,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         REMOVE_NO_THUMBNAIL_TRACKS,
         KEEP_ONLY_NO_THUMBNAIL_TRACKS,
         REMOVE_NO_UPLOADER_LINK_TRACKS,
-        KEEP_ONLY_NO_UPLOADER_LINK_TRACKS
+        KEEP_ONLY_NO_UPLOADER_LINK_TRACKS,
+        REMOVE_NO_VIEW_COUNT_TRACKS
     }
 
     sealed class WorkState {
@@ -695,6 +696,25 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_NO_UPLOADER_LINK_TRACKS) { streams ->
             streams.filter { entry ->
                 entry.streamEntity.uploaderUrl.isNullOrBlank()
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: removes every stream with no view count from
+     * the saved playlist, keeping only tracks whose popularity
+     * is known. Imports and old saves can carry a null or
+     * negative view count while every other field looks fine,
+     * so no earlier clean-up catches those rows and pruning
+     * them meant deleting each one by hand. A genuine zero
+     * view count is known and stays. Removal cannot be
+     * undone, so the caller confirms first, like
+     * keep-only-no-uploader-link-tracks.
+     */
+    fun removeNoViewCountTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.REMOVE_NO_VIEW_COUNT_TRACKS) { streams ->
+            streams.filter { entry ->
+                (entry.streamEntity.viewCount ?: -1) >= 0
             }.map { it.streamId }
         }
     }

@@ -591,7 +591,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRemoveNoUploaderLinkTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_no_uploader_link_tracks_playlist,
-                                this::openKeepOnlyNoUploaderLinkTracksDialog)
+                                this::openKeepOnlyNoUploaderLinkTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_no_view_count_tracks_playlist,
+                                this::openRemoveNoViewCountTracksDialog)
                 ));
     }
 
@@ -1127,6 +1130,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRemoveNoViewCountTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_no_view_count_tracks_playlist,
+                R.string.remove_no_view_count_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeNoViewCountTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1278,6 +1292,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.only_no_uploader_link_tracks_kept, affectedCount)
                         : getString(R.string.already_only_no_uploader_link_tracks_in_playlist);
+                break;
+            case REMOVE_NO_VIEW_COUNT_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.no_view_count_tracks_removed, affectedCount)
+                        : getString(R.string.no_no_view_count_tracks_in_playlist);
                 break;
             default:
                 return;
