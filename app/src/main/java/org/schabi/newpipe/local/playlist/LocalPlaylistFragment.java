@@ -643,7 +643,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openShufflePlaylistDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.spread_playlist_artists,
-                                this::openSpreadArtistsDialog)
+                                this::openSpreadArtistsDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.group_playlist_artists,
+                                this::openGroupArtistsDialog)
                 ));
     }
 
@@ -978,6 +981,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.spreadArtists(playlistId);
+                });
+    }
+
+    private void openGroupArtistsDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.group_playlist_artists,
+                R.string.group_playlist_artists_message,
+                R.string.group,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.groupArtists(playlistId);
                 });
     }
 
@@ -1330,6 +1344,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.playlist_artists_spread, affectedCount)
                         : getString(R.string.playlist_artists_already_spread);
+                break;
+            case GROUP_ARTISTS:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_artists_grouped, affectedCount)
+                        : getString(R.string.playlist_artists_already_grouped);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = affectedCount > 0

@@ -1211,6 +1211,8 @@
     <string name="shuffle_playlist_message">Shuffle every stream in this playlist into a random order? The current order cannot be restored.</string>
     <string name="spread_playlist_artists">Spread artists in playlist</string>
     <string name="spread_playlist_artists_message">Reorder every stream in this playlist so tracks by the same artist do not play back-to-back? The current order cannot be restored.</string>
+    <string name="group_playlist_artists">Group artists together in playlist</string>
+    <string name="group_playlist_artists_message">Reorder every stream in this playlist so tracks by the same artist play together, artists in the order they first appear? The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
     <string name="remove_medium_tracks_playlist">Remove medium tracks</string>
@@ -1302,6 +1304,7 @@
     <string name="remove_duplicate_titles_playlist">Remove duplicate titles</string>
     <string name="remove_duplicate_titles_playlist_message">Keep only the first stream with each title in this playlist and remove later streams with the same title, even from different uploads? This cannot be undone.</string>
     <string name="spread">Spread</string>
+    <string name="group">Group</string>
     <string name="playlist_watched_removed">%d watched track(s) removed</string>
     <string name="no_watched_in_playlist">No watched tracks in playlist</string>
     <string name="no_duplicates_in_playlist">No duplicate tracks in playlist</string>
@@ -1324,6 +1327,8 @@
     <string name="playlist_nothing_to_shuffle">Nothing to shuffle in playlist</string>
     <string name="playlist_artists_spread">%d track(s) spread out by artist</string>
     <string name="playlist_artists_already_spread">Playlist artists already spread out</string>
+    <string name="playlist_artists_grouped">%d track(s) grouped by artist</string>
+    <string name="playlist_artists_already_grouped">Playlist artists already grouped together</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
     <string name="remove_watched_popup_partially_watched_streams">Remove partially watched streams</string>

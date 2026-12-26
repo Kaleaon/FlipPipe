@@ -45,6 +45,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         REVERSE,
         SHUFFLE,
         SPREAD_ARTISTS,
+        GROUP_ARTISTS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -476,6 +477,28 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         reorderPlaylist(playlistId, BulkOperation.SPREAD_ARTISTS) { streams ->
             ArtistSpreadHelper.spread(streams, null, ::artistKey)
                 .map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: groups artists together in the saved playlist order,
+     * the complement of [spreadArtists], for listening to one artist
+     * at a time from a mixed playlist. Artists keep the order in
+     * which they first appear and each artist's tracks keep their
+     * relative order, unlike sort-by-artist which also reorders the
+     * artists alphabetically. Artists match by uploader URL when a
+     * track has one, otherwise by name case-insensitively; tracks
+     * with neither are each their own group.
+     * Duplicates are kept. The previous order cannot be restored,
+     * so the caller confirms first, like the sorts.
+     */
+    fun groupArtists(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.GROUP_ARTISTS) { streams ->
+            streams.withIndex()
+                .groupBy { (index, entry) ->
+                    artistKey(entry) ?: "\u0000unknown-$index"
+                }
+                .values.flatten().map { it.value.streamId }
         }
     }
 
