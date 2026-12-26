@@ -62,7 +62,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         REMOVE_NO_UPLOADER_LINK_TRACKS,
         KEEP_ONLY_NO_UPLOADER_LINK_TRACKS,
         REMOVE_NO_VIEW_COUNT_TRACKS,
-        KEEP_ONLY_NO_VIEW_COUNT_TRACKS
+        KEEP_ONLY_NO_VIEW_COUNT_TRACKS,
+        REMOVE_NO_UPLOAD_DATE_TRACKS
     }
 
     sealed class WorkState {
@@ -735,6 +736,26 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_NO_VIEW_COUNT_TRACKS) { streams ->
             streams.filter { entry ->
                 (entry.streamEntity.viewCount ?: -1) < 0
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: removes every stream with no upload date from
+     * the saved playlist, keeping only tracks whose date is
+     * known in either form. Imports and old saves can carry
+     * neither a parsed nor a textual upload date while every
+     * other field looks fine, so no earlier clean-up catches
+     * those rows and pruning them meant deleting each one by
+     * hand. A track with either date form stays. Removal
+     * cannot be undone, so the caller confirms first, like
+     * keep-only-no-view-count-tracks.
+     */
+    fun removeNoUploadDateTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.REMOVE_NO_UPLOAD_DATE_TRACKS) { streams ->
+            streams.filter { entry ->
+                entry.streamEntity.uploadDate != null ||
+                    !entry.streamEntity.textualUploadDate.isNullOrBlank()
             }.map { it.streamId }
         }
     }
