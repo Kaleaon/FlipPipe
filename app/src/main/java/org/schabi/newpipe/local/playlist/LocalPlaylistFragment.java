@@ -525,6 +525,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.sort_playlist_by_view_count_desc,
                                 this::openSortByViewCountDescendingDialog),
                         new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_upload_date,
+                                this::openSortByUploadDateDialog),
+                        new QueuePickerHelper.ActionItem(
                                 R.string.sort_playlist_by_upload_date_desc,
                                 this::openSortByUploadDateDescendingDialog)
                 ));
@@ -934,6 +937,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openSortByUploadDateDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_upload_date,
+                R.string.sort_playlist_by_upload_date_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByUploadDate(playlistId);
+                });
+    }
+
     private void openSortByUploadDateDescendingDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.sort_playlist_by_upload_date_desc,
@@ -1290,6 +1304,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         ? getString(R.string.playlist_sorted_by_view_count, affectedCount)
                         : getString(R.string.playlist_already_sorted);
                 break;
+            case SORT_BY_UPLOAD_DATE:
             case SORT_BY_UPLOAD_DATE_DESC:
                 message = affectedCount > 0
                         ? getString(R.string.playlist_sorted_by_upload_date, affectedCount)

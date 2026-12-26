@@ -1202,6 +1202,8 @@
     <string name="sort_playlist_by_view_count_message">Sort every stream in this playlist by view count, least viewed first? Streams with no view count go last. The current order cannot be restored.</string>
     <string name="sort_playlist_by_view_count_desc">Sort playlist most viewed first</string>
     <string name="sort_playlist_by_view_count_desc_message">Sort every stream in this playlist by view count, most viewed first? Streams with no view count go last. The current order cannot be restored.</string>
+    <string name="sort_playlist_by_upload_date">Sort playlist oldest first</string>
+    <string name="sort_playlist_by_upload_date_message">Sort every stream in this playlist by upload date, oldest first? Streams with no upload date go last. The current order cannot be restored.</string>
     <string name="sort_playlist_by_upload_date_desc">Sort playlist newest first</string>
     <string name="sort_playlist_by_upload_date_desc_message">Sort every stream in this playlist by upload date, newest first? Streams with no upload date go last. The current order cannot be restored.</string>
     <string name="reverse_playlist">Reverse playlist order</string>
