@@ -59,7 +59,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         KEEP_ONLY_NO_TITLE_TRACKS,
         REMOVE_NO_THUMBNAIL_TRACKS,
         KEEP_ONLY_NO_THUMBNAIL_TRACKS,
-        REMOVE_NO_UPLOADER_LINK_TRACKS
+        REMOVE_NO_UPLOADER_LINK_TRACKS,
+        KEEP_ONLY_NO_UPLOADER_LINK_TRACKS
     }
 
     sealed class WorkState {
@@ -676,6 +677,24 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         filterPlaylist(playlistId, BulkOperation.REMOVE_NO_UPLOADER_LINK_TRACKS) { streams ->
             streams.filter { entry ->
                 !entry.streamEntity.uploaderUrl.isNullOrBlank()
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: keeps only streams with no uploader link in the
+     * saved playlist, removing every track whose channel can be
+     * opened. The complement of remove-no-uploader-link-tracks:
+     * a playlist kept as a to-fix pile of rows whose channel link
+     * never arrived can be pruned of the already-linked tracks
+     * without deleting them one by one. Removal cannot be
+     * undone, so the caller confirms first, like
+     * keep-only-no-thumbnail-tracks.
+     */
+    fun keepOnlyNoUploaderLinkTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_NO_UPLOADER_LINK_TRACKS) { streams ->
+            streams.filter { entry ->
+                entry.streamEntity.uploaderUrl.isNullOrBlank()
             }.map { it.streamId }
         }
     }

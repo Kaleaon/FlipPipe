@@ -1255,6 +1255,10 @@
     <string name="remove_no_uploader_link_tracks_playlist_message">Remove every stream with no channel link from this playlist and keep only tracks whose channel can be opened? This cannot be undone.</string>
     <string name="no_uploader_link_tracks_removed">%d track(s) with no channel link removed</string>
     <string name="no_no_uploader_link_tracks_in_playlist">Playlist has no tracks without a channel link</string>
+    <string name="keep_only_no_uploader_link_tracks_playlist">Keep only tracks with no channel link</string>
+    <string name="keep_only_no_uploader_link_tracks_playlist_message">Keep only streams with no channel link in this playlist and remove every track whose channel can be opened? This cannot be undone.</string>
+    <string name="only_no_uploader_link_tracks_kept">%d track(s) removed, only tracks with no channel link kept</string>
+    <string name="already_only_no_uploader_link_tracks_in_playlist">Playlist already has only tracks with no channel link</string>
     <string name="playlist_unwatched_removed">%d unwatched track(s) removed</string>
     <string name="no_unwatched_in_playlist">No unwatched tracks in playlist</string>
     <string name="remove_long_tracks_playlist">Remove long tracks</string>
