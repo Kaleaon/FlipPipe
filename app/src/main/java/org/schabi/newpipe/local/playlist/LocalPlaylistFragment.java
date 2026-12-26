@@ -649,7 +649,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openGroupArtistsDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.move_first_track_to_end_playlist,
-                                this::openMoveFirstTrackToEndDialog)
+                                this::openMoveFirstTrackToEndDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.move_last_track_to_start_playlist,
+                                this::openMoveLastTrackToStartDialog)
                 ));
     }
 
@@ -1006,6 +1009,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.moveFirstTrackToEnd(playlistId);
+                });
+    }
+
+    private void openMoveLastTrackToStartDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.move_last_track_to_start_playlist,
+                R.string.move_last_track_to_start_playlist_message,
+                R.string.move,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.moveLastTrackToStart(playlistId);
                 });
     }
 
@@ -1368,6 +1382,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.playlist_first_track_moved_to_end, affectedCount)
                         : getString(R.string.playlist_nothing_to_move_to_end);
+                break;
+            case MOVE_LAST_TO_START:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_last_track_moved_to_start, affectedCount)
+                        : getString(R.string.playlist_nothing_to_move_to_start);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = affectedCount > 0

@@ -47,6 +47,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         SPREAD_ARTISTS,
         GROUP_ARTISTS,
         MOVE_FIRST_TO_END,
+        MOVE_LAST_TO_START,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -518,6 +519,26 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (streams.drop(1) + streams.first()).map { it.streamId }
+            }
+        }
+    }
+
+    /**
+     * FlipPipe: moves the last stream in the saved playlist to the
+     * start, keeping every other stream in its current order, the
+     * complement of [moveFirstTrackToEnd], for playlists whose best
+     * or newest track sits at the bottom. Moving a track one step
+     * at a time with the D-pad would take one move per remaining
+     * track. Duplicates are kept. The previous order cannot be
+     * restored in one step, so the caller confirms first, like
+     * the sorts.
+     */
+    fun moveLastTrackToStart(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.MOVE_LAST_TO_START) { streams ->
+            if (streams.size <= 1) {
+                streams.map { it.streamId }
+            } else {
+                (listOf(streams.last()) + streams.dropLast(1)).map { it.streamId }
             }
         }
     }
