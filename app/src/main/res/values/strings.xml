@@ -1198,6 +1198,8 @@
     <string name="sort_playlist_by_duration_message">Sort every stream in this playlist by duration, shortest first? The current order cannot be restored.</string>
     <string name="sort_playlist_by_duration_desc">Sort playlist longest first</string>
     <string name="sort_playlist_by_duration_desc_message">Sort every stream in this playlist by duration, longest first? Streams with unknown duration go last. The current order cannot be restored.</string>
+    <string name="sort_playlist_by_view_count">Sort playlist least viewed first</string>
+    <string name="sort_playlist_by_view_count_message">Sort every stream in this playlist by view count, least viewed first? Streams with no view count go last. The current order cannot be restored.</string>
     <string name="sort_playlist_by_view_count_desc">Sort playlist most viewed first</string>
     <string name="sort_playlist_by_view_count_desc_message">Sort every stream in this playlist by view count, most viewed first? Streams with no view count go last. The current order cannot be restored.</string>
     <string name="reverse_playlist">Reverse playlist order</string>

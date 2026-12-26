@@ -38,6 +38,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         SORT_BY_ARTIST_DESC,
         SORT_BY_DURATION,
         SORT_BY_DURATION_DESC,
+        SORT_BY_VIEW_COUNT,
         SORT_BY_VIEW_COUNT_DESC,
         REVERSE,
         SHUFFLE,
@@ -322,6 +323,32 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             compareBy<PlaylistStreamEntry> {
                 if (it.streamEntity.duration > 0) {
                     -it.streamEntity.duration
+                } else {
+                    Long.MAX_VALUE
+                }
+            }.thenBy(String.CASE_INSENSITIVE_ORDER) {
+                it.streamEntity.title
+            }
+        )
+    }
+
+    /**
+     * FlipPipe: sorts the playlist by view count, least viewed
+     * first, title breaking ties, so obscure tracks surface for
+     * keypad browsing. The complement of
+     * [sortByViewCountDescending]. Tracks with no view count
+     * (null or negative) go last rather than first; a genuine
+     * zero is known and sorts first. Stable, duplicates kept,
+     * like [sortByTitle].
+     */
+    fun sortByViewCount(playlistId: Long) {
+        sortPlaylist(
+            playlistId,
+            BulkOperation.SORT_BY_VIEW_COUNT,
+            compareBy<PlaylistStreamEntry> {
+                val viewCount = it.streamEntity.viewCount ?: -1
+                if (viewCount >= 0) {
+                    viewCount
                 } else {
                     Long.MAX_VALUE
                 }

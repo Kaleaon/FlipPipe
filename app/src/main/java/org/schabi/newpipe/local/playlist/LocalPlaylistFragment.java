@@ -519,6 +519,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.sort_playlist_by_duration_desc,
                                 this::openSortByDurationDescendingDialog),
                         new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_view_count,
+                                this::openSortByViewCountDialog),
+                        new QueuePickerHelper.ActionItem(
                                 R.string.sort_playlist_by_view_count_desc,
                                 this::openSortByViewCountDescendingDialog)
                 ));
@@ -906,6 +909,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openSortByViewCountDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_view_count,
+                R.string.sort_playlist_by_view_count_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByViewCount(playlistId);
+                });
+    }
+
     private void openSortByViewCountDescendingDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.sort_playlist_by_view_count_desc,
@@ -1256,6 +1270,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         ? getString(R.string.playlist_sorted_by_artist, affectedCount)
                         : getString(R.string.playlist_already_sorted);
                 break;
+            case SORT_BY_VIEW_COUNT:
             case SORT_BY_VIEW_COUNT_DESC:
                 message = affectedCount > 0
                         ? getString(R.string.playlist_sorted_by_view_count, affectedCount)
