@@ -585,7 +585,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRemoveNoThumbnailTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_no_thumbnail_tracks_playlist,
-                                this::openKeepOnlyNoThumbnailTracksDialog)
+                                this::openKeepOnlyNoThumbnailTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.remove_no_uploader_link_tracks_playlist,
+                                this::openRemoveNoUploaderLinkTracksDialog)
                 ));
     }
 
@@ -1099,6 +1102,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openRemoveNoUploaderLinkTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.remove_no_uploader_link_tracks_playlist,
+                R.string.remove_no_uploader_link_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.removeNoUploaderLinkTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1240,6 +1254,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.only_no_thumbnail_tracks_kept, affectedCount)
                         : getString(R.string.already_only_no_thumbnail_tracks_in_playlist);
+                break;
+            case REMOVE_NO_UPLOADER_LINK_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.no_uploader_link_tracks_removed, affectedCount)
+                        : getString(R.string.no_no_uploader_link_tracks_in_playlist);
                 break;
             default:
                 return;
