@@ -600,7 +600,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openKeepOnlyNoViewCountTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.remove_no_upload_date_tracks_playlist,
-                                this::openRemoveNoUploadDateTracksDialog)
+                                this::openRemoveNoUploadDateTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_only_no_upload_date_tracks_playlist,
+                                this::openKeepOnlyNoUploadDateTracksDialog)
                 ));
     }
 
@@ -1169,6 +1172,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openKeepOnlyNoUploadDateTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.keep_only_no_upload_date_tracks_playlist,
+                R.string.keep_only_no_upload_date_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.keepOnlyNoUploadDateTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1335,6 +1349,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.no_upload_date_tracks_removed, affectedCount)
                         : getString(R.string.no_no_upload_date_tracks_in_playlist);
+                break;
+            case KEEP_ONLY_NO_UPLOAD_DATE_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.only_no_upload_date_tracks_kept, affectedCount)
+                        : getString(R.string.already_only_no_upload_date_tracks_in_playlist);
                 break;
             default:
                 return;
