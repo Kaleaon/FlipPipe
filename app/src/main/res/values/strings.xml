@@ -1279,6 +1279,10 @@
     <string name="remove_no_stream_link_tracks_playlist_message">Remove every stream with no stream link from this playlist and keep only tracks that can be opened? This cannot be undone.</string>
     <string name="no_stream_link_tracks_removed">%d track(s) with no stream link removed</string>
     <string name="no_no_stream_link_tracks_in_playlist">Playlist has no tracks without a stream link</string>
+    <string name="keep_only_no_stream_link_tracks_playlist">Keep only tracks with no stream link</string>
+    <string name="keep_only_no_stream_link_tracks_playlist_message">Keep only streams with no stream link in this playlist and remove every track that can be opened? This cannot be undone.</string>
+    <string name="only_no_stream_link_tracks_kept">%d track(s) removed, only tracks with no stream link kept</string>
+    <string name="already_only_no_stream_link_tracks_in_playlist">Playlist already has only tracks with no stream link</string>
     <string name="playlist_unwatched_removed">%d unwatched track(s) removed</string>
     <string name="no_unwatched_in_playlist">No unwatched tracks in playlist</string>
     <string name="remove_long_tracks_playlist">Remove long tracks</string>

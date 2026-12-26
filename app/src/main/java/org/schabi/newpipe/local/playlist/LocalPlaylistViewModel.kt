@@ -65,7 +65,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         KEEP_ONLY_NO_VIEW_COUNT_TRACKS,
         REMOVE_NO_UPLOAD_DATE_TRACKS,
         KEEP_ONLY_NO_UPLOAD_DATE_TRACKS,
-        REMOVE_NO_STREAM_LINK_TRACKS
+        REMOVE_NO_STREAM_LINK_TRACKS,
+        KEEP_ONLY_NO_STREAM_LINK_TRACKS
     }
 
     sealed class WorkState {
@@ -795,6 +796,24 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         filterPlaylist(playlistId, BulkOperation.REMOVE_NO_STREAM_LINK_TRACKS) { streams ->
             streams.filter { entry ->
                 entry.streamEntity.url.isNotBlank()
+            }.map { it.streamId }
+        }
+    }
+
+    /**
+     * FlipPipe: keeps only streams with no stream link (blank
+     * url) in the saved playlist, removing every track that can
+     * be opened. The complement of
+     * remove-no-stream-link-tracks: a playlist kept as a to-fix
+     * pile of imported rows whose link never arrived can be
+     * pruned of the already-openable tracks without deleting
+     * them one by one. Removal cannot be undone, so the caller
+     * confirms first, like keep-only-no-upload-date-tracks.
+     */
+    fun keepOnlyNoStreamLinkTracks(playlistId: Long) {
+        filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_NO_STREAM_LINK_TRACKS) { streams ->
+            streams.filter { entry ->
+                entry.streamEntity.url.isBlank()
             }.map { it.streamId }
         }
     }

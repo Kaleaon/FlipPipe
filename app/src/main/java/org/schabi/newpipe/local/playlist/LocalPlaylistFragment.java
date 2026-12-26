@@ -606,7 +606,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openKeepOnlyNoUploadDateTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.remove_no_stream_link_tracks_playlist,
-                                this::openRemoveNoStreamLinkTracksDialog)
+                                this::openRemoveNoStreamLinkTracksDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.keep_only_no_stream_link_tracks_playlist,
+                                this::openKeepOnlyNoStreamLinkTracksDialog)
                 ));
     }
 
@@ -1197,6 +1200,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openKeepOnlyNoStreamLinkTracksDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.keep_only_no_stream_link_tracks_playlist,
+                R.string.keep_only_no_stream_link_tracks_playlist_message,
+                R.string.remove,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.keepOnlyNoStreamLinkTracks(playlistId);
+                });
+    }
+
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation,
             final int affectedCount) {
@@ -1373,6 +1387,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = affectedCount > 0
                         ? getString(R.string.no_stream_link_tracks_removed, affectedCount)
                         : getString(R.string.no_no_stream_link_tracks_in_playlist);
+                break;
+            case KEEP_ONLY_NO_STREAM_LINK_TRACKS:
+                message = affectedCount > 0
+                        ? getString(R.string.only_no_stream_link_tracks_kept, affectedCount)
+                        : getString(R.string.already_only_no_stream_link_tracks_in_playlist);
                 break;
             default:
                 return;
