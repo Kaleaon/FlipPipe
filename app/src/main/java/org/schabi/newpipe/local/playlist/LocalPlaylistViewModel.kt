@@ -50,6 +50,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         MOVE_LAST_TO_START,
         SWAP_HALVES,
         INTERLEAVE_HALVES,
+        ALTERNATE_ENDS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -583,6 +584,30 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 val middle = (streams.size + 1) / 2
                 val front = streams.take(middle)
                 val back = streams.drop(middle)
+                front.flatMapIndexed { index, stream ->
+                    listOfNotNull(stream, back.getOrNull(index))
+                }.map { it.streamId }
+            }
+        }
+    }
+
+    /**
+     * FlipPipe: alternates the two ends of the saved playlist -
+     * first stream, last stream, second, second-last, and so on -
+     * so the newest tracks at the bottom are heard throughout
+     * instead of only after everything saved before them. With an
+     * odd count the middle stream stays last. Duplicates are kept.
+     * The previous order cannot be restored in one step, so the
+     * caller confirms first, like the other reorders.
+     */
+    fun alternatePlaylistEnds(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ALTERNATE_ENDS) { streams ->
+            if (streams.size <= 1) {
+                streams.map { it.streamId }
+            } else {
+                val middle = (streams.size + 1) / 2
+                val front = streams.take(middle)
+                val back = streams.drop(middle).reversed()
                 front.flatMapIndexed { index, stream ->
                     listOfNotNull(stream, back.getOrNull(index))
                 }.map { it.streamId }
