@@ -633,12 +633,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByTwoFifthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_three_fifths,
                                 this::openRotatePlaylistByThreeFifthsDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.rotate_playlist_by_four_fifths,
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_four_fifths,
                                 this::openRotatePlaylistByFourFifthsDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.rotate_playlist_by_sixth,
-                                this::openRotatePlaylistBySixthDialog)
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_sixth,
+                                this::openRotatePlaylistBySixthDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_five_sixths,
+                                this::openRotatePlaylistByFiveSixthsDialog)
                 ));
     }
 
@@ -988,76 +988,70 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openRotatePlaylistByQuarterDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_quarter,
-                R.string.rotate_playlist_by_quarter_message, R.string.rotate, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.rotatePlaylistByQuarter(playlistId);
-                });
+        openRotateDialog(R.string.rotate_playlist_by_quarter,
+                R.string.rotate_playlist_by_quarter_message,
+                () -> viewModel.rotatePlaylistByQuarter(playlistId));
     }
 
     private void openRotatePlaylistByThreeQuartersDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.rotate_playlist_by_three_quarters,
-                R.string.rotate_playlist_by_three_quarters_message, R.string.rotate,
-                (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.rotatePlaylistByThreeQuarters(playlistId);
-                });
+        openRotateDialog(R.string.rotate_playlist_by_three_quarters,
+                R.string.rotate_playlist_by_three_quarters_message,
+                () -> viewModel.rotatePlaylistByThreeQuarters(playlistId));
     }
 
     private void openRotatePlaylistByThirdDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_third,
-                R.string.rotate_playlist_by_third_message, R.string.rotate, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.rotatePlaylistByThird(playlistId);
-                });
+        openRotateDialog(R.string.rotate_playlist_by_third,
+                R.string.rotate_playlist_by_third_message,
+                () -> viewModel.rotatePlaylistByThird(playlistId));
     }
 
     private void openRotatePlaylistByTwoThirdsDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_two_thirds,
-                R.string.rotate_playlist_by_two_thirds_message, R.string.rotate, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.rotatePlaylistByTwoThirds(playlistId);
-                });
+        openRotateDialog(R.string.rotate_playlist_by_two_thirds,
+                R.string.rotate_playlist_by_two_thirds_message,
+                () -> viewModel.rotatePlaylistByTwoThirds(playlistId));
     }
 
     private void openRotatePlaylistByFifthDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_fifth,
-                R.string.rotate_playlist_by_fifth_message, R.string.rotate, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.rotatePlaylistByFifth(playlistId);
-                });
+        openRotateDialog(R.string.rotate_playlist_by_fifth,
+                R.string.rotate_playlist_by_fifth_message,
+                () -> viewModel.rotatePlaylistByFifth(playlistId));
     }
 
     private void openRotatePlaylistByTwoFifthsDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_two_fifths,
-                R.string.rotate_playlist_by_two_fifths_message, R.string.rotate, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.rotatePlaylistByTwoFifths(playlistId);
-                });
+        openRotateDialog(R.string.rotate_playlist_by_two_fifths,
+                R.string.rotate_playlist_by_two_fifths_message,
+                () -> viewModel.rotatePlaylistByTwoFifths(playlistId));
     }
 
     private void openRotatePlaylistByThreeFifthsDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_three_fifths,
-                R.string.rotate_playlist_by_three_fifths_message, R.string.rotate, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.rotatePlaylistByThreeFifths(playlistId);
-                });
+        openRotateDialog(R.string.rotate_playlist_by_three_fifths,
+                R.string.rotate_playlist_by_three_fifths_message,
+                () -> viewModel.rotatePlaylistByThreeFifths(playlistId));
     }
 
     private void openRotatePlaylistByFourFifthsDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_four_fifths,
-                R.string.rotate_playlist_by_four_fifths_message, R.string.rotate, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.rotatePlaylistByFourFifths(playlistId);
-                });
+        openRotateDialog(R.string.rotate_playlist_by_four_fifths,
+                R.string.rotate_playlist_by_four_fifths_message,
+                () -> viewModel.rotatePlaylistByFourFifths(playlistId));
     }
 
     private void openRotatePlaylistBySixthDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_sixth,
-                R.string.rotate_playlist_by_sixth_message, R.string.rotate, (dialog, i) -> {
+        openRotateDialog(R.string.rotate_playlist_by_sixth,
+                R.string.rotate_playlist_by_sixth_message,
+                () -> viewModel.rotatePlaylistBySixth(playlistId));
+    }
+
+    private void openRotatePlaylistByFiveSixthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_five_sixths,
+                R.string.rotate_playlist_by_five_sixths_message,
+                () -> viewModel.rotatePlaylistByFiveSixths(playlistId));
+    }
+
+    private void openRotateDialog(final int title, final int message, final Runnable action) {
+        KeyHelper.showConfirmationDialog(requireContext(), title, message,
+                R.string.rotate, (dialog, i) -> {
                     commitPendingDeletion();
-                    viewModel.rotatePlaylistBySixth(playlistId);
+                    action.run();
                 });
     }
 
@@ -1433,6 +1427,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_SIXTH:
                 message = affectedCount > 0
                         ? getString(R.string.playlist_rotated_by_sixth, affectedCount)
+                        : getString(R.string.playlist_nothing_to_rotate);
+                break;
+            case ROTATE_BY_FIVE_SIXTHS:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_rotated_by_five_sixths, affectedCount)
                         : getString(R.string.playlist_nothing_to_rotate);
                 break;
             case REMOVE_SHORT_TRACKS:
