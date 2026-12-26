@@ -48,6 +48,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         GROUP_ARTISTS,
         MOVE_FIRST_TO_END,
         MOVE_LAST_TO_START,
+        SWAP_HALVES,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -539,6 +540,26 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (listOf(streams.last()) + streams.dropLast(1)).map { it.streamId }
+            }
+        }
+    }
+
+    /**
+     * FlipPipe: swaps the two halves of the saved playlist, so the
+     * back half plays first while each half keeps its current
+     * order, for long playlists whose later tracks rarely get
+     * reached from the top. With an odd count the middle stream
+     * starts the second half. Duplicates are kept. The previous
+     * order cannot be restored in one step, so the caller
+     * confirms first, like the other reorders.
+     */
+    fun swapPlaylistHalves(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.SWAP_HALVES) { streams ->
+            if (streams.size <= 1) {
+                streams.map { it.streamId }
+            } else {
+                val middle = streams.size / 2
+                (streams.drop(middle) + streams.take(middle)).map { it.streamId }
             }
         }
     }
