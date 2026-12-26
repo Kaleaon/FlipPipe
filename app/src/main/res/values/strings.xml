@@ -1198,6 +1198,8 @@
     <string name="sort_playlist_by_duration_message">Sort every stream in this playlist by duration, shortest first? The current order cannot be restored.</string>
     <string name="sort_playlist_by_duration_desc">Sort playlist longest first</string>
     <string name="sort_playlist_by_duration_desc_message">Sort every stream in this playlist by duration, longest first? Streams with unknown duration go last. The current order cannot be restored.</string>
+    <string name="sort_playlist_by_view_count_desc">Sort playlist most viewed first</string>
+    <string name="sort_playlist_by_view_count_desc_message">Sort every stream in this playlist by view count, most viewed first? Streams with no view count go last. The current order cannot be restored.</string>
     <string name="reverse_playlist">Reverse playlist order</string>
     <string name="shuffle_playlist">Shuffle playlist order</string>
     <string name="shuffle_playlist_message">Shuffle every stream in this playlist into a random order? The current order cannot be restored.</string>
@@ -1307,6 +1309,7 @@
     <string name="playlist_sorted_by_title">%d track(s) sorted by title</string>
     <string name="playlist_sorted_by_artist">%d track(s) sorted by artist</string>
     <string name="playlist_sorted_by_duration">%d track(s) sorted by duration</string>
+    <string name="playlist_sorted_by_view_count">%d track(s) sorted by view count</string>
     <string name="playlist_already_sorted">Playlist already sorted</string>
     <string name="playlist_reversed">%d track(s) reversed</string>
     <string name="playlist_nothing_to_reverse">Nothing to reverse in playlist</string>

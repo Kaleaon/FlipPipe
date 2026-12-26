@@ -517,7 +517,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openSortByDurationDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.sort_playlist_by_duration_desc,
-                                this::openSortByDurationDescendingDialog)
+                                this::openSortByDurationDescendingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_view_count_desc,
+                                this::openSortByViewCountDescendingDialog)
                 ));
     }
 
@@ -903,6 +906,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openSortByViewCountDescendingDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_view_count_desc,
+                R.string.sort_playlist_by_view_count_desc_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByViewCountDescending(playlistId);
+                });
+    }
+
     private void openShufflePlaylistDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.shuffle_playlist,
@@ -1240,6 +1254,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case SORT_BY_ARTIST_DESC:
                 message = affectedCount > 0
                         ? getString(R.string.playlist_sorted_by_artist, affectedCount)
+                        : getString(R.string.playlist_already_sorted);
+                break;
+            case SORT_BY_VIEW_COUNT_DESC:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_sorted_by_view_count, affectedCount)
                         : getString(R.string.playlist_already_sorted);
                 break;
             case SORT_BY_DURATION:
