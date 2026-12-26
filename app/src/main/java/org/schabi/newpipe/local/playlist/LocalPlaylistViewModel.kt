@@ -53,6 +53,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ALTERNATE_ENDS,
         ROTATE_BY_QUARTER,
         ROTATE_BY_THREE_QUARTERS,
+        ROTATE_BY_THIRD,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -655,6 +656,26 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val split = streams.size - quarter
                 (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /**
+     * FlipPipe: rotates the saved playlist by a third, moving the
+     * first third of streams to the end while every stream keeps
+     * its relative order, so a long playlist starts a third of
+     * the way in instead of always at the top. Playlists with
+     * fewer than three streams are left unchanged. Duplicates
+     * are kept. The previous order cannot be restored in one
+     * step, so the caller confirms first, like the other reorders.
+     */
+    fun rotatePlaylistByThird(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THIRD) { streams ->
+            val third = streams.size / 3
+            if (third == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(third) + streams.take(third)).map { it.streamId }
             }
         }
     }
