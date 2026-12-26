@@ -337,10 +337,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         isLoadingComplete.set(false);
 
-        playlistManager.getPlaylistStreams(playlistId)
-                .onBackpressureLatest()
-                .distinctUntilChanged()
-                .observeOn(AndroidSchedulers.mainThread())
+        playlistManager.getPlaylistStreams(playlistId).onBackpressureLatest()
+                .distinctUntilChanged().observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getPlaylistObserver());
     }
 
@@ -517,8 +515,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.sort_playlist_by_upload_date,
                                 this::openSortByUploadDateDialog),
                         new QueuePickerHelper.ActionItem(R.string.sort_playlist_by_upload_date_desc,
-                                this::openSortByUploadDateDescendingDialog)
-                ));
+                                this::openSortByUploadDateDescendingDialog)));
     }
 
     private void openCleanUpPicker() {
@@ -593,8 +590,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRemoveNoStreamLinkTracksDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_no_stream_link_tracks_playlist,
-                                this::openKeepOnlyNoStreamLinkTracksDialog)
-                ));
+                                this::openKeepOnlyNoStreamLinkTracksDialog)));
     }
 
     private void openReorderPicker() {
@@ -639,7 +635,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByThreeFifthsDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_four_fifths,
-                                this::openRotatePlaylistByFourFifthsDialog)
+                                this::openRotatePlaylistByFourFifthsDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_sixth,
+                                this::openRotatePlaylistBySixthDialog)
                 ));
     }
 
@@ -700,8 +699,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
-        final boolean canRestoreFocus = hasPendingFocus
-                && isResumed()
+        final boolean canRestoreFocus = hasPendingFocus && isResumed()
                 && KeyHelper.isFocusInOrUnanchored(activity, itemsList);
 
         itemListAdapter.clearStreamItemList();
@@ -760,10 +758,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         // FlipPipe: force the keypad IME up so letters type, not digits.
         KeyHelper.showKeyboardForced(dialogBinding.dialogEditText);
 
-        new AlertDialog.Builder(getContext())
-                .setTitle(R.string.rename_playlist)
-                .setView(dialogBinding.getRoot())
-                .setCancelable(true)
+        new AlertDialog.Builder(getContext()).setTitle(R.string.rename_playlist)
+                .setView(dialogBinding.getRoot()).setCancelable(true)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.rename, (dialogInterface, i) ->
                         changePlaylistName(dialogBinding.dialogEditText.getText().toString()))
@@ -1054,6 +1050,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_four_fifths_message, R.string.rotate, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.rotatePlaylistByFourFifths(playlistId);
+                });
+    }
+
+    private void openRotatePlaylistBySixthDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(), R.string.rotate_playlist_by_sixth,
+                R.string.rotate_playlist_by_sixth_message, R.string.rotate, (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.rotatePlaylistBySixth(playlistId);
                 });
     }
 
@@ -1426,6 +1430,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         ? getString(R.string.playlist_rotated_by_four_fifths, affectedCount)
                         : getString(R.string.playlist_nothing_to_rotate);
                 break;
+            case ROTATE_BY_SIXTH:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_rotated_by_sixth, affectedCount)
+                        : getString(R.string.playlist_nothing_to_rotate);
+                break;
             case REMOVE_SHORT_TRACKS:
                 message = affectedCount > 0
                         ? getString(R.string.short_tracks_removed, affectedCount)
@@ -1691,8 +1700,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
 
         final Disposable disposable = playlistManager.updateJoin(playlistId, streamIds)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
+                .observeOn(AndroidSchedulers.mainThread()).subscribe(
                         () -> {
                             if (debounceSaver != null) {
                                 debounceSaver.setNoChangesToSave();
@@ -1703,7 +1711,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 );
         disposables.add(disposable);
     }
-
 
     private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
         int directions = ItemTouchHelper.UP | ItemTouchHelper.DOWN;
@@ -1786,8 +1793,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             // add entries in the middle
             dialogBuilder.addAllEntries(
                     StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
-                    StreamDialogDefaultEntry.DELETE
-            );
+                    StreamDialogDefaultEntry.DELETE);
 
             // FlipPipe: reordering was drag-handle only; offer Move
             // up/down in this dialog (reached via Menu/*) instead,
@@ -1815,8 +1821,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
             // set custom actions
             // all entries modified below have already been added within the builder
-            dialogBuilder
-                    .setAction(
+            dialogBuilder.setAction(
                             StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND,
                             (f, i) -> NavigationHelper.playOnBackgroundPlayer(
                                     context, getPlayQueueStartingAt(item), true))
@@ -1841,8 +1846,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                             StreamDialogDefaultEntry.MOVE_TO_END,
                             (f, i) -> moveItemTo(item,
                                     itemListAdapter.getItemsList().size() - 1))
-                    .create()
-                    .show();
+                    .create().show();
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
