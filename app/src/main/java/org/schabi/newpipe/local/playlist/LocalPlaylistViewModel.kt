@@ -40,6 +40,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         SORT_BY_DURATION_DESC,
         SORT_BY_VIEW_COUNT,
         SORT_BY_VIEW_COUNT_DESC,
+        SORT_BY_UPLOAD_DATE_DESC,
         REVERSE,
         SHUFFLE,
         SPREAD_ARTISTS,
@@ -375,6 +376,31 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 val viewCount = it.streamEntity.viewCount ?: -1
                 if (viewCount >= 0) {
                     -viewCount
+                } else {
+                    Long.MAX_VALUE
+                }
+            }.thenBy(String.CASE_INSENSITIVE_ORDER) {
+                it.streamEntity.title
+            }
+        )
+    }
+
+    /**
+     * FlipPipe: sorts the playlist by upload date, newest first,
+     * title breaking ties, so fresh uploads sit up front for
+     * keypad browsing. Tracks with no parsed upload date (the
+     * rows remove-no-upload-date-tracks prunes, textual-only
+     * dates included) go last rather than first. Stable,
+     * duplicates kept, like [sortByTitle].
+     */
+    fun sortByUploadDateDescending(playlistId: Long) {
+        sortPlaylist(
+            playlistId,
+            BulkOperation.SORT_BY_UPLOAD_DATE_DESC,
+            compareBy<PlaylistStreamEntry> {
+                val uploadDate = it.streamEntity.uploadDate
+                if (uploadDate != null) {
+                    -uploadDate.toEpochSecond()
                 } else {
                     Long.MAX_VALUE
                 }

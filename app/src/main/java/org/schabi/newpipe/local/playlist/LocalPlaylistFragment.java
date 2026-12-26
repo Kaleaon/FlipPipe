@@ -523,7 +523,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openSortByViewCountDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.sort_playlist_by_view_count_desc,
-                                this::openSortByViewCountDescendingDialog)
+                                this::openSortByViewCountDescendingDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.sort_playlist_by_upload_date_desc,
+                                this::openSortByUploadDateDescendingDialog)
                 ));
     }
 
@@ -931,6 +934,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
 
+    private void openSortByUploadDateDescendingDialog() {
+        KeyHelper.showConfirmationDialog(requireContext(),
+                R.string.sort_playlist_by_upload_date_desc,
+                R.string.sort_playlist_by_upload_date_desc_message,
+                R.string.sort,
+                (dialog, i) -> {
+                    commitPendingDeletion();
+                    viewModel.sortByUploadDateDescending(playlistId);
+                });
+    }
+
     private void openShufflePlaylistDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.shuffle_playlist,
@@ -1274,6 +1288,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case SORT_BY_VIEW_COUNT_DESC:
                 message = affectedCount > 0
                         ? getString(R.string.playlist_sorted_by_view_count, affectedCount)
+                        : getString(R.string.playlist_already_sorted);
+                break;
+            case SORT_BY_UPLOAD_DATE_DESC:
+                message = affectedCount > 0
+                        ? getString(R.string.playlist_sorted_by_upload_date, affectedCount)
                         : getString(R.string.playlist_already_sorted);
                 break;
             case SORT_BY_DURATION:
