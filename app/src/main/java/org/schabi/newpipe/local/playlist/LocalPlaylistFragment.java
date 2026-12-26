@@ -1401,7 +1401,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = rotatedMessage(R.string.playlist_rotated_by_quarter, affectedCount);
                 break;
             case ROTATE_BY_THREE_QUARTERS:
-                message = rotatedMessage(R.string.playlist_rotated_by_three_quarters, affectedCount);
+                message = rotatedMessage(
+                        R.string.playlist_rotated_by_three_quarters, affectedCount);
                 break;
             case ROTATE_BY_THIRD:
                 message = rotatedMessage(R.string.playlist_rotated_by_third, affectedCount);
