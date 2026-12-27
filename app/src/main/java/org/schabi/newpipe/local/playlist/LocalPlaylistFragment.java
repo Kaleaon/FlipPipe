@@ -645,7 +645,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByTwentyFirstDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_twenty_twenty_firsts,
-                                this::openRotatePlaylistByTwentyTwentyFirstsDialog)));
+                                this::openRotatePlaylistByTwentyTwentyFirstsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_second,
+                                this::openRotatePlaylistByTwentySecondDialog)));
     }
 
     /**
@@ -700,11 +702,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             itemsListState = null;
         }
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
-
         PlayButtonHelper.initPlaylistControlClickListener(activity, playlistControlBinding, this);
-
         hideLoading();
-
         if (canRestoreFocus) {
             final int headerOffset = itemListAdapter.hasHeader() ? 1 : 0;
             KeyHelper.focusClampedItem(itemsList, targetAdapterPosition - headerOffset,
@@ -732,7 +731,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (playlistId == null || name == null || getContext() == null) {
             return;
         }
-
         final var dialogBinding = DialogEditTextBinding.inflate(getLayoutInflater());
         dialogBinding.dialogEditText.setHint(R.string.name);
         dialogBinding.dialogEditText.setInputType(InputType.TYPE_CLASS_TEXT);
@@ -740,7 +738,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         dialogBinding.dialogEditText.setText(name);
         // FlipPipe: force the keypad IME up so letters type, not digits.
         KeyHelper.showKeyboardForced(dialogBinding.dialogEditText);
-
         new AlertDialog.Builder(getContext()).setTitle(R.string.rename_playlist)
                 .setView(dialogBinding.getRoot()).setCancelable(true)
                 .setNegativeButton(R.string.cancel, null)
@@ -752,15 +749,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (playlistManager == null) {
             return;
         }
-
         this.name = title;
         setTitle(title);
-
         if (DEBUG) {
             Log.d(TAG, "Updating playlist id=[" + playlistId + "] "
                     + "with new title=[" + title + "] items");
         }
-
         final Disposable disposable = playlistManager.renamePlaylist(playlistId, title)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(longs -> { /*Do nothing on success*/ }, throwable ->
@@ -1145,6 +1139,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_twenty_firsts_message,
                 () -> viewModel.rotatePlaylistByTwentyTwentyFirsts(playlistId));
     }
+    private void openRotatePlaylistByTwentySecondDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_second,
+                R.string.rotate_playlist_by_twenty_second_message,
+                () -> viewModel.rotatePlaylistByTwentySecond(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1203,6 +1202,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_FIRST: return R.string.playlist_rotated_by_twenty_first;
             case ROTATE_BY_TWENTY_TWENTY_FIRSTS:
                 return R.string.playlist_rotated_by_twenty_twenty_firsts;
+            case ROTATE_BY_TWENTY_SECOND: return R.string.playlist_rotated_by_twenty_second;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }

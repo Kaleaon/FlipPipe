@@ -91,6 +91,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_NINETEEN_TWENTIETHS,
         ROTATE_BY_TWENTY_FIRST,
         ROTATE_BY_TWENTY_TWENTY_FIRSTS,
+        ROTATE_BY_TWENTY_SECOND,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -136,11 +137,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         _workState.value = WorkState.Idle
     }
 
-    /**
-     * Removes watched streams from the playlist.
-     * This operation is performed in the background and survives fragment destruction
-     * as it is not disposed when the ViewModel is cleared (to fix #8888).
-     */
+    /** Removes watched streams in the background; survives fragment destruction
+     * as it is not disposed when the ViewModel is cleared (to fix #8888). */
     fun removeWatchedStreams(playlistId: Long, removePartiallyWatched: Boolean) {
         _workState.value = WorkState.Loading
 
@@ -158,13 +156,11 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 var thumbnailVideoRemoved = false
 
                 val streamStates = recordManager.loadLocalStreamStateBatch(playlist).blockingGet()
-
                 for (i in playlist.indices) {
                     val playlistItem = playlist[i]
                     val streamStateEntity = streamStates[i]
                     val indexInHistory = Collections.binarySearch(historyStreamIds, playlistItem.streamId)
                     val duration = playlistItem.toStreamInfoItem().duration
-
                     if (indexInHistory < 0 || streamStateEntity == null ||
                         (!removePartiallyWatched && !streamStateEntity.isFinished(duration))
                     ) {
@@ -176,7 +172,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                         thumbnailVideoRemoved = true
                     }
                 }
-
                 WatchedRemovalPlan(
                     itemsToKeep = itemsToKeep,
                     thumbnailVideoRemoved = thumbnailVideoRemoved,
@@ -191,7 +186,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                     Maybe.just(0)
                 } else {
                     val streamIds = plan.itemsToKeep.map { it.streamId }
-
                     playlistManager.updateJoin(playlistId, streamIds)
                         .andThen(
                             Completable.fromAction {
@@ -213,7 +207,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 },
                 { _workState.value = WorkState.Error(it) }
             )
-
         disposables.add(disposable)
     }
 
@@ -253,7 +246,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 },
                 { _workState.value = WorkState.Error(it) }
             )
-
         disposables.add(disposable)
     }
 
@@ -1392,15 +1384,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: removes every short stream (under a minute) from the
-     * saved playlist, like the play queue's remove-short-tracks.
-     * Saving a whole channel or playlist mixes shorts, intros and
-     * interludes in with the music, and removing them meant deleting
-     * each one. Streams with unknown duration (live streams report
-     * none) are kept. Removal cannot be undone, so the caller
-     * confirms first, like remove-duplicates.
-     */
+    /** FlipPipe: rotates by a twenty-second; under 22 unchanged. */
+    fun rotatePlaylistByTwentySecond(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_SECOND) { streams ->
+            val twentySecond = streams.size / 22
+            if (twentySecond == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(twentySecond) + streams.take(twentySecond)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: removes every short stream (under a minute) from the saved
+     * playlist, like the play queue's remove-short-tracks. Saving a whole
+     * channel or playlist mixes shorts, intros and interludes in with the
+     * music. Unknown-duration (live) streams are kept; caller confirms. */
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
             streams.filter {
@@ -1889,7 +1888,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 },
                 { _workState.value = WorkState.Error(it) }
             )
-
         disposables.add(disposable)
     }
     private fun artistKey(entry: PlaylistStreamEntry): String? {
@@ -1956,7 +1954,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 },
                 { _workState.value = WorkState.Error(it) }
             )
-
         disposables.add(disposable)
     }
     companion object {
