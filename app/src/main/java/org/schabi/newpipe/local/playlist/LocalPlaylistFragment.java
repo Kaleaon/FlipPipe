@@ -662,7 +662,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByEighteenthDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_seventeen_eighteenths,
-                                this::openRotatePlaylistBySeventeenEighteenthsDialog)));
+                                this::openRotatePlaylistBySeventeenEighteenthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_nineteenth,
+                                this::openRotatePlaylistByNineteenthDialog)));
     }
 
     /**
@@ -1137,6 +1139,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_seventeen_eighteenths_message,
                 () -> viewModel.rotatePlaylistBySeventeenEighteenths(playlistId));
     }
+    private void openRotatePlaylistByNineteenthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_nineteenth,
+                R.string.rotate_playlist_by_nineteenth_message,
+                () -> viewModel.rotatePlaylistByNineteenth(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1186,6 +1193,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_EIGHTEENTH: return R.string.playlist_rotated_by_eighteenth;
             case ROTATE_BY_SEVENTEEN_EIGHTEENTHS:
                 return R.string.playlist_rotated_by_seventeen_eighteenths;
+            case ROTATE_BY_NINETEENTH: return R.string.playlist_rotated_by_nineteenth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1489,7 +1497,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTEENTH: case ROTATE_BY_FOURTEEN_FIFTEENTHS: case ROTATE_BY_SIXTEENTH:
             case ROTATE_BY_FIFTEEN_SIXTEENTHS: case ROTATE_BY_SEVENTEENTH:
             case ROTATE_BY_SIXTEEN_SEVENTEENTHS: case ROTATE_BY_EIGHTEENTH:
-            case ROTATE_BY_SEVENTEEN_EIGHTEENTHS:
+            case ROTATE_BY_SEVENTEEN_EIGHTEENTHS: case ROTATE_BY_NINETEENTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
@@ -1874,7 +1882,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
     }
-
     /**
      * FlipPipe: move a stream to an absolute position (Move to start/end),
      * using the same move and save path as {@link #moveItemBy(PlaylistStreamEntry, int)}.
@@ -1902,12 +1909,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         }
     }
-
     private void setInitialData(final long pid, final String title) {
         this.playlistId = pid;
         this.name = !TextUtils.isEmpty(title) ? title : "";
     }
-
     private void setStreamCountAndOverallDuration(final ArrayList<LocalItem> itemsList) {
         if (activity != null && headerBinding != null) {
             final long streamCount = itemsList.size();
@@ -1921,12 +1926,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                                             true, true)));
         }
     }
-
     @Override
     public PlayQueue getPlayQueue() {
         return getPlayQueue(0);
     }
-
     private PlayQueue getPlayQueue(final int index) {
         if (itemListAdapter == null) {
             return new SinglePlayQueue(Collections.emptyList(), 0);
@@ -1941,7 +1944,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         return new SinglePlayQueue(streamInfoItems, index);
     }
-
     /**
      * Creates a dialog to confirm sharing the playlist with details or just
      * the list of stream URLs; the playlist is shared after the choice.
@@ -1961,7 +1963,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 )
                 .show(), DialogInterface.BUTTON_POSITIVE);
     }
-
     /**
      * Opens a confirmation dialog to remove watched (optionally partially) streams.
      */
@@ -1989,7 +1990,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     removeWatchedStreams(removePartiallyWatchedCheckbox.isChecked());
                 });
     }
-
     public void setTabsPagerAdapter(
             @Nullable final MainFragment.SelectedTabsPagerAdapter tabsPagerAdapter) {
         this.tabsPagerAdapter = tabsPagerAdapter;
