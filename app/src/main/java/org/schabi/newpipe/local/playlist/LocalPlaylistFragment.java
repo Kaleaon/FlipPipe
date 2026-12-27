@@ -664,7 +664,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_seventeen_eighteenths,
                                 this::openRotatePlaylistBySeventeenEighteenthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_nineteenth,
-                                this::openRotatePlaylistByNineteenthDialog)));
+                                this::openRotatePlaylistByNineteenthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_eighteen_nineteenths,
+                                this::openRotatePlaylistByEighteenNineteenthsDialog)));
     }
 
     /**
@@ -1144,6 +1147,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_nineteenth_message,
                 () -> viewModel.rotatePlaylistByNineteenth(playlistId));
     }
+    private void openRotatePlaylistByEighteenNineteenthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_eighteen_nineteenths,
+                R.string.rotate_playlist_by_eighteen_nineteenths_message,
+                () -> viewModel.rotatePlaylistByEighteenNineteenths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1194,6 +1202,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_SEVENTEEN_EIGHTEENTHS:
                 return R.string.playlist_rotated_by_seventeen_eighteenths;
             case ROTATE_BY_NINETEENTH: return R.string.playlist_rotated_by_nineteenth;
+            case ROTATE_BY_EIGHTEEN_NINETEENTHS:
+                return R.string.playlist_rotated_by_eighteen_nineteenths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1498,6 +1508,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTEEN_SIXTEENTHS: case ROTATE_BY_SEVENTEENTH:
             case ROTATE_BY_SIXTEEN_SEVENTEENTHS: case ROTATE_BY_EIGHTEENTH:
             case ROTATE_BY_SEVENTEEN_EIGHTEENTHS: case ROTATE_BY_NINETEENTH:
+            case ROTATE_BY_EIGHTEEN_NINETEENTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
@@ -1764,7 +1775,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         Math.abs(standardSpeed));
                 return minimumAbsVelocity * (int) Math.signum(viewSizeOutOfBounds);
             }
-
             @Override
             public boolean onMove(@NonNull final RecyclerView recyclerView,
                                   @NonNull final RecyclerView.ViewHolder source,
@@ -1773,7 +1783,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         || itemListAdapter == null || isFilterActive()) {
                     return false;
                 }
-
                 final int sourceIndex = source.getBindingAdapterPosition();
                 final int targetIndex = target.getBindingAdapterPosition();
                 final boolean isSwapped = itemListAdapter.swapItems(sourceIndex, targetIndex);
@@ -1782,31 +1791,26 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 }
                 return isSwapped;
             }
-
             @Override
             public void clearView(@NonNull final RecyclerView recyclerView,
                                   @NonNull final RecyclerView.ViewHolder viewHolder) {
                 super.clearView(recyclerView, viewHolder);
                 saveImmediate();
             }
-
             @Override
             public boolean isLongPressDragEnabled() {
                 return false;
             }
-
             @Override
             public boolean isItemViewSwipeEnabled() {
                 return false;
             }
-
             @Override
             public void onSwiped(@NonNull final RecyclerView.ViewHolder viewHolder,
                                  final int swipeDir) {
             }
         };
     }
-
     /*//////////////////////////////////////////////////////////////////////////
     // Utils
     //////////////////////////////////////////////////////////////////////////*/
@@ -1849,7 +1853,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_TO_END);
                 }
             }
-
             // set custom actions
             // all entries modified below have already been added within the builder
             dialogBuilder.setAction(StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND,
@@ -1869,7 +1872,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
     }
-
     /**
      * FlipPipe: move a stream one position via the drag-reorder swap/save path.
      *
@@ -1934,7 +1936,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (itemListAdapter == null) {
             return new SinglePlayQueue(Collections.emptyList(), 0);
         }
-
         final List<LocalItem> infoItems = itemListAdapter.getItemsList();
         final List<StreamInfoItem> streamInfoItems = new ArrayList<>(infoItems.size());
         for (final LocalItem item : infoItems) {
@@ -1995,4 +1996,3 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         this.tabsPagerAdapter = tabsPagerAdapter;
     }
 }
-

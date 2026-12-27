@@ -86,6 +86,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_EIGHTEENTH,
         ROTATE_BY_SEVENTEEN_EIGHTEENTHS,
         ROTATE_BY_NINETEENTH,
+        ROTATE_BY_EIGHTEEN_NINETEENTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1371,6 +1372,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     }
 
     /**
+     * FlipPipe: rotates by eighteen nineteenths: last nineteenth to
+     * the front, order kept; fewer than nineteen unchanged.
+     */
+    fun rotatePlaylistByEighteenNineteenths(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_EIGHTEEN_NINETEENTHS) { streams ->
+            val nineteenth = streams.size / 19
+            if (nineteenth == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - nineteenth
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /**
      * FlipPipe: removes every short stream (under a minute) from the
      * saved playlist, like the play queue's remove-short-tracks.
      * Saving a whole channel or playlist mixes shorts, intros and
@@ -1796,7 +1813,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
-
     /**
      * FlipPipe: keeps only streams with no stream link (blank
      * url) in the saved playlist, removing every track that can
@@ -1814,7 +1830,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
-
     /**
      * FlipPipe: removes every stream with no watch history from the
      * saved playlist, keeping only tracks already heard. The
@@ -1879,7 +1894,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
 
         disposables.add(disposable)
     }
-
     private fun artistKey(entry: PlaylistStreamEntry): String? {
         val url = entry.streamEntity.uploaderUrl
         if (!url.isNullOrBlank()) {
@@ -1888,7 +1902,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         val name = entry.streamEntity.uploader
         return if (name.isBlank()) null else name.lowercase()
     }
-
     private fun sortPlaylist(
         playlistId: Long,
         operation: BulkOperation,
@@ -1898,7 +1911,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             streams.sortedWith(comparator).map { it.streamId }
         }
     }
-
     private fun reorderPlaylist(
         playlistId: Long,
         operation: BulkOperation,
@@ -1910,7 +1922,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             Pair(reorderedIds, computeReorderedCount(originalIds, reorderedIds))
         }
     }
-
     private fun filterPlaylist(
         playlistId: Long,
         operation: BulkOperation,
@@ -1921,7 +1932,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             Pair(keptIds, computeRemovedCount(streams.size, keptIds.size))
         }
     }
-
     private fun mutatePlaylist(
         playlistId: Long,
         operation: BulkOperation,
@@ -1951,13 +1961,11 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
 
         disposables.add(disposable)
     }
-
     companion object {
         @JvmStatic
         fun computeRemovedCount(originalSize: Int, keptSize: Int): Int {
             return (originalSize - keptSize).coerceAtLeast(0)
         }
-
         @JvmStatic
         fun computeReorderedCount(originalIds: List<Long>, newIds: List<Long>): Int {
             return if (originalIds.size <= 1 || newIds == originalIds) {
@@ -1966,27 +1974,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 newIds.size
             }
         }
-
         @JvmStatic
         fun computeShuffledCount(originalSize: Int): Int {
             return if (originalSize <= 1) 0 else originalSize
         }
     }
-
     private fun updateThumbnailUrl(playlistId: Long, itemsToKeep: List<PlaylistStreamEntry>) {
         if (playlistManager.getIsPlaylistThumbnailPermanent(playlistId)) {
             return
         }
-
         val thumbnailStreamId = if (itemsToKeep.isNotEmpty()) {
             itemsToKeep[0].streamEntity.uid
         } else {
             PlaylistEntity.DEFAULT_THUMBNAIL_ID
         }
-
         playlistManager.changePlaylistThumbnail(playlistId, thumbnailStreamId, false).blockingGet()
     }
-
     override fun onCleared() {
         super.onCleared()
         // We deliberately do not clear disposables here to allow pending
