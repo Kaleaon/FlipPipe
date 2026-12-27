@@ -296,7 +296,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             animate(playlistControlBinding.getRoot(), false, 200);
         }
     }
-
     @Override
     public void hideLoading() {
         super.hideLoading();
@@ -305,7 +304,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             animate(playlistControlBinding.getRoot(), true, 200);
         }
     }
-
     @Override
     public void startLoading(final boolean forceLoad) {
         super.startLoading(forceLoad);
@@ -339,7 +337,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         // Save on exit
         saveImmediate();
     }
-
     @Override
     public void onDestroyView() {
         commitPendingDeletion();
@@ -364,7 +361,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         itemTouchHelper = null;
         pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
     }
-
     @Override
     public void onDestroy() {
         super.onDestroy();
@@ -661,7 +657,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistBySeventeenthDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_sixteen_seventeenths,
-                                this::openRotatePlaylistBySixteenSeventeenthsDialog)));
+                                this::openRotatePlaylistBySixteenSeventeenthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eighteenth,
+                                this::openRotatePlaylistByEighteenthDialog)));
     }
 
     /**
@@ -689,12 +687,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     public void removeWatchedStreams(final boolean removePartiallyWatched) {
         viewModel.removeWatchedStreams(playlistId, removePartiallyWatched);
     }
-
     @Override
     protected boolean shouldFocusFirstItemOnResult() {
         return pendingFocusAdapterPosition == RecyclerView.NO_POSITION;
     }
-
     @Override
     public void handleResult(@NonNull final List<PlaylistStreamEntry> result) {
         final int targetAdapterPosition = pendingFocusAdapterPosition;
@@ -1128,6 +1124,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_sixteen_seventeenths_message,
                 () -> viewModel.rotatePlaylistBySixteenSeventeenths(playlistId));
     }
+    private void openRotatePlaylistByEighteenthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_eighteenth,
+                R.string.rotate_playlist_by_eighteenth_message,
+                () -> viewModel.rotatePlaylistByEighteenth(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1174,6 +1175,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_SEVENTEENTH: return R.string.playlist_rotated_by_seventeenth;
             case ROTATE_BY_SIXTEEN_SEVENTEENTHS:
                 return R.string.playlist_rotated_by_sixteen_seventeenths;
+            case ROTATE_BY_EIGHTEENTH: return R.string.playlist_rotated_by_eighteenth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1348,7 +1350,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeNoViewCountTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyNoViewCountTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_view_count_tracks_playlist,
@@ -1482,7 +1483,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FOURTEENTH: case ROTATE_BY_THIRTEEN_FOURTEENTHS:
             case ROTATE_BY_FIFTEENTH: case ROTATE_BY_FOURTEEN_FIFTEENTHS: case ROTATE_BY_SIXTEENTH:
             case ROTATE_BY_FIFTEEN_SIXTEENTHS: case ROTATE_BY_SEVENTEENTH:
-            case ROTATE_BY_SIXTEEN_SEVENTEENTHS:
+            case ROTATE_BY_SIXTEEN_SEVENTEENTHS: case ROTATE_BY_EIGHTEENTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
