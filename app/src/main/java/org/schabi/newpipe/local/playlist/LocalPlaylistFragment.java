@@ -648,7 +648,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_nine_tenths,
                                 this::openRotatePlaylistByNineTenthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eleventh,
-                                this::openRotatePlaylistByEleventhDialog)));
+                                this::openRotatePlaylistByEleventhDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_ten_elevenths,
+                                this::openRotatePlaylistByTenEleventhsDialog)));
     }
 
     /**
@@ -1094,6 +1096,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistByEleventh(playlistId));
     }
 
+    private void openRotatePlaylistByTenEleventhsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_ten_elevenths,
+                R.string.rotate_playlist_by_ten_elevenths_message,
+                () -> viewModel.rotatePlaylistByTenElevenths(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1101,6 +1109,32 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private String rotatedMessage(final int rotated, final int affectedCount) {
         return affectedCount > 0 ? getString(rotated, affectedCount)
                 : getString(R.string.playlist_nothing_to_rotate);
+    }
+
+    private int rotatedStringRes(final LocalPlaylistViewModel.BulkOperation operation) {
+        switch (operation) {
+            case ROTATE_BY_QUARTER: return R.string.playlist_rotated_by_quarter;
+            case ROTATE_BY_THREE_QUARTERS: return R.string.playlist_rotated_by_three_quarters;
+            case ROTATE_BY_THIRD: return R.string.playlist_rotated_by_third;
+            case ROTATE_BY_TWO_THIRDS: return R.string.playlist_rotated_by_two_thirds;
+            case ROTATE_BY_FIFTH: return R.string.playlist_rotated_by_fifth;
+            case ROTATE_BY_TWO_FIFTHS: return R.string.playlist_rotated_by_two_fifths;
+            case ROTATE_BY_THREE_FIFTHS: return R.string.playlist_rotated_by_three_fifths;
+            case ROTATE_BY_FOUR_FIFTHS: return R.string.playlist_rotated_by_four_fifths;
+            case ROTATE_BY_SIXTH: return R.string.playlist_rotated_by_sixth;
+            case ROTATE_BY_FIVE_SIXTHS: return R.string.playlist_rotated_by_five_sixths;
+            case ROTATE_BY_SEVENTH: return R.string.playlist_rotated_by_seventh;
+            case ROTATE_BY_SIX_SEVENTHS: return R.string.playlist_rotated_by_six_sevenths;
+            case ROTATE_BY_EIGHTH: return R.string.playlist_rotated_by_eighth;
+            case ROTATE_BY_SEVEN_EIGHTHS: return R.string.playlist_rotated_by_seven_eighths;
+            case ROTATE_BY_NINTH: return R.string.playlist_rotated_by_ninth;
+            case ROTATE_BY_EIGHT_NINTHS: return R.string.playlist_rotated_by_eight_ninths;
+            case ROTATE_BY_TENTH: return R.string.playlist_rotated_by_tenth;
+            case ROTATE_BY_NINE_TENTHS: return R.string.playlist_rotated_by_nine_tenths;
+            case ROTATE_BY_ELEVENTH: return R.string.playlist_rotated_by_eleventh;
+            case ROTATE_BY_TEN_ELEVENTHS: return R.string.playlist_rotated_by_ten_elevenths;
+            default: return R.string.playlist_nothing_to_rotate;
+        }
     }
 
     private void openRotateDialog(final int title, final int message, final Runnable action) {
@@ -1424,62 +1458,26 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         R.string.playlist_nothing_to_alternate);
                 break;
             case ROTATE_BY_QUARTER:
-                message = rotatedMessage(R.string.playlist_rotated_by_quarter, affectedCount);
-                break;
             case ROTATE_BY_THREE_QUARTERS:
-                message = rotatedMessage(R.string.playlist_rotated_by_three_quarters,
-                        affectedCount);
-                break;
             case ROTATE_BY_THIRD:
-                message = rotatedMessage(R.string.playlist_rotated_by_third, affectedCount);
-                break;
             case ROTATE_BY_TWO_THIRDS:
-                message = rotatedMessage(R.string.playlist_rotated_by_two_thirds, affectedCount);
-                break;
             case ROTATE_BY_FIFTH:
-                message = rotatedMessage(R.string.playlist_rotated_by_fifth, affectedCount);
-                break;
             case ROTATE_BY_TWO_FIFTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_two_fifths, affectedCount);
-                break;
             case ROTATE_BY_THREE_FIFTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_three_fifths, affectedCount);
-                break;
             case ROTATE_BY_FOUR_FIFTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_four_fifths, affectedCount);
-                break;
             case ROTATE_BY_SIXTH:
-                message = rotatedMessage(R.string.playlist_rotated_by_sixth, affectedCount);
-                break;
             case ROTATE_BY_FIVE_SIXTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_five_sixths, affectedCount);
-                break;
             case ROTATE_BY_SEVENTH:
-                message = rotatedMessage(R.string.playlist_rotated_by_seventh, affectedCount);
-                break;
             case ROTATE_BY_SIX_SEVENTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_six_sevenths, affectedCount);
-                break;
             case ROTATE_BY_EIGHTH:
-                message = rotatedMessage(R.string.playlist_rotated_by_eighth, affectedCount);
-                break;
             case ROTATE_BY_SEVEN_EIGHTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_seven_eighths, affectedCount);
-                break;
             case ROTATE_BY_NINTH:
-                message = rotatedMessage(R.string.playlist_rotated_by_ninth, affectedCount);
-                break;
             case ROTATE_BY_EIGHT_NINTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_eight_ninths, affectedCount);
-                break;
             case ROTATE_BY_TENTH:
-                message = rotatedMessage(R.string.playlist_rotated_by_tenth, affectedCount);
-                break;
             case ROTATE_BY_NINE_TENTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_nine_tenths, affectedCount);
-                break;
             case ROTATE_BY_ELEVENTH:
-                message = rotatedMessage(R.string.playlist_rotated_by_eleventh, affectedCount);
+            case ROTATE_BY_TEN_ELEVENTHS:
+                message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
