@@ -1272,6 +1272,8 @@
     <string name="rotate_playlist_by_eleven_twelfths_message">Move the last twelfth of this playlist to the front, keeping every track in its relative order, so playback starts eleven twelfths of the way in? Playlists with fewer than twelve tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_thirteenth">Rotate playlist by a thirteenth</string>
     <string name="rotate_playlist_by_thirteenth_message">Move the first thirteenth of this playlist to the end, keeping every track in its relative order, so playback starts a thirteenth of the way in? Playlists with fewer than thirteen tracks are unchanged. The current order cannot be restored.</string>
+    <string name="rotate_playlist_by_twelve_thirteenths">Rotate playlist by twelve thirteenths</string>
+    <string name="rotate_playlist_by_twelve_thirteenths_message">Move the last thirteenth of this playlist to the front, keeping every track in its relative order, so playback starts twelve thirteenths of the way in? Playlists with fewer than thirteen tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_three_quarters_message">Move the last quarter of this playlist to the front, keeping every track in its relative order, so playback starts three quarters of the way in? Playlists with fewer than four tracks are unchanged. The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
@@ -1422,6 +1424,7 @@
     <string name="playlist_rotated_by_twelfth">Rotated by a twelfth in %d track(s)</string>
     <string name="playlist_rotated_by_eleven_twelfths">Rotated by eleven twelfths in %d track(s)</string>
     <string name="playlist_rotated_by_thirteenth">Rotated by a thirteenth in %d track(s)</string>
+    <string name="playlist_rotated_by_twelve_thirteenths">Rotated by twelve thirteenths in %d track(s)</string>
     <string name="playlist_nothing_to_rotate">Nothing to rotate in playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
