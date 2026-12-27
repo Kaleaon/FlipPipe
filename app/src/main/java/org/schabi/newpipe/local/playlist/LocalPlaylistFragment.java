@@ -10,7 +10,6 @@ import static org.schabi.newpipe.local.playlist.PlayListShareMode.WITH_TITLES;
 import static org.schabi.newpipe.local.playlist.PlayListShareMode.YOUTUBE_TEMP_PLAYLIST;
 import static org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout;
 
-
 import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
@@ -588,8 +587,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         QueuePickerHelper.showActionPicker(requireContext(),
                 R.string.reorder_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.reverse_playlist, () -> {
-                                    // FlipPipe: reversing again restores the order exactly,
-                                    // so no confirmation dialog.
+                                    // FlipPipe: reversing again restores order; no confirmation.
                                     commitPendingDeletion();
                                     viewModel.reversePlaylist(playlistId);
                                 }),
@@ -653,7 +651,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByTwelfthDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_eleven_twelfths,
-                                this::openRotatePlaylistByElevenTwelfthsDialog)));
+                                this::openRotatePlaylistByElevenTwelfthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirteenth,
+                                this::openRotatePlaylistByThirteenthDialog)));
     }
 
     /**
@@ -1117,6 +1117,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistByElevenTwelfths(playlistId));
     }
 
+    private void openRotatePlaylistByThirteenthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_thirteenth,
+                R.string.rotate_playlist_by_thirteenth_message,
+                () -> viewModel.rotatePlaylistByThirteenth(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1150,6 +1156,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TEN_ELEVENTHS: return R.string.playlist_rotated_by_ten_elevenths;
             case ROTATE_BY_TWELFTH: return R.string.playlist_rotated_by_twelfth;
             case ROTATE_BY_ELEVEN_TWELFTHS: return R.string.playlist_rotated_by_eleven_twelfths;
+            case ROTATE_BY_THIRTEENTH: return R.string.playlist_rotated_by_thirteenth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1433,12 +1440,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_duration,
                         R.string.playlist_already_sorted);
                 break;
-            case REVERSE:
-                message = bulkMessage(affectedCount, R.string.playlist_reversed,
+            case REVERSE: message = bulkMessage(affectedCount, R.string.playlist_reversed,
                         R.string.playlist_nothing_to_reverse);
                 break;
-            case SHUFFLE:
-                message = bulkMessage(affectedCount, R.string.playlist_shuffled,
+            case SHUFFLE: message = bulkMessage(affectedCount, R.string.playlist_shuffled,
                         R.string.playlist_nothing_to_shuffle);
                 break;
             case SPREAD_ARTISTS:
@@ -1457,8 +1462,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = bulkMessage(affectedCount, R.string.playlist_last_track_moved_to_start,
                         R.string.playlist_nothing_to_move_to_start);
                 break;
-            case SWAP_HALVES:
-                message = bulkMessage(affectedCount, R.string.playlist_halves_swapped,
+            case SWAP_HALVES: message = bulkMessage(affectedCount, R.string.playlist_halves_swapped,
                         R.string.playlist_nothing_to_swap);
                 break;
             case INTERLEAVE_HALVES:
@@ -1479,7 +1483,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_NINTH: case ROTATE_BY_EIGHT_NINTHS:
             case ROTATE_BY_TENTH: case ROTATE_BY_NINE_TENTHS:
             case ROTATE_BY_ELEVENTH: case ROTATE_BY_TEN_ELEVENTHS:
-            case ROTATE_BY_TWELFTH: case ROTATE_BY_ELEVEN_TWELFTHS:
+            case ROTATE_BY_TWELFTH: case ROTATE_BY_ELEVEN_TWELFTHS: case ROTATE_BY_THIRTEENTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
@@ -1586,8 +1590,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = bulkMessage(affectedCount, R.string.only_no_stream_link_tracks_kept,
                         R.string.already_only_no_stream_link_tracks_in_playlist);
                 break;
-            default:
-                return;
+            default: return;
         }
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
     }
@@ -1860,8 +1863,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     /**
-     * FlipPipe: move a stream one position in the playlist, using the
-     * same swap and save path as drag reordering.
+     * FlipPipe: move a stream one position via the drag-reorder swap/save path.
      *
      * @param item  the stream to move
      * @param delta -1 to move up, 1 to move down
@@ -1874,9 +1876,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     /**
-     * FlipPipe: move a stream to an absolute position in the
-     * playlist (Move to start/end), using the same move and save
-     * path as {@link #moveItemBy(PlaylistStreamEntry, int)}.
+     * FlipPipe: move a stream to an absolute position (Move to start/end),
+     * using the same move and save path as {@link #moveItemBy(PlaylistStreamEntry, int)}.
      *
      * @param item        the stream to move
      * @param targetIndex the list index to move it to
@@ -1942,9 +1943,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     /**
-     * Creates a dialog to confirm whether the user wants to share the playlist
-     * with the playlist details or just the list of stream URLs.
-     * After the user has made a choice, the playlist is shared.
+     * Creates a dialog to confirm sharing the playlist with details or just
+     * the list of stream URLs; the playlist is shared after the choice.
      */
     private void createShareConfirmationDialog() {
         // FlipPipe: start D-pad focus on the first share choice
@@ -1963,8 +1963,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     /**
-     * Opens a confirmation dialog to remove watched streams from the playlist.
-     * The user can also choose to remove partially watched streams.
+     * Opens a confirmation dialog to remove watched (optionally partially) streams.
      */
     private void openRemoveWatchedConfirmationDialog() {
         final android.widget.CheckBox removePartiallyWatchedCheckbox =
