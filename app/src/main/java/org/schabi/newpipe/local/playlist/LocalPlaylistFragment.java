@@ -661,7 +661,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByFourteenthDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_thirteen_fourteenths,
-                                this::openRotatePlaylistByThirteenFourteenthsDialog)));
+                                this::openRotatePlaylistByThirteenFourteenthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fifteenth,
+                                this::openRotatePlaylistByFifteenthDialog)));
     }
 
     /**
@@ -844,7 +846,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         commitPendingDeletion();
         viewModel.removeDuplicates(playlistId);
     }
-
     private void openSortByTitleDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_title,
                 R.string.sort_playlist_by_title_message, R.string.sort, (dialog, i) -> {
@@ -852,7 +853,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.sortByTitle(playlistId);
                 });
     }
-
     private void openSortByTitleDescendingDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_title_desc,
                 R.string.sort_playlist_by_title_desc_message, R.string.sort, (dialog, i) -> {
@@ -860,7 +860,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.sortByTitleDescending(playlistId);
                 });
     }
-
     private void openSortByArtistDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_artist,
                 R.string.sort_playlist_by_artist_message, R.string.sort, (dialog, i) -> {
@@ -868,7 +867,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.sortByArtist(playlistId);
                 });
     }
-
     private void openSortByArtistDescendingDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_artist_desc,
                 R.string.sort_playlist_by_artist_desc_message, R.string.sort, (dialog, i) -> {
@@ -876,7 +874,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.sortByArtistDescending(playlistId);
                 });
     }
-
     private void openSortByDurationDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_duration,
                 R.string.sort_playlist_by_duration_message, R.string.sort, (dialog, i) -> {
@@ -884,7 +881,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.sortByDuration(playlistId);
                 });
     }
-
     private void openSortByDurationDescendingDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_duration_desc,
                 R.string.sort_playlist_by_duration_desc_message, R.string.sort, (dialog, i) -> {
@@ -892,7 +888,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.sortByDurationDescending(playlistId);
                 });
     }
-
     private void openSortByViewCountDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_view_count,
                 R.string.sort_playlist_by_view_count_message, R.string.sort, (dialog, i) -> {
@@ -900,7 +895,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.sortByViewCount(playlistId);
                 });
     }
-
     private void openSortByViewCountDescendingDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.sort_playlist_by_view_count_desc,
@@ -1122,6 +1116,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_thirteen_fourteenths_message,
                 () -> viewModel.rotatePlaylistByThirteenFourteenths(playlistId));
     }
+    private void openRotatePlaylistByFifteenthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_fifteenth,
+                R.string.rotate_playlist_by_fifteenth_message,
+                () -> viewModel.rotatePlaylistByFifteenth(playlistId));
+    }
 
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
@@ -1162,6 +1161,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FOURTEENTH: return R.string.playlist_rotated_by_fourteenth;
             case ROTATE_BY_THIRTEEN_FOURTEENTHS:
                 return R.string.playlist_rotated_by_thirteen_fourteenths;
+            case ROTATE_BY_FIFTEENTH: return R.string.playlist_rotated_by_fifteenth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1483,7 +1483,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TENTH: case ROTATE_BY_NINE_TENTHS: case ROTATE_BY_TWELVE_THIRTEENTHS:
             case ROTATE_BY_ELEVENTH: case ROTATE_BY_TEN_ELEVENTHS:
             case ROTATE_BY_TWELFTH: case ROTATE_BY_ELEVEN_TWELFTHS: case ROTATE_BY_THIRTEENTH:
-            case ROTATE_BY_FOURTEENTH: case ROTATE_BY_THIRTEEN_FOURTEENTHS:
+            case ROTATE_BY_FOURTEENTH: case ROTATE_BY_THIRTEEN_FOURTEENTHS: case ROTATE_BY_FIFTEENTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
