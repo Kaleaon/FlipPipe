@@ -659,7 +659,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_sixteen_seventeenths,
                                 this::openRotatePlaylistBySixteenSeventeenthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eighteenth,
-                                this::openRotatePlaylistByEighteenthDialog)));
+                                this::openRotatePlaylistByEighteenthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_seventeen_eighteenths,
+                                this::openRotatePlaylistBySeventeenEighteenthsDialog)));
     }
 
     /**
@@ -1129,6 +1132,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_eighteenth_message,
                 () -> viewModel.rotatePlaylistByEighteenth(playlistId));
     }
+    private void openRotatePlaylistBySeventeenEighteenthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_seventeen_eighteenths,
+                R.string.rotate_playlist_by_seventeen_eighteenths_message,
+                () -> viewModel.rotatePlaylistBySeventeenEighteenths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1176,6 +1184,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_SIXTEEN_SEVENTEENTHS:
                 return R.string.playlist_rotated_by_sixteen_seventeenths;
             case ROTATE_BY_EIGHTEENTH: return R.string.playlist_rotated_by_eighteenth;
+            case ROTATE_BY_SEVENTEEN_EIGHTEENTHS:
+                return R.string.playlist_rotated_by_seventeen_eighteenths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1359,7 +1369,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyNoViewCountTracks(playlistId);
                 });
     }
-
     private void openRemoveNoUploadDateTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_no_upload_date_tracks_playlist,
@@ -1369,7 +1378,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeNoUploadDateTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyNoUploadDateTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_upload_date_tracks_playlist,
@@ -1379,7 +1387,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyNoUploadDateTracks(playlistId);
                 });
     }
-
     private void openRemoveNoStreamLinkTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_no_stream_link_tracks_playlist,
@@ -1389,7 +1396,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeNoStreamLinkTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyNoStreamLinkTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_stream_link_tracks_playlist,
@@ -1399,7 +1405,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyNoStreamLinkTracks(playlistId);
                 });
     }
-
     private void showBulkOperationToast(
             final LocalPlaylistViewModel.BulkOperation operation, final int affectedCount) {
         final Context context = getContext();
@@ -1484,6 +1489,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTEENTH: case ROTATE_BY_FOURTEEN_FIFTEENTHS: case ROTATE_BY_SIXTEENTH:
             case ROTATE_BY_FIFTEEN_SIXTEENTHS: case ROTATE_BY_SEVENTEENTH:
             case ROTATE_BY_SIXTEEN_SEVENTEENTHS: case ROTATE_BY_EIGHTEENTH:
+            case ROTATE_BY_SEVENTEEN_EIGHTEENTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
@@ -1594,7 +1600,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
     }
-
     private void deleteItem(final PlaylistStreamEntry item) {
         if (itemListAdapter == null) {
             return;
@@ -1646,7 +1651,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         KeyHelper.focusSnackbarAction(snackbar);
         snackbar.show();
     }
-
     private void undoPendingDeletion() {
         final PlaylistStreamEntry item = pendingDeletedItem;
         final int index = pendingDeletedIndex;
@@ -1668,7 +1672,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         }
     }
-
     private void commitPendingDeletion() {
         final PlaylistStreamEntry itemToCommit = pendingDeletedItem;
         final Snackbar snackbarToDismiss = pendingDeleteSnackbar;
@@ -1683,7 +1686,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             commitDeletedItem(itemToCommit);
         }
     }
-
     private void commitDeletedItem(@NonNull final PlaylistStreamEntry item) {
         if (playlistManager != null
                 && playlistManager.getPlaylistThumbnailStreamId(playlistId) == item.getStreamId()) {
@@ -1736,7 +1738,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 );
         disposables.add(disposable);
     }
-
     private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
         int directions = ItemTouchHelper.UP | ItemTouchHelper.DOWN;
         if (shouldUseGridLayout(requireContext())) {
@@ -1805,7 +1806,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private PlayQueue getPlayQueueStartingAt(final PlaylistStreamEntry infoItem) {
         return getPlayQueue(Math.max(itemListAdapter.getItemsList().indexOf(infoItem), 0));
     }
-
     protected void showInfoItemDialog(final PlaylistStreamEntry item) {
         final StreamInfoItem infoItem = item.toStreamInfoItem();
 
