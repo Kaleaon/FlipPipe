@@ -121,10 +121,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Nullable
     private Snackbar pendingDeleteSnackbar;
 
-    /**
-     * The pager adapter that the fragment is created from when it is used as frontpage, i.e.
-     * {@link #useAsFrontPage} is {@link true}.
-     */
+    /** The pager adapter that the fragment is created from when it is used as
+     * frontpage, i.e. {@link #useAsFrontPage} is {@link true}. */
     @Nullable
     private MainFragment.SelectedTabsPagerAdapter tabsPagerAdapter = null;
 
@@ -652,7 +650,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_ten_elevenths,
                                 this::openRotatePlaylistByTenEleventhsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twelfth,
-                                this::openRotatePlaylistByTwelfthDialog)));
+                                this::openRotatePlaylistByTwelfthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_eleven_twelfths,
+                                this::openRotatePlaylistByElevenTwelfthsDialog)));
     }
 
     /**
@@ -1110,6 +1111,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistByTwelfth(playlistId));
     }
 
+    private void openRotatePlaylistByElevenTwelfthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_eleven_twelfths,
+                R.string.rotate_playlist_by_eleven_twelfths_message,
+                () -> viewModel.rotatePlaylistByElevenTwelfths(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1142,6 +1149,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_ELEVENTH: return R.string.playlist_rotated_by_eleventh;
             case ROTATE_BY_TEN_ELEVENTHS: return R.string.playlist_rotated_by_ten_elevenths;
             case ROTATE_BY_TWELFTH: return R.string.playlist_rotated_by_twelfth;
+            case ROTATE_BY_ELEVEN_TWELFTHS: return R.string.playlist_rotated_by_eleven_twelfths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1405,28 +1413,23 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = bulkMessage(affectedCount, R.string.duplicates_removed,
                         R.string.no_duplicates_in_playlist);
                 break;
-            case SORT_BY_TITLE:
-            case SORT_BY_TITLE_DESC:
+            case SORT_BY_TITLE: case SORT_BY_TITLE_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_title,
                         R.string.playlist_already_sorted);
                 break;
-            case SORT_BY_ARTIST:
-            case SORT_BY_ARTIST_DESC:
+            case SORT_BY_ARTIST: case SORT_BY_ARTIST_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_artist,
                         R.string.playlist_already_sorted);
                 break;
-            case SORT_BY_VIEW_COUNT:
-            case SORT_BY_VIEW_COUNT_DESC:
+            case SORT_BY_VIEW_COUNT: case SORT_BY_VIEW_COUNT_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_view_count,
                         R.string.playlist_already_sorted);
                 break;
-            case SORT_BY_UPLOAD_DATE:
-            case SORT_BY_UPLOAD_DATE_DESC:
+            case SORT_BY_UPLOAD_DATE: case SORT_BY_UPLOAD_DATE_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_upload_date,
                         R.string.playlist_already_sorted);
                 break;
-            case SORT_BY_DURATION:
-            case SORT_BY_DURATION_DESC:
+            case SORT_BY_DURATION: case SORT_BY_DURATION_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_duration,
                         R.string.playlist_already_sorted);
                 break;
@@ -1476,7 +1479,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_NINTH: case ROTATE_BY_EIGHT_NINTHS:
             case ROTATE_BY_TENTH: case ROTATE_BY_NINE_TENTHS:
             case ROTATE_BY_ELEVENTH: case ROTATE_BY_TEN_ELEVENTHS:
-            case ROTATE_BY_TWELFTH:
+            case ROTATE_BY_TWELFTH: case ROTATE_BY_ELEVEN_TWELFTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
