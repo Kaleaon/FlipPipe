@@ -90,6 +90,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTIETH,
         ROTATE_BY_NINETEEN_TWENTIETHS,
         ROTATE_BY_TWENTY_FIRST,
+        ROTATE_BY_TWENTY_TWENTY_FIRSTS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1316,11 +1317,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by a nineteenth: first
-     * nineteenth to the end, relative order kept; fewer than
-     * nineteen unchanged, duplicates kept. Caller confirms first.
-     */
+    /** FlipPipe: rotates by a nineteenth; under 19 unchanged. */
     fun rotatePlaylistByNineteenth(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_NINETEENTH) { streams ->
             val nineteenth = streams.size / 19
@@ -1332,10 +1329,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates by eighteen nineteenths: last nineteenth to
-     * the front, order kept; fewer than nineteen unchanged.
-     */
+    /** FlipPipe: rotates by eighteen nineteenths; last nineteenth front. */
     fun rotatePlaylistByEighteenNineteenths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_EIGHTEEN_NINETEENTHS) { streams ->
             val nineteenth = streams.size / 19
@@ -1381,6 +1375,19 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (streams.drop(twentyFirst) + streams.take(twentyFirst)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by twenty twenty-firsts; last part front. */
+    fun rotatePlaylistByTwentyTwentyFirsts(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_TWENTY_FIRSTS) { streams ->
+            val twentyFirst = streams.size / 21
+            if (twentyFirst == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - twentyFirst
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
             }
         }
     }

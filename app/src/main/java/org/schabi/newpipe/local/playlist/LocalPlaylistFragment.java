@@ -289,12 +289,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (disposables != null) {
             disposables.clear();
         }
-
         if (debounceSaver != null) {
             disposables.add(debounceSaver.getDebouncedSaver());
             debounceSaver.setNoChangesToSave();
         }
-
         isLoadingComplete.set(false);
         playlistManager.getPlaylistStreams(playlistId).onBackpressureLatest()
                 .distinctUntilChanged().observeOn(AndroidSchedulers.mainThread())
@@ -321,7 +319,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (itemListAdapter != null) {
             itemListAdapter.unsetSelectedListener();
         }
-
         headerBinding = null;
         playlistControlBinding = null;
 
@@ -332,7 +329,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (disposables != null) {
             disposables.clear();
         }
-
         databaseSubscription = null;
         itemTouchHelper = null;
         pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
@@ -349,7 +345,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (tabsPagerAdapter != null) {
             tabsPagerAdapter.getLocalPlaylistFragments().remove(this);
         }
-
         debounceSaver = null;
         playlistManager = null;
         disposables = null;
@@ -381,7 +376,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     handleResult(streams);
                     isLoadingComplete.set(true);
                 }
-
                 if (databaseSubscription != null) {
                     databaseSubscription.request(1);
                 }
@@ -648,7 +642,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_nineteen_twentieths,
                                 this::openRotatePlaylistByNineteenTwentiethsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_first,
-                                this::openRotatePlaylistByTwentyFirstDialog)));
+                                this::openRotatePlaylistByTwentyFirstDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_twenty_twenty_firsts,
+                                this::openRotatePlaylistByTwentyTwentyFirstsDialog)));
     }
 
     /**
@@ -688,18 +685,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (itemListAdapter == null) {
             return;
         }
-
         final boolean canRestoreFocus = hasPendingFocus && isResumed()
                 && KeyHelper.isFocusInOrUnanchored(activity, itemsList);
-
         itemListAdapter.clearStreamItemList();
-
         if (result.isEmpty()) {
             updateEmptyFilterState();
             showEmptyState();
             return;
         }
-
         itemListAdapter.addItems(result);
         updateEmptyFilterState();
         if (itemsListState != null) {
@@ -1147,6 +1140,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_first_message,
                 () -> viewModel.rotatePlaylistByTwentyFirst(playlistId));
     }
+    private void openRotatePlaylistByTwentyTwentyFirstsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_twenty_firsts,
+                R.string.rotate_playlist_by_twenty_twenty_firsts_message,
+                () -> viewModel.rotatePlaylistByTwentyTwentyFirsts(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1203,6 +1201,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_NINETEEN_TWENTIETHS:
                 return R.string.playlist_rotated_by_nineteen_twentieths;
             case ROTATE_BY_TWENTY_FIRST: return R.string.playlist_rotated_by_twenty_first;
+            case ROTATE_BY_TWENTY_TWENTY_FIRSTS:
+                return R.string.playlist_rotated_by_twenty_twenty_firsts;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
