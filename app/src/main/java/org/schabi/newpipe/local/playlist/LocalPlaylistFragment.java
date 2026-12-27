@@ -642,7 +642,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_seventh,
                                 this::openRotatePlaylistBySeventhDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_six_sevenths,
-                                this::openRotatePlaylistBySixSeventhsDialog,
+                                this::openRotatePlaylistBySixSeventhsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eighth,
                                 this::openRotatePlaylistByEighthDialog)
                 ));
