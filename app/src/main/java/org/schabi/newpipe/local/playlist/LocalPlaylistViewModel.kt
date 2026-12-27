@@ -1813,15 +1813,11 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
+
     /**
-     * FlipPipe: keeps only streams with no stream link (blank
-     * url) in the saved playlist, removing every track that can
-     * be opened. The complement of
-     * remove-no-stream-link-tracks: a playlist kept as a to-fix
-     * pile of imported rows whose link never arrived can be
-     * pruned of the already-openable tracks without deleting
-     * them one by one. Removal cannot be undone, so the caller
-     * confirms first, like keep-only-no-upload-date-tracks.
+     * FlipPipe: keeps only streams with no stream link (blank url),
+     * removing every openable track; complement of
+     * remove-no-stream-link-tracks. Caller confirms first.
      */
     fun keepOnlyNoStreamLinkTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_NO_STREAM_LINK_TRACKS) { streams ->
@@ -1830,14 +1826,11 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
+
     /**
-     * FlipPipe: removes every stream with no watch history from the
-     * saved playlist, keeping only tracks already heard. The
-     * complement of remove-watched: saving a whole channel mixes
-     * hundreds of unheard tracks in with the few already known, and
-     * pruning to the known ones meant deleting the rest one by one.
-     * Removal cannot be undone, so the caller confirms first, like
-     * remove-duplicate-titles.
+     * FlipPipe: removes every stream with no watch history, keeping
+     * only tracks already heard; complement of remove-watched.
+     * Caller confirms first.
      */
     fun removeUnwatchedStreams(playlistId: Long) {
         _workState.value = WorkState.Loading
@@ -1966,6 +1959,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         fun computeRemovedCount(originalSize: Int, keptSize: Int): Int {
             return (originalSize - keptSize).coerceAtLeast(0)
         }
+
         @JvmStatic
         fun computeReorderedCount(originalIds: List<Long>, newIds: List<Long>): Int {
             return if (originalIds.size <= 1 || newIds == originalIds) {
@@ -1974,6 +1968,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 newIds.size
             }
         }
+
         @JvmStatic
         fun computeShuffledCount(originalSize: Int): Int {
             return if (originalSize <= 1) 0 else originalSize
