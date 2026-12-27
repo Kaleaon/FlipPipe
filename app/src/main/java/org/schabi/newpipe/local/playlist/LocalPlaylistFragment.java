@@ -666,7 +666,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistBySixteenthDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_fifteen_sixteenths,
-                                this::openRotatePlaylistByFifteenSixteenthsDialog)));
+                                this::openRotatePlaylistByFifteenSixteenthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_seventeenth,
+                                this::openRotatePlaylistBySeventeenthDialog)));
     }
 
     /**
@@ -1123,6 +1125,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_fifteen_sixteenths_message,
                 () -> viewModel.rotatePlaylistByFifteenSixteenths(playlistId));
     }
+    private void openRotatePlaylistBySeventeenthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_seventeenth,
+                R.string.rotate_playlist_by_seventeenth_message,
+                () -> viewModel.rotatePlaylistBySeventeenth(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1166,6 +1173,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_SIXTEENTH: return R.string.playlist_rotated_by_sixteenth;
             case ROTATE_BY_FIFTEEN_SIXTEENTHS:
                 return R.string.playlist_rotated_by_fifteen_sixteenths;
+            case ROTATE_BY_SEVENTEENTH: return R.string.playlist_rotated_by_seventeenth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1262,7 +1270,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyLiveTracks(playlistId);
                 });
     }
-
     private void openRemoveNoArtistTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_no_artist_tracks_playlist,
@@ -1271,7 +1278,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeNoArtistTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyNoArtistTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_artist_tracks_playlist,
@@ -1281,7 +1287,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyNoArtistTracks(playlistId);
                 });
     }
-
     private void openRemoveNoTitleTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_no_title_tracks_playlist,
                 R.string.remove_no_title_tracks_playlist_message, R.string.remove, (dialog, i) -> {
@@ -1289,7 +1294,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeNoTitleTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyNoTitleTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_title_tracks_playlist,
@@ -1299,7 +1303,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyNoTitleTracks(playlistId);
                 });
     }
-
     private void openRemoveNoThumbnailTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_no_thumbnail_tracks_playlist,
@@ -1309,7 +1312,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeNoThumbnailTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyNoThumbnailTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_thumbnail_tracks_playlist,
@@ -1319,7 +1321,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyNoThumbnailTracks(playlistId);
                 });
     }
-
     private void openRemoveNoUploaderLinkTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_no_uploader_link_tracks_playlist,
@@ -1329,7 +1330,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeNoUploaderLinkTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyNoUploaderLinkTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_uploader_link_tracks_playlist,
@@ -1339,7 +1339,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyNoUploaderLinkTracks(playlistId);
                 });
     }
-
     private void openRemoveNoViewCountTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_no_view_count_tracks_playlist,
@@ -1482,7 +1481,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWELFTH: case ROTATE_BY_ELEVEN_TWELFTHS: case ROTATE_BY_THIRTEENTH:
             case ROTATE_BY_FOURTEENTH: case ROTATE_BY_THIRTEEN_FOURTEENTHS:
             case ROTATE_BY_FIFTEENTH: case ROTATE_BY_FOURTEEN_FIFTEENTHS: case ROTATE_BY_SIXTEENTH:
-            case ROTATE_BY_FIFTEEN_SIXTEENTHS:
+            case ROTATE_BY_FIFTEEN_SIXTEENTHS: case ROTATE_BY_SEVENTEENTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
