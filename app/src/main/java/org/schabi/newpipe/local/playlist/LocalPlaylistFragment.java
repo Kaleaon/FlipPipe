@@ -644,7 +644,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_six_sevenths,
                                 this::openRotatePlaylistBySixSeventhsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eighth,
-                                this::openRotatePlaylistByEighthDialog)
+                                this::openRotatePlaylistByEighthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_seven_eighths,
+                                this::openRotatePlaylistBySevenEighthsDialog)
                 ));
     }
 
@@ -800,8 +803,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
 
         final Toast successToast = Toast.makeText(getActivity(),
-                R.string.playlist_thumbnail_change_success,
-                Toast.LENGTH_SHORT);
+                R.string.playlist_thumbnail_change_success, Toast.LENGTH_SHORT);
 
         if (DEBUG) {
             Log.d(TAG, "Updating playlist id=[" + playlistId + "] "
@@ -1071,6 +1073,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistByEighth(playlistId));
     }
 
+    private void openRotatePlaylistBySevenEighthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_seven_eighths,
+                R.string.rotate_playlist_by_seven_eighths_message,
+                () -> viewModel.rotatePlaylistBySevenEighths(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1207,8 +1215,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private void openRemoveNoTitleTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_no_title_tracks_playlist,
-                R.string.remove_no_title_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
+                R.string.remove_no_title_tracks_playlist_message, R.string.remove, (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeNoTitleTracks(playlistId);
                 });
@@ -1297,8 +1304,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openKeepOnlyNoUploadDateTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_upload_date_tracks_playlist,
-                R.string.keep_only_no_upload_date_tracks_playlist_message,
-                R.string.remove,
+                R.string.keep_only_no_upload_date_tracks_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.keepOnlyNoUploadDateTracks(playlistId);
@@ -1308,8 +1314,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openRemoveNoStreamLinkTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.remove_no_stream_link_tracks_playlist,
-                R.string.remove_no_stream_link_tracks_playlist_message,
-                R.string.remove,
+                R.string.remove_no_stream_link_tracks_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.removeNoStreamLinkTracks(playlistId);
@@ -1319,8 +1324,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openKeepOnlyNoStreamLinkTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_no_stream_link_tracks_playlist,
-                R.string.keep_only_no_stream_link_tracks_playlist_message,
-                R.string.remove,
+                R.string.keep_only_no_stream_link_tracks_playlist_message, R.string.remove,
                 (dialog, i) -> {
                     commitPendingDeletion();
                     viewModel.keepOnlyNoStreamLinkTracks(playlistId);
@@ -1436,15 +1440,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = rotatedMessage(R.string.playlist_rotated_by_five_sixths, affectedCount);
                 break;
             case ROTATE_BY_SEVENTH:
-                message = rotatedMessage(R.string.playlist_rotated_by_seventh,
-                        affectedCount);
+                message = rotatedMessage(R.string.playlist_rotated_by_seventh, affectedCount);
                 break;
             case ROTATE_BY_SIX_SEVENTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_six_sevenths,
-                        affectedCount);
+                message = rotatedMessage(R.string.playlist_rotated_by_six_sevenths, affectedCount);
                 break;
             case ROTATE_BY_EIGHTH:
                 message = rotatedMessage(R.string.playlist_rotated_by_eighth, affectedCount);
+                break;
+            case ROTATE_BY_SEVEN_EIGHTHS:
+                message = rotatedMessage(R.string.playlist_rotated_by_seven_eighths, affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1788,8 +1793,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     new InfoItemDialog.Builder(getActivity(), context, this, infoItem);
 
             // add entries in the middle
-            dialogBuilder.addAllEntries(
-                    StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
+            dialogBuilder.addAllEntries(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                     StreamDialogDefaultEntry.DELETE);
 
             // FlipPipe: reordering was drag-handle only; offer Move
