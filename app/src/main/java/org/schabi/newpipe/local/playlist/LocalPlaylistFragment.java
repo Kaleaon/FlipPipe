@@ -663,7 +663,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_thirteen_fourteenths,
                                 this::openRotatePlaylistByThirteenFourteenthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fifteenth,
-                                this::openRotatePlaylistByFifteenthDialog)));
+                                this::openRotatePlaylistByFifteenthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_fourteen_fifteenths,
+                                this::openRotatePlaylistByFourteenFifteenthsDialog)));
     }
 
     /**
@@ -1120,16 +1123,18 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_fifteenth_message,
                 () -> viewModel.rotatePlaylistByFifteenth(playlistId));
     }
-
+    private void openRotatePlaylistByFourteenFifteenthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_fourteen_fifteenths,
+                R.string.rotate_playlist_by_fourteen_fifteenths_message,
+                () -> viewModel.rotatePlaylistByFourteenFifteenths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
-
     private String rotatedMessage(final int rotated, final int affectedCount) {
         return affectedCount > 0 ? getString(rotated, affectedCount)
                 : getString(R.string.playlist_nothing_to_rotate);
     }
-
     private int rotatedStringRes(final LocalPlaylistViewModel.BulkOperation operation) {
         switch (operation) {
             case ROTATE_BY_QUARTER: return R.string.playlist_rotated_by_quarter;
@@ -1161,10 +1166,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTEEN_FOURTEENTHS:
                 return R.string.playlist_rotated_by_thirteen_fourteenths;
             case ROTATE_BY_FIFTEENTH: return R.string.playlist_rotated_by_fifteenth;
+            case ROTATE_BY_FOURTEEN_FIFTEENTHS:
+                return R.string.playlist_rotated_by_fourteen_fifteenths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
-
     private void openRotateDialog(final int title, final int message, final Runnable action) {
         KeyHelper.showConfirmationDialog(requireContext(), title, message,
                 R.string.rotate, (dialog, i) -> {
@@ -1215,7 +1221,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeDuplicateTitles(playlistId);
                 });
     }
-
     private void openRemoveUnwatchedDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_unwatched_playlist,
                 R.string.remove_unwatched_playlist_message, R.string.remove, (dialog, i) -> {
@@ -1223,7 +1228,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.removeUnwatchedStreams(playlistId);
                 });
     }
-
     private void openKeepOnePerDurationDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_one_per_duration_playlist,
                 R.string.keep_one_per_duration_playlist_message, R.string.remove, (dialog, i) -> {
@@ -1231,7 +1235,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOneTrackPerDuration(playlistId);
                 });
     }
-
     private void openKeepOnlyShortTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_short_tracks_playlist,
                 R.string.keep_only_short_tracks_playlist_message, R.string.remove, (dialog, i) -> {
@@ -1239,7 +1242,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyShortTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyMediumTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.keep_only_medium_tracks_playlist,
@@ -1248,7 +1250,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.keepOnlyMediumTracks(playlistId);
                 });
     }
-
     private void openKeepOnlyLongTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_long_tracks_playlist,
                 R.string.keep_only_long_tracks_playlist_message, R.string.remove, (dialog, i) -> {
@@ -1483,7 +1484,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_ELEVENTH: case ROTATE_BY_TEN_ELEVENTHS:
             case ROTATE_BY_TWELFTH: case ROTATE_BY_ELEVEN_TWELFTHS: case ROTATE_BY_THIRTEENTH:
             case ROTATE_BY_FOURTEENTH: case ROTATE_BY_THIRTEEN_FOURTEENTHS:
-            case ROTATE_BY_FIFTEENTH:
+            case ROTATE_BY_FIFTEENTH: case ROTATE_BY_FOURTEEN_FIFTEENTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
