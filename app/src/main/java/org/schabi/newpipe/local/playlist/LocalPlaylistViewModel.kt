@@ -65,6 +65,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_SIX_SEVENTHS,
         ROTATE_BY_EIGHTH,
         ROTATE_BY_SEVEN_EIGHTHS,
+        ROTATE_BY_NINTH,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -923,6 +924,27 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val split = streams.size - eighth
                 (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /**
+     * FlipPipe: rotates the saved playlist by a ninth, moving
+     * the first ninth of streams to the end while every stream
+     * keeps its relative order, so a long playlist starts a
+     * ninth of the way in instead of always at the top.
+     * Playlists with fewer than nine streams are left unchanged.
+     * Duplicates are kept. The previous order cannot be restored
+     * in one step, so the caller confirms first, like the other
+     * reorders.
+     */
+    fun rotatePlaylistByNinth(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_NINTH) { streams ->
+            val ninth = streams.size / 9
+            if (ninth == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(ninth) + streams.take(ninth)).map { it.streamId }
             }
         }
     }

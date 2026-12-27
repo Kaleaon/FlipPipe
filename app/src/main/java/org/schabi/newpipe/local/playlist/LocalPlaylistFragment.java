@@ -263,11 +263,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             @Override
             public void selected(final LocalItem selectedItem) {
                 if (selectedItem instanceof PlaylistStreamEntry entry) {
-                    NavigationHelper.openStreamByPreferredAction(
-                            requireContext(),
-                            getFM(),
-                            entry.toStreamInfoItem(),
-                            getPlayQueueStartingAt(entry),
+                    NavigationHelper.openStreamByPreferredAction(requireContext(), getFM(),
+                            entry.toStreamInfoItem(), getPlayQueueStartingAt(entry),
                             () -> showInfoItemDialog(entry));
                 }
             }
@@ -647,7 +644,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByEighthDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_seven_eighths,
-                                this::openRotatePlaylistBySevenEighthsDialog)
+                                this::openRotatePlaylistBySevenEighthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_ninth,
+                                this::openRotatePlaylistByNinthDialog)
                 ));
     }
 
@@ -665,28 +664,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         final Context context = requireContext();
 
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
-            .flatMapSingle(playlist -> Single.just(export(
-
-                shareMode,
-                playlist,
-                context
-            )))
+            .flatMapSingle(playlist -> Single.just(export(shareMode, playlist, context)))
             .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(
-                urlsText -> {
-
+            .subscribe(urlsText -> {
                     final String content = shareMode == WITH_TITLES
-                        ? context.getString(R.string.share_playlist_content_details,
-                                            name,
-                                            urlsText
-                                           )
+                        ? context.getString(R.string.share_playlist_content_details, name, urlsText)
                         : urlsText;
-
                     ShareUtils.shareText(context, name, content);
-                },
-                throwable -> showUiErrorSnackbar(this, "Sharing playlist", throwable)
-            )
-        );
+                }, throwable -> showUiErrorSnackbar(this, "Sharing playlist", throwable)));
     }
 
     public void removeWatchedStreams(final boolean removePartiallyWatched) {
@@ -1079,6 +1064,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistBySevenEighths(playlistId));
     }
 
+    private void openRotatePlaylistByNinthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_ninth,
+                R.string.rotate_playlist_by_ninth_message,
+                () -> viewModel.rotatePlaylistByNinth(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1450,6 +1441,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 break;
             case ROTATE_BY_SEVEN_EIGHTHS:
                 message = rotatedMessage(R.string.playlist_rotated_by_seven_eighths, affectedCount);
+                break;
+            case ROTATE_BY_NINTH:
+                message = rotatedMessage(R.string.playlist_rotated_by_ninth, affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
