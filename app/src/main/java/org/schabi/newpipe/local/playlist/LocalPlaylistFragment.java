@@ -138,7 +138,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         playlistManager = new LocalPlaylistManager(NewPipeDatabase.getInstance(requireContext()));
-
         viewModel = new ViewModelProvider(this).get(LocalPlaylistViewModel.class);
         viewModel.getWorkState().observe(this, state -> {
             if (state instanceof LocalPlaylistViewModel.WorkState.Loading) {
@@ -155,9 +154,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 }
             }
         });
-
         disposables = new CompositeDisposable();
-
         isLoadingComplete = new AtomicBoolean();
         debounceSaver = new DebounceSaver(this);
     }
@@ -199,12 +196,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 }
                 inflater.inflate(R.menu.menu_local_playlist, menu);
             }
-
             @Override
             public void onPrepareMenu(@NonNull final Menu menu) {
                 updateActionBar();
             }
-
             @Override
             public boolean onMenuItemSelected(@NonNull final MenuItem item) {
                 return handleMenuItemSelected(item);
@@ -218,7 +213,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Override
     public void setTitle(final String title) {
         super.setTitle(title);
-
         if (headerBinding != null) {
             headerBinding.playlistTitleView.setText(title);
         }
@@ -233,20 +227,15 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         headerBinding = LocalPlaylistHeaderBinding.inflate(activity.getLayoutInflater(), itemsList,
             false);
         playlistControlBinding = headerBinding.playlistControl;
-
         headerBinding.playlistTitleView.setSelected(true);
-
         return headerBinding::getRoot;
     }
     @Override
     protected void initListeners() {
         super.initListeners();
-
         headerBinding.playlistTitleView.setOnClickListener(view -> createRenameDialog());
-
         itemTouchHelper = new ItemTouchHelper(getItemTouchCallback());
         itemTouchHelper.attachToRecyclerView(itemsList);
-
         itemListAdapter.setSelectedListener(new OnClickGesture<>() {
             @Override
             public void selected(final LocalItem selectedItem) {
@@ -256,7 +245,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                             () -> showInfoItemDialog(entry));
                 }
             }
-
             @Override
             public void held(final LocalItem selectedItem) {
                 if (selectedItem instanceof PlaylistStreamEntry) {
@@ -667,7 +655,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByNineteenthDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_eighteen_nineteenths,
-                                this::openRotatePlaylistByEighteenNineteenthsDialog)));
+                                this::openRotatePlaylistByEighteenNineteenthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twentieth,
+                                this::openRotatePlaylistByTwentiethDialog)));
     }
 
     /**
@@ -1152,6 +1142,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_eighteen_nineteenths_message,
                 () -> viewModel.rotatePlaylistByEighteenNineteenths(playlistId));
     }
+    private void openRotatePlaylistByTwentiethDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twentieth,
+                R.string.rotate_playlist_by_twentieth_message,
+                () -> viewModel.rotatePlaylistByTwentieth(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1204,6 +1199,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_NINETEENTH: return R.string.playlist_rotated_by_nineteenth;
             case ROTATE_BY_EIGHTEEN_NINETEENTHS:
                 return R.string.playlist_rotated_by_eighteen_nineteenths;
+            case ROTATE_BY_TWENTIETH: return R.string.playlist_rotated_by_twentieth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1508,7 +1504,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTEEN_SIXTEENTHS: case ROTATE_BY_SEVENTEENTH:
             case ROTATE_BY_SIXTEEN_SEVENTEENTHS: case ROTATE_BY_EIGHTEENTH:
             case ROTATE_BY_SEVENTEEN_EIGHTEENTHS: case ROTATE_BY_NINETEENTH:
-            case ROTATE_BY_EIGHTEEN_NINETEENTHS:
+            case ROTATE_BY_EIGHTEEN_NINETEENTHS: case ROTATE_BY_TWENTIETH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
