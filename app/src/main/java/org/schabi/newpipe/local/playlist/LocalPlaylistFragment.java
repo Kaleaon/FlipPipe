@@ -903,7 +903,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.sortByViewCountDescending(playlistId);
                 });
     }
-
     private void openSortByUploadDateDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_upload_date,
                 R.string.sort_playlist_by_upload_date_message, R.string.sort, (dialog, i) -> {
@@ -1483,7 +1482,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TENTH: case ROTATE_BY_NINE_TENTHS: case ROTATE_BY_TWELVE_THIRTEENTHS:
             case ROTATE_BY_ELEVENTH: case ROTATE_BY_TEN_ELEVENTHS:
             case ROTATE_BY_TWELFTH: case ROTATE_BY_ELEVEN_TWELFTHS: case ROTATE_BY_THIRTEENTH:
-            case ROTATE_BY_FOURTEENTH: case ROTATE_BY_THIRTEEN_FOURTEENTHS: case ROTATE_BY_FIFTEENTH:
+            case ROTATE_BY_FOURTEENTH: case ROTATE_BY_THIRTEEN_FOURTEENTHS:
+            case ROTATE_BY_FIFTEENTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
