@@ -308,7 +308,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         super.onPause();
         commitPendingDeletion();
         itemsListState = itemsList.getLayoutManager().onSaveInstanceState();
-
         // Save on exit
         saveImmediate();
     }
@@ -647,7 +646,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_twenty_twenty_firsts,
                                 this::openRotatePlaylistByTwentyTwentyFirstsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_second,
-                                this::openRotatePlaylistByTwentySecondDialog)));
+                                this::openRotatePlaylistByTwentySecondDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_twenty_one_twenty_seconds,
+                                this::openRotatePlaylistByTwentyOneTwentySecondsDialog)));
     }
 
     /**
@@ -770,7 +772,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         final Toast successToast = Toast.makeText(getActivity(),
                 R.string.playlist_thumbnail_change_success, Toast.LENGTH_SHORT);
-
         if (DEBUG) {
             Log.d(TAG, "Updating playlist id=[" + playlistId + "] "
                     + "with new thumbnail stream id=[" + thumbnailStreamId + "]");
@@ -790,7 +791,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
 
         final long thumbnailStreamId;
-
         if (!itemListAdapter.getItemsList().isEmpty()) {
             thumbnailStreamId = ((PlaylistStreamEntry) itemListAdapter.getItemsList().get(0))
                     .getStreamEntity().getUid();
@@ -1144,6 +1144,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_second_message,
                 () -> viewModel.rotatePlaylistByTwentySecond(playlistId));
     }
+    private void openRotatePlaylistByTwentyOneTwentySecondsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_one_twenty_seconds,
+                R.string.rotate_playlist_by_twenty_one_twenty_seconds_message,
+                () -> viewModel.rotatePlaylistByTwentyOneTwentySeconds(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1203,6 +1208,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_TWENTY_FIRSTS:
                 return R.string.playlist_rotated_by_twenty_twenty_firsts;
             case ROTATE_BY_TWENTY_SECOND: return R.string.playlist_rotated_by_twenty_second;
+            case ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS:
+                return R.string.playlist_rotated_by_twenty_one_twenty_seconds;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1625,7 +1632,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         // FlipPipe: commit any previous pending deletion before starting a new one.
         commitPendingDeletion();
-
         final int index = itemListAdapter.getItemsList().indexOf(item);
         if (index < 0) {
             pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
@@ -1635,11 +1641,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         final int remainingCount = itemListAdapter.getItemsList().size() - 1;
         pendingFocusAdapterPosition = KeyHelper.clampAdapterPosition(
                 index, remainingCount, headerOffset);
-
         itemListAdapter.removeItem(item);
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
         updateEmptyFilterState();
-
         final View rootView = getView();
         if (rootView == null) {
             if (pendingFocusAdapterPosition != RecyclerView.NO_POSITION) {
@@ -1651,7 +1655,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         pendingDeletedItem = item;
         pendingDeletedIndex = index;
-
         final Snackbar snackbar = Snackbar.make(
                 rootView, R.string.one_item_deleted, UNDO_SNACKBAR_DURATION_MS);
         snackbar.setAction(R.string.undo, v -> undoPendingDeletion());
@@ -1677,7 +1680,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         pendingDeletedIndex = -1;
         pendingDeleteSnackbar = null;
         pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
-
         if (item == null || itemListAdapter == null) {
             return;
         }
@@ -1697,7 +1699,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         pendingDeletedItem = null;
         pendingDeletedIndex = -1;
         pendingDeleteSnackbar = null;
-
         if (snackbarToDismiss != null) {
             snackbarToDismiss.dismiss();
         }
@@ -1820,7 +1821,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
     protected void showInfoItemDialog(final PlaylistStreamEntry item) {
         final StreamInfoItem infoItem = item.toStreamInfoItem();
-
         try {
             final Context context = getContext();
             final InfoItemDialog.Builder dialogBuilder =
@@ -1973,7 +1973,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         removePartiallyWatchedCheckbox.setText(
                 R.string.remove_watched_popup_partially_watched_streams);
         KeyHelper.applyFocusForeground(removePartiallyWatchedCheckbox);
-
         // Wrap the checkbox in a container with dialog-like horizontal padding
         // so it aligns with the dialog title and message on the start side.
         final LinearLayout checkboxContainer = new LinearLayout(requireContext());
