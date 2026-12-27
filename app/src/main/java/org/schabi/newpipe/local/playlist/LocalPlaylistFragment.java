@@ -286,7 +286,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Override
     public void startLoading(final boolean forceLoad) {
         super.startLoading(forceLoad);
-
         if (disposables != null) {
             disposables.clear();
         }
@@ -297,7 +296,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
 
         isLoadingComplete.set(false);
-
         playlistManager.getPlaylistStreams(playlistId).onBackpressureLatest()
                 .distinctUntilChanged().observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getPlaylistObserver());
@@ -320,7 +318,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     public void onDestroyView() {
         commitPendingDeletion();
         super.onDestroyView();
-
         if (itemListAdapter != null) {
             itemListAdapter.unsetSelectedListener();
         }
@@ -356,7 +353,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         debounceSaver = null;
         playlistManager = null;
         disposables = null;
-
         isLoadingComplete = null;
     }
 
@@ -370,7 +366,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             public void onSubscribe(final Subscription s) {
                 showLoading();
                 isLoadingComplete.set(false);
-
                 if (databaseSubscription != null) {
                     databaseSubscription.cancel();
                 }
@@ -651,7 +646,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByTwentiethDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_nineteen_twentieths,
-                                this::openRotatePlaylistByNineteenTwentiethsDialog)));
+                                this::openRotatePlaylistByNineteenTwentiethsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_first,
+                                this::openRotatePlaylistByTwentyFirstDialog)));
     }
 
     /**
@@ -666,7 +663,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
      */
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
-
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
             .flatMapSingle(playlist -> Single.just(export(shareMode, playlist, context)))
             .observeOn(AndroidSchedulers.mainThread()).subscribe(urlsText -> {
@@ -1146,6 +1142,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_nineteen_twentieths_message,
                 () -> viewModel.rotatePlaylistByNineteenTwentieths(playlistId));
     }
+    private void openRotatePlaylistByTwentyFirstDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_first,
+                R.string.rotate_playlist_by_twenty_first_message,
+                () -> viewModel.rotatePlaylistByTwentyFirst(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1201,6 +1202,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTIETH: return R.string.playlist_rotated_by_twentieth;
             case ROTATE_BY_NINETEEN_TWENTIETHS:
                 return R.string.playlist_rotated_by_nineteen_twentieths;
+            case ROTATE_BY_TWENTY_FIRST: return R.string.playlist_rotated_by_twenty_first;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1506,7 +1508,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_SIXTEEN_SEVENTEENTHS: case ROTATE_BY_EIGHTEENTH:
             case ROTATE_BY_SEVENTEEN_EIGHTEENTHS: case ROTATE_BY_NINETEENTH:
             case ROTATE_BY_EIGHTEEN_NINETEENTHS: case ROTATE_BY_TWENTIETH:
-            case ROTATE_BY_NINETEEN_TWENTIETHS:
+            case ROTATE_BY_NINETEEN_TWENTIETHS: case ROTATE_BY_TWENTY_FIRST:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
