@@ -646,7 +646,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_tenth,
                                 this::openRotatePlaylistByTenthDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_nine_tenths,
-                                this::openRotatePlaylistByNineTenthsDialog)));
+                                this::openRotatePlaylistByNineTenthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eleventh,
+                                this::openRotatePlaylistByEleventhDialog)));
     }
 
     /**
@@ -1086,6 +1088,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistByNineTenths(playlistId));
     }
 
+    private void openRotatePlaylistByEleventhDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_eleventh,
+                R.string.rotate_playlist_by_eleventh_message,
+                () -> viewModel.rotatePlaylistByEleventh(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1470,6 +1478,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_NINE_TENTHS:
                 message = rotatedMessage(R.string.playlist_rotated_by_nine_tenths, affectedCount);
                 break;
+            case ROTATE_BY_ELEVENTH:
+                message = rotatedMessage(R.string.playlist_rotated_by_eleventh, affectedCount);
+                break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
                         R.string.no_short_tracks_in_playlist);
@@ -1535,54 +1546,44 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         R.string.already_only_no_title_tracks_in_playlist);
                 break;
             case REMOVE_NO_THUMBNAIL_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.no_thumbnail_tracks_removed, affectedCount)
-                        : getString(R.string.no_no_thumbnail_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.no_thumbnail_tracks_removed,
+                        R.string.no_no_thumbnail_tracks_in_playlist);
                 break;
             case KEEP_ONLY_NO_THUMBNAIL_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_no_thumbnail_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_no_thumbnail_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_no_thumbnail_tracks_kept,
+                        R.string.already_only_no_thumbnail_tracks_in_playlist);
                 break;
             case REMOVE_NO_UPLOADER_LINK_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.no_uploader_link_tracks_removed, affectedCount)
-                        : getString(R.string.no_no_uploader_link_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.no_uploader_link_tracks_removed,
+                        R.string.no_no_uploader_link_tracks_in_playlist);
                 break;
             case KEEP_ONLY_NO_UPLOADER_LINK_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_no_uploader_link_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_no_uploader_link_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_no_uploader_link_tracks_kept,
+                        R.string.already_only_no_uploader_link_tracks_in_playlist);
                 break;
             case REMOVE_NO_VIEW_COUNT_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.no_view_count_tracks_removed, affectedCount)
-                        : getString(R.string.no_no_view_count_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.no_view_count_tracks_removed,
+                        R.string.no_no_view_count_tracks_in_playlist);
                 break;
             case KEEP_ONLY_NO_VIEW_COUNT_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_no_view_count_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_no_view_count_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_no_view_count_tracks_kept,
+                        R.string.already_only_no_view_count_tracks_in_playlist);
                 break;
             case REMOVE_NO_UPLOAD_DATE_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.no_upload_date_tracks_removed, affectedCount)
-                        : getString(R.string.no_no_upload_date_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.no_upload_date_tracks_removed,
+                        R.string.no_no_upload_date_tracks_in_playlist);
                 break;
             case KEEP_ONLY_NO_UPLOAD_DATE_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_no_upload_date_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_no_upload_date_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_no_upload_date_tracks_kept,
+                        R.string.already_only_no_upload_date_tracks_in_playlist);
                 break;
             case REMOVE_NO_STREAM_LINK_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.no_stream_link_tracks_removed, affectedCount)
-                        : getString(R.string.no_no_stream_link_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.no_stream_link_tracks_removed,
+                        R.string.no_no_stream_link_tracks_in_playlist);
                 break;
             case KEEP_ONLY_NO_STREAM_LINK_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_no_stream_link_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_no_stream_link_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_no_stream_link_tracks_kept,
+                        R.string.already_only_no_stream_link_tracks_in_playlist);
                 break;
             default:
                 return;
@@ -1849,9 +1850,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     .setAction(StreamDialogDefaultEntry.MOVE_DOWN, (f, i) -> moveItemBy(item, 1))
                     .setAction(
                             StreamDialogDefaultEntry.MOVE_TO_START, (f, i) -> moveItemTo(item, 0))
-                    .setAction(StreamDialogDefaultEntry.MOVE_TO_END,
-                            (f, i) -> moveItemTo(item,
-                                    itemListAdapter.getItemsList().size() - 1))
+                    .setAction(StreamDialogDefaultEntry.MOVE_TO_END, (f, i) -> moveItemTo(item,
+                            itemListAdapter.getItemsList().size() - 1))
                     .create().show();
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
