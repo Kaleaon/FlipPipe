@@ -642,7 +642,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_seventh,
                                 this::openRotatePlaylistBySeventhDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_six_sevenths,
-                                this::openRotatePlaylistBySixSeventhsDialog)
+                                this::openRotatePlaylistBySixSeventhsDialog,
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eighth,
+                                this::openRotatePlaylistByEighthDialog)
                 ));
     }
 
@@ -1063,6 +1065,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistBySixSevenths(playlistId));
     }
 
+    private void openRotatePlaylistByEighthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_eighth,
+                R.string.rotate_playlist_by_eighth_message,
+                () -> viewModel.rotatePlaylistByEighth(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1332,8 +1340,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         R.string.no_watched_in_playlist);
                 break;
             case REMOVE_DUPLICATES:
-                message = affectedCount > 0 ? getString(R.string.duplicates_removed, affectedCount)
-                        : getString(R.string.no_duplicates_in_playlist);
+                message = bulkMessage(affectedCount, R.string.duplicates_removed,
+                        R.string.no_duplicates_in_playlist);
                 break;
             case SORT_BY_TITLE:
             case SORT_BY_TITLE_DESC:
@@ -1361,12 +1369,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         R.string.playlist_already_sorted);
                 break;
             case REVERSE:
-                message = affectedCount > 0 ? getString(R.string.playlist_reversed, affectedCount)
-                        : getString(R.string.playlist_nothing_to_reverse);
+                message = bulkMessage(affectedCount, R.string.playlist_reversed,
+                        R.string.playlist_nothing_to_reverse);
                 break;
             case SHUFFLE:
-                message = affectedCount > 0 ? getString(R.string.playlist_shuffled, affectedCount)
-                        : getString(R.string.playlist_nothing_to_shuffle);
+                message = bulkMessage(affectedCount, R.string.playlist_shuffled,
+                        R.string.playlist_nothing_to_shuffle);
                 break;
             case SPREAD_ARTISTS:
                 message = bulkMessage(affectedCount, R.string.playlist_artists_spread,
@@ -1400,8 +1408,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = rotatedMessage(R.string.playlist_rotated_by_quarter, affectedCount);
                 break;
             case ROTATE_BY_THREE_QUARTERS:
-                message = rotatedMessage(
-                        R.string.playlist_rotated_by_three_quarters, affectedCount);
+                message = rotatedMessage(R.string.playlist_rotated_by_three_quarters,
+                        affectedCount);
                 break;
             case ROTATE_BY_THIRD:
                 message = rotatedMessage(R.string.playlist_rotated_by_third, affectedCount);
@@ -1435,6 +1443,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = rotatedMessage(R.string.playlist_rotated_by_six_sevenths,
                         affectedCount);
                 break;
+            case ROTATE_BY_EIGHTH:
+                message = rotatedMessage(R.string.playlist_rotated_by_eighth, affectedCount);
+                break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
                         R.string.no_short_tracks_in_playlist);
@@ -1444,71 +1455,60 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         R.string.no_medium_tracks_in_playlist);
                 break;
             case REMOVE_LONG_TRACKS:
-                message = affectedCount > 0 ? getString(R.string.long_tracks_removed, affectedCount)
-                        : getString(R.string.no_long_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.long_tracks_removed,
+                        R.string.no_long_tracks_in_playlist);
                 break;
             case REMOVE_LIVE_TRACKS:
-                message = affectedCount > 0 ? getString(R.string.live_tracks_removed, affectedCount)
-                        : getString(R.string.no_live_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.live_tracks_removed,
+                        R.string.no_live_tracks_in_playlist);
                 break;
             case KEEP_ONE_PER_ARTIST:
                 message = bulkMessage(affectedCount, R.string.one_per_artist_removed,
                         R.string.already_one_per_artist_in_playlist);
                 break;
             case REMOVE_DUPLICATE_TITLES:
-                message = affectedCount > 0
-                        ? getString(R.string.duplicate_titles_removed, affectedCount)
-                        : getString(R.string.no_duplicate_titles_in_playlist);
+                message = bulkMessage(affectedCount, R.string.duplicate_titles_removed,
+                        R.string.no_duplicate_titles_in_playlist);
                 break;
             case REMOVE_UNWATCHED:
-                message = affectedCount > 0
-                        ? getString(R.string.playlist_unwatched_removed, affectedCount)
-                        : getString(R.string.no_unwatched_in_playlist);
+                message = bulkMessage(affectedCount, R.string.playlist_unwatched_removed,
+                        R.string.no_unwatched_in_playlist);
                 break;
             case KEEP_ONE_PER_DURATION:
-                message = affectedCount > 0
-                        ? getString(R.string.one_per_duration_removed, affectedCount)
-                        : getString(R.string.already_one_per_duration_in_playlist);
+                message = bulkMessage(affectedCount, R.string.one_per_duration_removed,
+                        R.string.already_one_per_duration_in_playlist);
                 break;
             case KEEP_ONLY_SHORT_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_short_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_short_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_short_tracks_kept,
+                        R.string.already_only_short_tracks_in_playlist);
                 break;
             case KEEP_ONLY_MEDIUM_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_medium_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_medium_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_medium_tracks_kept,
+                        R.string.already_only_medium_tracks_in_playlist);
                 break;
             case KEEP_ONLY_LONG_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_long_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_long_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_long_tracks_kept,
+                        R.string.already_only_long_tracks_in_playlist);
                 break;
             case KEEP_ONLY_LIVE_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_live_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_live_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_live_tracks_kept,
+                        R.string.already_only_live_tracks_in_playlist);
                 break;
             case REMOVE_NO_ARTIST_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.no_artist_tracks_removed, affectedCount)
-                        : getString(R.string.no_no_artist_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.no_artist_tracks_removed,
+                        R.string.no_no_artist_tracks_in_playlist);
                 break;
             case KEEP_ONLY_NO_ARTIST_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_no_artist_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_no_artist_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_no_artist_tracks_kept,
+                        R.string.already_only_no_artist_tracks_in_playlist);
                 break;
             case REMOVE_NO_TITLE_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.no_title_tracks_removed, affectedCount)
-                        : getString(R.string.no_no_title_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.no_title_tracks_removed,
+                        R.string.no_no_title_tracks_in_playlist);
                 break;
             case KEEP_ONLY_NO_TITLE_TRACKS:
-                message = affectedCount > 0
-                        ? getString(R.string.only_no_title_tracks_kept, affectedCount)
-                        : getString(R.string.already_only_no_title_tracks_in_playlist);
+                message = bulkMessage(affectedCount, R.string.only_no_title_tracks_kept,
+                        R.string.already_only_no_title_tracks_in_playlist);
                 break;
             case REMOVE_NO_THUMBNAIL_TRACKS:
                 message = affectedCount > 0
