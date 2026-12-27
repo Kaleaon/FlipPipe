@@ -75,6 +75,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_ELEVEN_TWELFTHS,
         ROTATE_BY_THIRTEENTH,
         ROTATE_BY_TWELVE_THIRTEENTHS,
+        ROTATE_BY_FOURTEENTH,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1147,6 +1148,27 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val split = streams.size - thirteenth
                 (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /**
+     * FlipPipe: rotates the saved playlist by a fourteenth, moving
+     * the first fourteenth of streams to the end while every stream
+     * keeps its relative order, so a long playlist starts a
+     * fourteenth of the way in instead of always at the top.
+     * Playlists with fewer than fourteen streams are left unchanged.
+     * Duplicates are kept. The previous order cannot be restored
+     * in one step, so the caller confirms first, like the other
+     * reorders.
+     */
+    fun rotatePlaylistByFourteenth(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FOURTEENTH) { streams ->
+            val fourteenth = streams.size / 14
+            if (fourteenth == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(fourteenth) + streams.take(fourteenth)).map { it.streamId }
             }
         }
     }
