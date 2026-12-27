@@ -467,9 +467,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private void openQueueOptionsPicker() {
         QueuePickerHelper.showStandardDurationSlicePicker(
-                requireContext(),
-                R.string.queue_options_title,
-                (slice, action) -> {
+                requireContext(), R.string.queue_options_title, (slice, action) -> {
                     if (slice == QueuePickerHelper.DurationSlice.ALL) {
                         QueuePickerHelper.executeQueueAction(
                                 requireContext(), getPlayQueue(), action);
@@ -517,9 +515,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private void openCleanUpPicker() {
         QueuePickerHelper.showActionPicker(
-                requireContext(),
-                R.string.clean_up_picker_title,
-                Arrays.asList(
+                requireContext(), R.string.clean_up_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.remove_watched,
                                 this::openRemoveWatchedConfirmationDialog),
                         new QueuePickerHelper.ActionItem(R.string.remove_duplicates,
@@ -646,7 +642,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_seven_eighths,
                                 this::openRotatePlaylistBySevenEighthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_ninth,
-                                this::openRotatePlaylistByNinthDialog)
+                                this::openRotatePlaylistByNinthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_eight_ninths,
+                                this::openRotatePlaylistByEightNinthsDialog)
                 ));
     }
 
@@ -1070,6 +1069,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistByNinth(playlistId));
     }
 
+    private void openRotatePlaylistByEightNinthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_eight_ninths,
+                R.string.rotate_playlist_by_eight_ninths_message,
+                () -> viewModel.rotatePlaylistByEightNinths(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1444,6 +1449,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 break;
             case ROTATE_BY_NINTH:
                 message = rotatedMessage(R.string.playlist_rotated_by_ninth, affectedCount);
+                break;
+            case ROTATE_BY_EIGHT_NINTHS:
+                message = rotatedMessage(R.string.playlist_rotated_by_eight_ninths,
+                        affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1826,17 +1835,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     changeThumbnailStreamId(item.getStreamEntity().getUid(),
                                             true))
                     .setAction(
-                            StreamDialogDefaultEntry.DELETE,
-                            (f, i) -> deleteItem(item))
+                            StreamDialogDefaultEntry.DELETE, (f, i) -> deleteItem(item))
                     .setAction(
-                            StreamDialogDefaultEntry.MOVE_UP,
-                            (f, i) -> moveItemBy(item, -1))
+                            StreamDialogDefaultEntry.MOVE_UP, (f, i) -> moveItemBy(item, -1))
                     .setAction(
-                            StreamDialogDefaultEntry.MOVE_DOWN,
-                            (f, i) -> moveItemBy(item, 1))
+                            StreamDialogDefaultEntry.MOVE_DOWN, (f, i) -> moveItemBy(item, 1))
                     .setAction(
-                            StreamDialogDefaultEntry.MOVE_TO_START,
-                            (f, i) -> moveItemTo(item, 0))
+                            StreamDialogDefaultEntry.MOVE_TO_START, (f, i) -> moveItemTo(item, 0))
                     .setAction(
                             StreamDialogDefaultEntry.MOVE_TO_END,
                             (f, i) -> moveItemTo(item,
