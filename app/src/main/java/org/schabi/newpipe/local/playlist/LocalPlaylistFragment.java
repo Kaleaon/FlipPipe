@@ -644,8 +644,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eight_ninths,
                                 this::openRotatePlaylistByEightNinthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_tenth,
-                                this::openRotatePlaylistByTenthDialog)
-                ));
+                                this::openRotatePlaylistByTenthDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_nine_tenths,
+                                this::openRotatePlaylistByNineTenthsDialog)));
     }
 
     /**
@@ -663,8 +664,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
             .flatMapSingle(playlist -> Single.just(export(shareMode, playlist, context)))
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(urlsText -> {
+            .observeOn(AndroidSchedulers.mainThread()).subscribe(urlsText -> {
                     final String content = shareMode == WITH_TITLES
                         ? context.getString(R.string.share_playlist_content_details, name, urlsText)
                         : urlsText;
@@ -1080,6 +1080,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistByTenth(playlistId));
     }
 
+    private void openRotatePlaylistByNineTenthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_nine_tenths,
+                R.string.rotate_playlist_by_nine_tenths_message,
+                () -> viewModel.rotatePlaylistByNineTenths(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1461,6 +1467,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TENTH:
                 message = rotatedMessage(R.string.playlist_rotated_by_tenth, affectedCount);
                 break;
+            case ROTATE_BY_NINE_TENTHS:
+                message = rotatedMessage(R.string.playlist_rotated_by_nine_tenths, affectedCount);
+                break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
                         R.string.no_short_tracks_in_playlist);
@@ -1830,14 +1839,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
             // set custom actions
             // all entries modified below have already been added within the builder
-            dialogBuilder.setAction(
-                            StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND,
+            dialogBuilder.setAction(StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND,
                             (f, i) -> NavigationHelper.playOnBackgroundPlayer(
                                     context, getPlayQueueStartingAt(item), true))
-                    .setAction(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
-                            (f, i) ->
-                                    changeThumbnailStreamId(item.getStreamEntity().getUid(),
-                                            true))
+                    .setAction(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL, (f, i) ->
+                            changeThumbnailStreamId(item.getStreamEntity().getUid(), true))
                     .setAction(StreamDialogDefaultEntry.DELETE, (f, i) -> deleteItem(item))
                     .setAction(StreamDialogDefaultEntry.MOVE_UP, (f, i) -> moveItemBy(item, -1))
                     .setAction(StreamDialogDefaultEntry.MOVE_DOWN, (f, i) -> moveItemBy(item, 1))
@@ -1905,16 +1911,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             final long streamCount = itemsList.size();
             final long playlistOverallDurationSeconds = itemsList.stream()
                     .filter(PlaylistStreamEntry.class::isInstance)
-                    .map(PlaylistStreamEntry.class::cast)
-                    .map(PlaylistStreamEntry::getStreamEntity)
-                    .mapToLong(StreamEntity::getDuration)
-                    .sum();
-            headerBinding.playlistStreamCount.setText(
-                    Localization.concatenateStrings(
+                    .map(PlaylistStreamEntry.class::cast).map(PlaylistStreamEntry::getStreamEntity)
+                    .mapToLong(StreamEntity::getDuration).sum();
+            headerBinding.playlistStreamCount.setText(Localization.concatenateStrings(
                             Localization.localizeStreamCount(activity, streamCount),
                             Localization.getDurationString(playlistOverallDurationSeconds,
-                                                            true, true))
-            );
+                                                            true, true)));
         }
     }
 
@@ -1947,14 +1949,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         // FlipPipe: start D-pad focus on the first share choice
         // instead of nowhere.
         KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.share_playlist)
-                .setCancelable(true)
+                .setTitle(R.string.share_playlist).setCancelable(true)
                 .setPositiveButton(R.string.share_playlist_with_titles, (dialog, which) ->
                     sharePlaylist(WITH_TITLES)
                 )
                 .setNeutralButton(R.string.share_playlist_as_youtube_temporary_playlist,
-                    (dialog, which) -> sharePlaylist(YOUTUBE_TEMP_PLAYLIST)
-                )
+                    (dialog, which) -> sharePlaylist(YOUTUBE_TEMP_PLAYLIST))
                 .setNegativeButton(R.string.share_playlist_with_list, (dialog, which) ->
                     sharePlaylist(JUST_URLS)
                 )
