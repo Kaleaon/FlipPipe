@@ -589,8 +589,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openReorderPicker() {
         QueuePickerHelper.showActionPicker(requireContext(),
                 R.string.reorder_picker_title, Arrays.asList(
-                        new QueuePickerHelper.ActionItem(R.string.reverse_playlist,
-                                () -> {
+                        new QueuePickerHelper.ActionItem(R.string.reverse_playlist, () -> {
                                     // FlipPipe: reversing again restores the order exactly,
                                     // so no confirmation dialog.
                                     commitPendingDeletion();
@@ -638,14 +637,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistBySixSeventhsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eighth,
                                 this::openRotatePlaylistByEighthDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.rotate_playlist_by_seven_eighths,
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_seven_eighths,
                                 this::openRotatePlaylistBySevenEighthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_ninth,
                                 this::openRotatePlaylistByNinthDialog),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.rotate_playlist_by_eight_ninths,
-                                this::openRotatePlaylistByEightNinthsDialog)
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_eight_ninths,
+                                this::openRotatePlaylistByEightNinthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_tenth,
+                                this::openRotatePlaylistByTenthDialog)
                 ));
     }
 
@@ -1075,6 +1074,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.rotatePlaylistByEightNinths(playlistId));
     }
 
+    private void openRotatePlaylistByTenthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_tenth,
+                R.string.rotate_playlist_by_tenth_message,
+                () -> viewModel.rotatePlaylistByTenth(playlistId));
+    }
+
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1451,8 +1456,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 message = rotatedMessage(R.string.playlist_rotated_by_ninth, affectedCount);
                 break;
             case ROTATE_BY_EIGHT_NINTHS:
-                message = rotatedMessage(R.string.playlist_rotated_by_eight_ninths,
-                        affectedCount);
+                message = rotatedMessage(R.string.playlist_rotated_by_eight_ninths, affectedCount);
+                break;
+            case ROTATE_BY_TENTH:
+                message = rotatedMessage(R.string.playlist_rotated_by_tenth, affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1705,8 +1712,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
 
         final Disposable disposable = playlistManager.updateJoin(playlistId, streamIds)
-                .observeOn(AndroidSchedulers.mainThread()).subscribe(
-                        () -> {
+                .observeOn(AndroidSchedulers.mainThread()).subscribe(() -> {
                             if (debounceSaver != null) {
                                 debounceSaver.setNoChangesToSave();
                             }
@@ -1722,8 +1728,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (shouldUseGridLayout(requireContext())) {
             directions |= ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT;
         }
-        return new ItemTouchHelper.SimpleCallback(directions,
-                ItemTouchHelper.ACTION_STATE_IDLE) {
+        return new ItemTouchHelper.SimpleCallback(directions, ItemTouchHelper.ACTION_STATE_IDLE) {
             @Override
             public int interpolateOutOfBoundsScroll(@NonNull final RecyclerView recyclerView,
                                                     final int viewSize,
@@ -1829,21 +1834,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                             StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND,
                             (f, i) -> NavigationHelper.playOnBackgroundPlayer(
                                     context, getPlayQueueStartingAt(item), true))
-                    .setAction(
-                            StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
+                    .setAction(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                             (f, i) ->
                                     changeThumbnailStreamId(item.getStreamEntity().getUid(),
                                             true))
-                    .setAction(
-                            StreamDialogDefaultEntry.DELETE, (f, i) -> deleteItem(item))
-                    .setAction(
-                            StreamDialogDefaultEntry.MOVE_UP, (f, i) -> moveItemBy(item, -1))
-                    .setAction(
-                            StreamDialogDefaultEntry.MOVE_DOWN, (f, i) -> moveItemBy(item, 1))
+                    .setAction(StreamDialogDefaultEntry.DELETE, (f, i) -> deleteItem(item))
+                    .setAction(StreamDialogDefaultEntry.MOVE_UP, (f, i) -> moveItemBy(item, -1))
+                    .setAction(StreamDialogDefaultEntry.MOVE_DOWN, (f, i) -> moveItemBy(item, 1))
                     .setAction(
                             StreamDialogDefaultEntry.MOVE_TO_START, (f, i) -> moveItemTo(item, 0))
-                    .setAction(
-                            StreamDialogDefaultEntry.MOVE_TO_END,
+                    .setAction(StreamDialogDefaultEntry.MOVE_TO_END,
                             (f, i) -> moveItemTo(item,
                                     itemListAdapter.getItemsList().size() - 1))
                     .create().show();
