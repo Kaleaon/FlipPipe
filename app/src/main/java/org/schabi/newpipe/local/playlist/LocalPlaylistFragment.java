@@ -130,7 +130,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         instance.setInitialData(playlistId, name);
         return instance;
     }
-
     ///////////////////////////////////////////////////////////////////////////
     // Fragment LifeCycle - Creation
     ///////////////////////////////////////////////////////////////////////////
@@ -162,7 +161,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         isLoadingComplete = new AtomicBoolean();
         debounceSaver = new DebounceSaver(this);
     }
-
     @Override
     public void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -172,7 +170,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         outState.putString(KEY_NAME, name);
         outState.putParcelable(KEY_ITEMS_LIST_STATE, itemsListState);
     }
-
     @Override
     protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
@@ -183,14 +180,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         itemsListState = BundleCompat.getParcelable(
                 savedInstanceState, KEY_ITEMS_LIST_STATE, Parcelable.class);
     }
-
     @Override
     public View onCreateView(@NonNull final LayoutInflater inflater,
                              @Nullable final ViewGroup container,
                              @Nullable final Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_playlist, container, false);
     }
-
     @Override
     public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
         super.onViewCreated(rootView, savedInstanceState);
@@ -216,7 +211,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
-
     ///////////////////////////////////////////////////////////////////////////
     // Fragment Lifecycle - Views
     ///////////////////////////////////////////////////////////////////////////
@@ -229,13 +223,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             headerBinding.playlistTitleView.setText(title);
         }
     }
-
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
         setTitle(name);
     }
-
     @Override
     protected Supplier<View> getListHeaderSupplier() {
         headerBinding = LocalPlaylistHeaderBinding.inflate(activity.getLayoutInflater(), itemsList,
@@ -246,7 +238,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         return headerBinding::getRoot;
     }
-
     @Override
     protected void initListeners() {
         super.initListeners();
@@ -293,7 +284,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         });
     }
-
     ///////////////////////////////////////////////////////////////////////////
     // Fragment Lifecycle - Loading
     ///////////////////////////////////////////////////////////////////////////
@@ -668,7 +658,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_fifteen_sixteenths,
                                 this::openRotatePlaylistByFifteenSixteenthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_seventeenth,
-                                this::openRotatePlaylistBySeventeenthDialog)));
+                                this::openRotatePlaylistBySeventeenthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_sixteen_seventeenths,
+                                this::openRotatePlaylistBySixteenSeventeenthsDialog)));
     }
 
     /**
@@ -1130,6 +1123,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_seventeenth_message,
                 () -> viewModel.rotatePlaylistBySeventeenth(playlistId));
     }
+    private void openRotatePlaylistBySixteenSeventeenthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_sixteen_seventeenths,
+                R.string.rotate_playlist_by_sixteen_seventeenths_message,
+                () -> viewModel.rotatePlaylistBySixteenSeventeenths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1174,6 +1172,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTEEN_SIXTEENTHS:
                 return R.string.playlist_rotated_by_fifteen_sixteenths;
             case ROTATE_BY_SEVENTEENTH: return R.string.playlist_rotated_by_seventeenth;
+            case ROTATE_BY_SIXTEEN_SEVENTEENTHS:
+                return R.string.playlist_rotated_by_sixteen_seventeenths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1482,6 +1482,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FOURTEENTH: case ROTATE_BY_THIRTEEN_FOURTEENTHS:
             case ROTATE_BY_FIFTEENTH: case ROTATE_BY_FOURTEEN_FIFTEENTHS: case ROTATE_BY_SIXTEENTH:
             case ROTATE_BY_FIFTEEN_SIXTEENTHS: case ROTATE_BY_SEVENTEENTH:
+            case ROTATE_BY_SIXTEEN_SEVENTEENTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
