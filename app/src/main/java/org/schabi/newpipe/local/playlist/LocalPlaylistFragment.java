@@ -1,5 +1,4 @@
 package org.schabi.newpipe.local.playlist;
-
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static org.schabi.newpipe.error.ErrorUtil.showUiErrorSnackbar;
@@ -9,7 +8,6 @@ import static org.schabi.newpipe.local.playlist.PlayListShareMode.JUST_URLS;
 import static org.schabi.newpipe.local.playlist.PlayListShareMode.WITH_TITLES;
 import static org.schabi.newpipe.local.playlist.PlayListShareMode.YOUTUBE_TEMP_PLAYLIST;
 import static org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout;
-
 import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
@@ -26,7 +24,6 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.LinearLayout.LayoutParams;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -36,9 +33,7 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.google.android.material.snackbar.Snackbar;
-
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
 import org.schabi.newpipe.NewPipeDatabase;
@@ -70,19 +65,16 @@ import org.schabi.newpipe.util.QueuePickerHelper;
 import org.schabi.newpipe.util.debounce.DebounceSavable;
 import org.schabi.newpipe.util.debounce.DebounceSaver;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
-
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
-
 public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistStreamEntry>, Void>
         implements PlaylistControlViewHolder, DebounceSavable {
 
@@ -91,7 +83,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private static final String KEY_PLAYLIST_ID = "playlist_id";
     private static final String KEY_NAME = "name";
     private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
-
     protected Long playlistId;
     protected String name;
     Parcelable itemsListState;
@@ -657,7 +648,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_eighteen_nineteenths,
                                 this::openRotatePlaylistByEighteenNineteenthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twentieth,
-                                this::openRotatePlaylistByTwentiethDialog)));
+                                this::openRotatePlaylistByTwentiethDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_nineteen_twentieths,
+                                this::openRotatePlaylistByNineteenTwentiethsDialog)));
     }
 
     /**
@@ -1147,6 +1141,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twentieth_message,
                 () -> viewModel.rotatePlaylistByTwentieth(playlistId));
     }
+    private void openRotatePlaylistByNineteenTwentiethsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_nineteen_twentieths,
+                R.string.rotate_playlist_by_nineteen_twentieths_message,
+                () -> viewModel.rotatePlaylistByNineteenTwentieths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1200,6 +1199,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_EIGHTEEN_NINETEENTHS:
                 return R.string.playlist_rotated_by_eighteen_nineteenths;
             case ROTATE_BY_TWENTIETH: return R.string.playlist_rotated_by_twentieth;
+            case ROTATE_BY_NINETEEN_TWENTIETHS:
+                return R.string.playlist_rotated_by_nineteen_twentieths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1505,6 +1506,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_SIXTEEN_SEVENTEENTHS: case ROTATE_BY_EIGHTEENTH:
             case ROTATE_BY_SEVENTEEN_EIGHTEENTHS: case ROTATE_BY_NINETEENTH:
             case ROTATE_BY_EIGHTEEN_NINETEENTHS: case ROTATE_BY_TWENTIETH:
+            case ROTATE_BY_NINETEEN_TWENTIETHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
