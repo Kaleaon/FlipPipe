@@ -112,9 +112,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         instance.setInitialData(playlistId, name);
         return instance;
     }
-    ///////////////////////////////////////////////////////////////////////////
     // Fragment LifeCycle - Creation
-    ///////////////////////////////////////////////////////////////////////////
     @Override
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -187,9 +185,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
-    ///////////////////////////////////////////////////////////////////////////
     // Fragment Lifecycle - Views
-    ///////////////////////////////////////////////////////////////////////////
     @Override
     public void setTitle(final String title) {
         super.setTitle(title);
@@ -1891,14 +1887,18 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
     }
-    /** FlipPipe: move a stream one position via drag-reorder swap/save. */
+    /** FlipPipe: move a stream one position via drag-reorder swap/save.
+     * @param item  the stream to move
+     * @param delta -1 to move up, 1 to move down */
     private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
         if (itemListAdapter == null) {
             return;
         }
         moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
     }
-    /** FlipPipe: move a stream to an absolute position (start/end). */
+    /** FlipPipe: move a stream to an absolute position (Move to start/end).
+     * @param item        the stream to move
+     * @param targetIndex the list index to move it to */
     private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
