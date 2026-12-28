@@ -1320,6 +1320,7 @@
     <string name="rotate_playlist_by_twenty_six_twenty_sevenths">Rotate playlist by twenty-six twenty-sevenths</string>
     <string name="rotate_playlist_by_twenty_eighth">Rotate playlist by a twenty-eighth</string>
     <string name="rotate_playlist_by_twenty_seven_twenty_eighths">Rotate playlist by twenty-seven twenty-eighths</string>
+    <string name="rotate_playlist_by_twenty_ninth">Rotate playlist by a twenty-ninth</string>
     <string name="rotate_playlist_by_twenty_second_message">Move the first twenty-second of this playlist to the end, keeping every track in its relative order, so playback starts a twenty-second of the way in? Playlists with fewer than twenty-two tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_one_twenty_seconds_message">Move the last twenty-second of this playlist to the front, keeping every track in its relative order, so playback starts twenty-one twenty-seconds of the way in? Playlists with fewer than twenty-two tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_third_message">Move the first twenty-third of this playlist to the end, keeping every track in its relative order, so playback starts a twenty-third of the way in? Playlists with fewer than twenty-three tracks are unchanged. The current order cannot be restored.</string>
@@ -1334,6 +1335,7 @@
     <string name="rotate_playlist_by_twenty_six_twenty_sevenths_message">Move the last twenty-seventh of this playlist to the front, keeping every track in its relative order, so playback starts twenty-six twenty-sevenths of the way in? Playlists with fewer than twenty-seven tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_eighth_message">Move the first twenty-eighth of this playlist to the end, keeping every track in its relative order, so playback starts a twenty-eighth of the way in? Playlists with fewer than twenty-eight tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_seven_twenty_eighths_message">Move the last twenty-eighth of this playlist to the front, keeping every track in its relative order, so playback starts twenty-seven twenty-eighths of the way in? Playlists with fewer than twenty-eight tracks are unchanged. The current order cannot be restored.</string>
+    <string name="rotate_playlist_by_twenty_ninth_message">Move the first twenty-ninth of this playlist to the end, keeping every track in its relative order, so playback starts a twenty-ninth of the way in? Playlists with fewer than twenty-nine tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_three_quarters_message">Move the last quarter of this playlist to the front, keeping every track in its relative order, so playback starts three quarters of the way in? Playlists with fewer than four tracks are unchanged. The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
@@ -1515,6 +1517,7 @@
     <string name="playlist_rotated_by_twenty_six_twenty_sevenths">Rotated by twenty-six twenty-sevenths in %d track(s)</string>
     <string name="playlist_rotated_by_twenty_eighth">Rotated by a twenty-eighth in %d track(s)</string>
     <string name="playlist_rotated_by_twenty_seven_twenty_eighths">Rotated by twenty-seven twenty-eighths in %d track(s)</string>
+    <string name="playlist_rotated_by_twenty_ninth">Rotated by a twenty-ninth in %d track(s)</string>
     <string name="playlist_nothing_to_rotate">Nothing to rotate in playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
