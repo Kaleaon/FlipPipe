@@ -1330,6 +1330,7 @@
     <string name="rotate_playlist_by_thirty_one_thirty_seconds">Rotate playlist by thirty-one thirty-seconds</string>
     <string name="rotate_playlist_by_thirty_third">Rotate playlist by a thirty-third</string>
     <string name="rotate_playlist_by_thirty_two_thirty_thirds">Rotate playlist by thirty-two thirty-thirds</string>
+    <string name="rotate_playlist_by_thirty_fourth">Rotate playlist by a thirty-fourth</string>
     <string name="rotate_playlist_by_twenty_second_message">Move the first twenty-second of this playlist to the end, keeping every track in its relative order, so playback starts a twenty-second of the way in? Playlists with fewer than twenty-two tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_one_twenty_seconds_message">Move the last twenty-second of this playlist to the front, keeping every track in its relative order, so playback starts twenty-one twenty-seconds of the way in? Playlists with fewer than twenty-two tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_third_message">Move the first twenty-third of this playlist to the end, keeping every track in its relative order, so playback starts a twenty-third of the way in? Playlists with fewer than twenty-three tracks are unchanged. The current order cannot be restored.</string>
@@ -1354,6 +1355,7 @@
     <string name="rotate_playlist_by_thirty_one_thirty_seconds_message">Move the last thirty-second of this playlist to the front, keeping every track in its relative order, so playback starts thirty-one thirty-seconds of the way in? Playlists with fewer than thirty-two tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_thirty_third_message">Move the first thirty-third of this playlist to the end, keeping every track in its relative order, so playback starts a thirty-third of the way in? Playlists with fewer than thirty-three tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_thirty_two_thirty_thirds_message">Move the last thirty-third of this playlist to the front, keeping every track in its relative order, so playback starts thirty-two thirty-thirds of the way in? Playlists with fewer than thirty-three tracks are unchanged. The current order cannot be restored.</string>
+    <string name="rotate_playlist_by_thirty_fourth_message">Move the first thirty-fourth of this playlist to the end, keeping every track in its relative order, so playback starts a thirty-fourth of the way in? Playlists with fewer than thirty-four tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_three_quarters_message">Move the last quarter of this playlist to the front, keeping every track in its relative order, so playback starts three quarters of the way in? Playlists with fewer than four tracks are unchanged. The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
@@ -1545,6 +1547,7 @@
     <string name="playlist_rotated_by_thirty_one_thirty_seconds">Rotated by thirty-one thirty-seconds in %d track(s)</string>
     <string name="playlist_rotated_by_thirty_third">Rotated by a thirty-third in %d track(s)</string>
     <string name="playlist_rotated_by_thirty_two_thirty_thirds">Rotated by thirty-two thirty-thirds in %d track(s)</string>
+    <string name="playlist_rotated_by_thirty_fourth">Rotated by a thirty-fourth in %d track(s)</string>
     <string name="playlist_nothing_to_rotate">Nothing to rotate in playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>

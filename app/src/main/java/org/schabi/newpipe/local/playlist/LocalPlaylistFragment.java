@@ -537,9 +537,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                         R.string.rotate_playlist_by_two_fifths_message,
                                         () -> viewModel.rotatePlaylistByTwoFifths(playlistId))),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_three_fifths,
-                                this::openRotatePlaylistByThreeFifthsDialog),
+                                () -> openRotateDialog(R.string.rotate_playlist_by_three_fifths,
+                                        R.string.rotate_playlist_by_three_fifths_message,
+                                        () -> viewModel.rotatePlaylistByThreeFifths(playlistId))),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_four_fifths,
-                                this::openRotatePlaylistByFourFifthsDialog),
+                                () -> openRotateDialog(R.string.rotate_playlist_by_four_fifths,
+                                        R.string.rotate_playlist_by_four_fifths_message,
+                                        () -> viewModel.rotatePlaylistByFourFifths(playlistId))),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_sixth,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_sixth,
                                         R.string.rotate_playlist_by_sixth_message,
@@ -725,7 +729,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                         () -> viewModel.rotatePlaylistByThirtyThird(playlistId))),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_thirty_two_thirty_thirds,
-                                this::openRotatePlaylistByThirtyTwoThirtyThirdsDialog)));
+                                this::openRotatePlaylistByThirtyTwoThirtyThirdsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirty_fourth,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_thirty_fourth,
+                                        R.string.rotate_playlist_by_thirty_fourth_message,
+                                        () -> viewModel.rotatePlaylistByThirtyFourth(playlistId)))));
     }
     /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
      * @param shareMode The way the playlist should be shared. */
@@ -991,16 +999,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.alternatePlaylistEnds(playlistId);
                 });
     }
-    private void openRotatePlaylistByThreeFifthsDialog() {
-        openRotateDialog(R.string.rotate_playlist_by_three_fifths,
-                R.string.rotate_playlist_by_three_fifths_message,
-                () -> viewModel.rotatePlaylistByThreeFifths(playlistId));
-    }
-    private void openRotatePlaylistByFourFifthsDialog() {
-        openRotateDialog(R.string.rotate_playlist_by_four_fifths,
-                R.string.rotate_playlist_by_four_fifths_message,
-                () -> viewModel.rotatePlaylistByFourFifths(playlistId));
-    }
     private void openRotatePlaylistByFiveSixthsDialog() {
         openRotateDialog(R.string.rotate_playlist_by_five_sixths,
                 R.string.rotate_playlist_by_five_sixths_message,
@@ -1243,6 +1241,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_ONE_THIRTY_SECONDS:
                 return R.string.playlist_rotated_by_thirty_one_thirty_seconds;
             case ROTATE_BY_THIRTY_THIRD: return R.string.playlist_rotated_by_thirty_third;
+            case ROTATE_BY_THIRTY_FOURTH: return R.string.playlist_rotated_by_thirty_fourth;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
