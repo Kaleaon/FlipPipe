@@ -1324,6 +1324,7 @@
     <string name="rotate_playlist_by_twenty_eight_twenty_ninths">Rotate playlist by twenty-eight twenty-ninths</string>
     <string name="rotate_playlist_by_thirtieth">Rotate playlist by a thirtieth</string>
     <string name="rotate_playlist_by_twenty_nine_thirtieths">Rotate playlist by twenty-nine thirtieths</string>
+    <string name="rotate_playlist_by_thirty_first">Rotate playlist by a thirty-first</string>
     <string name="rotate_playlist_by_twenty_second_message">Move the first twenty-second of this playlist to the end, keeping every track in its relative order, so playback starts a twenty-second of the way in? Playlists with fewer than twenty-two tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_one_twenty_seconds_message">Move the last twenty-second of this playlist to the front, keeping every track in its relative order, so playback starts twenty-one twenty-seconds of the way in? Playlists with fewer than twenty-two tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_third_message">Move the first twenty-third of this playlist to the end, keeping every track in its relative order, so playback starts a twenty-third of the way in? Playlists with fewer than twenty-three tracks are unchanged. The current order cannot be restored.</string>
@@ -1342,6 +1343,7 @@
     <string name="rotate_playlist_by_twenty_eight_twenty_ninths_message">Move the last twenty-ninth of this playlist to the front, keeping every track in its relative order, so playback starts twenty-eight twenty-ninths of the way in? Playlists with fewer than twenty-nine tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_thirtieth_message">Move the first thirtieth of this playlist to the end, keeping every track in its relative order, so playback starts a thirtieth of the way in? Playlists with fewer than thirty tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_twenty_nine_thirtieths_message">Move the last thirtieth of this playlist to the front, keeping every track in its relative order, so playback starts twenty-nine thirtieths of the way in? Playlists with fewer than thirty tracks are unchanged. The current order cannot be restored.</string>
+    <string name="rotate_playlist_by_thirty_first_message">Move the first thirty-first of this playlist to the end, keeping every track in its relative order, so playback starts a thirty-first of the way in? Playlists with fewer than thirty-one tracks are unchanged. The current order cannot be restored.</string>
     <string name="rotate_playlist_by_three_quarters_message">Move the last quarter of this playlist to the front, keeping every track in its relative order, so playback starts three quarters of the way in? Playlists with fewer than four tracks are unchanged. The current order cannot be restored.</string>
     <string name="remove_short_tracks_playlist">Remove short tracks</string>
     <string name="remove_short_tracks_playlist_message">Remove every stream shorter than a minute from this playlist? Streams with unknown duration, such as live streams, are kept. This cannot be undone.</string>
@@ -1527,6 +1529,7 @@
     <string name="playlist_rotated_by_twenty_eight_twenty_ninths">Rotated by twenty-eight twenty-ninths in %d track(s)</string>
     <string name="playlist_rotated_by_thirtieth">Rotated by a thirtieth in %d track(s)</string>
     <string name="playlist_rotated_by_twenty_nine_thirtieths">Rotated by twenty-nine thirtieths in %d track(s)</string>
+    <string name="playlist_rotated_by_thirty_first">Rotated by a thirty-first in %d track(s)</string>
     <string name="playlist_nothing_to_rotate">Nothing to rotate in playlist</string>
     <string name="remove_watched_popup_warning">Streams that have been watched before and after being added to the playlist will be removed.
 \nAre you sure\?</string>
