@@ -106,6 +106,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_EIGHTH,
         ROTATE_BY_TWENTY_SEVEN_TWENTY_EIGHTHS,
         ROTATE_BY_TWENTY_NINTH,
+        ROTATE_BY_TWENTY_EIGHT_TWENTY_NINTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1400,6 +1401,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /** FlipPipe: rotates by twenty-eight twenty-ninths; last part front. */
+    fun rotatePlaylistByTwentyEightTwentyNinths(playlistId: Long) {
+        reorderPlaylist(
+            playlistId,
+            BulkOperation.ROTATE_BY_TWENTY_EIGHT_TWENTY_NINTHS
+        ) { streams ->
+            val twentyNinth = streams.size / 29
+            if (twentyNinth == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - twentyNinth
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
     /** FlipPipe: removes short streams (under a minute); live kept. */
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
@@ -1421,15 +1438,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: removes every long stream (over ten minutes) from the
-     * saved playlist, like the play queue's remove-long-tracks.
-     * Saving a whole channel or playlist mixes full sets, mixes and
-     * compilations in with the songs, and removing them meant
-     * deleting each one. Streams with unknown duration (live streams
-     * report none) are kept. Removal cannot be undone, so the caller
-     * confirms first, like remove-short-tracks.
-     */
+    /** FlipPipe: removes long streams (over ten minutes); live kept. */
     fun removeLongTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_LONG_TRACKS) { streams ->
             streams.filter {
@@ -1439,14 +1448,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: removes every live stream (unknown duration) from the
-     * saved playlist, like the play queue's remove-live-tracks.
-     * Saving a whole channel mixes live streams in with the songs,
-     * and a live stream reached in a music playlist never ends;
-     * removing them meant deleting each one. Removal cannot be
-     * undone, so the caller confirms first, like remove-long-tracks.
-     */
+    /** FlipPipe: removes live streams (unknown duration). */
     fun removeLiveTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_LIVE_TRACKS) { streams ->
             streams.filter {
