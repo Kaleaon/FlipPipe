@@ -366,7 +366,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 showError(new ErrorInfo(exception, UserAction.REQUESTED_BOOKMARK,
                         "Loading local playlist"));
             }
-
             @Override
             public void onComplete() {
             }
@@ -642,9 +641,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_twenty_three_twenty_fourths,
                                 this::openRotatePlaylistByTwentyThreeTwentyFourthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_fifth,
-                                this::openRotatePlaylistByTwentyFifthDialog)));
+                                this::openRotatePlaylistByTwentyFifthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_twenty_four_twenty_fifths,
+                                this::openRotatePlaylistByTwentyFourTwentyFifthsDialog)));
     }
-
     /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
      * @param shareMode The way the playlist should be shared. */
     private void sharePlaylist(final PlayListShareMode shareMode) {
@@ -1151,6 +1152,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_fifth_message,
                 () -> viewModel.rotatePlaylistByTwentyFifth(playlistId));
     }
+    private void openRotatePlaylistByTwentyFourTwentyFifthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_four_twenty_fifths,
+                R.string.rotate_playlist_by_twenty_four_twenty_fifths_message,
+                () -> viewModel.rotatePlaylistByTwentyFourTwentyFifths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1219,6 +1225,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS:
                 return R.string.playlist_rotated_by_twenty_three_twenty_fourths;
             case ROTATE_BY_TWENTY_FIFTH: return R.string.playlist_rotated_by_twenty_fifth;
+            case ROTATE_BY_TWENTY_FOUR_TWENTY_FIFTHS:
+                return R.string.playlist_rotated_by_twenty_four_twenty_fifths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1529,6 +1537,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS: case ROTATE_BY_TWENTY_THIRD:
             case ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS: case ROTATE_BY_TWENTY_FOURTH:
             case ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS: case ROTATE_BY_TWENTY_FIFTH:
+            case ROTATE_BY_TWENTY_FOUR_TWENTY_FIFTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
@@ -1830,7 +1839,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             // add entries in the middle
             dialogBuilder.addAllEntries(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                     StreamDialogDefaultEntry.DELETE);
-
             // FlipPipe: reordering was drag-handle only; offer Move
             // up/down in this dialog (reached via Menu/*) instead,
             // plus Move to start/end so a long playlist does not
@@ -1873,12 +1881,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
     }
-    /**
-     * FlipPipe: move a stream one position via the drag-reorder swap/save path.
-     *
+    /** FlipPipe: move a stream one position via drag-reorder swap/save.
      * @param item  the stream to move
-     * @param delta -1 to move up, 1 to move down
-     */
+     * @param delta -1 to move up, 1 to move down */
     private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
         if (itemListAdapter == null) {
             return;
@@ -1946,10 +1951,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         return new SinglePlayQueue(streamInfoItems, index);
     }
-    /**
-     * Creates a dialog to confirm sharing the playlist with details or just
-     * the list of stream URLs; the playlist is shared after the choice.
-     */
+    /** Creates a dialog to confirm sharing the playlist, with
+     * details or just stream URLs; shared after the choice. */
     private void createShareConfirmationDialog() {
         // FlipPipe: start D-pad focus on the first share choice
         // instead of nowhere.
@@ -1965,9 +1968,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 )
                 .show(), DialogInterface.BUTTON_POSITIVE);
     }
-    /**
-     * Opens a confirmation dialog to remove watched (optionally partially) streams.
-     */
+    /** Opens a confirmation dialog to remove watched streams. */
     private void openRemoveWatchedConfirmationDialog() {
         final android.widget.CheckBox removePartiallyWatchedCheckbox =
                 new android.widget.CheckBox(requireContext());
@@ -1982,7 +1983,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         checkboxContainer.setPadding(padding, padding, padding, 0);
         checkboxContainer.addView(removePartiallyWatchedCheckbox,
                 new LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-
         // FlipPipe: focus Cancel in BUTTON_NEGATIVE with action-verb positive label.
         KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_watched_popup_title,
                 R.string.remove_watched_popup_warning, checkboxContainer,
