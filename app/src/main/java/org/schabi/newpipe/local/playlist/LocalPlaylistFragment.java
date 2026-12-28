@@ -643,7 +643,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_twenty_four_twenty_fifths,
                                 this::openRotatePlaylistByTwentyFourTwentyFifthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_sixth,
-                                this::openRotatePlaylistByTwentySixthDialog)));
+                                this::openRotatePlaylistByTwentySixthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_twenty_five_twenty_sixths,
+                                this::openRotatePlaylistByTwentyFiveTwentySixthsDialog)));
     }
     /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
      * @param shareMode The way the playlist should be shared. */
@@ -1161,6 +1164,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_sixth_message,
                 () -> viewModel.rotatePlaylistByTwentySixth(playlistId));
     }
+    private void openRotatePlaylistByTwentyFiveTwentySixthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_five_twenty_sixths,
+                R.string.rotate_playlist_by_twenty_five_twenty_sixths_message,
+                () -> viewModel.rotatePlaylistByTwentyFiveTwentySixths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1232,6 +1240,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_FOUR_TWENTY_FIFTHS:
                 return R.string.playlist_rotated_by_twenty_four_twenty_fifths;
             case ROTATE_BY_TWENTY_SIXTH: return R.string.playlist_rotated_by_twenty_sixth;
+            case ROTATE_BY_TWENTY_FIVE_TWENTY_SIXTHS:
+                return R.string.playlist_rotated_by_twenty_five_twenty_sixths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1844,13 +1854,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             // add entries in the middle
             dialogBuilder.addAllEntries(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                     StreamDialogDefaultEntry.DELETE);
-            // FlipPipe: reordering was drag-handle only; offer Move
-            // up/down in this dialog (reached via Menu/*) instead,
-            // plus Move to start/end so a long playlist does not
-            // need one dialog round-trip per position. Disable all
-            // of them while a filter query is active to avoid
-            // ambiguous position updates. Start/end are hidden
-            // where they would only repeat Move up/down.
+            // FlipPipe: Move up/down/start/end here (Menu/*) replace drag
+            // reordering; disabled while filtering; start/end hidden if moot.
             if (!isFilterActive()) {
                 final int itemIndex = itemListAdapter.getItemsList().indexOf(item);
                 final int itemCount = itemListAdapter.getItemsList().size();
@@ -1886,18 +1891,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
     }
-    /** FlipPipe: move a stream one position via drag-reorder swap/save.
-     * @param item  the stream to move
-     * @param delta -1 to move up, 1 to move down */
+    /** FlipPipe: move a stream one position via drag-reorder swap/save. */
     private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
         if (itemListAdapter == null) {
             return;
         }
         moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
     }
-    /** FlipPipe: move a stream to an absolute position (Move to start/end).
-     * @param item        the stream to move
-     * @param targetIndex the list index to move it to */
+    /** FlipPipe: move a stream to an absolute position (start/end). */
     private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
@@ -1954,8 +1955,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
     /** Dialog to confirm sharing the playlist (details or just URLs). */
     private void createShareConfirmationDialog() {
-        // FlipPipe: start D-pad focus on the first share choice
-        // instead of nowhere.
+        // FlipPipe: start D-pad focus on the first share choice.
         KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.share_playlist).setCancelable(true)
                 .setPositiveButton(R.string.share_playlist_with_titles, (dialog, which) ->

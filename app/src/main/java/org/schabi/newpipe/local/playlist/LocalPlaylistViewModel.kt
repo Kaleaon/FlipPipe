@@ -100,6 +100,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_FIFTH,
         ROTATE_BY_TWENTY_FOUR_TWENTY_FIFTHS,
         ROTATE_BY_TWENTY_SIXTH,
+        ROTATE_BY_TWENTY_FIVE_TWENTY_SIXTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -451,18 +452,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: spreads artists through the saved playlist order so
-     * tracks by the same artist do not play back-to-back, like the
-     * play queue's spread. At each step the artist with the most
-     * tracks still to place goes next (earliest track first on a
-     * tie), which spreads as evenly as the counts allow and keeps
-     * each artist's tracks in their relative order. Artists match
-     * by uploader URL when a track has one, otherwise by name
-     * case-insensitively; tracks with neither are their own artist.
-     * Duplicates are kept. The previous order cannot be restored,
-     * so the caller confirms first, like the sorts.
-     */
+    /** FlipPipe: spreads artists so same-artist tracks are not back-to-back;
+     * most-remaining artist next, relative order kept, caller confirms. */
     fun spreadArtists(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.SPREAD_ARTISTS) { streams ->
             ArtistSpreadHelper.spread(streams, null, ::artistKey)
@@ -470,18 +461,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: groups artists together in the saved playlist order,
-     * the complement of [spreadArtists], for listening to one artist
-     * at a time from a mixed playlist. Artists keep the order in
-     * which they first appear and each artist's tracks keep their
-     * relative order, unlike sort-by-artist which also reorders the
-     * artists alphabetically. Artists match by uploader URL when a
-     * track has one, otherwise by name case-insensitively; tracks
-     * with neither are each their own group.
-     * Duplicates are kept. The previous order cannot be restored,
-     * so the caller confirms first, like the sorts.
-     */
+    /** FlipPipe: groups artists together, complement of [spreadArtists];
+     * first-appearance order, relative order kept, caller confirms. */
     fun groupArtists(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.GROUP_ARTISTS) { streams ->
             streams.withIndex()
@@ -1404,6 +1385,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (streams.drop(twentySixth) + streams.take(twentySixth)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by twenty-five twenty-sixths; last part front. */
+    fun rotatePlaylistByTwentyFiveTwentySixths(playlistId: Long) {
+        reorderPlaylist(
+            playlistId,
+            BulkOperation.ROTATE_BY_TWENTY_FIVE_TWENTY_SIXTHS
+        ) { streams ->
+            val twentySixth = streams.size / 26
+            if (twentySixth == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - twentySixth
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
             }
         }
     }
