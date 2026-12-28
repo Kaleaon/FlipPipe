@@ -7,7 +7,7 @@ class LocalPlaylistBulkOperationsTest {
 
     @Test
     fun allOneHundredTenBulkOperationsAreDefined() {
-        assertEquals(110, LocalPlaylistViewModel.BulkOperation.entries.size)
+        assertEquals(111, LocalPlaylistViewModel.BulkOperation.entries.size)
     }
 
     @Test
