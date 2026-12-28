@@ -234,8 +234,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
             @Override
             public boolean delete(final LocalItem selectedItem) {
-                // FlipPipe: Del removes the focused stream, the same
-                // deleteItem path as the held/Menu dialog's Delete.
+                // FlipPipe: Del removes the focused stream via deleteItem.
                 if (selectedItem instanceof PlaylistStreamEntry) {
                     deleteItem((PlaylistStreamEntry) selectedItem);
                     return true;
@@ -635,7 +634,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByTwentySeventhDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_twenty_six_twenty_sevenths,
-                                this::openRotatePlaylistByTwentySixTwentySeventhsDialog)));
+                                this::openRotatePlaylistByTwentySixTwentySeventhsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_eighth,
+                                this::openRotatePlaylistByTwentyEighthDialog)));
     }
     /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
      * @param shareMode The way the playlist should be shared. */
@@ -696,8 +697,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             databaseSubscription.cancel();
         }
     }
-    /*//////////////////////////////////////////////////////////////////////////
-    //////////////////////////////////////////////////////////////////////////*/
     private void createRenameDialog() {
         if (playlistId == null || name == null || getContext() == null) {
             return;
@@ -1164,6 +1163,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_six_twenty_sevenths_message,
                 () -> viewModel.rotatePlaylistByTwentySixTwentySevenths(playlistId));
     }
+    private void openRotatePlaylistByTwentyEighthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_eighth,
+                R.string.rotate_playlist_by_twenty_eighth_message,
+                () -> viewModel.rotatePlaylistByTwentyEighth(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1240,6 +1244,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_SEVENTH: return R.string.playlist_rotated_by_twenty_seventh;
             case ROTATE_BY_TWENTY_SIX_TWENTY_SEVENTHS:
                 return R.string.playlist_rotated_by_twenty_six_twenty_sevenths;
+            case ROTATE_BY_TWENTY_EIGHTH: return R.string.playlist_rotated_by_twenty_eighth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1837,8 +1842,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         };
     }
-    /*//////////////////////////////////////////////////////////////////////////
-    //////////////////////////////////////////////////////////////////////////*/
     private PlayQueue getPlayQueueStartingAt(final PlaylistStreamEntry infoItem) {
         return getPlayQueue(Math.max(itemListAdapter.getItemsList().indexOf(infoItem), 0));
     }
@@ -1851,8 +1854,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             // add entries in the middle
             dialogBuilder.addAllEntries(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                     StreamDialogDefaultEntry.DELETE);
-            // FlipPipe: Move up/down/start/end here (Menu/*) replace drag
-            // reordering; disabled while filtering; start/end hidden if moot.
+            // FlipPipe: Move entries replace drag; disabled while filtering.
             if (!isFilterActive()) {
                 final int itemIndex = itemListAdapter.getItemsList().indexOf(item);
                 final int itemCount = itemListAdapter.getItemsList().size();
@@ -1975,8 +1977,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         removePartiallyWatchedCheckbox.setText(
                 R.string.remove_watched_popup_partially_watched_streams);
         KeyHelper.applyFocusForeground(removePartiallyWatchedCheckbox);
-        // Wrap the checkbox in a container with dialog-like horizontal padding
-        // so it aligns with the dialog title and message on the start side.
+        // Wrap the checkbox in a padded container aligned with the dialog.
         final LinearLayout checkboxContainer = new LinearLayout(requireContext());
         checkboxContainer.setOrientation(LinearLayout.VERTICAL);
         final int padding = DeviceUtils.dpToPx(20, requireContext());
