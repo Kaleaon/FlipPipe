@@ -219,7 +219,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         disposables.add(disposable)
     }
 
-    /** /** Removes duplicate streams from the playlist. */
+    /** Removes duplicate streams from the playlist. */
     fun removeDuplicates(playlistId: Long) {
         _workState.value = WorkState.Loading
 
