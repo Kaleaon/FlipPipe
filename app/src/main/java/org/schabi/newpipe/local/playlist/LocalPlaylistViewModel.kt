@@ -101,6 +101,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_FOUR_TWENTY_FIFTHS,
         ROTATE_BY_TWENTY_SIXTH,
         ROTATE_BY_TWENTY_FIVE_TWENTY_SIXTHS,
+        ROTATE_BY_TWENTY_SEVENTH,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -403,14 +404,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by upload date, newest first,
-     * title breaking ties, so fresh uploads sit up front for
-     * keypad browsing. Tracks with no parsed upload date (the
-     * rows remove-no-upload-date-tracks prunes, textual-only
-     * dates included) go last rather than first. Stable,
-     * duplicates kept, like [sortByTitle].
-     */
+    /** FlipPipe: sorts by upload date, newest first, title ties; undated last. */
     fun sortByUploadDateDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -428,23 +422,14 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: reverses the playlist order, so the last track plays
-     * first. Reversing again restores the original order exactly,
-     * duplicates included, so no confirmation is needed.
-     */
+    /** FlipPipe: reverses playlist order; reversing again restores it. */
     fun reversePlaylist(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.REVERSE) { streams ->
             streams.reversed().map { it.streamId }
         }
     }
 
-    /**
-     * FlipPipe: shuffles the saved playlist order itself, unlike
-     * shuffle-play which only shuffles the queue. Duplicates are
-     * kept. The previous order cannot be restored, so the caller
-     * confirms first, like the sorts.
-     */
+    /** FlipPipe: shuffles saved playlist order itself; caller confirms. */
     fun shufflePlaylist(playlistId: Long) {
         mutatePlaylist(playlistId, BulkOperation.SHUFFLE) { streams ->
             val shuffledIds = streams.shuffled().map { it.streamId }
@@ -1401,6 +1386,18 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val split = streams.size - twentySixth
                 (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by a twenty-seventh; under 27 unchanged. */
+    fun rotatePlaylistByTwentySeventh(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_SEVENTH) { streams ->
+            val twentySeventh = streams.size / 27
+            if (twentySeventh == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(twentySeventh) + streams.take(twentySeventh)).map { it.streamId }
             }
         }
     }
