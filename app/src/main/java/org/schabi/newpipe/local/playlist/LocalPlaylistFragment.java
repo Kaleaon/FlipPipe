@@ -99,15 +99,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private DebounceSaver debounceSaver;
     /** FlipPipe: adapter position to refocus after an edit and its Room re-emission. */
     private int pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
-
     @Nullable
     private PlaylistStreamEntry pendingDeletedItem;
     private int pendingDeletedIndex = -1;
     @Nullable
     private Snackbar pendingDeleteSnackbar;
-
-    /** The pager adapter that the fragment is created from when it is used as
-     * frontpage, i.e. {@link #useAsFrontPage} is {@link true}. */
+    /** Pager adapter when used as frontpage ({@link #useAsFrontPage}). */
     @Nullable
     private MainFragment.SelectedTabsPagerAdapter tabsPagerAdapter = null;
     public static LocalPlaylistFragment getInstance(final long playlistId, final String name) {
@@ -644,7 +641,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByTwentyFifthDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_twenty_four_twenty_fifths,
-                                this::openRotatePlaylistByTwentyFourTwentyFifthsDialog)));
+                                this::openRotatePlaylistByTwentyFourTwentyFifthsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_sixth,
+                                this::openRotatePlaylistByTwentySixthDialog)));
     }
     /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
      * @param shareMode The way the playlist should be shared. */
@@ -1157,6 +1156,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_four_twenty_fifths_message,
                 () -> viewModel.rotatePlaylistByTwentyFourTwentyFifths(playlistId));
     }
+    private void openRotatePlaylistByTwentySixthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_sixth,
+                R.string.rotate_playlist_by_twenty_sixth_message,
+                () -> viewModel.rotatePlaylistByTwentySixth(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1227,6 +1231,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_FIFTH: return R.string.playlist_rotated_by_twenty_fifth;
             case ROTATE_BY_TWENTY_FOUR_TWENTY_FIFTHS:
                 return R.string.playlist_rotated_by_twenty_four_twenty_fifths;
+            case ROTATE_BY_TWENTY_SIXTH: return R.string.playlist_rotated_by_twenty_sixth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1890,13 +1895,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
     }
-    /**
-     * FlipPipe: move a stream to an absolute position (Move to start/end),
-     * using the same move and save path as {@link #moveItemBy(PlaylistStreamEntry, int)}.
-     *
+    /** FlipPipe: move a stream to an absolute position (Move to start/end).
      * @param item        the stream to move
-     * @param targetIndex the list index to move it to
-     */
+     * @param targetIndex the list index to move it to */
     private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
@@ -1951,8 +1952,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         return new SinglePlayQueue(streamInfoItems, index);
     }
-    /** Creates a dialog to confirm sharing the playlist, with
-     * details or just stream URLs; shared after the choice. */
+    /** Dialog to confirm sharing the playlist (details or just URLs). */
     private void createShareConfirmationDialog() {
         // FlipPipe: start D-pad focus on the first share choice
         // instead of nowhere.

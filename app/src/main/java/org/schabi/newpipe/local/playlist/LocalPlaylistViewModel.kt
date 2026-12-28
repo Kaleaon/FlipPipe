@@ -99,6 +99,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS,
         ROTATE_BY_TWENTY_FIFTH,
         ROTATE_BY_TWENTY_FOUR_TWENTY_FIFTHS,
+        ROTATE_BY_TWENTY_SIXTH,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1391,6 +1392,18 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val split = streams.size - twentyFifth
                 (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by a twenty-sixth; under 26 unchanged. */
+    fun rotatePlaylistByTwentySixth(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_SIXTH) { streams ->
+            val twentySixth = streams.size / 26
+            if (twentySixth == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(twentySixth) + streams.take(twentySixth)).map { it.streamId }
             }
         }
     }
