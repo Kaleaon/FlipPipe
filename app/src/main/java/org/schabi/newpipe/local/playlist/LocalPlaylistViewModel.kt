@@ -95,6 +95,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS,
         ROTATE_BY_TWENTY_THIRD,
         ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS,
+        ROTATE_BY_TWENTY_FOURTH,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -250,13 +251,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         disposables.add(disposable)
     }
 
-    /**
-     * FlipPipe: sorts the playlist alphabetically by title, uploader
-     * breaking ties. The sort is stable, so streams with the same
-     * title and uploader keep their relative order, and duplicates
-     * are kept. Reordering a long playlist one Move up/down at a
-     * time is a lot of D-pad presses on a flip phone.
-     */
+    /** FlipPipe: sorts by title A-Z, uploader breaking ties; stable, duplicates kept. */
     fun sortByTitle(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -270,12 +265,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by title Z-A, the complement of
-     * [sortByTitle], for reaching the end of the alphabet without
-     * scrolling a long list. Case-insensitive and stable, uploader
-     * breaking ties, duplicates kept, like [sortByTitle].
-     */
+    /** FlipPipe: sorts by title Z-A, complement of [sortByTitle]; stable, duplicates kept. */
     fun sortByTitleDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -289,11 +279,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by artist (uploader), title
-     * breaking ties, so one artist's tracks sit together. Stable,
-     * duplicates kept, like [sortByTitle].
-     */
+    /** FlipPipe: sorts by artist, title breaking ties; stable, duplicates kept. */
     fun sortByArtist(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -1401,6 +1387,18 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val split = streams.size - twentyThird
                 (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by a twenty-fourth; under 24 unchanged. */
+    fun rotatePlaylistByTwentyFourth(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_FOURTH) { streams ->
+            val twentyFourth = streams.size / 24
+            if (twentyFourth == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(twentyFourth) + streams.take(twentyFourth)).map { it.streamId }
             }
         }
     }

@@ -77,7 +77,6 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistStreamEntry>, Void>
         implements PlaylistControlViewHolder, DebounceSavable {
-
     private static final int MINIMUM_INITIAL_DRAG_VELOCITY = 12;
     private static final int UNDO_SNACKBAR_DURATION_MS = 5000;
     private static final String KEY_PLAYLIST_ID = "playlist_id";
@@ -111,7 +110,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
      * frontpage, i.e. {@link #useAsFrontPage} is {@link true}. */
     @Nullable
     private MainFragment.SelectedTabsPagerAdapter tabsPagerAdapter = null;
-
     public static LocalPlaylistFragment getInstance(final long playlistId, final String name) {
         final var instance = new LocalPlaylistFragment();
         instance.setInitialData(playlistId, name);
@@ -292,7 +290,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .distinctUntilChanged().observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getPlaylistObserver());
     }
-
     ///////////////////////////////////////////////////////////////////////////
     // Fragment Lifecycle - Destruction
     ///////////////////////////////////////////////////////////////////////////
@@ -314,7 +311,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         headerBinding = null;
         playlistControlBinding = null;
-
         if (databaseSubscription != null) {
             databaseSubscription.cancel();
         }
@@ -342,7 +338,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         disposables = null;
         isLoadingComplete = null;
     }
-
     ///////////////////////////////////////////////////////////////////////////
     // Playlist Stream Loader
     ///////////////////////////////////////////////////////////////////////////
@@ -645,7 +640,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByTwentyThirdDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_twenty_two_twenty_thirds,
-                                this::openRotatePlaylistByTwentyTwoTwentyThirdsDialog)));
+                                this::openRotatePlaylistByTwentyTwoTwentyThirdsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_fourth,
+                                this::openRotatePlaylistByTwentyFourthDialog)));
     }
 
     /**
@@ -708,7 +705,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     result.size(), headerOffset, null);
         }
     }
-
     ///////////////////////////////////////////////////////////////////////////
     // Fragment Error Handling
     ///////////////////////////////////////////////////////////////////////////
@@ -720,11 +716,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             databaseSubscription.cancel();
         }
     }
-
     /*//////////////////////////////////////////////////////////////////////////
     // Playlist Metadata/Streams Manipulation
     //////////////////////////////////////////////////////////////////////////*/
-
     private void createRenameDialog() {
         if (playlistId == null || name == null || getContext() == null) {
             return;
@@ -1151,6 +1145,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_two_twenty_thirds_message,
                 () -> viewModel.rotatePlaylistByTwentyTwoTwentyThirds(playlistId));
     }
+    private void openRotatePlaylistByTwentyFourthDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_fourth,
+                R.string.rotate_playlist_by_twenty_fourth_message,
+                () -> viewModel.rotatePlaylistByTwentyFourth(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1215,6 +1214,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_THIRD: return R.string.playlist_rotated_by_twenty_third;
             case ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS:
                 return R.string.playlist_rotated_by_twenty_two_twenty_thirds;
+            case ROTATE_BY_TWENTY_FOURTH: return R.string.playlist_rotated_by_twenty_fourth;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1521,6 +1521,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_SEVENTEEN_EIGHTEENTHS: case ROTATE_BY_NINETEENTH:
             case ROTATE_BY_EIGHTEEN_NINETEENTHS: case ROTATE_BY_TWENTIETH:
             case ROTATE_BY_NINETEEN_TWENTIETHS: case ROTATE_BY_TWENTY_FIRST:
+            case ROTATE_BY_TWENTY_TWENTY_FIRSTS: case ROTATE_BY_TWENTY_SECOND:
+            case ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS: case ROTATE_BY_TWENTY_THIRD:
+            case ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS: case ROTATE_BY_TWENTY_FOURTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
@@ -1816,7 +1819,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     /*//////////////////////////////////////////////////////////////////////////
     // Utils
     //////////////////////////////////////////////////////////////////////////*/
-
     private PlayQueue getPlayQueueStartingAt(final PlaylistStreamEntry infoItem) {
         return getPlayQueue(Math.max(itemListAdapter.getItemsList().indexOf(infoItem), 0));
     }
@@ -1826,7 +1828,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             final Context context = getContext();
             final InfoItemDialog.Builder dialogBuilder =
                     new InfoItemDialog.Builder(getActivity(), context, this, infoItem);
-
             // add entries in the middle
             dialogBuilder.addAllEntries(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                     StreamDialogDefaultEntry.DELETE);
