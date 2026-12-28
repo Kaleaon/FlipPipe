@@ -94,6 +94,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_SECOND,
         ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS,
         ROTATE_BY_TWENTY_THIRD,
+        ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -735,16 +736,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by four fifths, moving
-     * the last fifth of streams to the front while every stream
-     * keeps its relative order, so a long playlist starts four
-     * fifths of the way in instead of always at the top.
-     * Playlists with fewer than five streams are left unchanged.
-     * Duplicates are kept. The previous order cannot be restored
-     * in one step, so the caller confirms first, like the other
-     * reorders.
-     */
+    /** FlipPipe: rotates by four fifths; last fifth front, order kept,
+     * under five unchanged, duplicates kept; caller confirms. */
     fun rotatePlaylistByFourFifths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FOUR_FIFTHS) { streams ->
             val fifth = streams.size / 5
@@ -1399,6 +1392,19 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /** FlipPipe: rotates by twenty-two twenty-thirds; last part front. */
+    fun rotatePlaylistByTwentyTwoTwentyThirds(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS) { streams ->
+            val twentyThird = streams.size / 23
+            if (twentyThird == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - twentyThird
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
     /** FlipPipe: removes every short stream (under a minute) from the saved
      * playlist, like the play queue's remove-short-tracks. Saving a whole
      * channel or playlist mixes shorts, intros and interludes in with the
@@ -1412,14 +1418,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: removes every medium stream (one to ten minutes)
-     * from the saved playlist, like the play queue's
-     * remove-medium-tracks, completing the short/medium/long/live
-     * set. Short, long and unknown-duration streams are kept.
-     * Removal cannot be undone, so the caller confirms first, like
-     * remove-short-tracks.
-     */
+    /** FlipPipe: removes medium streams (one to ten minutes); short, long
+     * and unknown-duration kept; caller confirms, like remove-short. */
     fun removeMediumTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_MEDIUM_TRACKS) { streams ->
             streams.filter {

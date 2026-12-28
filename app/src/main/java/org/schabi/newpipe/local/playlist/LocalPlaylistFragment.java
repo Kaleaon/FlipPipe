@@ -86,16 +86,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     protected Long playlistId;
     protected String name;
     Parcelable itemsListState;
-
     private LocalPlaylistHeaderBinding headerBinding;
     private PlaylistControlBinding playlistControlBinding;
-
     private ItemTouchHelper itemTouchHelper;
-
     private LocalPlaylistManager playlistManager;
     private LocalPlaylistViewModel viewModel;
     private Subscription databaseSubscription;
-
     private CompositeDisposable disposables;
 
     /** Whether the playlist has been fully loaded from db. */
@@ -242,7 +238,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     showInfoItemDialog((PlaylistStreamEntry) selectedItem);
                 }
             }
-
             @Override
             public void drag(final LocalItem selectedItem,
                              final RecyclerView.ViewHolder viewHolder) {
@@ -250,7 +245,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     itemTouchHelper.startDrag(viewHolder);
                 }
             }
-
             @Override
             public boolean delete(final LocalItem selectedItem) {
                 // FlipPipe: Del removes the focused stream, the same
@@ -321,7 +315,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         headerBinding = null;
         playlistControlBinding = null;
 
-
         if (databaseSubscription != null) {
             databaseSubscription.cancel();
         }
@@ -366,7 +359,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 databaseSubscription = s;
                 databaseSubscription.request(1);
             }
-
             @Override
             public void onNext(final List<PlaylistStreamEntry> streams) {
                 // Skip handling the result after it has been modified
@@ -379,7 +371,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     databaseSubscription.request(1);
                 }
             }
-
             @Override
             public void onError(final Throwable exception) {
                 showError(new ErrorInfo(exception, UserAction.REQUESTED_BOOKMARK,
@@ -651,7 +642,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_twenty_one_twenty_seconds,
                                 this::openRotatePlaylistByTwentyOneTwentySecondsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_third,
-                                this::openRotatePlaylistByTwentyThirdDialog)));
+                                this::openRotatePlaylistByTwentyThirdDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_twenty_two_twenty_thirds,
+                                this::openRotatePlaylistByTwentyTwoTwentyThirdsDialog)));
     }
 
     /**
@@ -1152,6 +1146,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_third_message,
                 () -> viewModel.rotatePlaylistByTwentyThird(playlistId));
     }
+    private void openRotatePlaylistByTwentyTwoTwentyThirdsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_two_twenty_thirds,
+                R.string.rotate_playlist_by_twenty_two_twenty_thirds_message,
+                () -> viewModel.rotatePlaylistByTwentyTwoTwentyThirds(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1214,6 +1213,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS:
                 return R.string.playlist_rotated_by_twenty_one_twenty_seconds;
             case ROTATE_BY_TWENTY_THIRD: return R.string.playlist_rotated_by_twenty_third;
+            case ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS:
+                return R.string.playlist_rotated_by_twenty_two_twenty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
