@@ -702,15 +702,21 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_twenty_nine_thirtieths,
                                 this::openRotatePlaylistByTwentyNineThirtiethsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirty_first,
-                                this::openRotatePlaylistByThirtyFirstDialog),
+                                () -> openRotateDialog(R.string.rotate_playlist_by_thirty_first,
+                                        R.string.rotate_playlist_by_thirty_first_message,
+                                        () -> viewModel.rotatePlaylistByThirtyFirst(playlistId))),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_thirty_thirty_firsts,
                                 this::openRotatePlaylistByThirtyThirtyFirstsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirty_second,
-                                this::openRotatePlaylistByThirtySecondDialog),
+                                () -> openRotateDialog(R.string.rotate_playlist_by_thirty_second,
+                                        R.string.rotate_playlist_by_thirty_second_message,
+                                        () -> viewModel.rotatePlaylistByThirtySecond(playlistId))),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_thirty_one_thirty_seconds,
-                                this::openRotatePlaylistByThirtyOneThirtySecondsDialog)));
+                                this::openRotatePlaylistByThirtyOneThirtySecondsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirty_third,
+                                this::openRotatePlaylistByThirtyThirdDialog)));
     }
     /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
      * @param shareMode The way the playlist should be shared. */
@@ -1131,25 +1137,20 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_nine_thirtieths_message,
                 () -> viewModel.rotatePlaylistByTwentyNineThirtieths(playlistId));
     }
-    private void openRotatePlaylistByThirtyFirstDialog() {
-        openRotateDialog(R.string.rotate_playlist_by_thirty_first,
-                R.string.rotate_playlist_by_thirty_first_message,
-                () -> viewModel.rotatePlaylistByThirtyFirst(playlistId));
-    }
     private void openRotatePlaylistByThirtyThirtyFirstsDialog() {
         openRotateDialog(R.string.rotate_playlist_by_thirty_thirty_firsts,
                 R.string.rotate_playlist_by_thirty_thirty_firsts_message,
                 () -> viewModel.rotatePlaylistByThirtyThirtyFirsts(playlistId));
     }
-    private void openRotatePlaylistByThirtySecondDialog() {
-        openRotateDialog(R.string.rotate_playlist_by_thirty_second,
-                R.string.rotate_playlist_by_thirty_second_message,
-                () -> viewModel.rotatePlaylistByThirtySecond(playlistId));
-    }
     private void openRotatePlaylistByThirtyOneThirtySecondsDialog() {
         openRotateDialog(R.string.rotate_playlist_by_thirty_one_thirty_seconds,
                 R.string.rotate_playlist_by_thirty_one_thirty_seconds_message,
                 () -> viewModel.rotatePlaylistByThirtyOneThirtySeconds(playlistId));
+    }
+    private void openRotatePlaylistByThirtyThirdDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_thirty_third,
+                R.string.rotate_playlist_by_thirty_third_message,
+                () -> viewModel.rotatePlaylistByThirtyThird(playlistId));
     }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
@@ -1242,6 +1243,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_SECOND: return R.string.playlist_rotated_by_thirty_second;
             case ROTATE_BY_THIRTY_ONE_THIRTY_SECONDS:
                 return R.string.playlist_rotated_by_thirty_one_thirty_seconds;
+            case ROTATE_BY_THIRTY_THIRD: return R.string.playlist_rotated_by_thirty_third;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }

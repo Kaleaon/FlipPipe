@@ -113,6 +113,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_THIRTY_THIRTY_FIRSTS,
         ROTATE_BY_THIRTY_SECOND,
         ROTATE_BY_THIRTY_ONE_THIRTY_SECONDS,
+        ROTATE_BY_THIRTY_THIRD,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1370,10 +1371,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
 
     /** FlipPipe: rotates by thirty thirty-firsts; last part front. */
     fun rotatePlaylistByThirtyThirtyFirsts(playlistId: Long) {
-        reorderPlaylist(
-            playlistId,
-            BulkOperation.ROTATE_BY_THIRTY_THIRTY_FIRSTS
-        ) { streams ->
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THIRTY_THIRTY_FIRSTS) { streams ->
             val thirtyFirst = streams.size / 31
             if (thirtyFirst == 0) {
                 streams.map { it.streamId }
@@ -1409,6 +1407,18 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /** FlipPipe: rotates by a thirty-third; under 33 unchanged. */
+    fun rotatePlaylistByThirtyThird(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THIRTY_THIRD) { streams ->
+            val thirtyThird = streams.size / 33
+            if (thirtyThird == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(thirtyThird) + streams.take(thirtyThird)).map { it.streamId }
+            }
+        }
+    }
+
     /** FlipPipe: removes short streams (under a minute); live kept. */
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
@@ -1419,8 +1429,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: removes medium streams (one to ten minutes); short, long
-     * and unknown-duration kept; caller confirms, like remove-short. */
+    /** FlipPipe: removes medium streams; short/long/unknown kept. */
     fun removeMediumTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_MEDIUM_TRACKS) { streams ->
             streams.filter {
