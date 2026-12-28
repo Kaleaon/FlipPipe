@@ -108,6 +108,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_NINTH,
         ROTATE_BY_TWENTY_EIGHT_TWENTY_NINTHS,
         ROTATE_BY_THIRTIETH,
+        ROTATE_BY_TWENTY_NINE_THIRTIETHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -303,8 +304,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by artist Z-A (complement of [sortByArtist]); title
-     * breaks ties A-Z, no-artist last, stable, duplicates kept. */
+    /** FlipPipe: sorts by artist Z-A; title ties A-Z, no-artist last. */
     fun sortByArtistDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -318,8 +318,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by duration, shortest first, title ties;
-     * unknown-duration last. Stable, duplicates kept. */
+    /** FlipPipe: sorts by duration, shortest first; unknown last. */
     fun sortByDuration(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -336,8 +335,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by duration, longest first, title ties;
-     * unknown-duration last. Stable, duplicates kept. */
+    /** FlipPipe: sorts by duration, longest first; unknown last. */
     fun sortByDurationDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -441,8 +439,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: spreads artists so same-artist tracks are not back-to-back;
-     * most-remaining artist next, relative order kept, caller confirms. */
+    /** FlipPipe: spreads artists; most-remaining next, order kept. */
     fun spreadArtists(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.SPREAD_ARTISTS) { streams ->
             ArtistSpreadHelper.spread(streams, null, ::artistKey)
@@ -450,8 +447,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: groups artists together, complement of [spreadArtists];
-     * first-appearance order, relative order kept, caller confirms. */
+    /** FlipPipe: groups artists; first-appearance order kept. */
     fun groupArtists(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.GROUP_ARTISTS) { streams ->
             streams.withIndex()
@@ -616,8 +612,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates by four fifths; last fifth front, order kept,
-     * under five unchanged, duplicates kept; caller confirms. */
+    /** FlipPipe: rotates by four fifths; last fifth front. */
     fun rotatePlaylistByFourFifths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FOUR_FIFTHS) { streams ->
             val fifth = streams.size / 5
@@ -1408,6 +1403,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (streams.drop(thirtieth) + streams.take(thirtieth)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by twenty-nine thirtieths; last part front. */
+    fun rotatePlaylistByTwentyNineThirtieths(playlistId: Long) {
+        reorderPlaylist(
+            playlistId,
+            BulkOperation.ROTATE_BY_TWENTY_NINE_THIRTIETHS
+        ) { streams ->
+            val thirtieth = streams.size / 30
+            if (thirtieth == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - thirtieth
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
             }
         }
     }
