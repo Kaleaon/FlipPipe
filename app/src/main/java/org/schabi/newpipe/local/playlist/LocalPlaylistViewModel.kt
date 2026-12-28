@@ -110,6 +110,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_THIRTIETH,
         ROTATE_BY_TWENTY_NINE_THIRTIETHS,
         ROTATE_BY_THIRTY_FIRST,
+        ROTATE_BY_THIRTY_THIRTY_FIRSTS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -726,15 +727,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by a tenth, moving the
-     * first tenth of streams to the end while every stream keeps
-     * its relative order, so a long playlist starts a tenth of
-     * the way in instead of always at the top. Playlists with
-     * fewer than ten streams are left unchanged. Duplicates are
-     * kept. The previous order cannot be restored in one step, so
-     * the caller confirms first, like the other reorders.
-     */
+    /** FlipPipe: rotates by a tenth; first part to end, under 10 unchanged. */
     fun rotatePlaylistByTenth(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TENTH) { streams ->
             val tenth = streams.size / 10
@@ -746,16 +739,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by nine tenths, moving
-     * the last tenth of streams to the front while every stream
-     * keeps its relative order, so a long playlist starts nine
-     * tenths of the way in instead of always at the top.
-     * Playlists with fewer than ten streams are left unchanged.
-     * Duplicates are kept. The previous order cannot be restored
-     * in one step, so the caller confirms first, like the other
-     * reorders.
-     */
+    /** FlipPipe: rotates by nine tenths; last part front. */
     fun rotatePlaylistByNineTenths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_NINE_TENTHS) { streams ->
             val tenth = streams.size / 10
@@ -1414,6 +1398,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (streams.drop(thirtyFirst) + streams.take(thirtyFirst)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by thirty thirty-firsts; last part front. */
+    fun rotatePlaylistByThirtyThirtyFirsts(playlistId: Long) {
+        reorderPlaylist(
+            playlistId,
+            BulkOperation.ROTATE_BY_THIRTY_THIRTY_FIRSTS
+        ) { streams ->
+            val thirtyFirst = streams.size / 31
+            if (thirtyFirst == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - thirtyFirst
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
             }
         }
     }
