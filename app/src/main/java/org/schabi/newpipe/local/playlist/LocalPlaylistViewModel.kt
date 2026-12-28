@@ -102,6 +102,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_SIXTH,
         ROTATE_BY_TWENTY_FIVE_TWENTY_SIXTHS,
         ROTATE_BY_TWENTY_SEVENTH,
+        ROTATE_BY_TWENTY_SIX_TWENTY_SEVENTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -218,9 +219,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         disposables.add(disposable)
     }
 
-    /**
-     * Removes duplicate streams from the playlist.
-     */
+    /** /** Removes duplicate streams from the playlist. */
     fun removeDuplicates(playlistId: Long) {
         _workState.value = WorkState.Loading
 
@@ -458,15 +457,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: moves the first stream in the saved playlist to the
-     * end, keeping every other stream in its current order, for
-     * playlists that always open on the same overplayed track.
-     * Moving a track one step at a time with the D-pad would take
-     * one move per remaining track. Duplicates are kept. The
-     * previous order cannot be restored in one step, so the caller
-     * confirms first, like the sorts.
-     */
+    /** FlipPipe: moves first stream to end; caller confirms. */
     fun moveFirstTrackToEnd(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.MOVE_FIRST_TO_END) { streams ->
             if (streams.size <= 1) {
@@ -1398,6 +1389,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (streams.drop(twentySeventh) + streams.take(twentySeventh)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by twenty-six twenty-sevenths; last part front. */
+    fun rotatePlaylistByTwentySixTwentySevenths(playlistId: Long) {
+        reorderPlaylist(
+            playlistId,
+            BulkOperation.ROTATE_BY_TWENTY_SIX_TWENTY_SEVENTHS
+        ) { streams ->
+            val twentySeventh = streams.size / 27
+            if (twentySeventh == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - twentySeventh
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
             }
         }
     }

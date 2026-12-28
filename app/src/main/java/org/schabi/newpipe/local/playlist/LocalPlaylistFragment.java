@@ -112,7 +112,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         instance.setInitialData(playlistId, name);
         return instance;
     }
-    // Fragment LifeCycle - Creation
     @Override
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -185,7 +184,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
-    // Fragment Lifecycle - Views
     @Override
     public void setTitle(final String title) {
         super.setTitle(title);
@@ -246,7 +244,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         });
     }
-    // Fragment Lifecycle - Loading
     @Override
     public void showLoading() {
         super.showLoading();
@@ -278,13 +275,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .distinctUntilChanged().observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getPlaylistObserver());
     }
-    // Fragment Lifecycle - Destruction
     @Override
     public void onPause() {
         super.onPause();
         commitPendingDeletion();
         itemsListState = itemsList.getLayoutManager().onSaveInstanceState();
-        // Save on exit
         saveImmediate();
     }
     @Override
@@ -323,7 +318,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         disposables = null;
         isLoadingComplete = null;
     }
-    // Playlist Stream Loader
     private Subscriber<List<PlaylistStreamEntry>> getPlaylistObserver() {
         return new Subscriber<>() {
             @Override
@@ -638,7 +632,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_twenty_five_twenty_sixths,
                                 this::openRotatePlaylistByTwentyFiveTwentySixthsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_seventh,
-                                this::openRotatePlaylistByTwentySeventhDialog)));
+                                this::openRotatePlaylistByTwentySeventhDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_twenty_six_twenty_sevenths,
+                                this::openRotatePlaylistByTwentySixTwentySeventhsDialog)));
     }
     /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
      * @param shareMode The way the playlist should be shared. */
@@ -692,7 +689,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     result.size(), headerOffset, null);
         }
     }
-    // Fragment Error Handling
     @Override
     protected void resetFragment() {
         super.resetFragment();
@@ -701,7 +697,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
     }
     /*//////////////////////////////////////////////////////////////////////////
-    // Playlist Metadata/Streams Manipulation
     //////////////////////////////////////////////////////////////////////////*/
     private void createRenameDialog() {
         if (playlistId == null || name == null || getContext() == null) {
@@ -1164,6 +1159,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_seventh_message,
                 () -> viewModel.rotatePlaylistByTwentySeventh(playlistId));
     }
+    private void openRotatePlaylistByTwentySixTwentySeventhsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_six_twenty_sevenths,
+                R.string.rotate_playlist_by_twenty_six_twenty_sevenths_message,
+                () -> viewModel.rotatePlaylistByTwentySixTwentySevenths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1238,6 +1238,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_FIVE_TWENTY_SIXTHS:
                 return R.string.playlist_rotated_by_twenty_five_twenty_sixths;
             case ROTATE_BY_TWENTY_SEVENTH: return R.string.playlist_rotated_by_twenty_seventh;
+            case ROTATE_BY_TWENTY_SIX_TWENTY_SEVENTHS:
+                return R.string.playlist_rotated_by_twenty_six_twenty_sevenths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1836,7 +1838,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         };
     }
     /*//////////////////////////////////////////////////////////////////////////
-    // Utils
     //////////////////////////////////////////////////////////////////////////*/
     private PlayQueue getPlayQueueStartingAt(final PlaylistStreamEntry infoItem) {
         return getPlayQueue(Math.max(itemListAdapter.getItemsList().indexOf(infoItem), 0));
@@ -1868,7 +1869,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_TO_END);
                 }
             }
-            // set custom actions
             // all entries modified below have already been added within the builder
             dialogBuilder.setAction(StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND,
                             (f, i) -> NavigationHelper.playOnBackgroundPlayer(
