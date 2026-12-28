@@ -111,6 +111,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_NINE_THIRTIETHS,
         ROTATE_BY_THIRTY_FIRST,
         ROTATE_BY_THIRTY_THIRTY_FIRSTS,
+        ROTATE_BY_THIRTY_SECOND,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -752,16 +753,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by an eleventh, moving
-     * the first eleventh of streams to the end while every stream
-     * keeps its relative order, so a long playlist starts an
-     * eleventh of the way in instead of always at the top.
-     * Playlists with fewer than eleven streams are left unchanged.
-     * Duplicates are kept. The previous order cannot be restored
-     * in one step, so the caller confirms first, like the other
-     * reorders.
-     */
+    /** FlipPipe: rotates by an eleventh; under eleven unchanged. */
     fun rotatePlaylistByEleventh(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_ELEVENTH) { streams ->
             val eleventh = streams.size / 11
@@ -773,16 +765,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by ten elevenths, moving
-     * the last eleventh of streams to the front while every stream
-     * keeps its relative order, so a long playlist starts ten
-     * elevenths of the way in instead of always at the top.
-     * Playlists with fewer than eleven streams are left unchanged.
-     * Duplicates are kept. The previous order cannot be restored
-     * in one step, so the caller confirms first, like the other
-     * reorders.
-     */
+    /** FlipPipe: rotates by ten elevenths; last part front. */
     fun rotatePlaylistByTenElevenths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TEN_ELEVENTHS) { streams ->
             val eleventh = streams.size / 11
@@ -1414,6 +1397,18 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val split = streams.size - thirtyFirst
                 (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by a thirty-second; under 32 unchanged. */
+    fun rotatePlaylistByThirtySecond(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THIRTY_SECOND) { streams ->
+            val thirtySecond = streams.size / 32
+            if (thirtySecond == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(thirtySecond) + streams.take(thirtySecond)).map { it.streamId }
             }
         }
     }
