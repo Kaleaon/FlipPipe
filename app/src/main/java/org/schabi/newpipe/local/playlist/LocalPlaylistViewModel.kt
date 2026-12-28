@@ -96,6 +96,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_THIRD,
         ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS,
         ROTATE_BY_TWENTY_FOURTH,
+        ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -293,14 +294,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by artist (uploader) Z-A, the
-     * complement of [sortByArtist], for playlists whose wanted
-     * artists cluster at the end of the alphabet. Title breaks
-     * ties A-Z within each artist, streams with no artist go
-     * last, and the sort is stable with duplicates kept, like
-     * [sortByArtist].
-     */
+    /** FlipPipe: sorts by artist Z-A (complement of [sortByArtist]); title
+     * breaks ties A-Z, no-artist last, stable, duplicates kept. */
     fun sortByArtistDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -314,12 +309,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by duration, shortest first,
-     * title breaking ties. Tracks with unknown duration (live
-     * streams report none) go last rather than first. Stable,
-     * duplicates kept, like [sortByTitle].
-     */
+    /** FlipPipe: sorts by duration, shortest first, title ties;
+     * unknown-duration last. Stable, duplicates kept. */
     fun sortByDuration(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -1403,10 +1394,23 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: removes every short stream (under a minute) from the saved
-     * playlist, like the play queue's remove-short-tracks. Saving a whole
-     * channel or playlist mixes shorts, intros and interludes in with the
-     * music. Unknown-duration (live) streams are kept; caller confirms. */
+    /** FlipPipe: rotates by twenty-three twenty-fourths; last part front. */
+    fun rotatePlaylistByTwentyThreeTwentyFourths(playlistId: Long) {
+        reorderPlaylist(
+            playlistId, BulkOperation.ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS
+        ) { streams ->
+            val twentyFourth = streams.size / 24
+            if (twentyFourth == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - twentyFourth
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: removes short streams (under a minute); unknown-duration
+     * (live) streams kept; caller confirms. */
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
             streams.filter {

@@ -642,19 +642,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_twenty_two_twenty_thirds,
                                 this::openRotatePlaylistByTwentyTwoTwentyThirdsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_fourth,
-                                this::openRotatePlaylistByTwentyFourthDialog)));
+                                this::openRotatePlaylistByTwentyFourthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_twenty_three_twenty_fourths,
+                                this::openRotatePlaylistByTwentyThreeTwentyFourthsDialog)));
     }
 
-    /**
-     * Shares the playlist in one of 3 ways, depending on the value of {@code shareMode}:
-     * <ul>
-     *     <li>{@code JUST_URLS}: shares the URLs only.</li>
-     *     <li>{@code WITH_TITLES}: each entry in the list is accompanied by its title.</li>
-     *     <li>{@code YOUTUBE_TEMP_PLAYLIST}: shares as a YouTube temporary playlist.</li>
-     * </ul>
-     *
-     * @param shareMode The way the playlist should be shared.
-     */
+    /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
+     * @param shareMode The way the playlist should be shared. */
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
@@ -1150,6 +1145,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_fourth_message,
                 () -> viewModel.rotatePlaylistByTwentyFourth(playlistId));
     }
+    private void openRotatePlaylistByTwentyThreeTwentyFourthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_three_twenty_fourths,
+                R.string.rotate_playlist_by_twenty_three_twenty_fourths_message,
+                () -> viewModel.rotatePlaylistByTwentyThreeTwentyFourths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1215,6 +1215,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS:
                 return R.string.playlist_rotated_by_twenty_two_twenty_thirds;
             case ROTATE_BY_TWENTY_FOURTH: return R.string.playlist_rotated_by_twenty_fourth;
+            case ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS:
+                return R.string.playlist_rotated_by_twenty_three_twenty_fourths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1524,6 +1526,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_TWENTY_FIRSTS: case ROTATE_BY_TWENTY_SECOND:
             case ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS: case ROTATE_BY_TWENTY_THIRD:
             case ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS: case ROTATE_BY_TWENTY_FOURTH:
+            case ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
@@ -1724,11 +1727,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         saveImmediate();
     }
 
-    /**
-     * <p>Commit changes immediately if the playlist has been modified.</p>
-     *  Delete operations and other modifications will be committed to ensure that the database
-     *  is up to date, e.g. when the user adds the just deleted stream from another fragment.
-     */
+    /** Commit changes immediately if modified, so the database stays up to date. */
     @Override
     public void saveImmediate() {
         if (playlistManager == null || itemListAdapter == null) {
