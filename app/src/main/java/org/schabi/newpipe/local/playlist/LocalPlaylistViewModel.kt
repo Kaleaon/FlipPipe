@@ -97,6 +97,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_TWO_TWENTY_THIRDS,
         ROTATE_BY_TWENTY_FOURTH,
         ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS,
+        ROTATE_BY_TWENTY_FIFTH,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -345,15 +346,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by view count, least viewed
-     * first, title breaking ties, so obscure tracks surface for
-     * keypad browsing. The complement of
-     * [sortByViewCountDescending]. Tracks with no view count
-     * (null or negative) go last rather than first; a genuine
-     * zero is known and sorts first. Stable, duplicates kept,
-     * like [sortByTitle].
-     */
+    /** FlipPipe: sorts by view count ascending, title ties; unknown counts last. */
     fun sortByViewCount(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -371,15 +364,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by view count, most viewed
-     * first, title breaking ties, so the popular tracks sit up
-     * front for keypad browsing. Tracks with no view count (null
-     * or negative, the rows remove-no-view-count-tracks prunes)
-     * go last rather than first; a genuine zero is known and
-     * sorts ahead of them. Stable, duplicates kept, like
-     * [sortByTitle].
-     */
+    /** FlipPipe: sorts by view count descending, title ties; unknown counts last. */
     fun sortByViewCountDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -397,14 +382,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by upload date, oldest first,
-     * title breaking ties, so early uploads sit up front for
-     * keypad browsing. Tracks with no parsed upload date (the
-     * rows remove-no-upload-date-tracks prunes, textual-only
-     * dates included) go last rather than first. Stable,
-     * duplicates kept, like [sortByTitle].
-     */
+    /** FlipPipe: sorts by upload date ascending, title ties; undated tracks last. */
     fun sortByUploadDate(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -1405,8 +1383,19 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: removes short streams (under a minute); unknown-duration
-     * (live) streams kept; caller confirms. */
+    /** FlipPipe: rotates by a twenty-fifth; under 25 unchanged. */
+    fun rotatePlaylistByTwentyFifth(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_FIFTH) { streams ->
+            val twentyFifth = streams.size / 25
+            if (twentyFifth == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(twentyFifth) + streams.take(twentyFifth)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: removes short streams (under a minute); live kept. */
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
             streams.filter {
