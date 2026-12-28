@@ -93,6 +93,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_TWENTY_FIRSTS,
         ROTATE_BY_TWENTY_SECOND,
         ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS,
+        ROTATE_BY_TWENTY_THIRD,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -148,7 +149,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             .map { historyList ->
                 historyList.map { it.streamId }
             }
-
         val streamsMaybe = playlistManager.getPlaylistStreams(playlistId)
             .firstElement()
             .zipWith(historyIdsMaybe) { playlist, historyStreamIds ->
@@ -179,7 +179,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                     removedCount = computeRemovedCount(playlist.size, itemsToKeep.size)
                 )
             }
-
         val disposable = streamsMaybe
             .subscribeOn(Schedulers.io())
             .flatMap { plan ->
@@ -1186,11 +1185,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by a sixteenth: first part to
-     * the end, relative order kept; too-short playlists unchanged,
-     * duplicates kept. Caller confirms; order cannot be restored.
-     */
+    /** FlipPipe: rotates by a sixteenth; too-short unchanged. */
     fun rotatePlaylistBySixteenth(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_SIXTEENTH) { streams ->
             val sixteenth = streams.size / 16
@@ -1388,6 +1383,18 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 val split = streams.size - twentySecond
                 (streams.drop(split) + streams.take(split)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by a twenty-third; under 23 unchanged. */
+    fun rotatePlaylistByTwentyThird(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_THIRD) { streams ->
+            val twentyThird = streams.size / 23
+            if (twentyThird == 0) {
+                streams.map { it.streamId }
+            } else {
+                (streams.drop(twentyThird) + streams.take(twentyThird)).map { it.streamId }
             }
         }
     }
@@ -1838,7 +1845,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         val historyIdsMaybe = recordManager.getStreamHistorySortedById()
             .firstElement()
             .map { historyList -> historyList.map { it.streamId } }
-
         val disposable = playlistManager.getPlaylistStreams(playlistId)
             .firstElement()
             .zipWith(historyIdsMaybe) { playlist, historyStreamIds ->

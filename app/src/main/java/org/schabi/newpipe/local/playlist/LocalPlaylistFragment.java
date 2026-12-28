@@ -649,7 +649,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openRotatePlaylistByTwentySecondDialog),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_twenty_one_twenty_seconds,
-                                this::openRotatePlaylistByTwentyOneTwentySecondsDialog)));
+                                this::openRotatePlaylistByTwentyOneTwentySecondsDialog),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_third,
+                                this::openRotatePlaylistByTwentyThirdDialog)));
     }
 
     /**
@@ -769,14 +771,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .getIsPlaylistThumbnailPermanent(playlistId))) {
             return;
         }
-
         final Toast successToast = Toast.makeText(getActivity(),
                 R.string.playlist_thumbnail_change_success, Toast.LENGTH_SHORT);
         if (DEBUG) {
             Log.d(TAG, "Updating playlist id=[" + playlistId + "] "
                     + "with new thumbnail stream id=[" + thumbnailStreamId + "]");
         }
-
         final Disposable disposable = playlistManager
                 .changePlaylistThumbnail(playlistId, thumbnailStreamId, isPermanent)
                 .observeOn(AndroidSchedulers.mainThread())
@@ -789,7 +789,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (playlistManager.getIsPlaylistThumbnailPermanent(playlistId)) {
             return;
         }
-
         final long thumbnailStreamId;
         if (!itemListAdapter.getItemsList().isEmpty()) {
             thumbnailStreamId = ((PlaylistStreamEntry) itemListAdapter.getItemsList().get(0))
@@ -797,7 +796,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         } else {
             thumbnailStreamId = PlaylistEntity.DEFAULT_THUMBNAIL_ID;
         }
-
         changeThumbnailStreamId(thumbnailStreamId, false);
     }
     private void openRemoveDuplicatesDialog() {
@@ -1149,6 +1147,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_one_twenty_seconds_message,
                 () -> viewModel.rotatePlaylistByTwentyOneTwentySeconds(playlistId));
     }
+    private void openRotatePlaylistByTwentyThirdDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_third,
+                R.string.rotate_playlist_by_twenty_third_message,
+                () -> viewModel.rotatePlaylistByTwentyThird(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1210,6 +1213,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_SECOND: return R.string.playlist_rotated_by_twenty_second;
             case ROTATE_BY_TWENTY_ONE_TWENTY_SECONDS:
                 return R.string.playlist_rotated_by_twenty_one_twenty_seconds;
+            case ROTATE_BY_TWENTY_THIRD: return R.string.playlist_rotated_by_twenty_third;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1652,7 +1656,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             commitDeletedItem(item);
             return;
         }
-
         pendingDeletedItem = item;
         pendingDeletedIndex = index;
         final Snackbar snackbar = Snackbar.make(
@@ -1733,7 +1736,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 || !isLoadingComplete.get() || !debounceSaver.getIsModified()) {
             return;
         }
-
         final List<LocalItem> items = itemListAdapter.getItemsList();
         final List<Long> streamIds = new ArrayList<>(items.size());
         for (final LocalItem item : items) {
@@ -1741,12 +1743,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 streamIds.add(entry.getStreamId());
             }
         }
-
         if (DEBUG) {
             Log.d(TAG, "Updating playlist id=[" + playlistId + "] "
                     + "with [" + streamIds.size() + "] items");
         }
-
         final Disposable disposable = playlistManager.updateJoin(playlistId, streamIds)
                 .observeOn(AndroidSchedulers.mainThread()).subscribe(() -> {
                             if (debounceSaver != null) {
