@@ -234,7 +234,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
             @Override
             public boolean delete(final LocalItem selectedItem) {
-                // FlipPipe: Del removes the focused stream via deleteItem.
                 if (selectedItem instanceof PlaylistStreamEntry) {
                     deleteItem((PlaylistStreamEntry) selectedItem);
                     return true;
@@ -331,7 +330,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
             @Override
             public void onNext(final List<PlaylistStreamEntry> streams) {
-                // Skip handling the result after it has been modified
                 if ((debounceSaver == null || !debounceSaver.getIsModified())
                         && pendingDeletedItem == null) {
                     handleResult(streams);
@@ -495,7 +493,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         QueuePickerHelper.showActionPicker(requireContext(),
                 R.string.reorder_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.reverse_playlist, () -> {
-                                    // FlipPipe: reversing again restores order; no confirmation.
                                     commitPendingDeletion();
                                     viewModel.reversePlaylist(playlistId);
                                 }),
@@ -636,7 +633,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 R.string.rotate_playlist_by_twenty_six_twenty_sevenths,
                                 this::openRotatePlaylistByTwentySixTwentySeventhsDialog),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_twenty_eighth,
-                                this::openRotatePlaylistByTwentyEighthDialog)));
+                                this::openRotatePlaylistByTwentyEighthDialog),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_twenty_seven_twenty_eighths,
+                                this::openRotatePlaylistByTwentySevenTwentyEighthsDialog)));
     }
     /** Shares the playlist (JUST_URLS, WITH_TITLES, or YOUTUBE_TEMP_PLAYLIST).
      * @param shareMode The way the playlist should be shared. */
@@ -706,7 +706,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         dialogBinding.dialogEditText.setInputType(InputType.TYPE_CLASS_TEXT);
         dialogBinding.dialogEditText.setSelection(dialogBinding.dialogEditText.getText().length());
         dialogBinding.dialogEditText.setText(name);
-        // FlipPipe: force the keypad IME up so letters type, not digits.
         KeyHelper.showKeyboardForced(dialogBinding.dialogEditText);
         new AlertDialog.Builder(getContext()).setTitle(R.string.rename_playlist)
                 .setView(dialogBinding.getRoot()).setCancelable(true)
@@ -1168,6 +1167,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.rotate_playlist_by_twenty_eighth_message,
                 () -> viewModel.rotatePlaylistByTwentyEighth(playlistId));
     }
+    private void openRotatePlaylistByTwentySevenTwentyEighthsDialog() {
+        openRotateDialog(R.string.rotate_playlist_by_twenty_seven_twenty_eighths,
+                R.string.rotate_playlist_by_twenty_seven_twenty_eighths_message,
+                () -> viewModel.rotatePlaylistByTwentySevenTwentyEighths(playlistId));
+    }
     private String bulkMessage(final int count, final int done, final int none) {
         return count > 0 ? getString(done, count) : getString(none);
     }
@@ -1245,6 +1249,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_TWENTY_SIX_TWENTY_SEVENTHS:
                 return R.string.playlist_rotated_by_twenty_six_twenty_sevenths;
             case ROTATE_BY_TWENTY_EIGHTH: return R.string.playlist_rotated_by_twenty_eighth;
+            case ROTATE_BY_TWENTY_SEVEN_TWENTY_EIGHTHS:
+                return R.string.playlist_rotated_by_twenty_seven_twenty_eighths;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
@@ -1670,7 +1676,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (itemListAdapter == null) {
             return;
         }
-        // FlipPipe: commit any previous pending deletion before starting a new one.
         commitPendingDeletion();
         final int index = itemListAdapter.getItemsList().indexOf(item);
         if (index < 0) {
@@ -1761,7 +1766,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (playlistManager == null || itemListAdapter == null) {
             return;
         }
-        // List must be loaded and modified in order to save
         if (isLoadingComplete == null || debounceSaver == null
                 || !isLoadingComplete.get() || !debounceSaver.getIsModified()) {
             return;
@@ -1851,10 +1855,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             final Context context = getContext();
             final InfoItemDialog.Builder dialogBuilder =
                     new InfoItemDialog.Builder(getActivity(), context, this, infoItem);
-            // add entries in the middle
             dialogBuilder.addAllEntries(StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                     StreamDialogDefaultEntry.DELETE);
-            // FlipPipe: Move entries replace drag; disabled while filtering.
             if (!isFilterActive()) {
                 final int itemIndex = itemListAdapter.getItemsList().indexOf(item);
                 final int itemCount = itemListAdapter.getItemsList().size();
@@ -1871,7 +1873,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_TO_END);
                 }
             }
-            // all entries modified below have already been added within the builder
             dialogBuilder.setAction(StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND,
                             (f, i) -> NavigationHelper.playOnBackgroundPlayer(
                                     context, getPlayQueueStartingAt(item), true))
@@ -1957,7 +1958,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
     /** Dialog to confirm sharing the playlist (details or just URLs). */
     private void createShareConfirmationDialog() {
-        // FlipPipe: start D-pad focus on the first share choice.
         KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.share_playlist).setCancelable(true)
                 .setPositiveButton(R.string.share_playlist_with_titles, (dialog, which) ->
@@ -1977,14 +1977,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         removePartiallyWatchedCheckbox.setText(
                 R.string.remove_watched_popup_partially_watched_streams);
         KeyHelper.applyFocusForeground(removePartiallyWatchedCheckbox);
-        // Wrap the checkbox in a padded container aligned with the dialog.
         final LinearLayout checkboxContainer = new LinearLayout(requireContext());
         checkboxContainer.setOrientation(LinearLayout.VERTICAL);
         final int padding = DeviceUtils.dpToPx(20, requireContext());
         checkboxContainer.setPadding(padding, padding, padding, 0);
         checkboxContainer.addView(removePartiallyWatchedCheckbox,
                 new LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-        // FlipPipe: focus Cancel in BUTTON_NEGATIVE with action-verb positive label.
         KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_watched_popup_title,
                 R.string.remove_watched_popup_warning, checkboxContainer,
                 R.string.remove, (d, id) -> {

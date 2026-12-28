@@ -104,6 +104,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_TWENTY_SEVENTH,
         ROTATE_BY_TWENTY_SIX_TWENTY_SEVENTHS,
         ROTATE_BY_TWENTY_EIGHTH,
+        ROTATE_BY_TWENTY_SEVEN_TWENTY_EIGHTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -469,16 +470,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: moves the last stream in the saved playlist to the
-     * start, keeping every other stream in its current order, the
-     * complement of [moveFirstTrackToEnd], for playlists whose best
-     * or newest track sits at the bottom. Moving a track one step
-     * at a time with the D-pad would take one move per remaining
-     * track. Duplicates are kept. The previous order cannot be
-     * restored in one step, so the caller confirms first, like
-     * the sorts.
-     */
+    /** FlipPipe: moves last stream to start; caller confirms. */
     fun moveLastTrackToStart(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.MOVE_LAST_TO_START) { streams ->
             if (streams.size <= 1) {
@@ -489,15 +481,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: swaps the two halves of the saved playlist, so the
-     * back half plays first while each half keeps its current
-     * order, for long playlists whose later tracks rarely get
-     * reached from the top. With an odd count the middle stream
-     * starts the second half. Duplicates are kept. The previous
-     * order cannot be restored in one step, so the caller
-     * confirms first, like the other reorders.
-     */
+    /** FlipPipe: swaps playlist halves; caller confirms. */
     fun swapPlaylistHalves(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.SWAP_HALVES) { streams ->
             if (streams.size <= 1) {
@@ -1400,6 +1384,22 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (streams.drop(twentyEighth) + streams.take(twentyEighth)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by twenty-seven twenty-eighths; last part front. */
+    fun rotatePlaylistByTwentySevenTwentyEighths(playlistId: Long) {
+        reorderPlaylist(
+            playlistId,
+            BulkOperation.ROTATE_BY_TWENTY_SEVEN_TWENTY_EIGHTHS
+        ) { streams ->
+            val twentyEighth = streams.size / 28
+            if (twentyEighth == 0) {
+                streams.map { it.streamId }
+            } else {
+                val split = streams.size - twentyEighth
+                (streams.drop(split) + streams.take(split)).map { it.streamId }
             }
         }
     }
