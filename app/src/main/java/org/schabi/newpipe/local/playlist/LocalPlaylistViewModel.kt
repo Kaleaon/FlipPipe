@@ -327,13 +327,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /**
-     * FlipPipe: sorts the playlist by duration, longest first,
-     * title breaking ties. The complement of [sortByDuration],
-     * for putting long mixes or streams up front. Tracks with
-     * unknown duration go last rather than first. Stable,
-     * duplicates kept, like [sortByTitle].
-     */
+    /** FlipPipe: sorts by duration, longest first, title ties;
+     * unknown-duration last. Stable, duplicates kept. */
     fun sortByDurationDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -1397,7 +1392,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     /** FlipPipe: rotates by twenty-three twenty-fourths; last part front. */
     fun rotatePlaylistByTwentyThreeTwentyFourths(playlistId: Long) {
         reorderPlaylist(
-            playlistId, BulkOperation.ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS
+            playlistId,
+            BulkOperation.ROTATE_BY_TWENTY_THREE_TWENTY_FOURTHS
         ) { streams ->
             val twentyFourth = streams.size / 24
             if (twentyFourth == 0) {
