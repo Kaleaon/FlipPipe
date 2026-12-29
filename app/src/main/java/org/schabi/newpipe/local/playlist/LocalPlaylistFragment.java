@@ -82,11 +82,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private static final String KEY_PLAYLIST_ID = "playlist_id";
     private static final String KEY_NAME = "name";
     private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
-    protected Long playlistId; protected String name; Parcelable itemsListState;
+    protected Long playlistId;
+    protected String name;
+    Parcelable itemsListState;
     private LocalPlaylistHeaderBinding headerBinding;
-    private PlaylistControlBinding playlistControlBinding; private ItemTouchHelper itemTouchHelper;
-    private LocalPlaylistManager playlistManager; private LocalPlaylistViewModel viewModel;
-    private Subscription databaseSubscription; private CompositeDisposable disposables;
+    private PlaylistControlBinding playlistControlBinding;
+    private ItemTouchHelper itemTouchHelper;
+    private LocalPlaylistManager playlistManager;
+    private LocalPlaylistViewModel viewModel;
+    private Subscription databaseSubscription;
+    private CompositeDisposable disposables;
 
     /** Whether the playlist has been fully loaded from db. */
     private AtomicBoolean isLoadingComplete;
@@ -184,8 +189,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
-        super.initViews(rootView, savedInstanceState);
-        setTitle(name);
+        super.initViews(rootView, savedInstanceState); setTitle(name);
     }
     @Override
     protected Supplier<View> getListHeaderSupplier() {
@@ -226,8 +230,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             @Override
             public boolean delete(final LocalItem selectedItem) {
                 if (selectedItem instanceof PlaylistStreamEntry) {
-                    deleteItem((PlaylistStreamEntry) selectedItem);
-                    return true;
+                    deleteItem((PlaylistStreamEntry) selectedItem); return true;
                 }
                 return false;
             }
@@ -266,15 +269,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
     @Override
     public void onPause() {
-        super.onPause();
-        commitPendingDeletion();
+        super.onPause(); commitPendingDeletion();
         itemsListState = itemsList.getLayoutManager().onSaveInstanceState();
         saveImmediate();
     }
     @Override
     public void onDestroyView() {
-        commitPendingDeletion();
-        super.onDestroyView();
+        commitPendingDeletion(); super.onDestroyView();
         if (itemListAdapter != null) {
             itemListAdapter.unsetSelectedListener();
         }
@@ -307,8 +308,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         return new Subscriber<>() {
             @Override
             public void onSubscribe(final Subscription s) {
-                showLoading();
-                isLoadingComplete.set(false);
+                showLoading(); isLoadingComplete.set(false);
                 if (databaseSubscription != null) {
                     databaseSubscription.cancel();
                 }
