@@ -956,7 +956,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_forty_three_forty_fourths,
                                     R.string.rotate_playlist_by_forty_three_forty_fourths_message,
                                     () -> viewModel.rotatePlaylistByFortyThreeFortyFourths(
-                                            playlistId))));
+                                            playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
