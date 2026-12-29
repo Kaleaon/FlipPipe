@@ -138,6 +138,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FORTY_FOURTH,
         ROTATE_BY_FORTY_THREE_FORTY_FOURTHS,
         ROTATE_BY_FORTY_FIFTH,
+        ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1442,6 +1443,14 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    fun rotatePlaylistByFortyFourFortyFifths(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS) { s ->
+            val part = s.size / 45
+            val split = if (part == 0) 0 else s.size - part
+            (s.drop(split) + s.take(split)).map { it.streamId }
+        }
+    }
+
     /** FlipPipe: removes short streams (under a minute); live kept. */
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
@@ -1503,15 +1512,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: keeps only the first track of each duration in the
-     * saved playlist, like the play queue's keep-one-per-duration.
-     * A saved channel often holds the same song at the same length
-     * from several uploads, and pruning those repeats meant deleting
-     * each one. Streams with unknown duration (live streams report
-     * none) are all kept. Removal cannot be undone, so the caller
-     * confirms first, like keep-one-per-artist.
-     */
+    /** FlipPipe: keeps only first track per duration; unknown kept. */
     fun keepOneTrackPerDuration(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.KEEP_ONE_PER_DURATION) { streams ->
             val seenDurations = mutableSetOf<Long>()
@@ -1836,11 +1837,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: removes every stream with no watch history, keeping
-     * only tracks already heard; complement of remove-watched.
-     * Caller confirms first.
-     */
+    /** FlipPipe: removes streams with no watch history; caller confirms. */
     fun removeUnwatchedStreams(playlistId: Long) {
         _workState.value = WorkState.Loading
 
