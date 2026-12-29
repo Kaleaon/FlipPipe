@@ -82,16 +82,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private static final String KEY_PLAYLIST_ID = "playlist_id";
     private static final String KEY_NAME = "name";
     private static final String KEY_ITEMS_LIST_STATE = "items_list_state";
-    protected Long playlistId;
-    protected String name;
-    Parcelable itemsListState;
+    protected Long playlistId; protected String name; Parcelable itemsListState;
     private LocalPlaylistHeaderBinding headerBinding;
-    private PlaylistControlBinding playlistControlBinding;
-    private ItemTouchHelper itemTouchHelper;
-    private LocalPlaylistManager playlistManager;
-    private LocalPlaylistViewModel viewModel;
-    private Subscription databaseSubscription;
-    private CompositeDisposable disposables;
+    private PlaylistControlBinding playlistControlBinding; private ItemTouchHelper itemTouchHelper;
+    private LocalPlaylistManager playlistManager; private LocalPlaylistViewModel viewModel;
+    private Subscription databaseSubscription; private CompositeDisposable disposables;
 
     /** Whether the playlist has been fully loaded from db. */
     private AtomicBoolean isLoadingComplete;
@@ -99,17 +94,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private DebounceSaver debounceSaver;
     /** FlipPipe: adapter position to refocus after an edit and its Room re-emission. */
     private int pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
-    @Nullable
-    private PlaylistStreamEntry pendingDeletedItem;
+    @Nullable private PlaylistStreamEntry pendingDeletedItem;
     private int pendingDeletedIndex = -1;
-    @Nullable
-    private Snackbar pendingDeleteSnackbar;
+    @Nullable private Snackbar pendingDeleteSnackbar;
     /** Pager adapter when used as frontpage ({@link #useAsFrontPage}). */
     @Nullable
     private MainFragment.SelectedTabsPagerAdapter tabsPagerAdapter = null;
     public static LocalPlaylistFragment getInstance(final long playlistId, final String name) {
-        final var instance = new LocalPlaylistFragment();
-        instance.setInitialData(playlistId, name);
+        final var instance = new LocalPlaylistFragment(); instance.setInitialData(playlistId, name);
         return instance;
     }
     @Override
@@ -979,7 +971,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 () -> openRotateDialog(
                                     R.string.rotate_playlist_by_forty_seventh,
                                     R.string.rotate_playlist_by_forty_seventh_message,
-                                    () -> viewModel.rotatePlaylistByFortySeventh(playlistId)))));
+                                    () -> viewModel.rotatePlaylistByFortySeventh(playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_forty_six_forty_sevenths,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_forty_six_forty_sevenths,
+                                    R.string.rotate_playlist_by_forty_six_forty_sevenths_message,
+                                    () -> viewModel.rotatePlaylistByFortySixFortySevenths(
+                                            playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1379,6 +1378,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS:
                 return R.string.playlist_rotated_by_forty_five_forty_sixths;
             case ROTATE_BY_FORTY_SEVENTH: return R.string.playlist_rotated_by_forty_seventh;
+            case ROTATE_BY_FORTY_SIX_FORTY_SEVENTHS:
+                return R.string.playlist_rotated_by_forty_six_forty_sevenths;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1593,7 +1594,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
             case ROTATE_BY_FORTY_FIFTH: case ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS:
             case ROTATE_BY_FORTY_SIXTH: case ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS:
-            case ROTATE_BY_FORTY_SEVENTH:
+            case ROTATE_BY_FORTY_SEVENTH: case ROTATE_BY_FORTY_SIX_FORTY_SEVENTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
