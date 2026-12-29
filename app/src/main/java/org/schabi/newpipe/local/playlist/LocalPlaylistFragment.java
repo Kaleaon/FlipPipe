@@ -901,7 +901,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_thirty_eight_thirty_ninths,
                                     R.string.rotate_playlist_by_thirty_eight_thirty_ninths_message,
                                     () -> viewModel.rotatePlaylistByThirtyEightThirtyNinths(
-                                            playlistId)))),
+                                            playlistId))),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fortieth,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_fortieth,
                                         R.string.rotate_playlist_by_fortieth_message,
