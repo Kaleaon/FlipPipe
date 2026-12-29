@@ -912,7 +912,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_thirty_nine_fortieths,
                                     R.string.rotate_playlist_by_thirty_nine_fortieths_message,
                                     () -> viewModel.rotatePlaylistByThirtyNineFortieths(
-                                            playlistId)))));
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_forty_first,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_forty_first,
+                                        R.string.rotate_playlist_by_forty_first_message,
+                                        () -> viewModel.rotatePlaylistByFortyFirst(playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1301,6 +1305,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTIETH: return R.string.playlist_rotated_by_fortieth;
             case ROTATE_BY_THIRTY_NINE_FORTIETHS:
                 return R.string.playlist_rotated_by_thirty_nine_fortieths;
+            case ROTATE_BY_FORTY_FIRST: return R.string.playlist_rotated_by_forty_first;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1371,22 +1376,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.keepOnlyNoTitleTracks(playlistId));
     }
     private void openRemoveNoThumbnailTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.remove_no_thumbnail_tracks_playlist,
-                R.string.remove_no_thumbnail_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.removeNoThumbnailTracks(playlistId);
-                });
+        openRemoveDialog(R.string.remove_no_thumbnail_tracks_playlist,
+                R.string.remove_no_thumbnail_tracks_playlist_message,
+                () -> viewModel.removeNoThumbnailTracks(playlistId));
     }
     private void openKeepOnlyNoThumbnailTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.keep_only_no_thumbnail_tracks_playlist,
-                R.string.keep_only_no_thumbnail_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.keepOnlyNoThumbnailTracks(playlistId);
-                });
+        openRemoveDialog(R.string.keep_only_no_thumbnail_tracks_playlist,
+                R.string.keep_only_no_thumbnail_tracks_playlist_message,
+                () -> viewModel.keepOnlyNoThumbnailTracks(playlistId));
     }
     private void openRemoveNoUploaderLinkTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
@@ -1564,7 +1561,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_SIX_THIRTY_SEVENTHS: case ROTATE_BY_THIRTY_EIGHTH:
             case ROTATE_BY_THIRTY_SEVEN_THIRTY_EIGHTHS: case ROTATE_BY_THIRTY_NINTH:
             case ROTATE_BY_THIRTY_EIGHT_THIRTY_NINTHS: case ROTATE_BY_FORTIETH:
-            case ROTATE_BY_THIRTY_NINE_FORTIETHS:
+            case ROTATE_BY_THIRTY_NINE_FORTIETHS: case ROTATE_BY_FORTY_FIRST:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
