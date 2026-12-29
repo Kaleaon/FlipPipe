@@ -136,6 +136,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FORTY_THIRD,
         ROTATE_BY_FORTY_TWO_FORTY_THIRDS,
         ROTATE_BY_FORTY_FOURTH,
+        ROTATE_BY_FORTY_THREE_FORTY_FOURTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1425,6 +1426,14 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    fun rotatePlaylistByFortyThreeFortyFourths(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_THREE_FORTY_FOURTHS) { s ->
+            val part = s.size / 44
+            val split = if (part == 0) 0 else s.size - part
+            (s.drop(split) + s.take(split)).map { it.streamId }
+        }
+    }
+
     /** FlipPipe: removes short streams (under a minute); live kept. */
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
@@ -1464,15 +1473,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: keeps only the first track by each artist in the
-     * saved playlist, turning a saved channel or album list into a
-     * one-song-per-artist variety list without deleting the rest
-     * one by one. Artists match by uploader URL, else name
-     * case-insensitively, like spread-artists; tracks with neither
-     * are their own artist and are all kept. Removal cannot be
-     * undone, so the caller confirms first, like remove-live-tracks.
-     */
+    /** FlipPipe: keeps first track per artist; caller confirms. */
     fun keepOneTrackPerArtist(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.KEEP_ONE_PER_ARTIST) { streams ->
             val seenArtists = mutableSetOf<String>()
@@ -1483,15 +1484,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: removes later streams whose title repeats an earlier
-     * one in the saved playlist, keeping the first copy. The same
-     * song saved from different uploads (or a whole channel saved
-     * twice) is not caught by remove-duplicates, which only matches
-     * the same stream. Titles match trimmed and case-insensitively;
-     * streams with a blank title are all kept. Removal cannot be
-     * undone, so the caller confirms first, like keep-one-per-artist.
-     */
+    /** FlipPipe: removes later duplicate titles; caller confirms. */
     fun removeDuplicateTitles(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_DUPLICATE_TITLES) { streams ->
             val seenTitles = mutableSetOf<String>()

@@ -949,7 +949,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_forty_fourth,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_forty_fourth,
                                         R.string.rotate_playlist_by_forty_fourth_message,
-                                        () -> viewModel.rotatePlaylistByFortyFourth(playlistId)))));
+                                        () -> viewModel.rotatePlaylistByFortyFourth(playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_forty_three_forty_fourths,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_forty_three_forty_fourths,
+                                    R.string.rotate_playlist_by_forty_three_forty_fourths_message,
+                                    () -> viewModel.rotatePlaylistByFortyThreeFortyFourths(
+                                            playlistId))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1342,6 +1349,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_FOURTH: return R.string.playlist_rotated_by_forty_fourth;
             case ROTATE_BY_FORTY_TWO_FORTY_THIRDS:
                 return R.string.playlist_rotated_by_forty_two_forty_thirds;
+            case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
+                return R.string.playlist_rotated_by_forty_three_forty_fourths;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1486,41 +1495,31 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         R.string.playlist_already_sorted); break;
             case SORT_BY_UPLOAD_DATE: case SORT_BY_UPLOAD_DATE_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_upload_date,
-                        R.string.playlist_already_sorted);
-                break;
+                        R.string.playlist_already_sorted); break;
             case SORT_BY_DURATION: case SORT_BY_DURATION_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_duration,
-                        R.string.playlist_already_sorted);
-                break;
+                        R.string.playlist_already_sorted); break;
             case REVERSE: message = bulkMessage(affectedCount, R.string.playlist_reversed,
-                        R.string.playlist_nothing_to_reverse);
-                break;
+                        R.string.playlist_nothing_to_reverse); break;
             case SHUFFLE: message = bulkMessage(affectedCount, R.string.playlist_shuffled,
-                        R.string.playlist_nothing_to_shuffle);
-                break;
+                        R.string.playlist_nothing_to_shuffle); break;
             case SPREAD_ARTISTS:
                 message = bulkMessage(affectedCount, R.string.playlist_artists_spread,
-                        R.string.playlist_artists_already_spread);
-                break;
+                        R.string.playlist_artists_already_spread); break;
             case GROUP_ARTISTS:
                 message = bulkMessage(affectedCount, R.string.playlist_artists_grouped,
-                        R.string.playlist_artists_already_grouped);
-                break;
+                        R.string.playlist_artists_already_grouped); break;
             case MOVE_FIRST_TO_END:
                 message = bulkMessage(affectedCount, R.string.playlist_first_track_moved_to_end,
-                        R.string.playlist_nothing_to_move_to_end);
-                break;
+                        R.string.playlist_nothing_to_move_to_end); break;
             case MOVE_LAST_TO_START:
                 message = bulkMessage(affectedCount, R.string.playlist_last_track_moved_to_start,
-                        R.string.playlist_nothing_to_move_to_start);
-                break;
+                        R.string.playlist_nothing_to_move_to_start); break;
             case SWAP_HALVES: message = bulkMessage(affectedCount, R.string.playlist_halves_swapped,
-                        R.string.playlist_nothing_to_swap);
-                break;
+                        R.string.playlist_nothing_to_swap); break;
             case INTERLEAVE_HALVES:
                 message = bulkMessage(affectedCount, R.string.playlist_halves_interleaved,
-                        R.string.playlist_nothing_to_interleave);
-                break;
+                        R.string.playlist_nothing_to_interleave); break;
             case ALTERNATE_ENDS:
                 message = bulkMessage(affectedCount, R.string.playlist_ends_alternated,
                         R.string.playlist_nothing_to_alternate);
@@ -1563,7 +1562,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_NINE_FORTIETHS: case ROTATE_BY_FORTY_FIRST:
             case ROTATE_BY_FORTY_FORTY_FIRSTS: case ROTATE_BY_FORTY_SECOND:
             case ROTATE_BY_FORTY_ONE_FORTY_SECONDS: case ROTATE_BY_FORTY_THIRD:
-            case ROTATE_BY_FORTY_TWO_FORTY_THIRDS: case ROTATE_BY_FORTY_FOURTH:
+            case ROTATE_BY_FORTY_TWO_FORTY_THIRDS:
+            case ROTATE_BY_FORTY_FOURTH: case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
