@@ -733,10 +733,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirty_fourth,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_thirty_fourth,
                                         R.string.rotate_playlist_by_thirty_fourth_message,
-                                        () -> viewModel
-                                                .rotatePlaylistByThirtyFourth(playlistId)))));
+                                        () -> viewModel.rotatePlaylistByThirtyFourth(
+                                                playlistId)))));
     }
-    /** Shares the playlist. @param shareMode The way it should be shared. */
+    /** Shares the playlist.
+     * @param shareMode The way it should be shared. */
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
