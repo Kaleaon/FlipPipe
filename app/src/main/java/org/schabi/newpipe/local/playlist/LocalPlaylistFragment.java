@@ -877,6 +877,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_thirty_eighth,
                                     R.string.rotate_playlist_by_thirty_eighth_message,
                                     () -> viewModel.rotatePlaylistByThirtyEighth(
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_thirty_seven_thirty_eighths,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_thirty_seven_thirty_eighths,
+                                    R.string.rotate_playlist_by_thirty_seven_thirty_eighths_message,
+                                    () -> viewModel.rotatePlaylistByThirtySevenThirtyEighths(
                                             playlistId)))));
     }
     /** Shares the playlist.
@@ -1268,6 +1275,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_SIX_THIRTY_SEVENTHS:
                 return R.string.playlist_rotated_by_thirty_six_thirty_sevenths;
             case ROTATE_BY_THIRTY_EIGHTH: return R.string.playlist_rotated_by_thirty_eighth;
+            case ROTATE_BY_THIRTY_SEVEN_THIRTY_EIGHTHS:
+                return R.string.playlist_rotated_by_thirty_seven_thirty_eighths;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1293,12 +1302,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.keepOneTrackPerArtist(playlistId));
     }
     private void openRemoveDuplicateTitlesDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.remove_duplicate_titles_playlist,
-                R.string.remove_duplicate_titles_playlist_message, R.string.remove, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.removeDuplicateTitles(playlistId);
-                });
+        openRemoveDialog(R.string.remove_duplicate_titles_playlist,
+                R.string.remove_duplicate_titles_playlist_message,
+                () -> viewModel.removeDuplicateTitles(playlistId));
     }
     private void openRemoveUnwatchedDialog() {
         openRemoveDialog(R.string.remove_unwatched_playlist,
@@ -1311,26 +1317,19 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.keepOneTrackPerDuration(playlistId));
     }
     private void openKeepOnlyShortTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_short_tracks_playlist,
-                R.string.keep_only_short_tracks_playlist_message, R.string.remove, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.keepOnlyShortTracks(playlistId);
-                });
+        openRemoveDialog(R.string.keep_only_short_tracks_playlist,
+                R.string.keep_only_short_tracks_playlist_message,
+                () -> viewModel.keepOnlyShortTracks(playlistId));
     }
     private void openKeepOnlyMediumTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.keep_only_medium_tracks_playlist,
-                R.string.keep_only_medium_tracks_playlist_message, R.string.remove, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.keepOnlyMediumTracks(playlistId);
-                });
+        openRemoveDialog(R.string.keep_only_medium_tracks_playlist,
+                R.string.keep_only_medium_tracks_playlist_message,
+                () -> viewModel.keepOnlyMediumTracks(playlistId));
     }
     private void openKeepOnlyLongTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_long_tracks_playlist,
-                R.string.keep_only_long_tracks_playlist_message, R.string.remove, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.keepOnlyLongTracks(playlistId);
-                });
+        openRemoveDialog(R.string.keep_only_long_tracks_playlist,
+                R.string.keep_only_long_tracks_playlist_message,
+                () -> viewModel.keepOnlyLongTracks(playlistId));
     }
     private void openKeepOnlyLiveTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_live_tracks_playlist,
@@ -1564,6 +1563,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_FOUR_THIRTY_FIFTHS: case ROTATE_BY_THIRTY_SIXTH:
             case ROTATE_BY_THIRTY_FIVE_THIRTY_SIXTHS: case ROTATE_BY_THIRTY_SEVENTH:
             case ROTATE_BY_THIRTY_SIX_THIRTY_SEVENTHS: case ROTATE_BY_THIRTY_EIGHTH:
+            case ROTATE_BY_THIRTY_SEVEN_THIRTY_EIGHTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
