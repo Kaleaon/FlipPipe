@@ -927,7 +927,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_forty_second,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_forty_second,
                                         R.string.rotate_playlist_by_forty_second_message,
-                                        () -> viewModel.rotatePlaylistByFortySecond(playlistId)))));
+                                        () -> viewModel.rotatePlaylistByFortySecond(playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_forty_one_forty_seconds,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_forty_one_forty_seconds,
+                                    R.string.rotate_playlist_by_forty_one_forty_seconds_message,
+                                    () -> viewModel.rotatePlaylistByFortyOneFortySeconds(
+                                            playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1320,6 +1327,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_FORTY_FIRSTS:
                 return R.string.playlist_rotated_by_forty_forty_firsts;
             case ROTATE_BY_FORTY_SECOND: return R.string.playlist_rotated_by_forty_second;
+            case ROTATE_BY_FORTY_ONE_FORTY_SECONDS:
+                return R.string.playlist_rotated_by_forty_one_forty_seconds;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1420,22 +1429,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 () -> viewModel.keepOnlyNoViewCountTracks(playlistId));
     }
     private void openRemoveNoUploadDateTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.remove_no_upload_date_tracks_playlist,
-                R.string.remove_no_upload_date_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.removeNoUploadDateTracks(playlistId);
-                });
+        openRemoveDialog(R.string.remove_no_upload_date_tracks_playlist,
+                R.string.remove_no_upload_date_tracks_playlist_message,
+                () -> viewModel.removeNoUploadDateTracks(playlistId));
     }
     private void openKeepOnlyNoUploadDateTracksDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(),
-                R.string.keep_only_no_upload_date_tracks_playlist,
-                R.string.keep_only_no_upload_date_tracks_playlist_message, R.string.remove,
-                (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.keepOnlyNoUploadDateTracks(playlistId);
-                });
+        openRemoveDialog(R.string.keep_only_no_upload_date_tracks_playlist,
+                R.string.keep_only_no_upload_date_tracks_playlist_message,
+                () -> viewModel.keepOnlyNoUploadDateTracks(playlistId));
     }
     private void openRemoveNoStreamLinkTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
@@ -1561,6 +1562,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_EIGHT_THIRTY_NINTHS: case ROTATE_BY_FORTIETH:
             case ROTATE_BY_THIRTY_NINE_FORTIETHS: case ROTATE_BY_FORTY_FIRST:
             case ROTATE_BY_FORTY_FORTY_FIRSTS: case ROTATE_BY_FORTY_SECOND:
+            case ROTATE_BY_FORTY_ONE_FORTY_SECONDS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
