@@ -938,7 +938,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_forty_third,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_forty_third,
                                         R.string.rotate_playlist_by_forty_third_message,
-                                        () -> viewModel.rotatePlaylistByFortyThird(playlistId)))));
+                                        () -> viewModel.rotatePlaylistByFortyThird(playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_forty_two_forty_thirds,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_forty_two_forty_thirds,
+                                    R.string.rotate_playlist_by_forty_two_forty_thirds_message,
+                                    () -> viewModel.rotatePlaylistByFortyTwoFortyThirds(
+                                            playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1075,11 +1082,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         viewModel.removeDuplicates(playlistId);
     }
     private void openSortByTitleDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_title,
-                R.string.sort_playlist_by_title_message, R.string.sort, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.sortByTitle(playlistId);
-                });
+        openConfirmDialog(R.string.sort_playlist_by_title,
+                R.string.sort_playlist_by_title_message, R.string.sort,
+                () -> viewModel.sortByTitle(playlistId));
     }
     private void openSortByTitleDescendingDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_title_desc,
@@ -1089,11 +1094,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
     private void openSortByArtistDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_artist,
-                R.string.sort_playlist_by_artist_message, R.string.sort, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.sortByArtist(playlistId);
-                });
+        openConfirmDialog(R.string.sort_playlist_by_artist,
+                R.string.sort_playlist_by_artist_message, R.string.sort,
+                () -> viewModel.sortByArtist(playlistId));
     }
     private void openSortByArtistDescendingDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_artist_desc,
@@ -1147,11 +1150,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
     private void openShufflePlaylistDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.shuffle_playlist,
-                R.string.shuffle_playlist_message, R.string.shuffle, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.shufflePlaylist(playlistId);
-                });
+        openConfirmDialog(R.string.shuffle_playlist,
+                R.string.shuffle_playlist_message, R.string.shuffle,
+                () -> viewModel.shufflePlaylist(playlistId));
     }
     private void openSpreadArtistsDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.spread_playlist_artists,
@@ -1334,24 +1335,26 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_ONE_FORTY_SECONDS:
                 return R.string.playlist_rotated_by_forty_one_forty_seconds;
             case ROTATE_BY_FORTY_THIRD: return R.string.playlist_rotated_by_forty_third;
+            case ROTATE_BY_FORTY_TWO_FORTY_THIRDS:
+                return R.string.playlist_rotated_by_forty_two_forty_thirds;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
         }
     }
-    private void openRotateDialog(final int title, final int message, final Runnable action) {
+    private void openConfirmDialog(final int title, final int message,
+            final int positive, final Runnable action) {
         KeyHelper.showConfirmationDialog(requireContext(), title, message,
-                R.string.rotate, (dialog, i) -> {
+                positive, (dialog, i) -> {
                     commitPendingDeletion();
                     action.run();
                 });
     }
+    private void openRotateDialog(final int title, final int message, final Runnable action) {
+        openConfirmDialog(title, message, R.string.rotate, action);
+    }
     private void openRemoveDialog(final int title, final int message, final Runnable action) {
-        KeyHelper.showConfirmationDialog(requireContext(), title, message,
-                R.string.remove, (dialog, i) -> {
-                    commitPendingDeletion();
-                    action.run();
-                });
+        openConfirmDialog(title, message, R.string.remove, action);
     }
     private void openRemoveUnwatchedDialog() {
         openRemoveDialog(R.string.remove_unwatched_playlist,
@@ -1560,6 +1563,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_NINE_FORTIETHS: case ROTATE_BY_FORTY_FIRST:
             case ROTATE_BY_FORTY_FORTY_FIRSTS: case ROTATE_BY_FORTY_SECOND:
             case ROTATE_BY_FORTY_ONE_FORTY_SECONDS: case ROTATE_BY_FORTY_THIRD:
+            case ROTATE_BY_FORTY_TWO_FORTY_THIRDS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:

@@ -134,6 +134,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FORTY_SECOND,
         ROTATE_BY_FORTY_ONE_FORTY_SECONDS,
         ROTATE_BY_FORTY_THIRD,
+        ROTATE_BY_FORTY_TWO_FORTY_THIRDS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -875,11 +876,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates by fifteen sixteenths: last sixteenth to
-     * the front, relative order kept; too-short playlists
-     * unchanged, duplicates kept. Caller confirms first.
-     */
+    /** FlipPipe: rotates by fifteen sixteenths; caller confirms. */
     fun rotatePlaylistByFifteenSixteenths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FIFTEEN_SIXTEENTHS) { streams ->
             val sixteenth = streams.size / 16
@@ -892,11 +889,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by a seventeenth: first part to
-     * the end, relative order kept; too-short playlists unchanged,
-     * duplicates kept. Caller confirms; order cannot be restored.
-     */
+    /** FlipPipe: rotates by a seventeenth; caller confirms. */
     fun rotatePlaylistBySeventeenth(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_SEVENTEENTH) { streams ->
             val seventeenth = streams.size / 17
@@ -921,11 +914,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by an eighteenth: first part to
-     * the end, relative order kept; too-short playlists unchanged,
-     * duplicates kept. Caller confirms; order cannot be restored.
-     */
+    /** FlipPipe: rotates by an eighteenth; caller confirms. */
     fun rotatePlaylistByEighteenth(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_EIGHTEENTH) { streams ->
             val eighteenth = streams.size / 18
@@ -937,13 +926,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by seventeen eighteenths,
-     * moving the last eighteenth to the front, relative order kept,
-     * so playback starts seventeen eighteenths in. Fewer than
-     * eighteen streams are unchanged; duplicates are kept. The
-     * previous order cannot be restored, so the caller confirms.
-     */
+    /** FlipPipe: rotates by seventeen eighteenths; caller confirms. */
     fun rotatePlaylistBySeventeenEighteenths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_SEVENTEEN_EIGHTEENTHS) { streams ->
             val eighteenth = streams.size / 18
@@ -1423,6 +1406,14 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_THIRD) { s ->
             val part = s.size / 43
             (s.drop(part) + s.take(part)).map { it.streamId }
+        }
+    }
+
+    fun rotatePlaylistByFortyTwoFortyThirds(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_TWO_FORTY_THIRDS) { s ->
+            val part = s.size / 43
+            val split = if (part == 0) 0 else s.size - part
+            (s.drop(split) + s.take(split)).map { it.streamId }
         }
     }
 
