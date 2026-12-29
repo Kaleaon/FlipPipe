@@ -116,6 +116,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_THIRTY_THIRD,
         ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS,
         ROTATE_BY_THIRTY_FOURTH,
+        ROTATE_BY_THIRTY_THREE_THIRTY_FOURTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -857,16 +858,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by a fifteenth, moving
-     * the first fifteenth of streams to the end while every stream
-     * keeps its relative order, so a long playlist starts a
-     * fifteenth of the way in instead of always at the top.
-     * Playlists with fewer than fifteen streams are left unchanged.
-     * Duplicates are kept. The previous order cannot be restored
-     * in one step, so the caller confirms first, like the other
-     * reorders.
-     */
+    /** FlipPipe: rotates by a fifteenth; under 15 unchanged. */
     fun rotatePlaylistByFifteenth(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FIFTEENTH) { streams ->
             val fifteenth = streams.size / 15
@@ -878,16 +870,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: rotates the saved playlist by fourteen fifteenths,
-     * moving the last fifteenth of streams to the front while every
-     * stream keeps its relative order, so a long playlist starts
-     * fourteen fifteenths of the way in instead of always at the top.
-     * Playlists with fewer than fifteen streams are left unchanged.
-     * Duplicates are kept. The previous order cannot be restored
-     * in one step, so the caller confirms first, like the other
-     * reorders.
-     */
+    /** FlipPipe: rotates by fourteen fifteenths; last part front. */
     fun rotatePlaylistByFourteenFifteenths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FOURTEEN_FIFTEENTHS) { streams ->
             val fifteenth = streams.size / 15
@@ -1406,6 +1389,19 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 streams.map { it.streamId }
             } else {
                 (streams.drop(thirtyFourth) + streams.take(thirtyFourth)).map { it.streamId }
+            }
+        }
+    }
+
+    /** FlipPipe: rotates by thirty-three thirty-fourths; last part front. */
+    fun rotatePlaylistByThirtyThreeThirtyFourths(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THIRTY_THREE_THIRTY_FOURTHS) { s ->
+            val part = s.size / 34
+            if (part == 0) {
+                s.map { it.streamId }
+            } else {
+                val split = s.size - part
+                (s.drop(split) + s.take(split)).map { it.streamId }
             }
         }
     }
