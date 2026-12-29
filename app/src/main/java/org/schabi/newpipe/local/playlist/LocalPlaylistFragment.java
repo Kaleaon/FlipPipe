@@ -967,7 +967,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_forty_four_forty_fifths,
                                     R.string.rotate_playlist_by_forty_four_forty_fifths_message,
                                     () -> viewModel.rotatePlaylistByFortyFourFortyFifths(
-                                            playlistId)))));
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_forty_sixth,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_forty_sixth,
+                                        R.string.rotate_playlist_by_forty_sixth_message,
+                                        () -> viewModel.rotatePlaylistByFortySixth(playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1365,6 +1369,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_FIFTH: return R.string.playlist_rotated_by_forty_fifth;
             case ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS:
                 return R.string.playlist_rotated_by_forty_four_forty_fifths;
+            case ROTATE_BY_FORTY_SIXTH: return R.string.playlist_rotated_by_forty_sixth;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1578,6 +1583,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_TWO_FORTY_THIRDS:
             case ROTATE_BY_FORTY_FOURTH: case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
             case ROTATE_BY_FORTY_FIFTH: case ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS:
+            case ROTATE_BY_FORTY_SIXTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1620,32 +1626,25 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         R.string.no_no_artist_tracks_in_playlist); break;
             case KEEP_ONLY_NO_ARTIST_TRACKS:
                 message = bulkMessage(affectedCount, R.string.only_no_artist_tracks_kept,
-                        R.string.already_only_no_artist_tracks_in_playlist);
-                break;
+                        R.string.already_only_no_artist_tracks_in_playlist); break;
             case REMOVE_NO_TITLE_TRACKS:
                 message = bulkMessage(affectedCount, R.string.no_title_tracks_removed,
-                        R.string.no_no_title_tracks_in_playlist);
-                break;
+                        R.string.no_no_title_tracks_in_playlist); break;
             case KEEP_ONLY_NO_TITLE_TRACKS:
                 message = bulkMessage(affectedCount, R.string.only_no_title_tracks_kept,
-                        R.string.already_only_no_title_tracks_in_playlist);
-                break;
+                        R.string.already_only_no_title_tracks_in_playlist); break;
             case REMOVE_NO_THUMBNAIL_TRACKS:
                 message = bulkMessage(affectedCount, R.string.no_thumbnail_tracks_removed,
-                        R.string.no_no_thumbnail_tracks_in_playlist);
-                break;
+                        R.string.no_no_thumbnail_tracks_in_playlist); break;
             case KEEP_ONLY_NO_THUMBNAIL_TRACKS:
                 message = bulkMessage(affectedCount, R.string.only_no_thumbnail_tracks_kept,
-                        R.string.already_only_no_thumbnail_tracks_in_playlist);
-                break;
+                        R.string.already_only_no_thumbnail_tracks_in_playlist); break;
             case REMOVE_NO_UPLOADER_LINK_TRACKS:
                 message = bulkMessage(affectedCount, R.string.no_uploader_link_tracks_removed,
-                        R.string.no_no_uploader_link_tracks_in_playlist);
-                break;
+                        R.string.no_no_uploader_link_tracks_in_playlist); break;
             case KEEP_ONLY_NO_UPLOADER_LINK_TRACKS:
                 message = bulkMessage(affectedCount, R.string.only_no_uploader_link_tracks_kept,
-                        R.string.already_only_no_uploader_link_tracks_in_playlist);
-                break;
+                        R.string.already_only_no_uploader_link_tracks_in_playlist); break;
             case REMOVE_NO_VIEW_COUNT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.no_view_count_tracks_removed,
                         R.string.no_no_view_count_tracks_in_playlist);
