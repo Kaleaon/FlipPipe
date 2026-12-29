@@ -128,6 +128,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_THIRTY_NINTH,
         ROTATE_BY_THIRTY_EIGHT_THIRTY_NINTHS,
         ROTATE_BY_FORTIETH,
+        ROTATE_BY_THIRTY_NINE_FORTIETHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -543,7 +544,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates playlist by quarter; caller confirms. */
     fun rotatePlaylistByQuarter(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_QUARTER) { streams ->
             val quarter = streams.size / 4
@@ -555,7 +555,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates playlist by three quarters; caller confirms. */
     fun rotatePlaylistByThreeQuarters(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THREE_QUARTERS) { streams ->
             val quarter = streams.size / 4
@@ -568,7 +567,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates playlist by third; caller confirms. */
     fun rotatePlaylistByThird(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THIRD) { streams ->
             val third = streams.size / 3
@@ -580,7 +578,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates playlist by two thirds; caller confirms. */
     fun rotatePlaylistByTwoThirds(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWO_THIRDS) { streams ->
             val third = streams.size / 3
@@ -593,7 +590,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates playlist by fifth; caller confirms. */
     fun rotatePlaylistByFifth(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FIFTH) { streams ->
             val fifth = streams.size / 5
@@ -605,7 +601,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates by two fifths; under five unchanged. */
     fun rotatePlaylistByTwoFifths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWO_FIFTHS) { streams ->
             val fifth = streams.size / 5
@@ -618,7 +613,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates by three fifths; under five unchanged. */
     fun rotatePlaylistByThreeFifths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THREE_FIFTHS) { streams ->
             val fifth = streams.size / 5
@@ -631,7 +625,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates by four fifths; last fifth front. */
     fun rotatePlaylistByFourFifths(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FOUR_FIFTHS) { streams ->
             val fifth = streams.size / 5
@@ -644,7 +637,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: rotates by a sixth; under six unchanged. */
     fun rotatePlaylistBySixth(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_SIXTH) { streams ->
             val sixth = streams.size / 6
@@ -1424,6 +1416,14 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTIETH) { s ->
             val part = s.size / 40
             (s.drop(part) + s.take(part)).map { it.streamId }
+        }
+    }
+
+    fun rotatePlaylistByThirtyNineFortieths(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_THIRTY_NINE_FORTIETHS) { s ->
+            val part = s.size / 40
+            val split = if (part == 0) 0 else s.size - part
+            (s.drop(split) + s.take(split)).map { it.streamId }
         }
     }
 
