@@ -869,13 +869,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_thirty_five_thirty_sixths_message,
                                     () -> viewModel.rotatePlaylistByThirtyFiveThirtySixths(
                                             playlistId))),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.rotate_playlist_by_thirty_seventh,
-                                () -> openRotateDialog(
-                                    R.string.rotate_playlist_by_thirty_seventh,
-                                    R.string.rotate_playlist_by_thirty_seventh_message,
-                                    () -> viewModel.rotatePlaylistByThirtySeventh(
-                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirty_seventh,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_thirty_seventh,
+                                        R.string.rotate_playlist_by_thirty_seventh_message,
+                                        () -> viewModel.rotatePlaylistByThirtySeventh(playlistId))),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_thirty_six_thirty_sevenths,
                                 () -> openRotateDialog(
@@ -883,13 +880,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_thirty_six_thirty_sevenths_message,
                                     () -> viewModel.rotatePlaylistByThirtySixThirtySevenths(
                                             playlistId))),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.rotate_playlist_by_thirty_eighth,
-                                () -> openRotateDialog(
-                                    R.string.rotate_playlist_by_thirty_eighth,
-                                    R.string.rotate_playlist_by_thirty_eighth_message,
-                                    () -> viewModel.rotatePlaylistByThirtyEighth(
-                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirty_eighth,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_thirty_eighth,
+                                        R.string.rotate_playlist_by_thirty_eighth_message,
+                                        () -> viewModel.rotatePlaylistByThirtyEighth(playlistId))),
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_thirty_seven_thirty_eighths,
                                 () -> openRotateDialog(
@@ -897,12 +891,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_thirty_seven_thirty_eighths_message,
                                     () -> viewModel.rotatePlaylistByThirtySevenThirtyEighths(
                                             playlistId))),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirty_ninth,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_thirty_ninth,
+                                        R.string.rotate_playlist_by_thirty_ninth_message,
+                                        () -> viewModel.rotatePlaylistByThirtyNinth(playlistId))),
                         new QueuePickerHelper.ActionItem(
-                                R.string.rotate_playlist_by_thirty_ninth,
+                                R.string.rotate_playlist_by_thirty_eight_thirty_ninths,
                                 () -> openRotateDialog(
-                                    R.string.rotate_playlist_by_thirty_ninth,
-                                    R.string.rotate_playlist_by_thirty_ninth_message,
-                                    () -> viewModel.rotatePlaylistByThirtyNinth(
+                                    R.string.rotate_playlist_by_thirty_eight_thirty_ninths,
+                                    R.string.rotate_playlist_by_thirty_eight_thirty_ninths_message,
+                                    () -> viewModel.rotatePlaylistByThirtyEightThirtyNinths(
                                             playlistId)))));
     }
     /** Shares the playlist.
@@ -1287,6 +1285,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_SEVEN_THIRTY_EIGHTHS:
                 return R.string.playlist_rotated_by_thirty_seven_thirty_eighths;
             case ROTATE_BY_THIRTY_NINTH: return R.string.playlist_rotated_by_thirty_ninth;
+            case ROTATE_BY_THIRTY_EIGHT_THIRTY_NINTHS:
+                return R.string.playlist_rotated_by_thirty_eight_thirty_ninths;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1564,6 +1564,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_FIVE_THIRTY_SIXTHS: case ROTATE_BY_THIRTY_SEVENTH:
             case ROTATE_BY_THIRTY_SIX_THIRTY_SEVENTHS: case ROTATE_BY_THIRTY_EIGHTH:
             case ROTATE_BY_THIRTY_SEVEN_THIRTY_EIGHTHS: case ROTATE_BY_THIRTY_NINTH:
+            case ROTATE_BY_THIRTY_EIGHT_THIRTY_NINTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
