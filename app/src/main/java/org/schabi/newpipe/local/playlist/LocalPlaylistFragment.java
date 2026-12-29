@@ -870,6 +870,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_thirty_six_thirty_sevenths,
                                     R.string.rotate_playlist_by_thirty_six_thirty_sevenths_message,
                                     () -> viewModel.rotatePlaylistByThirtySixThirtySevenths(
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_thirty_eighth,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_thirty_eighth,
+                                    R.string.rotate_playlist_by_thirty_eighth_message,
+                                    () -> viewModel.rotatePlaylistByThirtyEighth(
                                             playlistId)))));
     }
     /** Shares the playlist.
@@ -1260,6 +1267,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 return R.string.playlist_rotated_by_thirty_five_thirty_sixths;
             case ROTATE_BY_THIRTY_SIX_THIRTY_SEVENTHS:
                 return R.string.playlist_rotated_by_thirty_six_thirty_sevenths;
+            case ROTATE_BY_THIRTY_EIGHTH: return R.string.playlist_rotated_by_thirty_eighth;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1280,11 +1288,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
     private void openKeepOnePerArtistDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_one_per_artist_playlist,
-                R.string.keep_one_per_artist_playlist_message, R.string.remove, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.keepOneTrackPerArtist(playlistId);
-                });
+        openRemoveDialog(R.string.keep_one_per_artist_playlist,
+                R.string.keep_one_per_artist_playlist_message,
+                () -> viewModel.keepOneTrackPerArtist(playlistId));
     }
     private void openRemoveDuplicateTitlesDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
@@ -1295,18 +1301,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 });
     }
     private void openRemoveUnwatchedDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_unwatched_playlist,
-                R.string.remove_unwatched_playlist_message, R.string.remove, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.removeUnwatchedStreams(playlistId);
-                });
+        openRemoveDialog(R.string.remove_unwatched_playlist,
+                R.string.remove_unwatched_playlist_message,
+                () -> viewModel.removeUnwatchedStreams(playlistId));
     }
     private void openKeepOnePerDurationDialog() {
-        KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_one_per_duration_playlist,
-                R.string.keep_one_per_duration_playlist_message, R.string.remove, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.keepOneTrackPerDuration(playlistId);
-                });
+        openRemoveDialog(R.string.keep_one_per_duration_playlist,
+                R.string.keep_one_per_duration_playlist_message,
+                () -> viewModel.keepOneTrackPerDuration(playlistId));
     }
     private void openKeepOnlyShortTracksDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.keep_only_short_tracks_playlist,
@@ -1561,7 +1563,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_THREE_THIRTY_FOURTHS: case ROTATE_BY_THIRTY_FIFTH:
             case ROTATE_BY_THIRTY_FOUR_THIRTY_FIFTHS: case ROTATE_BY_THIRTY_SIXTH:
             case ROTATE_BY_THIRTY_FIVE_THIRTY_SIXTHS: case ROTATE_BY_THIRTY_SEVENTH:
-            case ROTATE_BY_THIRTY_SIX_THIRTY_SEVENTHS:
+            case ROTATE_BY_THIRTY_SIX_THIRTY_SEVENTHS: case ROTATE_BY_THIRTY_EIGHTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount);
                 break;
             case REMOVE_SHORT_TRACKS:
