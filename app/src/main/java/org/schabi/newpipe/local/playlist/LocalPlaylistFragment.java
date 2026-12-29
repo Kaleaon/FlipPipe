@@ -132,8 +132,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 }
             }
         });
-        disposables = new CompositeDisposable();
-        isLoadingComplete = new AtomicBoolean();
+        disposables = new CompositeDisposable(); isLoadingComplete = new AtomicBoolean();
         debounceSaver = new DebounceSaver(this);
     }
     @Override
@@ -309,10 +308,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (tabsPagerAdapter != null) {
             tabsPagerAdapter.getLocalPlaylistFragments().remove(this);
         }
-        debounceSaver = null;
-        playlistManager = null;
-        disposables = null;
-        isLoadingComplete = null;
+        debounceSaver = null; playlistManager = null;
+        disposables = null; isLoadingComplete = null;
     }
     private Subscriber<List<PlaylistStreamEntry>> getPlaylistObserver() {
         return new Subscriber<>() {
@@ -976,7 +973,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_forty_five_forty_sixths,
                                     R.string.rotate_playlist_by_forty_five_forty_sixths_message,
                                     () -> viewModel.rotatePlaylistByFortyFiveFortySixths(
-                                            playlistId)))));
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_forty_seventh,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_forty_seventh,
+                                    R.string.rotate_playlist_by_forty_seventh_message,
+                                    () -> viewModel.rotatePlaylistByFortySeventh(playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1011,9 +1014,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 && KeyHelper.isFocusInOrUnanchored(activity, itemsList);
         itemListAdapter.clearStreamItemList();
         if (result.isEmpty()) {
-            updateEmptyFilterState();
-            showEmptyState();
-            return;
+            updateEmptyFilterState(); showEmptyState(); return;
         }
         itemListAdapter.addItems(result);
         updateEmptyFilterState();
@@ -1377,6 +1378,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_SIXTH: return R.string.playlist_rotated_by_forty_sixth;
             case ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS:
                 return R.string.playlist_rotated_by_forty_five_forty_sixths;
+            case ROTATE_BY_FORTY_SEVENTH: return R.string.playlist_rotated_by_forty_seventh;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1591,6 +1593,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
             case ROTATE_BY_FORTY_FIFTH: case ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS:
             case ROTATE_BY_FORTY_SIXTH: case ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS:
+            case ROTATE_BY_FORTY_SEVENTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1722,9 +1725,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void undoPendingDeletion() {
         final PlaylistStreamEntry item = pendingDeletedItem;
         final int index = pendingDeletedIndex;
-        pendingDeletedItem = null;
-        pendingDeletedIndex = -1;
-        pendingDeleteSnackbar = null;
+        pendingDeletedItem = null; pendingDeletedIndex = -1; pendingDeleteSnackbar = null;
         pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
         if (item == null || itemListAdapter == null) {
             return;
@@ -1742,9 +1743,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void commitPendingDeletion() {
         final PlaylistStreamEntry itemToCommit = pendingDeletedItem;
         final Snackbar snackbarToDismiss = pendingDeleteSnackbar;
-        pendingDeletedItem = null;
-        pendingDeletedIndex = -1;
-        pendingDeleteSnackbar = null;
+        pendingDeletedItem = null; pendingDeletedIndex = -1; pendingDeleteSnackbar = null;
         if (snackbarToDismiss != null) {
             snackbarToDismiss.dismiss();
         }
