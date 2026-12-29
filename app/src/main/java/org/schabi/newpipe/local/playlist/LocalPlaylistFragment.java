@@ -951,7 +951,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                         R.string.rotate_playlist_by_forty_fourth_message,
                                         () -> viewModel.rotatePlaylistByFortyFourth(playlistId)))));
     }
-    /** Shares the playlist. @param shareMode The way it should be shared. */
+    /** Shares the playlist.
+     * @param shareMode The way it should be shared. */
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
@@ -1360,7 +1361,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openRemoveDialog(final int title, final int message, final Runnable action) {
         openConfirmDialog(title, message, R.string.remove, action);
     }
-    private void openRemoveUnwatchedDialog() { openRemoveDialog(R.string.remove_unwatched_playlist,
+    private void openRemoveUnwatchedDialog() {
+        openRemoveDialog(R.string.remove_unwatched_playlist,
                 R.string.remove_unwatched_playlist_message,
                 () -> viewModel.removeUnwatchedStreams(playlistId));
     }
@@ -1469,24 +1471,19 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         switch (operation) {
             case REMOVE_WATCHED:
                 message = bulkMessage(affectedCount, R.string.playlist_watched_removed,
-                        R.string.no_watched_in_playlist);
-                break;
+                        R.string.no_watched_in_playlist); break;
             case REMOVE_DUPLICATES:
                 message = bulkMessage(affectedCount, R.string.duplicates_removed,
-                        R.string.no_duplicates_in_playlist);
-                break;
+                        R.string.no_duplicates_in_playlist); break;
             case SORT_BY_TITLE: case SORT_BY_TITLE_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_title,
-                        R.string.playlist_already_sorted);
-                break;
+                        R.string.playlist_already_sorted); break;
             case SORT_BY_ARTIST: case SORT_BY_ARTIST_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_artist,
-                        R.string.playlist_already_sorted);
-                break;
+                        R.string.playlist_already_sorted); break;
             case SORT_BY_VIEW_COUNT: case SORT_BY_VIEW_COUNT_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_view_count,
-                        R.string.playlist_already_sorted);
-                break;
+                        R.string.playlist_already_sorted); break;
             case SORT_BY_UPLOAD_DATE: case SORT_BY_UPLOAD_DATE_DESC:
                 message = bulkMessage(affectedCount, R.string.playlist_sorted_by_upload_date,
                         R.string.playlist_already_sorted);
@@ -1896,7 +1893,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
     }
     /** FlipPipe: move a stream one position via drag-reorder swap/save.
-     * @param item the stream to move @param delta -1 to move up, 1 to move down */
+     * @param item  the stream to move
+     * @param delta -1 to move up, 1 to move down */
     private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
         if (itemListAdapter == null) {
             return;
@@ -1904,7 +1902,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
     }
     /** FlipPipe: move a stream to an absolute position (Move to start/end).
-     * @param item the stream to move @param targetIndex the list index to move it to */
+     * @param item        the stream to move
+     * @param targetIndex the list index to move it to */
     private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
