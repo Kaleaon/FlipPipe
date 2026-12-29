@@ -956,7 +956,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_forty_three_forty_fourths,
                                     R.string.rotate_playlist_by_forty_three_forty_fourths_message,
                                     () -> viewModel.rotatePlaylistByFortyThreeFortyFourths(
-                                            playlistId)))));
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_forty_fifth,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_forty_fifth,
+                                        R.string.rotate_playlist_by_forty_fifth_message,
+                                        () -> viewModel.rotatePlaylistByFortyFifth(playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1351,6 +1355,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 return R.string.playlist_rotated_by_forty_two_forty_thirds;
             case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
                 return R.string.playlist_rotated_by_forty_three_forty_fourths;
+            case ROTATE_BY_FORTY_FIFTH: return R.string.playlist_rotated_by_forty_fifth;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1564,28 +1569,23 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_ONE_FORTY_SECONDS: case ROTATE_BY_FORTY_THIRD:
             case ROTATE_BY_FORTY_TWO_FORTY_THIRDS:
             case ROTATE_BY_FORTY_FOURTH: case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
-                message = rotatedMessage(rotatedStringRes(operation), affectedCount);
-                break;
+            case ROTATE_BY_FORTY_FIFTH:
+                message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
-                        R.string.no_short_tracks_in_playlist);
-                break;
+                        R.string.no_short_tracks_in_playlist); break;
             case REMOVE_MEDIUM_TRACKS:
                 message = bulkMessage(affectedCount, R.string.medium_tracks_removed,
-                        R.string.no_medium_tracks_in_playlist);
-                break;
+                        R.string.no_medium_tracks_in_playlist); break;
             case REMOVE_LONG_TRACKS:
                 message = bulkMessage(affectedCount, R.string.long_tracks_removed,
-                        R.string.no_long_tracks_in_playlist);
-                break;
+                        R.string.no_long_tracks_in_playlist); break;
             case REMOVE_LIVE_TRACKS:
                 message = bulkMessage(affectedCount, R.string.live_tracks_removed,
-                        R.string.no_live_tracks_in_playlist);
-                break;
+                        R.string.no_live_tracks_in_playlist); break;
             case KEEP_ONE_PER_ARTIST:
                 message = bulkMessage(affectedCount, R.string.one_per_artist_removed,
-                        R.string.already_one_per_artist_in_playlist);
-                break;
+                        R.string.already_one_per_artist_in_playlist); break;
             case REMOVE_DUPLICATE_TITLES:
                 message = bulkMessage(affectedCount, R.string.duplicate_titles_removed,
                         R.string.no_duplicate_titles_in_playlist);

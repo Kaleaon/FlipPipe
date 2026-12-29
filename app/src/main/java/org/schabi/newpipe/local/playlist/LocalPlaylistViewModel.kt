@@ -137,6 +137,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FORTY_TWO_FORTY_THIRDS,
         ROTATE_BY_FORTY_FOURTH,
         ROTATE_BY_FORTY_THREE_FORTY_FOURTHS,
+        ROTATE_BY_FORTY_FIFTH,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1431,6 +1432,13 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             val part = s.size / 44
             val split = if (part == 0) 0 else s.size - part
             (s.drop(split) + s.take(split)).map { it.streamId }
+        }
+    }
+
+    fun rotatePlaylistByFortyFifth(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_FIFTH) { s ->
+            val part = s.size / 45
+            (s.drop(part) + s.take(part)).map { it.streamId }
         }
     }
 
