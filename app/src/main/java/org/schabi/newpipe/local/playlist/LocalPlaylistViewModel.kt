@@ -131,6 +131,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_THIRTY_NINE_FORTIETHS,
         ROTATE_BY_FORTY_FIRST,
         ROTATE_BY_FORTY_FORTY_FIRSTS,
+        ROTATE_BY_FORTY_SECOND,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -284,7 +285,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         disposables.add(disposable)
     }
 
-    /** FlipPipe: sorts by title A-Z, uploader breaking ties; stable, duplicates kept. */
     fun sortByTitle(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -298,7 +298,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by title Z-A, complement of [sortByTitle]; stable, duplicates kept. */
     fun sortByTitleDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -312,7 +311,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by artist, title breaking ties; stable, duplicates kept. */
     fun sortByArtist(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -326,7 +324,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by artist Z-A; title ties A-Z, no-artist last. */
     fun sortByArtistDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -340,7 +337,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by duration, shortest first; unknown last. */
     fun sortByDuration(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -357,7 +353,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by duration, longest first; unknown last. */
     fun sortByDurationDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -374,7 +369,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by view count ascending, title ties; unknown counts last. */
     fun sortByViewCount(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -392,7 +386,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by view count descending, title ties; unknown counts last. */
     fun sortByViewCountDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -1424,6 +1417,13 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             val part = s.size / 41
             val split = if (part == 0) 0 else s.size - part
             (s.drop(split) + s.take(split)).map { it.streamId }
+        }
+    }
+
+    fun rotatePlaylistByFortySecond(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_SECOND) { s ->
+            val part = s.size / 42
+            (s.drop(part) + s.take(part)).map { it.streamId }
         }
     }
 
