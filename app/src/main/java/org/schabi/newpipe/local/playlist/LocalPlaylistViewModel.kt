@@ -140,6 +140,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FORTY_FIFTH,
         ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS,
         ROTATE_BY_FORTY_SIXTH,
+        ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -411,7 +412,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by upload date ascending, title ties; undated tracks last. */
     fun sortByUploadDate(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -429,7 +429,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: sorts by upload date, newest first, title ties; undated last. */
     fun sortByUploadDateDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -447,14 +446,12 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         )
     }
 
-    /** FlipPipe: reverses playlist order; reversing again restores it. */
     fun reversePlaylist(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.REVERSE) { streams ->
             streams.reversed().map { it.streamId }
         }
     }
 
-    /** FlipPipe: shuffles saved playlist order itself; caller confirms. */
     fun shufflePlaylist(playlistId: Long) {
         mutatePlaylist(playlistId, BulkOperation.SHUFFLE) { streams ->
             val shuffledIds = streams.shuffled().map { it.streamId }
@@ -462,7 +459,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: spreads artists; most-remaining next, order kept. */
     fun spreadArtists(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.SPREAD_ARTISTS) { streams ->
             ArtistSpreadHelper.spread(streams, null, ::artistKey)
@@ -470,7 +466,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** FlipPipe: groups artists; first-appearance order kept. */
     fun groupArtists(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.GROUP_ARTISTS) { streams ->
             streams.withIndex()
@@ -1456,6 +1451,14 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_SIXTH) { s ->
             val part = s.size / 46
             (s.drop(part) + s.take(part)).map { it.streamId }
+        }
+    }
+
+    fun rotatePlaylistByFortyFiveFortySixths(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS) { s ->
+            val part = s.size / 46
+            val split = if (part == 0) 0 else s.size - part
+            (s.drop(split) + s.take(split)).map { it.streamId }
         }
     }
 

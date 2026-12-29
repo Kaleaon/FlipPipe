@@ -287,16 +287,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (itemListAdapter != null) {
             itemListAdapter.unsetSelectedListener();
         }
-        headerBinding = null;
-        playlistControlBinding = null;
+        headerBinding = null; playlistControlBinding = null;
         if (databaseSubscription != null) {
             databaseSubscription.cancel();
         }
         if (disposables != null) {
             disposables.clear();
         }
-        databaseSubscription = null;
-        itemTouchHelper = null;
+        databaseSubscription = null; itemTouchHelper = null;
         pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
     }
     @Override
@@ -971,7 +969,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_forty_sixth,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_forty_sixth,
                                         R.string.rotate_playlist_by_forty_sixth_message,
-                                        () -> viewModel.rotatePlaylistByFortySixth(playlistId)))));
+                                        () -> viewModel.rotatePlaylistByFortySixth(playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_forty_five_forty_sixths,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_forty_five_forty_sixths,
+                                    R.string.rotate_playlist_by_forty_five_forty_sixths_message,
+                                    () -> viewModel.rotatePlaylistByFortyFiveFortySixths(
+                                            playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1370,6 +1375,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS:
                 return R.string.playlist_rotated_by_forty_four_forty_fifths;
             case ROTATE_BY_FORTY_SIXTH: return R.string.playlist_rotated_by_forty_sixth;
+            case ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS:
+                return R.string.playlist_rotated_by_forty_five_forty_sixths;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1580,10 +1587,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_THIRTY_NINE_FORTIETHS: case ROTATE_BY_FORTY_FIRST:
             case ROTATE_BY_FORTY_FORTY_FIRSTS: case ROTATE_BY_FORTY_SECOND:
             case ROTATE_BY_FORTY_ONE_FORTY_SECONDS: case ROTATE_BY_FORTY_THIRD:
-            case ROTATE_BY_FORTY_TWO_FORTY_THIRDS:
-            case ROTATE_BY_FORTY_FOURTH: case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
+            case ROTATE_BY_FORTY_TWO_FORTY_THIRDS: case ROTATE_BY_FORTY_FOURTH:
+            case ROTATE_BY_FORTY_THREE_FORTY_FOURTHS:
             case ROTATE_BY_FORTY_FIFTH: case ROTATE_BY_FORTY_FOUR_FORTY_FIFTHS:
-            case ROTATE_BY_FORTY_SIXTH:
+            case ROTATE_BY_FORTY_SIXTH: case ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1647,28 +1654,22 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         R.string.already_only_no_uploader_link_tracks_in_playlist); break;
             case REMOVE_NO_VIEW_COUNT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.no_view_count_tracks_removed,
-                        R.string.no_no_view_count_tracks_in_playlist);
-                break;
+                        R.string.no_no_view_count_tracks_in_playlist); break;
             case KEEP_ONLY_NO_VIEW_COUNT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.only_no_view_count_tracks_kept,
-                        R.string.already_only_no_view_count_tracks_in_playlist);
-                break;
+                        R.string.already_only_no_view_count_tracks_in_playlist); break;
             case REMOVE_NO_UPLOAD_DATE_TRACKS:
                 message = bulkMessage(affectedCount, R.string.no_upload_date_tracks_removed,
-                        R.string.no_no_upload_date_tracks_in_playlist);
-                break;
+                        R.string.no_no_upload_date_tracks_in_playlist); break;
             case KEEP_ONLY_NO_UPLOAD_DATE_TRACKS:
                 message = bulkMessage(affectedCount, R.string.only_no_upload_date_tracks_kept,
-                        R.string.already_only_no_upload_date_tracks_in_playlist);
-                break;
+                        R.string.already_only_no_upload_date_tracks_in_playlist); break;
             case REMOVE_NO_STREAM_LINK_TRACKS:
                 message = bulkMessage(affectedCount, R.string.no_stream_link_tracks_removed,
-                        R.string.no_no_stream_link_tracks_in_playlist);
-                break;
+                        R.string.no_no_stream_link_tracks_in_playlist); break;
             case KEEP_ONLY_NO_STREAM_LINK_TRACKS:
                 message = bulkMessage(affectedCount, R.string.only_no_stream_link_tracks_kept,
-                        R.string.already_only_no_stream_link_tracks_in_playlist);
-                break;
+                        R.string.already_only_no_stream_link_tracks_in_playlist); break;
             default: return;
         }
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
