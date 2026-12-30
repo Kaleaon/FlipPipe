@@ -121,8 +121,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 hideLoading();
                 if (state instanceof LocalPlaylistViewModel.WorkState.Error error) {
                     showError(new ErrorInfo(error.getThrowable(), UserAction.REQUESTED_BOOKMARK,
-                            "Playlist operation"));
-                    viewModel.consumeWorkState();
+                            "Playlist operation")); viewModel.consumeWorkState();
                 } else if (state instanceof LocalPlaylistViewModel.WorkState.Success success) {
                     showBulkOperationToast(success.getOperation(), success.getAffectedCount());
                     viewModel.consumeWorkState();
@@ -194,8 +193,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Override
     protected Supplier<View> getListHeaderSupplier() {
         headerBinding = LocalPlaylistHeaderBinding.inflate(activity.getLayoutInflater(), itemsList,
-            false);
-        playlistControlBinding = headerBinding.playlistControl;
+            false); playlistControlBinding = headerBinding.playlistControl;
         headerBinding.playlistTitleView.setSelected(true); return headerBinding::getRoot;
     }
     @Override
@@ -298,8 +296,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (tabsPagerAdapter != null) {
             tabsPagerAdapter.getLocalPlaylistFragments().remove(this);
         }
-        debounceSaver = null; playlistManager = null;
-        disposables = null; isLoadingComplete = null;
+        debounceSaver = null; playlistManager = null; disposables = null; isLoadingComplete = null;
     }
     private Subscriber<List<PlaylistStreamEntry>> getPlaylistObserver() {
         return new Subscriber<>() {
@@ -998,7 +995,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_forty_eight_forty_ninths,
                                     R.string.rotate_playlist_by_forty_eight_forty_ninths_message,
                                     () -> viewModel.rotatePlaylistByFortyEightFortyNinths(
-                                            playlistId)))));
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_fiftieth,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_fiftieth,
+                                    R.string.rotate_playlist_by_fiftieth_message,
+                                    () -> viewModel.rotatePlaylistByFiftieth(playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1009,8 +1012,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             .observeOn(AndroidSchedulers.mainThread()).subscribe(urlsText -> {
                     final String content = shareMode == WITH_TITLES
                         ? context.getString(R.string.share_playlist_content_details, name, urlsText)
-                        : urlsText;
-                    ShareUtils.shareText(context, name, content);
+                        : urlsText; ShareUtils.shareText(context, name, content);
                 }, throwable -> showUiErrorSnackbar(this, "Sharing playlist", throwable)));
     }
     public void removeWatchedStreams(final boolean removePartiallyWatched) {
@@ -1085,8 +1087,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(longs -> { /*Do nothing on success*/ }, throwable ->
                         showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
-                                "Renaming playlist")));
-        disposables.add(disposable);
+                                "Renaming playlist"))); disposables.add(disposable);
     }
     private void changeThumbnailStreamId(final long thumbnailStreamId, final boolean isPermanent) {
         if (playlistManager == null || (!isPermanent && playlistManager
@@ -1104,8 +1105,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(ignore -> successToast.show(), throwable ->
                         showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
-                                "Changing playlist thumbnail")));
-        disposables.add(disposable);
+                                "Changing playlist thumbnail"))); disposables.add(disposable);
     }
     private void updateThumbnailUrl() {
         if (playlistManager.getIsPlaylistThumbnailPermanent(playlistId)) {
@@ -1389,6 +1389,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_NINTH: return R.string.playlist_rotated_by_forty_ninth;
             case ROTATE_BY_FORTY_EIGHT_FORTY_NINTHS:
                 return R.string.playlist_rotated_by_forty_eight_forty_ninths;
+            case ROTATE_BY_FIFTIETH: return R.string.playlist_rotated_by_fiftieth;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1604,7 +1605,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_SIXTH: case ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS:
             case ROTATE_BY_FORTY_SEVENTH: case ROTATE_BY_FORTY_SIX_FORTY_SEVENTHS:
             case ROTATE_BY_FORTY_EIGHTH: case ROTATE_BY_FORTY_SEVEN_FORTY_EIGHTHS:
-            case ROTATE_BY_FORTY_NINTH: case ROTATE_BY_FORTY_EIGHT_FORTY_NINTHS:
+            case ROTATE_BY_FORTY_NINTH: case ROTATE_BY_FIFTIETH:
+            case ROTATE_BY_FORTY_EIGHT_FORTY_NINTHS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1699,8 +1701,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         final int headerOffset = itemListAdapter.hasHeader() ? 1 : 0;
         final int remainingCount = itemListAdapter.getItemsList().size() - 1;
         pendingFocusAdapterPosition = KeyHelper.clampAdapterPosition(
-                index, remainingCount, headerOffset);
-        itemListAdapter.removeItem(item);
+                index, remainingCount, headerOffset); itemListAdapter.removeItem(item);
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList()); updateEmptyFilterState();
         final View rootView = getView();
         if (rootView == null) {
@@ -1794,8 +1795,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         },
                         throwable -> showError(new ErrorInfo(throwable,
                                 UserAction.REQUESTED_BOOKMARK, "Saving playlist"))
-                );
-        disposables.add(disposable);
+                ); disposables.add(disposable);
     }
     private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
         int directions = ItemTouchHelper.UP | ItemTouchHelper.DOWN;
