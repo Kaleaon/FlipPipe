@@ -145,6 +145,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FORTY_SIX_FORTY_SEVENTHS,
         ROTATE_BY_FORTY_EIGHTH,
         ROTATE_BY_FORTY_SEVEN_FORTY_EIGHTHS,
+        ROTATE_BY_FORTY_NINTH,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1462,6 +1463,13 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    fun rotatePlaylistByFortyNinth(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FORTY_NINTH) { s ->
+            val part = s.size / 49
+            (s.drop(part) + s.take(part)).map { it.streamId }
+        }
+    }
+
     /** FlipPipe: removes short streams (under a minute); live kept. */
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
@@ -1544,15 +1552,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /**
-     * FlipPipe: keeps only medium streams (one to ten minutes) in
-     * the saved playlist, removing short, long and unknown-duration
-     * streams. The complement of remove-medium-tracks: a playlist
-     * of ordinary songs can be pruned of shorts, full sets and live
-     * streams without deleting the rest one by one. Removal cannot
-     * be undone, so the caller confirms first, like
-     * keep-only-short-tracks.
-     */
+    /** FlipPipe: keeps only medium streams (one to ten minutes); caller confirms. */
     fun keepOnlyMediumTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.KEEP_ONLY_MEDIUM_TRACKS) { streams ->
             streams.filter {

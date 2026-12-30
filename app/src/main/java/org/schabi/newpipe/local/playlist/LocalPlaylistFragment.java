@@ -259,8 +259,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             disposables.clear();
         }
         if (debounceSaver != null) {
-            disposables.add(debounceSaver.getDebouncedSaver());
-            debounceSaver.setNoChangesToSave();
+            disposables.add(debounceSaver.getDebouncedSaver()); debounceSaver.setNoChangesToSave();
         }
         isLoadingComplete.set(false);
         playlistManager.getPlaylistStreams(playlistId).onBackpressureLatest()
@@ -270,8 +269,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Override
     public void onPause() {
         super.onPause(); commitPendingDeletion();
-        itemsListState = itemsList.getLayoutManager().onSaveInstanceState();
-        saveImmediate();
+        itemsListState = itemsList.getLayoutManager().onSaveInstanceState(); saveImmediate();
     }
     @Override
     public void onDestroyView() {
@@ -312,15 +310,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 if (databaseSubscription != null) {
                     databaseSubscription.cancel();
                 }
-                databaseSubscription = s;
-                databaseSubscription.request(1);
+                databaseSubscription = s; databaseSubscription.request(1);
             }
             @Override
             public void onNext(final List<PlaylistStreamEntry> streams) {
                 if ((debounceSaver == null || !debounceSaver.getIsModified())
                         && pendingDeletedItem == null) {
-                    handleResult(streams);
-                    isLoadingComplete.set(true);
+                    handleResult(streams); isLoadingComplete.set(true);
                 }
                 if (databaseSubscription != null) {
                     databaseSubscription.request(1);
@@ -492,8 +488,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         QueuePickerHelper.showActionPicker(requireContext(),
                 R.string.reorder_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.reverse_playlist, () -> {
-                                    commitPendingDeletion();
-                                    viewModel.reversePlaylist(playlistId);
+                                    commitPendingDeletion(); viewModel.reversePlaylist(playlistId);
                                 }),
                         new QueuePickerHelper.ActionItem(R.string.shuffle_playlist,
                                 this::openShufflePlaylistDialog),
@@ -991,7 +986,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_forty_seven_forty_eighths,
                                     R.string.rotate_playlist_by_forty_seven_forty_eighths_message,
                                     () -> viewModel.rotatePlaylistByFortySevenFortyEighths(
-                                            playlistId)))));
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_forty_ninth,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_forty_ninth,
+                                    R.string.rotate_playlist_by_forty_ninth_message,
+                                    () -> viewModel.rotatePlaylistByFortyNinth(playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1017,8 +1018,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     public void handleResult(@NonNull final List<PlaylistStreamEntry> result) {
         final int targetAdapterPosition = pendingFocusAdapterPosition;
         final boolean hasPendingFocus = targetAdapterPosition != RecyclerView.NO_POSITION;
-        super.handleResult(result);
-        pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
+        super.handleResult(result); pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
         if (itemListAdapter == null) {
             return;
         }
@@ -1205,16 +1205,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.move_first_track_to_end_playlist,
                 R.string.move_first_track_to_end_playlist_message, R.string.move, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.moveFirstTrackToEnd(playlistId);
+                    commitPendingDeletion(); viewModel.moveFirstTrackToEnd(playlistId);
                 });
     }
     private void openMoveLastTrackToStartDialog() {
         KeyHelper.showConfirmationDialog(requireContext(),
                 R.string.move_last_track_to_start_playlist,
                 R.string.move_last_track_to_start_playlist_message, R.string.move, (dialog, i) -> {
-                    commitPendingDeletion();
-                    viewModel.moveLastTrackToStart(playlistId);
+                    commitPendingDeletion(); viewModel.moveLastTrackToStart(playlistId);
                 });
     }
     private void openSwapPlaylistHalvesDialog() {
@@ -1385,6 +1383,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_EIGHTH: return R.string.playlist_rotated_by_forty_eighth;
             case ROTATE_BY_FORTY_SEVEN_FORTY_EIGHTHS:
                 return R.string.playlist_rotated_by_forty_seven_forty_eighths;
+            case ROTATE_BY_FORTY_NINTH: return R.string.playlist_rotated_by_forty_ninth;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1600,6 +1599,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_SIXTH: case ROTATE_BY_FORTY_FIVE_FORTY_SIXTHS:
             case ROTATE_BY_FORTY_SEVENTH: case ROTATE_BY_FORTY_SIX_FORTY_SEVENTHS:
             case ROTATE_BY_FORTY_EIGHTH: case ROTATE_BY_FORTY_SEVEN_FORTY_EIGHTHS:
+            case ROTATE_BY_FORTY_NINTH:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
