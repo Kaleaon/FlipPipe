@@ -150,7 +150,8 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FIFTIETH,
         ROTATE_BY_FORTY_NINE_FIFTIETHS,
         ROTATE_BY_FIFTY_FIRST,
-        ROTATE_BY_FIFTY_FIFTY_FIRSTS, ROTATE_BY_FIFTY_SECOND,
+        ROTATE_BY_FIFTY_FIFTY_FIRSTS,
+        ROTATE_BY_FIFTY_SECOND,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -442,7 +443,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         )
     }
-
     fun reversePlaylist(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.REVERSE) { streams ->
             streams.reversed().map { it.streamId }
