@@ -150,7 +150,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FIFTIETH,
         ROTATE_BY_FORTY_NINE_FIFTIETHS,
         ROTATE_BY_FIFTY_FIRST,
-        ROTATE_BY_FIFTY_FIFTY_FIRSTS,
+        ROTATE_BY_FIFTY_FIFTY_FIRSTS, ROTATE_BY_FIFTY_SECOND,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -348,7 +348,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 }
         )
     }
-
     fun sortByDuration(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -364,7 +363,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         )
     }
-
     fun sortByDurationDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -380,7 +378,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         )
     }
-
     fun sortByViewCount(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -397,7 +394,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         )
     }
-
     fun sortByViewCountDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -414,7 +410,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         )
     }
-
     fun sortByUploadDate(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -431,7 +426,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         )
     }
-
     fun sortByUploadDateDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -1473,6 +1467,12 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             val part = s.size / 51
             val split = if (part == 0) 0 else s.size - part
             (s.drop(split) + s.take(split)).map { it.streamId }
+        }
+    }
+    fun rotatePlaylistByFiftySecond(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FIFTY_SECOND) { s ->
+            val part = s.size / 52
+            (s.drop(part) + s.take(part)).map { it.streamId }
         }
     }
 

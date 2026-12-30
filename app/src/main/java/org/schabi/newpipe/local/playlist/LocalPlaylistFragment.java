@@ -1003,7 +1003,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_fifty_fifty_firsts,
                                     R.string.rotate_playlist_by_fifty_fifty_firsts_message,
                                     () -> viewModel.rotatePlaylistByFiftyFiftyFirsts(
-                                            playlistId)))));
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fifty_second,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_fifty_second,
+                                    R.string.rotate_playlist_by_fifty_second_message,
+                                    () -> viewModel.rotatePlaylistByFiftySecond(playlistId)))));
     }
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
@@ -1173,8 +1177,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.sort_playlist_by_view_count_desc,
                 R.string.sort_playlist_by_view_count_desc_message, R.string.sort, (dialog, i) -> {
                             commitPendingDeletion();
-                            viewModel.sortByViewCountDescending(playlistId);
-                });
+                            viewModel.sortByViewCountDescending(playlistId); });
     }
     private void openSortByUploadDateDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.sort_playlist_by_upload_date,
@@ -1187,8 +1190,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 R.string.sort_playlist_by_upload_date_desc,
                 R.string.sort_playlist_by_upload_date_desc_message, R.string.sort, (dialog, i) -> {
                             commitPendingDeletion();
-                            viewModel.sortByUploadDateDescending(playlistId);
-                });
+                            viewModel.sortByUploadDateDescending(playlistId); });
     }
     private void openShufflePlaylistDialog() {
         openConfirmDialog(R.string.shuffle_playlist,
@@ -1198,8 +1200,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void openSpreadArtistsDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.spread_playlist_artists,
                 R.string.spread_playlist_artists_message, R.string.spread, (dialog, i) -> {
-                    commitPendingDeletion(); viewModel.spreadArtists(playlistId);
-                });
+                    commitPendingDeletion(); viewModel.spreadArtists(playlistId); });
     }
     private void openGroupArtistsDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.group_playlist_artists,
@@ -1395,6 +1396,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTY_FIRST: return R.string.playlist_rotated_by_fifty_first;
             case ROTATE_BY_FIFTY_FIFTY_FIRSTS:
                 return R.string.playlist_rotated_by_fifty_fifty_firsts;
+            case ROTATE_BY_FIFTY_SECOND: return R.string.playlist_rotated_by_fifty_second;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1613,6 +1615,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_NINTH: case ROTATE_BY_FORTY_EIGHT_FORTY_NINTHS:
             case ROTATE_BY_FIFTIETH: case ROTATE_BY_FORTY_NINE_FIFTIETHS:
             case ROTATE_BY_FIFTY_FIRST: case ROTATE_BY_FIFTY_FIFTY_FIRSTS:
+            case ROTATE_BY_FIFTY_SECOND:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
