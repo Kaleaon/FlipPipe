@@ -154,6 +154,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FIFTY_SECOND,
         ROTATE_BY_FIFTY_ONE_FIFTY_SECONDS,
         ROTATE_BY_FIFTY_THIRD,
+        ROTATE_BY_FIFTY_TWO_FIFTY_THIRDS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -1475,7 +1476,13 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             (s.drop(part) + s.take(part)).map { it.streamId }
         }
     }
-
+    fun rotatePlaylistByFiftyTwoFiftyThirds(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FIFTY_TWO_FIFTY_THIRDS) { s ->
+            val part = s.size / 53
+            val split = if (part == 0) 0 else s.size - part
+            (s.drop(split) + s.take(split)).map { it.streamId }
+        }
+    }
     fun removeShortTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_SHORT_TRACKS) { streams ->
             streams.filter {
@@ -1484,7 +1491,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
-
     fun removeMediumTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_MEDIUM_TRACKS) { streams ->
             streams.filter {
@@ -1493,7 +1499,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
-
     fun removeLongTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_LONG_TRACKS) { streams ->
             streams.filter {
@@ -1502,7 +1507,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
-
     fun removeLiveTracks(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_LIVE_TRACKS) { streams ->
             streams.filter {
@@ -1510,7 +1514,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
-
     fun keepOneTrackPerArtist(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.KEEP_ONE_PER_ARTIST) { streams ->
             val seenArtists = mutableSetOf<String>()
@@ -1520,7 +1523,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }.map { it.streamId }
         }
     }
-
     fun removeDuplicateTitles(playlistId: Long) {
         filterPlaylist(playlistId, BulkOperation.REMOVE_DUPLICATE_TITLES) { streams ->
             val seenTitles = mutableSetOf<String>()
@@ -1843,7 +1845,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
     /** FlipPipe: removes streams with no watch history; caller confirms. */
     fun removeUnwatchedStreams(playlistId: Long) {
         _workState.value = WorkState.Loading
-
         val historyIdsMaybe = recordManager.getStreamHistorySortedById()
             .firstElement()
             .map { historyList -> historyList.map { it.streamId } }
@@ -1938,7 +1939,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         transform: (List<PlaylistStreamEntry>) -> Pair<List<Long>, Int>
     ) {
         _workState.value = WorkState.Loading
-
         val disposable = playlistManager.getPlaylistStreams(playlistId)
             .firstElement()
             .subscribeOn(Schedulers.io())

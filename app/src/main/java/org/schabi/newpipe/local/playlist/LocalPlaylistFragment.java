@@ -1012,7 +1012,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fifty_third,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_fifty_third,
                                     R.string.rotate_playlist_by_fifty_third_message,
-                                    () -> viewModel.rotatePlaylistByFiftyThird(playlistId)))));
+                                    () -> viewModel.rotatePlaylistByFiftyThird(playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_fifty_two_fifty_thirds,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_fifty_two_fifty_thirds,
+                                    R.string.rotate_playlist_by_fifty_two_fifty_thirds_message,
+                                    () -> viewModel.rotatePlaylistByFiftyTwoFiftyThirds(
+                                            playlistId)))));
     }
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
@@ -1396,6 +1403,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTY_ONE_FIFTY_SECONDS:
                 return R.string.playlist_rotated_by_fifty_one_fifty_seconds;
             case ROTATE_BY_FIFTY_THIRD: return R.string.playlist_rotated_by_fifty_third;
+            case ROTATE_BY_FIFTY_TWO_FIFTY_THIRDS:
+                return R.string.playlist_rotated_by_fifty_two_fifty_thirds;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1615,7 +1624,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTIETH: case ROTATE_BY_FORTY_NINE_FIFTIETHS:
             case ROTATE_BY_FIFTY_FIRST: case ROTATE_BY_FIFTY_FIFTY_FIRSTS:
             case ROTATE_BY_FIFTY_SECOND: case ROTATE_BY_FIFTY_ONE_FIFTY_SECONDS:
-            case ROTATE_BY_FIFTY_THIRD:
+            case ROTATE_BY_FIFTY_THIRD: case ROTATE_BY_FIFTY_TWO_FIFTY_THIRDS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1803,8 +1812,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         }, throwable -> showError(new ErrorInfo(throwable,
                                 UserAction.REQUESTED_BOOKMARK, "Saving playlist"))
                 ); disposables.add(disposable);
-    }
-    private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
+    } private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
         int directions = ItemTouchHelper.UP | ItemTouchHelper.DOWN;
         if (shouldUseGridLayout(requireContext())) {
             directions |= ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT;
@@ -1856,11 +1864,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                  final int swipeDir) {
             }
         };
-    }
-    private PlayQueue getPlayQueueStartingAt(final PlaylistStreamEntry infoItem) {
+    } private PlayQueue getPlayQueueStartingAt(final PlaylistStreamEntry infoItem) {
         return getPlayQueue(Math.max(itemListAdapter.getItemsList().indexOf(infoItem), 0));
-    }
-    protected void showInfoItemDialog(final PlaylistStreamEntry item) {
+    } protected void showInfoItemDialog(final PlaylistStreamEntry item) {
         final StreamInfoItem infoItem = item.toStreamInfoItem();
         try {
             final Context context = getContext();
@@ -1900,14 +1906,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
-    }
-    private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
+    } private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
         if (itemListAdapter == null) {
             return;
         }
         moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
-    }
-    private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
+    } private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
         }
@@ -1924,11 +1928,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 debounceSaver.setHasChangesToSave(); saveImmediate();
             }
         }
-    }
-    private void setInitialData(final long pid, final String title) {
+    } private void setInitialData(final long pid, final String title) {
         this.playlistId = pid; this.name = !TextUtils.isEmpty(title) ? title : "";
-    }
-    private void setStreamCountAndOverallDuration(final ArrayList<LocalItem> itemsList) {
+    } private void setStreamCountAndOverallDuration(final ArrayList<LocalItem> itemsList) {
         if (activity != null && headerBinding != null) {
             final long streamCount = itemsList.size();
             final long playlistOverallDurationSeconds = itemsList.stream()
@@ -1944,8 +1946,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Override
     public PlayQueue getPlayQueue() {
         return getPlayQueue(0);
-    }
-    private PlayQueue getPlayQueue(final int index) {
+    } private PlayQueue getPlayQueue(final int index) {
         if (itemListAdapter == null) {
             return new SinglePlayQueue(Collections.emptyList(), 0);
         }
@@ -1991,8 +1992,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     commitPendingDeletion();
                     removeWatchedStreams(removePartiallyWatchedCheckbox.isChecked());
                 });
-    }
-    public void setTabsPagerAdapter(
+    } public void setTabsPagerAdapter(
             @Nullable final MainFragment.SelectedTabsPagerAdapter tabsPagerAdapter) {
         this.tabsPagerAdapter = tabsPagerAdapter;
     }
