@@ -103,8 +103,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private int pendingDeletedIndex = -1;
     @Nullable private Snackbar pendingDeleteSnackbar;
     /** Pager adapter when used as frontpage ({@link #useAsFrontPage}). */
-    @Nullable
-    private MainFragment.SelectedTabsPagerAdapter tabsPagerAdapter = null;
+    @Nullable private MainFragment.SelectedTabsPagerAdapter tabsPagerAdapter = null;
     public static LocalPlaylistFragment getInstance(final long playlistId, final String name) {
         final var instance = new LocalPlaylistFragment(); instance.setInitialData(playlistId, name);
         return instance;
@@ -589,9 +588,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(
                                 R.string.rotate_playlist_by_eleven_twelfths,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_eleven_twelfths,
-                                        R.string.rotate_playlist_by_eleven_twelfths_message,
-                                        () -> viewModel.rotatePlaylistByElevenTwelfths(
-                                                playlistId))),
+                                    R.string.rotate_playlist_by_eleven_twelfths_message,
+                                    () -> viewModel.rotatePlaylistByElevenTwelfths(playlistId))),
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_thirteenth,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_thirteenth,
                                         R.string.rotate_playlist_by_thirteenth_message,
@@ -987,10 +985,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_forty_eight_forty_ninths_message,
                                     () -> viewModel.rotatePlaylistByFortyEightFortyNinths(
                                             playlistId))),
-                        new QueuePickerHelper.ActionItem(
-                                R.string.rotate_playlist_by_fiftieth,
-                                () -> openRotateDialog(
-                                    R.string.rotate_playlist_by_fiftieth,
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fiftieth,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_fiftieth,
                                     R.string.rotate_playlist_by_fiftieth_message,
                                     () -> viewModel.rotatePlaylistByFiftieth(playlistId))),
                         new QueuePickerHelper.ActionItem(
@@ -999,7 +995,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     R.string.rotate_playlist_by_forty_nine_fiftieths,
                                     R.string.rotate_playlist_by_forty_nine_fiftieths_message,
                                     () -> viewModel.rotatePlaylistByFortyNineFiftieths(
-                                            playlistId)))));
+                                            playlistId))),
+                        new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fifty_first,
+                                () -> openRotateDialog(R.string.rotate_playlist_by_fifty_first,
+                                    R.string.rotate_playlist_by_fifty_first_message,
+                                    () -> viewModel.rotatePlaylistByFiftyFirst(playlistId)))));
     }
     /** Shares the playlist.
      * @param shareMode The way it should be shared. */
@@ -1390,6 +1390,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTIETH: return R.string.playlist_rotated_by_fiftieth;
             case ROTATE_BY_FORTY_NINE_FIFTIETHS:
                 return R.string.playlist_rotated_by_forty_nine_fiftieths;
+            case ROTATE_BY_FIFTY_FIRST: return R.string.playlist_rotated_by_fifty_first;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1607,6 +1608,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_EIGHTH: case ROTATE_BY_FORTY_SEVEN_FORTY_EIGHTHS:
             case ROTATE_BY_FORTY_NINTH: case ROTATE_BY_FORTY_EIGHT_FORTY_NINTHS:
             case ROTATE_BY_FIFTIETH: case ROTATE_BY_FORTY_NINE_FIFTIETHS:
+            case ROTATE_BY_FIFTY_FIRST:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1725,8 +1727,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 }
             }
         });
-        pendingDeleteSnackbar = snackbar; KeyHelper.focusSnackbarAction(snackbar);
-        snackbar.show();
+        pendingDeleteSnackbar = snackbar; KeyHelper.focusSnackbarAction(snackbar); snackbar.show();
     }
     private void undoPendingDeletion() {
         final PlaylistStreamEntry item = pendingDeletedItem;
@@ -1792,8 +1793,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                             if (debounceSaver != null) {
                                 debounceSaver.setNoChangesToSave();
                             }
-                        },
-                        throwable -> showError(new ErrorInfo(throwable,
+                        }, throwable -> showError(new ErrorInfo(throwable,
                                 UserAction.REQUESTED_BOOKMARK, "Saving playlist"))
                 ); disposables.add(disposable);
     }
