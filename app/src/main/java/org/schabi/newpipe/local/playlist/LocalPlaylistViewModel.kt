@@ -153,6 +153,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FIFTY_FIFTY_FIRSTS,
         ROTATE_BY_FIFTY_SECOND,
         ROTATE_BY_FIFTY_ONE_FIFTY_SECONDS,
+        ROTATE_BY_FIFTY_THIRD,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -449,21 +450,18 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             streams.reversed().map { it.streamId }
         }
     }
-
     fun shufflePlaylist(playlistId: Long) {
         mutatePlaylist(playlistId, BulkOperation.SHUFFLE) { streams ->
             val shuffledIds = streams.shuffled().map { it.streamId }
             Pair(shuffledIds, computeShuffledCount(streams.size))
         }
     }
-
     fun spreadArtists(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.SPREAD_ARTISTS) { streams ->
             ArtistSpreadHelper.spread(streams, null, ::artistKey)
                 .map { it.streamId }
         }
     }
-
     fun groupArtists(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.GROUP_ARTISTS) { streams ->
             streams.withIndex()
@@ -473,7 +471,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 .values.flatten().map { it.value.streamId }
         }
     }
-
     fun moveFirstTrackToEnd(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.MOVE_FIRST_TO_END) { streams ->
             if (streams.size <= 1) {
@@ -483,7 +480,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         }
     }
-
     fun moveLastTrackToStart(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.MOVE_LAST_TO_START) { streams ->
             if (streams.size <= 1) {
@@ -493,7 +489,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         }
     }
-
     fun swapPlaylistHalves(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.SWAP_HALVES) { streams ->
             if (streams.size <= 1) {
@@ -504,7 +499,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         }
     }
-
     fun interleavePlaylistHalves(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.INTERLEAVE_HALVES) { streams ->
             if (streams.size <= 1) {
@@ -1473,6 +1467,12 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             val part = s.size / 52
             val split = if (part == 0) 0 else s.size - part
             (s.drop(split) + s.take(split)).map { it.streamId }
+        }
+    }
+    fun rotatePlaylistByFiftyThird(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FIFTY_THIRD) { s ->
+            val part = s.size / 53
+            (s.drop(part) + s.take(part)).map { it.streamId }
         }
     }
 
