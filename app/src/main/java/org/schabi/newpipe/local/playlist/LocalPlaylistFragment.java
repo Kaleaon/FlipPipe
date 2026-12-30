@@ -1005,7 +1005,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     () -> viewModel.rotatePlaylistByFiftyFiftyFirsts(
                                             playlistId)))));
     }
-    /** Shares the playlist. @param shareMode The way it should be shared. */
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
@@ -1899,14 +1898,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
     }
-    /** FlipPipe: move a stream one position via drag-reorder swap/save. */
     private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
         if (itemListAdapter == null) {
             return;
         }
         moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
     }
-    /** FlipPipe: move a stream to an absolute position (Move to start/end). */
     private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;

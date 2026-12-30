@@ -264,6 +264,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             )
         disposables.add(disposable)
     }
+
     /** Removes duplicate streams from the playlist. */
     fun removeDuplicates(playlistId: Long) {
         _workState.value = WorkState.Loading
@@ -1005,7 +1006,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             }
         }
     }
-
     fun rotatePlaylistByTwentyThird(playlistId: Long) {
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_TWENTY_THIRD) { s ->
             val part = s.size / 23
