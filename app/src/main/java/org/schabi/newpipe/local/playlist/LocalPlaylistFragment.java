@@ -345,8 +345,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return false;
         }
         return true;
-    }
-    private void openQueueOptionsPicker() {
+    } private void openQueueOptionsPicker() {
         QueuePickerHelper.showStandardDurationSlicePicker(
                 requireContext(), R.string.queue_options_title, (slice, action) -> {
                     if (slice == QueuePickerHelper.DurationSlice.ALL) {
@@ -367,8 +366,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         QueuePickerHelper.executeQueueAction(requireContext(), sliced, action);
                     }
                 });
-    }
-    private void openSortPicker() {
+    } private void openSortPicker() {
         QueuePickerHelper.showActionPicker(requireContext(),
                 R.string.sort_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.sort_playlist_by_title,
@@ -391,8 +389,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 this::openSortByUploadDateDialog),
                         new QueuePickerHelper.ActionItem(R.string.sort_playlist_by_upload_date_desc,
                                 this::openSortByUploadDateDescendingDialog)));
-    }
-    private void openCleanUpPicker() {
+    } private void openCleanUpPicker() {
         QueuePickerHelper.showActionPicker(
                 requireContext(), R.string.clean_up_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.remove_watched,
@@ -475,8 +472,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(
                                 R.string.keep_only_no_stream_link_tracks_playlist,
                                 this::openKeepOnlyNoStreamLinkTracksDialog)));
-    }
-    private void openReorderPicker() {
+    } private void openReorderPicker() {
         QueuePickerHelper.showActionPicker(requireContext(),
                 R.string.reorder_picker_title, Arrays.asList(
                         new QueuePickerHelper.ActionItem(R.string.reverse_playlist, () -> {
@@ -1007,7 +1003,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fifty_second,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_fifty_second,
                                     R.string.rotate_playlist_by_fifty_second_message,
-                                    () -> viewModel.rotatePlaylistByFiftySecond(playlistId)))));
+                                    () -> viewModel.rotatePlaylistByFiftySecond(playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_fifty_one_fifty_seconds,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_fifty_one_fifty_seconds,
+                                    R.string.rotate_playlist_by_fifty_one_fifty_seconds_message,
+                                    () -> viewModel.rotatePlaylistByFiftyOneFiftySeconds(
+                                            playlistId)))));
     }
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
@@ -1060,8 +1063,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (databaseSubscription != null) {
             databaseSubscription.cancel();
         }
-    }
-    private void createRenameDialog() {
+    } private void createRenameDialog() {
         if (playlistId == null || name == null || getContext() == null) {
             return;
         }
@@ -1110,8 +1112,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .subscribe(ignore -> successToast.show(), throwable ->
                         showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
                                 "Changing playlist thumbnail"))); disposables.add(disposable);
-    }
-    private void updateThumbnailUrl() {
+    } private void updateThumbnailUrl() {
         if (playlistManager.getIsPlaylistThumbnailPermanent(playlistId)) {
             return;
         }
@@ -1123,16 +1124,13 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             thumbnailStreamId = PlaylistEntity.DEFAULT_THUMBNAIL_ID;
         }
         changeThumbnailStreamId(thumbnailStreamId, false);
-    }
-    private void openRemoveDuplicatesDialog() {
+    } private void openRemoveDuplicatesDialog() {
         KeyHelper.showConfirmationDialog(requireContext(), R.string.remove_duplicates_title,
                 R.string.remove_duplicates_message, R.string.remove,
                 (dialog, i) -> removeDuplicatesInPlaylist());
-    }
-    private void removeDuplicatesInPlaylist() {
+    } private void removeDuplicatesInPlaylist() {
                 commitPendingDeletion(); viewModel.removeDuplicates(playlistId);
-    }
-    private void openSortByTitleDialog() {
+    } private void openSortByTitleDialog() {
         openConfirmDialog(R.string.sort_playlist_by_title,
                 R.string.sort_playlist_by_title_message, R.string.sort,
                 () -> viewModel.sortByTitle(playlistId));
@@ -1397,6 +1395,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FIFTY_FIFTY_FIRSTS:
                 return R.string.playlist_rotated_by_fifty_fifty_firsts;
             case ROTATE_BY_FIFTY_SECOND: return R.string.playlist_rotated_by_fifty_second;
+            case ROTATE_BY_FIFTY_ONE_FIFTY_SECONDS:
+                return R.string.playlist_rotated_by_fifty_one_fifty_seconds;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1615,7 +1615,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_NINTH: case ROTATE_BY_FORTY_EIGHT_FORTY_NINTHS:
             case ROTATE_BY_FIFTIETH: case ROTATE_BY_FORTY_NINE_FIFTIETHS:
             case ROTATE_BY_FIFTY_FIRST: case ROTATE_BY_FIFTY_FIFTY_FIRSTS:
-            case ROTATE_BY_FIFTY_SECOND:
+            case ROTATE_BY_FIFTY_SECOND: case ROTATE_BY_FIFTY_ONE_FIFTY_SECONDS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
