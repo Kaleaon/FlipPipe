@@ -150,6 +150,7 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         ROTATE_BY_FIFTIETH,
         ROTATE_BY_FORTY_NINE_FIFTIETHS,
         ROTATE_BY_FIFTY_FIRST,
+        ROTATE_BY_FIFTY_FIFTY_FIRSTS,
         REMOVE_SHORT_TRACKS,
         REMOVE_MEDIUM_TRACKS,
         REMOVE_LONG_TRACKS,
@@ -199,7 +200,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
      * as it is not disposed when the ViewModel is cleared (to fix #8888). */
     fun removeWatchedStreams(playlistId: Long, removePartiallyWatched: Boolean) {
         _workState.value = WorkState.Loading
-
         val historyIdsMaybe = recordManager.getStreamHistorySortedById()
             .firstElement()
             .map { historyList ->
@@ -211,7 +211,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 val itemsToKeep = mutableListOf<PlaylistStreamEntry>()
                 val isThumbnailPermanent = playlistManager.getIsPlaylistThumbnailPermanent(playlistId)
                 var thumbnailVideoRemoved = false
-
                 val streamStates = recordManager.loadLocalStreamStateBatch(playlist).blockingGet()
                 for (i in playlist.indices) {
                     val playlistItem = playlist[i]
@@ -265,11 +264,9 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             )
         disposables.add(disposable)
     }
-
     /** Removes duplicate streams from the playlist. */
     fun removeDuplicates(playlistId: Long) {
         _workState.value = WorkState.Loading
-
         val disposable = playlistManager.getPlaylistStreams(playlistId)
             .firstElement()
             .zipWith(
@@ -302,7 +299,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
             )
         disposables.add(disposable)
     }
-
     fun sortByTitle(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -315,7 +311,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 }
         )
     }
-
     fun sortByTitleDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -328,7 +323,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 }
         )
     }
-
     fun sortByArtist(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -341,7 +335,6 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
                 }
         )
     }
-
     fun sortByArtistDescending(playlistId: Long) {
         sortPlaylist(
             playlistId,
@@ -1473,6 +1466,13 @@ class LocalPlaylistViewModel(application: Application) : AndroidViewModel(applic
         reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FIFTY_FIRST) { s ->
             val part = s.size / 51
             (s.drop(part) + s.take(part)).map { it.streamId }
+        }
+    }
+    fun rotatePlaylistByFiftyFiftyFirsts(playlistId: Long) {
+        reorderPlaylist(playlistId, BulkOperation.ROTATE_BY_FIFTY_FIFTY_FIRSTS) { s ->
+            val part = s.size / 51
+            val split = if (part == 0) 0 else s.size - part
+            (s.drop(split) + s.take(split)).map { it.streamId }
         }
     }
 

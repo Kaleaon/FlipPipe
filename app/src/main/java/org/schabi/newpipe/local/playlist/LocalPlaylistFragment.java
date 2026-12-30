@@ -92,11 +92,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private LocalPlaylistViewModel viewModel;
     private Subscription databaseSubscription;
     private CompositeDisposable disposables;
-
     /** Whether the playlist has been fully loaded from db. */
     private AtomicBoolean isLoadingComplete;
-    /** Used to debounce saving playlist edits to disk. */
-    private DebounceSaver debounceSaver;
+    /** Used to debounce saving playlist edits to disk. */ private DebounceSaver debounceSaver;
     /** FlipPipe: adapter position to refocus after an edit and its Room re-emission. */
     private int pendingFocusAdapterPosition = RecyclerView.NO_POSITION;
     @Nullable private PlaylistStreamEntry pendingDeletedItem;
@@ -126,8 +124,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     viewModel.consumeWorkState();
                 }
             }
-        });
-        disposables = new CompositeDisposable(); isLoadingComplete = new AtomicBoolean();
+        }); disposables = new CompositeDisposable(); isLoadingComplete = new AtomicBoolean();
         debounceSaver = new DebounceSaver(this);
     }
     @Override
@@ -999,10 +996,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                         new QueuePickerHelper.ActionItem(R.string.rotate_playlist_by_fifty_first,
                                 () -> openRotateDialog(R.string.rotate_playlist_by_fifty_first,
                                     R.string.rotate_playlist_by_fifty_first_message,
-                                    () -> viewModel.rotatePlaylistByFiftyFirst(playlistId)))));
+                                    () -> viewModel.rotatePlaylistByFiftyFirst(playlistId))),
+                        new QueuePickerHelper.ActionItem(
+                                R.string.rotate_playlist_by_fifty_fifty_firsts,
+                                () -> openRotateDialog(
+                                    R.string.rotate_playlist_by_fifty_fifty_firsts,
+                                    R.string.rotate_playlist_by_fifty_fifty_firsts_message,
+                                    () -> viewModel.rotatePlaylistByFiftyFiftyFirsts(
+                                            playlistId)))));
     }
-    /** Shares the playlist.
-     * @param shareMode The way it should be shared. */
+    /** Shares the playlist. @param shareMode The way it should be shared. */
     private void sharePlaylist(final PlayListShareMode shareMode) {
         final Context context = requireContext();
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
@@ -1391,6 +1394,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_NINE_FIFTIETHS:
                 return R.string.playlist_rotated_by_forty_nine_fiftieths;
             case ROTATE_BY_FIFTY_FIRST: return R.string.playlist_rotated_by_fifty_first;
+            case ROTATE_BY_FIFTY_FIFTY_FIRSTS:
+                return R.string.playlist_rotated_by_fifty_fifty_firsts;
             case ROTATE_BY_THIRTY_TWO_THIRTY_THIRDS:
                 return R.string.playlist_rotated_by_thirty_two_thirty_thirds;
             default: return R.string.playlist_nothing_to_rotate;
@@ -1608,7 +1613,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case ROTATE_BY_FORTY_EIGHTH: case ROTATE_BY_FORTY_SEVEN_FORTY_EIGHTHS:
             case ROTATE_BY_FORTY_NINTH: case ROTATE_BY_FORTY_EIGHT_FORTY_NINTHS:
             case ROTATE_BY_FIFTIETH: case ROTATE_BY_FORTY_NINE_FIFTIETHS:
-            case ROTATE_BY_FIFTY_FIRST:
+            case ROTATE_BY_FIFTY_FIRST: case ROTATE_BY_FIFTY_FIFTY_FIRSTS:
                 message = rotatedMessage(rotatedStringRes(operation), affectedCount); break;
             case REMOVE_SHORT_TRACKS:
                 message = bulkMessage(affectedCount, R.string.short_tracks_removed,
@@ -1894,24 +1899,19 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
         }
     }
-    /** FlipPipe: move a stream one position via drag-reorder swap/save.
-     * @param item  the stream to move
-     * @param delta -1 to move up, 1 to move down */
+    /** FlipPipe: move a stream one position via drag-reorder swap/save. */
     private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
         if (itemListAdapter == null) {
             return;
         }
         moveItemTo(item, itemListAdapter.getItemsList().indexOf(item) + delta);
     }
-    /** FlipPipe: move a stream to an absolute position (Move to start/end).
-     * @param item        the stream to move
-     * @param targetIndex the list index to move it to */
+    /** FlipPipe: move a stream to an absolute position (Move to start/end). */
     private void moveItemTo(final PlaylistStreamEntry item, final int targetIndex) {
         if (itemListAdapter == null || isFilterActive()) {
             return;
         }
-        commitPendingDeletion();
-        final int index = itemListAdapter.getItemsList().indexOf(item);
+        commitPendingDeletion(); final int index = itemListAdapter.getItemsList().indexOf(item);
         final int itemCount = itemListAdapter.getItemsList().size();
         final int headerOffset = itemListAdapter.hasHeader() ? 1 : 0;
         if (index >= 0 && itemListAdapter.moveItem(index, targetIndex)) {
