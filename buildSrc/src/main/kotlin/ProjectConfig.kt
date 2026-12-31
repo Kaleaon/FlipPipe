@@ -10,8 +10,8 @@ const val NEWPIPE_VERSION_SDK_TARGET = 35
 
 // FlipPipe versioning (fork of NewPipe 0.29.4): FlipPipe's own scheme
 // starts at 1.0.0; versionCode is major * 10000 + minor * 100 + patch.
-const val NEWPIPE_VERSION_CODE = 10483
-const val NEWPIPE_VERSION_NAME = "1.4.83"
+const val NEWPIPE_VERSION_CODE = 10484
+const val NEWPIPE_VERSION_NAME = "1.4.84"
 
 const val NEWPIPE_APPLICATION_ID_OLD = "org.schabi.newpipe"
 const val NEWPIPE_APPLICATION_ID_NEW = "net.newpipe.app"
