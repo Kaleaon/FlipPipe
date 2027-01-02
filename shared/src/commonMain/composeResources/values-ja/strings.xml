@@ -388,4 +388,6 @@
     <string name="no_channel_subscribed_yet">登録チャンネルはまだありません</string>
     <string name="select_a_feed_group">フィードグループを選択</string>
     <string name="no_feed_group_created_yet">フィードグループはまだ作成されていません</string>
+    <string name="search_no_results">検索結果がありません</string>
+    <string name="clear">クリア</string>
 </resources>
